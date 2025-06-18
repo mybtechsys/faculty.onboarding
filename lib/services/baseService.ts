@@ -4,7 +4,7 @@ export abstract class BaseService<T> {
   protected abstract endpoint: string;
 
   protected get fullEndpoint(): string {
-    return `/api${this.endpoint}`;
+    return this.endpoint;
   }
 
   async getAll(): Promise<T[]> {

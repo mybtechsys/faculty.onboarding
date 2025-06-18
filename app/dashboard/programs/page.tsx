@@ -1,12 +1,22 @@
 "use client";
 
-import { useState } from "react";
-import { Plus } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Plus, Search, Filter } from "lucide-react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { ProgramTable } from "@/app/dashboard/programs/components/program-table";
 import { AddProgramDialog } from "@/app/dashboard/programs/components/add-program-dialog";
 import { EditProgramDialog } from "@/app/dashboard/programs/components/edit-program-dialog";
+import { programService } from "@/lib/services/programService";
 
 // Define the Program type
 export interface Program {
@@ -18,93 +28,109 @@ export interface Program {
   focalPerson: string;
 }
 
-// Sample data
-const initialPrograms: Program[] = [
-  {
-    id: "PRG001",
-    office: "Engineering Department",
-    shortName: "CS",
-    name: "Computer Science",
-    status: "active",
-    focalPerson: "Dr. Alan Turing",
-  },
-  {
-    id: "PRG002",
-    office: "Business School",
-    shortName: "MBA",
-    name: "Master of Business Administration",
-    status: "active",
-    focalPerson: "Dr. Peter Drucker",
-  },
-  {
-    id: "PRG003",
-    office: "Medical School",
-    shortName: "MED",
-    name: "Medicine",
-    status: "active",
-    focalPerson: "Dr. Elizabeth Blackwell",
-  },
-  {
-    id: "PRG004",
-    office: "Law School",
-    shortName: "LAW",
-    name: "Juris Doctor",
-    status: "inactive",
-    focalPerson: "Dr. Ruth Bader Ginsburg",
-  },
-  {
-    id: "PRG005",
-    office: "Arts & Sciences",
-    shortName: "PSYCH",
-    name: "Psychology",
-    status: "active",
-    focalPerson: "Dr. Carl Jung",
-  },
-];
-
 export default function ProgramsPage() {
-  const [programs, setPrograms] = useState<Program[]>(initialPrograms);
+  const [programs, setPrograms] = useState<Program[]>([]);
+  const [filteredPrograms, setFilteredPrograms] = useState<Program[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedProgram, setSelectedProgram] = useState<Program | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
+
+  // Fetch programs on component mount
+  useEffect(() => {
+    fetchPrograms();
+  }, []);
+
+  // Filter and search programs whenever programs, searchQuery, or statusFilter changes
+  useEffect(() => {
+    let result = programs;
+
+    // Apply status filter
+    if (statusFilter !== "all") {
+      result = result.filter(program => program.status === statusFilter);
+    }
+
+    // Apply search filter
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      result = result.filter(
+        program =>
+          program.name.toLowerCase().includes(query) ||
+          program.shortName.toLowerCase().includes(query) ||
+          program.office.toLowerCase().includes(query) ||
+          program.focalPerson.toLowerCase().includes(query)
+      );
+    }
+
+    setFilteredPrograms(result);
+  }, [programs, searchQuery, statusFilter]);
+
+  // Function to fetch programs
+  const fetchPrograms = async () => {
+    try {
+      setIsLoading(true);
+      const data = await programService.getAll();
+      setPrograms(data);
+    } catch (error) {
+      toast.error("Failed to fetch programs");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   // Function to add a new program
-  const handleAddProgram = (program: Omit<Program, "id">) => {
-    // Generate a simple ID (in a real app, this would come from the backend)
-    const newId = `PRG${String(programs.length + 1).padStart(3, "0")}`;
-
-    const newProgram: Program = {
-      id: newId,
-      ...program,
-    };
-
-    setPrograms([...programs, newProgram]);
+  const handleAddProgram = async (program: Program) => {
+    setPrograms([...programs, program]);
     setIsAddDialogOpen(false);
   };
 
   // Function to edit a program
-  const handleEditProgram = (updatedProgram: Program) => {
-    setPrograms(
-      programs.map(program =>
-        program.id === updatedProgram.id ? updatedProgram : program
-      )
-    );
-    setIsEditDialogOpen(false);
-    setSelectedProgram(null);
+  const handleEditProgram = async (updatedProgram: Program) => {
+    try {
+      await programService.update(updatedProgram.id, updatedProgram);
+      setPrograms(
+        programs.map(program =>
+          program.id === updatedProgram.id ? updatedProgram : program
+        )
+      );
+      setIsEditDialogOpen(false);
+      setSelectedProgram(null);
+      toast.success("Program updated successfully");
+    } catch (error) {
+      toast.error("Failed to update program");
+    }
+  };
+
+  // Function to delete a program
+  const handleDeleteProgram = async (id: string) => {
+    if (!window.confirm("Are you sure you want to delete this program?")) {
+      return;
+    }
+
+    try {
+      await programService.delete(id);
+      setPrograms(programs.filter(program => program.id !== id));
+      toast.success("Program deleted successfully");
+    } catch (error) {
+      toast.error("Failed to delete program");
+    }
   };
 
   // Function to toggle program status
-  const handleToggleStatus = (id: string) => {
-    setPrograms(
-      programs.map(program =>
-        program.id === id
-          ? {
-              ...program,
-              status: program.status === "active" ? "inactive" : "active",
-            }
-          : program
-      )
-    );
+  const handleToggleStatus = async (id: string) => {
+    try {
+      const updatedProgram = await programService.toggleStatus(id);
+      setPrograms(
+        programs.map(program =>
+          program.id === id ? updatedProgram : program
+        )
+      );
+      toast.success("Program status updated successfully");
+    } catch (error) {
+      toast.error("Failed to update program status");
+    }
   };
 
   // Function to open edit dialog
@@ -128,10 +154,38 @@ export default function ProgramsPage() {
         </Button>
       </div>
 
+      <div className="flex items-center gap-4">
+        <div className="relative flex-1">
+          <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Search programs..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-8"
+          />
+        </div>
+        <Select
+          value={statusFilter}
+          onValueChange={(value: "all" | "active" | "inactive") => setStatusFilter(value)}
+        >
+          <SelectTrigger className="w-[180px]">
+            <Filter className="mr-2 h-4 w-4" />
+            <SelectValue placeholder="Filter by status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Status</SelectItem>
+            <SelectItem value="active">Active</SelectItem>
+            <SelectItem value="inactive">Inactive</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
       <ProgramTable
-        programs={programs}
+        programs={filteredPrograms}
         onEdit={handleEdit}
+        onDelete={handleDeleteProgram}
         onToggleStatus={handleToggleStatus}
+        isLoading={isLoading}
       />
 
       <AddProgramDialog

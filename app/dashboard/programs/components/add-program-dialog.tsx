@@ -3,7 +3,10 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { useState } from "react";
+import { toast } from "sonner";
 import type { Program } from "@/app/dashboard/programs/page";
+import { programService } from "@/lib/services/programService";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -48,7 +51,7 @@ type FormValues = z.infer<typeof formSchema>;
 interface AddProgramDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onAdd: (program: Omit<Program, "id">) => void;
+  onAdd: (program: Program) => void;
 }
 
 export function AddProgramDialog({
@@ -56,6 +59,8 @@ export function AddProgramDialog({
   onOpenChange,
   onAdd,
 }: AddProgramDialogProps) {
+  const [isLoading, setIsLoading] = useState(false);
+
   // Initialize the form
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -69,9 +74,19 @@ export function AddProgramDialog({
   });
 
   // Handle form submission
-  function onSubmit(values: FormValues) {
-    onAdd(values);
-    form.reset();
+  async function onSubmit(values: FormValues) {
+    try {
+      setIsLoading(true);
+      const newProgram = await programService.create(values);
+      onAdd(newProgram);
+      form.reset();
+      onOpenChange(false);
+      toast.success("Program added successfully");
+    } catch (error) {
+      toast.error("Failed to add program. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
   }
 
   return (
@@ -166,10 +181,13 @@ export function AddProgramDialog({
                 type="button"
                 variant="outline"
                 onClick={() => onOpenChange(false)}
+                disabled={isLoading}
               >
                 Cancel
               </Button>
-              <Button type="submit">Add Program</Button>
+              <Button type="submit" disabled={isLoading}>
+                {isLoading ? "Adding..." : "Add Program"}
+              </Button>
             </DialogFooter>
           </form>
         </Form>
