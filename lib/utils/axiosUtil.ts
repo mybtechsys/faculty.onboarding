@@ -2,7 +2,7 @@ import axios, { AxiosResponse } from "axios";
 
 // Base URL for the Spring Boot API
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5050/api";
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5050";
 
 // Create axios instance with default config
 const axiosInstance = axios.create({

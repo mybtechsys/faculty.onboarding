@@ -1,12 +1,27 @@
 "use client";
 
-import { useState } from "react";
-import { Plus } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Plus, Search, Filter } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { SubjectTable } from "@/app/dashboard/subjects/components/subject-table";
 import { AddSubjectDialog } from "@/app/dashboard/subjects/components/add-subject-dialog";
 import { EditSubjectDialog } from "@/app/dashboard/subjects/components/edit-subject-dialog";
+import { toast } from "sonner";
 
 // Define the Subject type
 export interface Subject {
@@ -21,111 +36,158 @@ export interface Subject {
   status: "active" | "inactive";
 }
 
-// Sample data
-const initialSubjects: Subject[] = [
-  {
-    id: "SUB001",
-    code: "CS101",
-    name: "Introduction to Computer Science",
-    description: "Fundamental concepts of computer science and programming",
-    units: 3,
-    lec: 3,
-    lab: 0,
-    prep: 6,
-    status: "active",
-  },
-  {
-    id: "SUB002",
-    code: "MATH201",
-    name: "Calculus I",
-    description:
-      "Limits, derivatives, and integrals of algebraic and transcendental functions",
-    units: 4,
-    lec: 4,
-    lab: 0,
-    prep: 8,
-    status: "active",
-  },
-  {
-    id: "SUB003",
-    code: "PHYS101",
-    name: "Physics for Scientists and Engineers",
-    description:
-      "Mechanics, kinematics, dynamics, energy, momentum, and related topics",
-    units: 4,
-    lec: 3,
-    lab: 3,
-    prep: 6,
-    status: "active",
-  },
-  {
-    id: "SUB004",
-    code: "BIO150",
-    name: "Introduction to Biology",
-    description: "Cell structure, genetics, evolution, and biological systems",
-    units: 3,
-    lec: 2,
-    lab: 3,
-    prep: 4,
-    status: "inactive",
-  },
-  {
-    id: "SUB005",
-    code: "CHEM101",
-    name: "General Chemistry",
-    description:
-      "Atomic structure, chemical bonding, stoichiometry, and states of matter",
-    units: 4,
-    lec: 3,
-    lab: 3,
-    prep: 6,
-    status: "active",
-  },
-];
-
 export default function SubjectsPage() {
-  const [subjects, setSubjects] = useState<Subject[]>(initialSubjects);
+  const [subjects, setSubjects] = useState<Subject[]>([]);
+  const [filteredSubjects, setFilteredSubjects] = useState<Subject[]>([]);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedSubject, setSelectedSubject] = useState<Subject | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
+
+  // Fetch subjects on component mount
+  useEffect(() => {
+    fetchSubjects();
+  }, []);
+
+  // Apply filters and search when subjects, searchQuery, or statusFilter changes
+  useEffect(() => {
+    let filtered = [...subjects];
+
+    // Apply status filter
+    if (statusFilter !== "all") {
+      filtered = filtered.filter(subject => subject.status === statusFilter);
+    }
+
+    // Apply search
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      filtered = filtered.filter(
+        subject =>
+          subject.code.toLowerCase().includes(query) ||
+          subject.name.toLowerCase().includes(query) ||
+          subject.description.toLowerCase().includes(query)
+      );
+    }
+
+    setFilteredSubjects(filtered);
+  }, [subjects, searchQuery, statusFilter]);
+
+  const fetchSubjects = async () => {
+    try {
+      const response = await fetch("/api/subjects");
+      if (!response.ok) throw new Error("Failed to fetch subjects");
+      const data = await response.json();
+      setSubjects(data);
+    } catch (error) {
+      toast.error("Failed to load subjects");
+      console.error(error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   // Function to add a new subject
-  const handleAddSubject = (subject: Omit<Subject, "id">) => {
-    // Generate a simple ID (in a real app, this would come from the backend)
-    const newId = `SUB${String(subjects.length + 1).padStart(3, "0")}`;
+  const handleAddSubject = async (subject: Omit<Subject, "id">) => {
+    try {
+      const response = await fetch("/api/subjects", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(subject),
+      });
 
-    const newSubject: Subject = {
-      id: newId,
-      ...subject,
-    };
-
-    setSubjects([...subjects, newSubject]);
-    setIsAddDialogOpen(false);
+      if (!response.ok) throw new Error("Failed to add subject");
+      
+      const newSubject = await response.json();
+      setSubjects([...subjects, newSubject]);
+      setIsAddDialogOpen(false);
+      toast.success("Subject added successfully");
+    } catch (error) {
+      toast.error("Failed to add subject");
+      console.error(error);
+    }
   };
 
   // Function to edit a subject
-  const handleEditSubject = (updatedSubject: Subject) => {
-    setSubjects(
-      subjects.map(subject =>
-        subject.id === updatedSubject.id ? updatedSubject : subject
-      )
-    );
-    setIsEditDialogOpen(false);
-    setSelectedSubject(null);
+  const handleEditSubject = async (updatedSubject: Subject) => {
+    try {
+      const response = await fetch(`/api/subjects`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(updatedSubject),
+      });
+
+      if (!response.ok) throw new Error("Failed to update subject");
+      
+      const updated = await response.json();
+      setSubjects(
+        subjects.map(subject =>
+          subject.id === updated.id ? updated : subject
+        )
+      );
+      setIsEditDialogOpen(false);
+      setSelectedSubject(null);
+      toast.success("Subject updated successfully");
+    } catch (error) {
+      toast.error("Failed to update subject");
+      console.error(error);
+    }
   };
 
   // Function to toggle subject status
-  const handleToggleStatus = (id: string) => {
-    setSubjects(
-      subjects.map(subject =>
-        subject.id === id
-          ? {
-              ...subject,
-              status: subject.status === "active" ? "inactive" : "active",
-            }
-          : subject
-      )
-    );
+  const handleToggleStatus = async (id: string) => {
+    try {
+      const subject = subjects.find(s => s.id === id);
+      if (!subject) throw new Error("Subject not found");
+
+      const updatedSubject = {
+        ...subject,
+        status: subject.status === "active" ? "inactive" : "active",
+      };
+
+      const response = await fetch("/api/subjects", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(updatedSubject),
+      });
+
+      if (!response.ok) throw new Error("Failed to update subject status");
+      
+      const updated = await response.json();
+      setSubjects(
+        subjects.map(subject =>
+          subject.id === updated.id ? updated : subject
+        )
+      );
+      toast.success("Subject status updated successfully");
+    } catch (error) {
+      toast.error("Failed to update subject status");
+      console.error(error);
+    }
+  };
+
+  // Function to delete a subject
+  const handleDelete = async (id: string) => {
+    try {
+      const response = await fetch(`/api/subjects?id=${id}`, {
+        method: "DELETE",
+      });
+
+      if (!response.ok) throw new Error("Failed to delete subject");
+      
+      setSubjects(subjects.filter(subject => subject.id !== id));
+      toast.success("Subject deleted successfully");
+    } catch (error) {
+      toast.error("Failed to delete subject");
+      console.error(error);
+    }
   };
 
   // Function to open edit dialog
@@ -133,6 +195,10 @@ export default function SubjectsPage() {
     setSelectedSubject(subject);
     setIsEditDialogOpen(true);
   };
+
+  if (isLoading) {
+    return <div>Loading...</div>;
+  }
 
   return (
     <div className="space-y-6">
@@ -149,10 +215,36 @@ export default function SubjectsPage() {
         </Button>
       </div>
 
+      <div className="flex items-center gap-4">
+        <div className="relative flex-1">
+          <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Search subjects..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-8"
+          />
+        </div>
+        <Select
+          value={statusFilter}
+          onValueChange={(value: "all" | "active" | "inactive") => setStatusFilter(value)}
+        >
+          <SelectTrigger className="w-[180px]">
+            <SelectValue placeholder="Filter by status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Status</SelectItem>
+            <SelectItem value="active">Active</SelectItem>
+            <SelectItem value="inactive">Inactive</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
       <SubjectTable
-        subjects={subjects}
+        subjects={filteredSubjects}
         onEdit={handleEdit}
         onToggleStatus={handleToggleStatus}
+        onDelete={handleDelete}
       />
 
       <AddSubjectDialog

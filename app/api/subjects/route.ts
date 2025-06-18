@@ -1,38 +1,83 @@
-import { NextResponse } from "next/server";
-import type { NextRequest } from "next/server";
+import { withApiHandler } from "@/lib/utils/withAPIHandler";
+import { axiosGet, axiosPost, axiosPut, axiosDelete } from "@/lib/utils/axiosUtil";
+import { NextRequest, NextResponse } from "next/server";
 
-// Mock database
-const subjects = [
-  {
-    id: "SUB001",
-    code: "CS101",
-    name: "Introduction to Computer Science",
-    units: 3,
-    description: "Basic concepts of computer science",
-    prerequisites: [],
-    status: "active",
-  },
-  {
-    id: "SUB002",
-    code: "CS201",
-    name: "Data Structures and Algorithms",
-    units: 4,
-    description: "Study of data structures and algorithms",
-    prerequisites: ["CS101"],
-    status: "active",
-  },
-];
+// GET all subjects
+export const GET = withApiHandler(async (req: NextRequest) => {
+  try {
+    const { data } = await axiosGet("/api/subjects");
+    return NextResponse.json(data, { status: 200 });
+  } catch (error: any) {
+    if (error.response?.status === 404) {
+      return NextResponse.json(
+        { message: "Subjects endpoint not found. Please check the API URL configuration." },
+        { status: 404 }
+      );
+    }
+    throw error;
+  }
+});
 
-export async function GET() {
-  return NextResponse.json(subjects);
-}
+// Create new subject
+export const POST = withApiHandler(async (req: NextRequest) => {
+  try {
+    const body = await req.json();
+    const { data } = await axiosPost("/api/subjects", body);
+    return NextResponse.json(data, { status: 201 });
+  } catch (error: any) {
+    if (error.response?.status === 404) {
+      return NextResponse.json(
+        { message: "Subjects endpoint not found. Please check the API URL configuration." },
+        { status: 404 }
+      );
+    }
+    throw error;
+  }
+});
 
-export async function POST(request: NextRequest) {
-  const body = await request.json();
-  const newSubject = {
-    id: `SUB${String(subjects.length + 1).padStart(3, "0")}`,
-    ...body,
-  };
-  subjects.push(newSubject);
-  return NextResponse.json(newSubject, { status: 201 });
-}
+// Update subject
+export const PUT = withApiHandler(async (req: NextRequest) => {
+  try {
+    const body = await req.json();
+    if (!body.id) {
+      return NextResponse.json(
+        { message: "Subject ID is required" },
+        { status: 400 }
+      );
+    }
+    const { data } = await axiosPut(`/api/subjects/${body.id}`, body);
+    return NextResponse.json(data, { status: 200 });
+  } catch (error: any) {
+    if (error.response?.status === 404) {
+      return NextResponse.json(
+        { message: "Subjects endpoint not found. Please check the API URL configuration." },
+        { status: 404 }
+      );
+    }
+    throw error;
+  }
+});
+
+// Delete subject
+export const DELETE = withApiHandler(async (req: NextRequest) => {
+  try {
+    const { searchParams } = new URL(req.url);
+    const id = searchParams.get("id");
+    if (!id) {
+      return NextResponse.json(
+        { message: "Subject ID is required" },
+        { status: 400 }
+      );
+    }
+    const { data } = await axiosDelete(`/api/subjects/${id}`);
+    return NextResponse.json(data, { status: 200 });
+  } catch (error: any) {
+    if (error.response?.status === 404) {
+      return NextResponse.json(
+        { message: "Subjects endpoint not found. Please check the API URL configuration." },
+        { status: 404 }
+      );
+    }
+    throw error;
+  }
+});
