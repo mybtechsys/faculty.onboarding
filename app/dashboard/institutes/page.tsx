@@ -1,10 +1,18 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Plus } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { InstituteTable } from "@/app/dashboard/institutes/components/institute-table";
 import { AddInstituteDialog } from "@/app/dashboard/institutes/components/add-institute-dialog";
 import { EditInstituteDialog } from "@/app/dashboard/institutes/components/edit-institute-dialog";
@@ -21,15 +29,41 @@ export interface Institute {
 
 export default function InstitutesPage() {
   const [institutes, setInstitutes] = useState<Institute[]>([]);
+  const [filteredInstitutes, setFilteredInstitutes] = useState<Institute[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedInstitute, setSelectedInstitute] = useState<Institute | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
 
   // Fetch institutes on component mount
   useEffect(() => {
     fetchInstitutes();
   }, []);
+
+  // Filter institutes when search query or status filter changes
+  useEffect(() => {
+    let filtered = institutes;
+    
+    // Apply status filter
+    if (statusFilter !== "all") {
+      filtered = filtered.filter(institute => institute.status === statusFilter);
+    }
+    
+    // Apply search filter
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      filtered = filtered.filter(
+        institute =>
+          institute.name.toLowerCase().includes(query) ||
+          institute.shortName.toLowerCase().includes(query) ||
+          institute.location.toLowerCase().includes(query)
+      );
+    }
+    
+    setFilteredInstitutes(filtered);
+  }, [institutes, searchQuery, statusFilter]);
 
   // Function to fetch institutes
   const fetchInstitutes = async () => {
@@ -98,6 +132,18 @@ export default function InstitutesPage() {
     setIsEditDialogOpen(true);
   };
 
+  // Function to delete an institute
+  const handleDeleteInstitute = async (id: string) => {
+    try {
+      await instituteService.delete(id);
+      setInstitutes(institutes.filter(institute => institute.id !== id));
+      toast.success("Institute deleted successfully");
+    } catch (error) {
+      toast.error("Failed to delete institute");
+      console.error("Error deleting institute:", error);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -113,10 +159,36 @@ export default function InstitutesPage() {
         </Button>
       </div>
 
+      <div className="flex items-center gap-4">
+        <div className="relative flex-1">
+          <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Search institutes..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-8"
+          />
+        </div>
+        <Select
+          value={statusFilter}
+          onValueChange={(value: "all" | "active" | "inactive") => setStatusFilter(value)}
+        >
+          <SelectTrigger className="w-[180px]">
+            <SelectValue placeholder="Filter by status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Status</SelectItem>
+            <SelectItem value="active">Active</SelectItem>
+            <SelectItem value="inactive">Inactive</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
       <InstituteTable
-        institutes={institutes}
+        institutes={filteredInstitutes}
         onEdit={handleEdit}
         onToggleStatus={handleToggleStatus}
+        onDelete={handleDeleteInstitute}
         isLoading={isLoading}
       />
 
