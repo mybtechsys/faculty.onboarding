@@ -1,39 +1,63 @@
-import { NextResponse } from "next/server";
-import type { NextRequest } from "next/server";
+import { withApiHandler } from "@/lib/utils/withAPIHandler";
+import { axiosGet, axiosPost, axiosDelete } from "@/lib/utils/axiosUtil";
+import { NextRequest, NextResponse } from "next/server";
 
-// Mock database
-const users = [
-  {
-    id: "USR001",
-    email: "michael.scott@example.com",
-    firstName: "Michael",
-    lastName: "Scott",
-    role: "faculty",
-    status: "active",
-    lastLogin: "2024-02-20T10:00:00Z",
-  },
-  {
-    id: "USR002",
-    email: "jim.halpert@example.com",
-    firstName: "Jim",
-    lastName: "Halpert",
-    role: "faculty",
-    status: "active",
-    lastLogin: "2024-02-20T09:30:00Z",
-  },
-];
+export const GET = withApiHandler(async (req: NextRequest) => {
+  try {
+    const { data } = await axiosGet("/users");
+    return NextResponse.json(data, { status: 200 });
+  } catch (error: any) {
+    if (error.response?.status === 404) {
+      return NextResponse.json(
+        { message: "Users endpoint not found. Please check the API URL configuration." },
+        { status: 404 }
+      );
+    }
+    return NextResponse.json(
+      { message: "Internal Server Error" },
+      { status: 500 }
+    );
+  }
+});
 
-export async function GET() {
-  return NextResponse.json(users);
-}
+export const POST = withApiHandler(async (req: NextRequest) => {
+  try {
+    const body = await req.json();
+    const { data } = await axiosPost("/users", body);
+    return NextResponse.json(data, { status: 201 });
+  } catch (error: any) {
+    if (error.response?.status === 404) {
+      return NextResponse.json(
+        { message: "Users endpoint not found. Please check the API URL configuration." },
+        { status: 404 }
+      );
+    }
+    return NextResponse.json(
+      { message: "Internal Server Error" },
+      { status: 500 }
+    );
+  }
+});
 
-export async function POST(request: NextRequest) {
-  const body = await request.json();
-  const newUser = {
-    id: `USR${String(users.length + 1).padStart(3, "0")}`,
-    ...body,
-    lastLogin: new Date().toISOString(),
-  };
-  users.push(newUser);
-  return NextResponse.json(newUser, { status: 201 });
-}
+export const DELETE = withApiHandler(async (req: NextRequest) => {
+  const { searchParams } = new URL(req.url);
+  const id = searchParams.get("id");
+  if (!id) {
+    return NextResponse.json({ message: "User id is required" }, { status: 400 });
+  }
+  try {
+    await axiosDelete(`/users/${id}`);
+    return NextResponse.json({ message: "User deleted successfully" }, { status: 200 });
+  } catch (error: any) {
+    if (error.response?.status === 404) {
+      return NextResponse.json(
+        { message: "User not found." },
+        { status: 404 }
+      );
+    }
+    return NextResponse.json(
+      { message: "Internal Server Error" },
+      { status: 500 }
+    );
+  }
+});

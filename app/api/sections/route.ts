@@ -1,38 +1,83 @@
-import { NextResponse } from "next/server";
-import type { NextRequest } from "next/server";
+import { withApiHandler } from "@/lib/utils/withAPIHandler";
+import { axiosGet, axiosPost, axiosPut, axiosDelete } from "@/lib/utils/axiosUtil";
+import { NextRequest, NextResponse } from "next/server";
 
-// Mock database
-const sections = [
-  {
-    id: "SEC001",
-    curriculum: "Computer Science",
-    academicYear: "2023-2024",
-    semester: "1st Semester",
-    yearLevel: "1st Year",
-    name: "Section A",
-    status: "active",
-  },
-  {
-    id: "SEC002",
-    curriculum: "Computer Science",
-    academicYear: "2023-2024",
-    semester: "1st Semester",
-    yearLevel: "2nd Year",
-    name: "Section B",
-    status: "active",
-  },
-];
+// GET all sections
+export const GET = withApiHandler(async (req: NextRequest) => {
+  try {
+    const { data } = await axiosGet("/api/sections");
+    return NextResponse.json(data, { status: 200 });
+  } catch (error: any) {
+    if (error.response?.status === 404) {
+      return NextResponse.json(
+        { message: "Sections endpoint not found. Please check the API URL configuration." },
+        { status: 404 }
+      );
+    }
+    throw error;
+  }
+});
 
-export async function GET() {
-  return NextResponse.json(sections);
-}
+// Create new section
+export const POST = withApiHandler(async (req: NextRequest) => {
+  try {
+    const body = await req.json();
+    const { data } = await axiosPost("/api/sections", body);
+    return NextResponse.json(data, { status: 201 });
+  } catch (error: any) {
+    if (error.response?.status === 404) {
+      return NextResponse.json(
+        { message: "Sections endpoint not found. Please check the API URL configuration." },
+        { status: 404 }
+      );
+    }
+    throw error;
+  }
+});
 
-export async function POST(request: NextRequest) {
-  const body = await request.json();
-  const newSection = {
-    id: `SEC${String(sections.length + 1).padStart(3, "0")}`,
-    ...body,
-  };
-  sections.push(newSection);
-  return NextResponse.json(newSection, { status: 201 });
-}
+// Update section
+export const PUT = withApiHandler(async (req: NextRequest) => {
+  try {
+    const body = await req.json();
+    if (!body.id) {
+      return NextResponse.json(
+        { message: "Section ID is required" },
+        { status: 400 }
+      );
+    }
+    const { data } = await axiosPut(`/api/sections/${body.id}`, body);
+    return NextResponse.json(data, { status: 200 });
+  } catch (error: any) {
+    if (error.response?.status === 404) {
+      return NextResponse.json(
+        { message: "Sections endpoint not found. Please check the API URL configuration." },
+        { status: 404 }
+      );
+    }
+    throw error;
+  }
+});
+
+// Delete section
+export const DELETE = withApiHandler(async (req: NextRequest) => {
+  try {
+    const { searchParams } = new URL(req.url);
+    const id = searchParams.get("id");
+    if (!id) {
+      return NextResponse.json(
+        { message: "Section ID is required" },
+        { status: 400 }
+      );
+    }
+    const { data } = await axiosDelete(`/api/sections/${id}`);
+    return NextResponse.json(data, { status: 200 });
+  } catch (error: any) {
+    if (error.response?.status === 404) {
+      return NextResponse.json(
+        { message: "Sections endpoint not found. Please check the API URL configuration." },
+        { status: 404 }
+      );
+    }
+    throw error;
+  }
+});

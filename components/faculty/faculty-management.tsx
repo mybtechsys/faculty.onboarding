@@ -88,17 +88,14 @@ export function FacultyManagement() {
             Manage faculty members and their information
           </p>
         </div>
-        <Button onClick={() => setIsAddModalOpen(true)} className="gap-2">
-          <Plus className="h-4 w-4" />
-          Add Faculty
-        </Button>
+   
       </div>
 
       <DataTable
         columns={columns}
         data={facultyList}
         loading={isLoading}
-        searchKey="name"
+        searchKey="name" 
         title="Faculty Members"
         onAdd={() => setIsAddModalOpen(true)}
         addLabel="Add Faculty"
@@ -106,7 +103,7 @@ export function FacultyManagement() {
 
       {/* Add Faculty Modal */}
       <FormModal
-        open={isAddModalOpen}
+         open={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
         title="Add New Faculty"
         description="Create a new faculty member profile"

@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { UserTable } from "@/app/dashboard/users/components/user-table";
 import { AddUserDialog } from "@/app/dashboard/users/components/add-user-dialog";
 import { EditUserDialog } from "@/app/dashboard/users/components/edit-user-dialog";
+import { useUsers, useDeleteUser } from "./hooks/use-users";
+import { toast } from "sonner";
 
 // Define the User type
 export interface User {
@@ -17,50 +19,6 @@ export interface User {
   institute: string;
   status: "active" | "inactive";
 }
-
-// Sample data
-const initialUsers: User[] = [
-  {
-    id: "USR001",
-    code: "ADMIN001",
-    name: "John Smith",
-    position: "System Administrator",
-    institute: "Information Technology Department",
-    status: "active",
-  },
-  {
-    id: "USR002",
-    code: "PROF001",
-    name: "Sarah Johnson",
-    position: "Professor",
-    institute: "Department of Computer Science",
-    status: "active",
-  },
-  {
-    id: "USR003",
-    code: "STAFF001",
-    name: "Michael Brown",
-    position: "Staff",
-    institute: "Department of Mathematics",
-    status: "active",
-  },
-  {
-    id: "USR004",
-    code: "DEAN001",
-    name: "Emily Davis",
-    position: "Dean",
-    institute: "College of Engineering",
-    status: "inactive",
-  },
-  {
-    id: "USR005",
-    code: "PROF002",
-    name: "Robert Wilson",
-    position: "Professor",
-    institute: "Department of Physics",
-    status: "active",
-  },
-];
 
 // Sample positions for dropdown
 export const positions = [
@@ -101,52 +59,45 @@ export const institutes = [
 ];
 
 export default function UsersPage() {
-  const [users, setUsers] = useState<User[]>(initialUsers);
+  const { data: users = [], isLoading, error } = useUsers();
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const { mutateAsync: deleteUser, isPending: isDeleting } = useDeleteUser();
 
-  // Function to add a new user
-  const handleAddUser = (user: Omit<User, "id">) => {
-    // Generate a simple ID (in a real app, this would come from the backend)
-    const newId = `USR${String(users.length + 1).padStart(3, "0")}`;
+  // Function to add a new user (to be implemented with API)
+  // const handleAddUser = (user: Omit<User, "id">) => {
+  //   // TODO: Implement API call
+  // };
 
-    const newUser: User = {
-      id: newId,
-      ...user,
-    };
-
-    setUsers([...users, newUser]);
-    setIsAddDialogOpen(false);
-  };
-
-  // Function to edit a user
+  // Function to edit a user (to be implemented with API)
   const handleEditUser = (updatedUser: User) => {
-    setUsers(
-      users.map(user => (user.id === updatedUser.id ? updatedUser : user))
-    );
+    // TODO: Implement API call
+    setSelectedUser(updatedUser);
     setIsEditDialogOpen(false);
-    setSelectedUser(null);
   };
 
-  // Function to toggle user status
-  const handleToggleStatus = (id: string) => {
-    setUsers(
-      users.map(user =>
-        user.id === id
-          ? {
-              ...user,
-              status: user.status === "active" ? "inactive" : "active",
-            }
-          : user
-      )
-    );
-  };
+  // Function to toggle user status (to be implemented with API)
+  // const handleToggleStatus = (id: string) => {
+  //   // TODO: Implement API call
+  // };
 
   // Function to open edit dialog
   const handleEdit = (user: User) => {
     setSelectedUser(user);
     setIsEditDialogOpen(true);
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!window.confirm("Are you sure you want to delete this user? This action cannot be undone.")) return;
+    try {
+      await deleteUser(id);
+      toast.success("User deleted successfully");
+    } catch (e) {
+      toast.error("Failed to delete user");
+    }
   };
 
   return (
@@ -164,16 +115,26 @@ export default function UsersPage() {
         </Button>
       </div>
 
-      <UserTable
-        users={users}
-        onEdit={handleEdit}
-        onToggleStatus={handleToggleStatus}
-      />
+      {isLoading ? (
+        <div>Loading users...</div>
+      ) : error ? (
+        <div className="text-red-500">Failed to load users.</div>
+      ) : (
+        <UserTable
+          users={users}
+          onEdit={handleEdit}
+          onToggleStatus={() => {}}
+          onDelete={handleDelete}
+          search={search}
+          statusFilter={statusFilter}
+          onSearchChange={setSearch}
+          onStatusFilterChange={setStatusFilter}
+        />
+      )}
 
       <AddUserDialog
         open={isAddDialogOpen}
         onOpenChange={setIsAddDialogOpen}
-        onAdd={handleAddUser}
       />
 
       {selectedUser && (

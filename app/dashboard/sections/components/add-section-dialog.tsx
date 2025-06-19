@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import type { Section } from "@/app/dashboard/sections/page";
 import { curricula, academicYears } from "@/app/dashboard/sections/page";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -78,6 +79,7 @@ export function AddSectionDialog({
   // Handle form submission
   function onSubmit(values: FormValues) {
     onAdd(values);
+    toast.success("Section added successfully");
     form.reset();
   }
 

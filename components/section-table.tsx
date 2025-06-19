@@ -25,19 +25,20 @@ interface SectionTableProps {
   sections: Section[];
   onEdit: (section: Section) => void;
   onToggleStatus: (id: string) => void;
+  onDelete: (id: string) => void;
 }
 
 export function SectionTable({
   sections,
   onEdit,
   onToggleStatus,
+  onDelete,
 }: SectionTableProps) {
   return (
     <div className="rounded-md border overflow-x-auto">
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="w-[80px]">ID</TableHead>
             <TableHead className="hidden md:table-cell">Curriculum</TableHead>
             <TableHead className="hidden lg:table-cell">
               Academic Year
@@ -52,14 +53,13 @@ export function SectionTable({
         <TableBody>
           {sections.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={8} className="h-24 text-center">
+              <TableCell colSpan={7} className="h-24 text-center">
                 No sections found.
               </TableCell>
             </TableRow>
           ) : (
             sections.map(section => (
               <TableRow key={section.id}>
-                <TableCell className="font-medium">{section.id}</TableCell>
                 <TableCell className="hidden md:table-cell">
                   {section.curriculum}
                 </TableCell>
@@ -110,6 +110,9 @@ export function SectionTable({
                       <DropdownMenuItem onClick={() => onEdit(section)}>
                         <Edit className="mr-2 h-4 w-4" />
                         Edit
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => onDelete(section.id)} className="text-red-600">
+                        Delete
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>

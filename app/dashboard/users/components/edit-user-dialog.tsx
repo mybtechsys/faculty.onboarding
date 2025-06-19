@@ -3,9 +3,10 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { User } from "@/app/dashboard/users/page";
 import { positions, institutes } from "@/app/dashboard/users/page";
+import { userService } from "@/lib/services/userService";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -52,7 +53,7 @@ interface EditUserDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   user: User;
-  onSave: (user: User) => void;
+  onSave: (user: any) => void;
 }
 
 export function EditUserDialog({
@@ -86,9 +87,18 @@ export function EditUserDialog({
     });
   }, [form, user]);
 
+  const [loading, setLoading] = useState(false);
+
   // Handle form submission
-  function onSubmit(values: FormValues) {
-    onSave(values);
+  async function onSubmit(values: FormValues) {
+    setLoading(true);
+    try {
+      const updated = await userService.update(values.id, values as any);
+      onSave({ ...user, ...updated });
+      onOpenChange(false);
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -235,7 +245,9 @@ export function EditUserDialog({
               >
                 Cancel
               </Button>
-              <Button type="submit">Save Changes</Button>
+              <Button type="submit" disabled={loading}>
+                {loading ? "Saving..." : "Save Changes"}
+              </Button>
             </DialogFooter>
           </form>
         </Form>

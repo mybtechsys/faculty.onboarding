@@ -1,12 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { SectionTable } from "@/components/section-table";
 import { AddSectionDialog } from "@/app/dashboard/sections/components/add-section-dialog";
 import { EditSectionDialog } from "@/app/dashboard/sections/components/edit-section-dialog";
+import { useSections, useCreateSection, useUpdateSection, useDeleteSection } from "./hooks/use-sections";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 // Define the Section type
 export interface Section {
@@ -24,55 +33,6 @@ export interface Section {
   name: string;
   status: "active" | "inactive";
 }
-
-// Sample data
-const initialSections: Section[] = [
-  {
-    id: "SEC001",
-    curriculum: "Computer Science",
-    academicYear: "2023-2024",
-    semester: "First",
-    yearLevel: "First Year",
-    name: "CS-1A",
-    status: "active",
-  },
-  {
-    id: "SEC002",
-    curriculum: "Computer Science",
-    academicYear: "2023-2024",
-    semester: "First",
-    yearLevel: "Second Year",
-    name: "CS-2B",
-    status: "active",
-  },
-  {
-    id: "SEC003",
-    curriculum: "Mathematics",
-    academicYear: "2023-2024",
-    semester: "First",
-    yearLevel: "First Year",
-    name: "MATH-1A",
-    status: "active",
-  },
-  {
-    id: "SEC004",
-    curriculum: "Physics",
-    academicYear: "2023-2024",
-    semester: "Second",
-    yearLevel: "Third Year",
-    name: "PHYS-3C",
-    status: "inactive",
-  },
-  {
-    id: "SEC005",
-    curriculum: "Engineering",
-    academicYear: "2023-2024",
-    semester: "Summer",
-    yearLevel: "Fourth Year",
-    name: "ENG-4A",
-    status: "active",
-  },
-];
 
 // Sample curricula for dropdown
 export const curricula = [
@@ -102,48 +62,44 @@ export const academicYears = [
 ];
 
 export default function SectionsPage() {
-  const [sections, setSections] = useState<Section[]>(initialSections);
+  const { data: sections = [], isLoading, isError } = useSections();
+  const createSection = useCreateSection();
+  const updateSection = useUpdateSection();
+  const deleteSection = useDeleteSection();
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedSection, setSelectedSection] = useState<Section | null>(null);
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("");
+
+  // Filter and search logic
+  const filteredSections = useMemo(() => {
+    return sections.filter(section => {
+      const matchesSearch =
+        (section.name?.toLowerCase() ?? "").includes(search.toLowerCase()) ||
+        (section.curriculum?.toLowerCase() ?? "").includes(search.toLowerCase()) ||
+        (section.academicYear?.toLowerCase() ?? "").includes(search.toLowerCase());
+      const matchesFilter = filter ? section.curriculum === filter : true;
+      return matchesSearch && matchesFilter;
+    });
+  }, [sections, search, filter]);
 
   // Function to add a new section
   const handleAddSection = (section: Omit<Section, "id">) => {
-    // Generate a simple ID (in a real app, this would come from the backend)
-    const newId = `SEC${String(sections.length + 1).padStart(3, "0")}`;
-
-    const newSection: Section = {
-      id: newId,
-      ...section,
-    };
-
-    setSections([...sections, newSection]);
+    createSection.mutate(section);
     setIsAddDialogOpen(false);
   };
 
   // Function to edit a section
   const handleEditSection = (updatedSection: Section) => {
-    setSections(
-      sections.map(section =>
-        section.id === updatedSection.id ? updatedSection : section
-      )
-    );
+    updateSection.mutate(updatedSection);
     setIsEditDialogOpen(false);
     setSelectedSection(null);
   };
 
-  // Function to toggle section status
-  const handleToggleStatus = (id: string) => {
-    setSections(
-      sections.map(section =>
-        section.id === id
-          ? {
-              ...section,
-              status: section.status === "active" ? "inactive" : "active",
-            }
-          : section
-      )
-    );
+  // Function to delete a section
+  const handleDeleteSection = (id: string) => {
+    deleteSection.mutate(id);
   };
 
   // Function to open edit dialog
@@ -151,6 +107,19 @@ export default function SectionsPage() {
     setSelectedSection(section);
     setIsEditDialogOpen(true);
   };
+
+  // Function to toggle section status (placeholder)
+  const handleToggleStatus = (id: string) => {
+    // TODO: Implement API call
+  };
+
+  if (isLoading) {
+    return <div>Loading sections...</div>;
+  }
+
+  if (isError) {
+    return <div>Failed to load sections.</div>;
+  }
 
   return (
     <div className="space-y-6">
@@ -166,19 +135,38 @@ export default function SectionsPage() {
           Add Section
         </Button>
       </div>
-
+      <div className="flex gap-4 items-center mb-2">
+        <Input
+          type="text"
+          placeholder="Search by name, curriculum, or year..."
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          className="w-64"
+        />
+        <Select value={filter || undefined} onValueChange={v => setFilter(v || "")}>
+          <SelectTrigger className="w-64">
+            <SelectValue placeholder="All Curricula" />
+          </SelectTrigger>
+          <SelectContent>
+            {curricula.map(c => (
+              <SelectItem key={c} value={c}>
+                {c}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
       <SectionTable
-        sections={sections}
+        sections={filteredSections}
         onEdit={handleEdit}
         onToggleStatus={handleToggleStatus}
+        onDelete={handleDeleteSection}
       />
-
       <AddSectionDialog
         open={isAddDialogOpen}
         onOpenChange={setIsAddDialogOpen}
         onAdd={handleAddSection}
       />
-
       {selectedSection && (
         <EditSectionDialog
           open={isEditDialogOpen}

@@ -31,6 +31,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useAddUser } from "../hooks/use-users";
 
 // Define the form schema
 const formSchema = z.object({
@@ -49,13 +50,11 @@ type FormValues = z.infer<typeof formSchema>;
 interface AddUserDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onAdd: (user: Omit<User, "id">) => void;
 }
 
 export function AddUserDialog({
   open,
   onOpenChange,
-  onAdd,
 }: AddUserDialogProps) {
   // Initialize the form
   const form = useForm<FormValues>({
@@ -69,10 +68,17 @@ export function AddUserDialog({
     },
   });
 
+  const { mutateAsync, isPending, error } = useAddUser();
+
   // Handle form submission
-  function onSubmit(values: FormValues) {
-    onAdd(values);
-    form.reset();
+  async function onSubmit(values: FormValues) {
+    try {
+      await mutateAsync(values);
+      form.reset();
+      onOpenChange(false);
+    } catch (e) {
+      // Error is handled below
+    }
   }
 
   return (
@@ -205,8 +211,13 @@ export function AddUserDialog({
               >
                 Cancel
               </Button>
-              <Button type="submit">Add User</Button>
+              <Button type="submit" disabled={isPending}>
+                {isPending ? "Adding..." : "Add User"}
+              </Button>
             </DialogFooter>
+            {error && (
+              <div className="text-red-500 text-sm mt-2">Failed to add user.</div>
+            )}
           </form>
         </Form>
       </DialogContent>

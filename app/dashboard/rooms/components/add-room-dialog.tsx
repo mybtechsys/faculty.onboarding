@@ -76,7 +76,7 @@ export function AddRoomDialog({
   function onSubmit(values: FormValues) {
     onAdd({
       ...values,
-      secondaryOffice: values.secondaryOffice || "",
+      secondaryOffice: (values.secondaryOffice ?? "") === "none" ? "" : (values.secondaryOffice ?? ""),
     });
     form.reset();
   }
@@ -204,7 +204,7 @@ export function AddRoomDialog({
                     <FormLabel>Secondary Office</FormLabel>
                     <Select
                       onValueChange={field.onChange}
-                      defaultValue={field.value}
+                      defaultValue={field.value ? field.value : 'none'}
                     >
                       <FormControl>
                         <SelectTrigger>
@@ -212,7 +212,7 @@ export function AddRoomDialog({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="">None</SelectItem>
+                        <SelectItem value="none">None</SelectItem>
                         {offices.map((office) => (
                           <SelectItem key={office} value={office}>
                             {office}
