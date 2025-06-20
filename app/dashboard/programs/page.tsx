@@ -17,16 +17,7 @@ import { ProgramTable } from "@/app/dashboard/programs/components/program-table"
 import { AddProgramDialog } from "@/app/dashboard/programs/components/add-program-dialog";
 import { EditProgramDialog } from "@/app/dashboard/programs/components/edit-program-dialog";
 import { programService } from "@/lib/services/programService";
-
-// Define the Program type
-export interface Program {
-  id: string;
-  office: string;
-  shortName: string;
-  name: string;
-  status: "active" | "inactive";
-  focalPerson: string;
-}
+import { Program } from "@/lib/types";
 
 export default function ProgramsPage() {
   const [programs, setPrograms] = useState<Program[]>([]);
@@ -36,7 +27,9 @@ export default function ProgramsPage() {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedProgram, setSelectedProgram] = useState<Program | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | "active" | "inactive"
+  >("all");
 
   // Fetch programs on component mount
   useEffect(() => {
@@ -49,14 +42,14 @@ export default function ProgramsPage() {
 
     // Apply status filter
     if (statusFilter !== "all") {
-      result = result.filter(program => program.status === statusFilter);
+      result = result.filter((program) => program.status === statusFilter);
     }
 
     // Apply search filter
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
       result = result.filter(
-        program =>
+        (program) =>
           program.name.toLowerCase().includes(query) ||
           program.shortName.toLowerCase().includes(query) ||
           program.office.toLowerCase().includes(query) ||
@@ -75,46 +68,53 @@ export default function ProgramsPage() {
       setPrograms(data);
     } catch (error) {
       toast.error("Failed to fetch programs");
+      console.error("Error fetching programs:", error);
     } finally {
       setIsLoading(false);
     }
   };
 
   // Function to add a new program
-  const handleAddProgram = async (program: Program) => {
-    setPrograms([...programs, program]);
-    setIsAddDialogOpen(false);
+  const handleAddProgram = async (program: Omit<Program, "id">) => {
+    try {
+      const newProgram = await programService.create(program);
+      setPrograms([...programs, newProgram]);
+      setIsAddDialogOpen(false);
+      toast.success("Program added successfully");
+    } catch (error) {
+      toast.error("Failed to add program");
+      console.error("Error adding program:", error);
+    }
   };
 
   // Function to edit a program
   const handleEditProgram = async (updatedProgram: Program) => {
     try {
-      await programService.update(updatedProgram.id, updatedProgram);
+      const result = await programService.update(
+        updatedProgram.id,
+        updatedProgram
+      );
       setPrograms(
-        programs.map(program =>
-          program.id === updatedProgram.id ? updatedProgram : program
-        )
+        programs.map((program) => (program.id === result.id ? result : program))
       );
       setIsEditDialogOpen(false);
       setSelectedProgram(null);
       toast.success("Program updated successfully");
     } catch (error) {
       toast.error("Failed to update program");
+      console.error("Error updating program:", error);
     }
   };
 
   // Function to delete a program
   const handleDeleteProgram = async (id: string) => {
-    if (!window.confirm("Are you sure you want to delete this program?")) {
-      return;
-    }
-
     try {
       await programService.delete(id);
-      setPrograms(programs.filter(program => program.id !== id));
+      setPrograms(programs.filter((program) => program.id !== id));
       toast.success("Program deleted successfully");
     } catch (error) {
       toast.error("Failed to delete program");
+      console.error("Error deleting program:", error);
     }
   };
 
@@ -123,13 +123,14 @@ export default function ProgramsPage() {
     try {
       const updatedProgram = await programService.toggleStatus(id);
       setPrograms(
-        programs.map(program =>
+        programs.map((program) =>
           program.id === id ? updatedProgram : program
         )
       );
       toast.success("Program status updated successfully");
     } catch (error) {
       toast.error("Failed to update program status");
+      console.error("Error toggling program status:", error);
     }
   };
 
@@ -166,7 +167,9 @@ export default function ProgramsPage() {
         </div>
         <Select
           value={statusFilter}
-          onValueChange={(value: "all" | "active" | "inactive") => setStatusFilter(value)}
+          onValueChange={(value: "all" | "active" | "inactive") =>
+            setStatusFilter(value)
+          }
         >
           <SelectTrigger className="w-[180px]">
             <Filter className="mr-2 h-4 w-4" />

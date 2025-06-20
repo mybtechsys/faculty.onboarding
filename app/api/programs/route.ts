@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 // Mock database
-const programs = [
+let programs = [
   {
     id: "PROG001",
     office: "College of Engineering",
@@ -21,10 +21,12 @@ const programs = [
   },
 ];
 
+// GET /api/programs
 export async function GET() {
   return NextResponse.json(programs);
 }
 
+// POST /api/programs
 export async function POST(request: NextRequest) {
   const body = await request.json();
   const newProgram = {
@@ -33,4 +35,39 @@ export async function POST(request: NextRequest) {
   };
   programs.push(newProgram);
   return NextResponse.json(newProgram, { status: 201 });
+}
+
+// PUT /api/programs (for updating)
+export async function PUT(request: NextRequest) {
+  const body = await request.json();
+  const { id, ...updateData } = body;
+
+  const programIndex = programs.findIndex((program) => program.id === id);
+  if (programIndex === -1) {
+    return NextResponse.json({ error: "Program not found" }, { status: 404 });
+  }
+
+  programs[programIndex] = { ...programs[programIndex], ...updateData };
+  return NextResponse.json(programs[programIndex]);
+}
+
+// DELETE /api/programs (for deleting)
+export async function DELETE(request: NextRequest) {
+  const { searchParams } = new URL(request.url);
+  const id = searchParams.get("id");
+
+  if (!id) {
+    return NextResponse.json(
+      { error: "Program ID is required" },
+      { status: 400 }
+    );
+  }
+
+  const programIndex = programs.findIndex((program) => program.id === id);
+  if (programIndex === -1) {
+    return NextResponse.json({ error: "Program not found" }, { status: 404 });
+  }
+
+  programs.splice(programIndex, 1);
+  return NextResponse.json({ message: "Program deleted successfully" });
 }

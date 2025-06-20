@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useState } from "react";
 import { toast } from "sonner";
-import type { Program } from "@/app/dashboard/programs/page";
+import type { Program } from "@/lib/types";
 import { programService } from "@/lib/services/programService";
 
 import { Button } from "@/components/ui/button";
@@ -51,7 +51,7 @@ type FormValues = z.infer<typeof formSchema>;
 interface AddProgramDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onAdd: (program: Program) => void;
+  onAdd: (program: Omit<Program, "id">) => void;
 }
 
 export function AddProgramDialog({
@@ -77,11 +77,9 @@ export function AddProgramDialog({
   async function onSubmit(values: FormValues) {
     try {
       setIsLoading(true);
-      const newProgram = await programService.create(values);
-      onAdd(newProgram);
+      onAdd(values);
       form.reset();
       onOpenChange(false);
-      toast.success("Program added successfully");
     } catch (error) {
       toast.error("Failed to add program. Please try again.");
     } finally {

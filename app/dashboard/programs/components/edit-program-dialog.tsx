@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useEffect } from "react";
-import type { Program } from "@/app/dashboard/programs/page";
+import type { Program } from "@/lib/types";
 
 import { Button } from "@/components/ui/button";
 import {
