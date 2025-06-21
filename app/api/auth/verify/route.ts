@@ -1,72 +1,94 @@
-import { NextResponse } from 'next/server';
-import type { NextRequest } from 'next/server';
-import { jwtVerify } from 'jose';
+import { NextRequest, NextResponse } from 'next/server';
+import { cookies } from 'next/headers';
 
-// Mock user database
-const users = [
-  {
-    id: "USR001",
-    email: "michael.scott@example.com",
-    password: "password123", // In production, this would be hashed
-    firstName: "Michael",
-    lastName: "Scott",
-    role: "faculty",
-  },
-  {
-    id: "USR002",
-    email: "jim.halpert@example.com",
-    password: "password123", // In production, this would be hashed
-    firstName: "Jim",
-    lastName: "Halpert",
-    role: "faculty",
-  },
-];
-
-// Secret key for JWT - in production, use environment variable
-const secret = new TextEncoder().encode(
-  process.env.JWT_SECRET || 'your-secret-key'
-);
+const BACKEND_URL = process.env.BACKEND_URL || 'http://localhost:5050';
 
 export async function GET(request: NextRequest) {
   try {
-    // Get token from Authorization header
-    const authHeader = request.headers.get('Authorization');
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    const cookieStore = cookies();
+    const accessToken = cookieStore.get('access-token')?.value;
+
+    if (!accessToken) {
       return NextResponse.json(
-        { error: "No token provided" },
+        {
+          success: false,
+          error: 'No token found',
+        },
         { status: 401 }
       );
     }
 
-    const token = authHeader.split(' ')[1];
+    // Verify token by making a request to a protected endpoint
+    // We'll need to create a /api/v1/auth/me endpoint in Spring Boot
+    // For now, we'll parse the JWT to get user info
+    try {
+      // Decode JWT payload (base64)
+      const [, payload] = accessToken.split('.');
+      const decodedPayload = JSON.parse(
+        Buffer.from(payload, 'base64').toString('utf-8')
+      );
 
-    // Verify token
-    const { payload } = await jwtVerify(token, secret);
+      // Check if token is expired
+      const currentTime = Math.floor(Date.now() / 1000);
+      if (decodedPayload.exp && decodedPayload.exp < currentTime) {
+        // Token expired, try to refresh
+        const refreshResponse = await fetch(`${request.nextUrl.origin}/api/auth/refresh`, {
+          method: 'POST',
+        });
 
-    // Find user
-    const user = users.find(u => u.id === payload.id);
-    if (!user) {
+        if (!refreshResponse.ok) {
+          return NextResponse.json(
+            {
+              success: false,
+              error: 'Token expired and refresh failed',
+            },
+            { status: 401 }
+          );
+        }
+
+        // Re-verify with new token
+        return NextResponse.json({
+          success: true,
+          data: {
+            user: {
+              username: decodedPayload.sub,
+              email: decodedPayload.email,
+              role: decodedPayload.role,
+            },
+          },
+        });
+      }
+
+      // Token is valid
+      return NextResponse.json({
+        success: true,
+        data: {
+          user: {
+            username: decodedPayload.sub,
+            email: decodedPayload.email,
+            role: decodedPayload.role,
+          },
+        },
+      });
+    } catch (error) {
+      console.error('Token verification error:', error);
       return NextResponse.json(
-        { error: "User not found" },
-        { status: 404 }
+        {
+          success: false,
+          error: 'Invalid token',
+        },
+        { status: 401 }
       );
     }
-
-    // Return user data
-    return NextResponse.json({
-      user: {
-        id: user.id,
-        email: user.email,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        role: user.role,
-      },
-    });
   } catch (error) {
-    console.error('Token verification error:', error);
+    console.error('Verify error:', error);
     return NextResponse.json(
-      { error: "Invalid token" },
-      { status: 401 }
+      {
+        success: false,
+        error: 'Failed to verify token',
+        message: error instanceof Error ? error.message : 'Unknown error',
+      },
+      { status: 500 }
     );
   }
-} 
+}

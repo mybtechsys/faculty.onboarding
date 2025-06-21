@@ -16,8 +16,10 @@ import {
   Users,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import type * as React from "react";
+import { useAuthStore } from "@/lib/store";
+import { LogoutButton } from "@/features/auth/components";
 
 import {
   Sidebar,
@@ -42,6 +44,7 @@ interface DashboardLayoutProps {
 
 export function DashboardLayout({ children }: DashboardLayoutProps) {
   const pathname = usePathname();
+  const { user } = useAuthStore();
 
   const mainNavigation = [
     { name: "Dashboard", href: "/dashboard", icon: Home },
@@ -141,12 +144,12 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton asChild tooltip="Logout">
-                <Link href="/">
-                  <LogOut />
-                  <span>Logout</span>
-                </Link>
-              </SidebarMenuButton>
+              <LogoutButton 
+                variant="ghost" 
+                className="w-full justify-start"
+                showIcon={true}
+                showText={true}
+              />
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarFooter>
@@ -158,24 +161,26 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
             <SidebarTrigger className="-ml-1" />
             <div className="h-4 w-px bg-sidebar-border" />
             <div className="flex items-center gap-2">
-              {/* <div className="ml-auto flex items-center gap-2">
-                <Link
-                  href="/dashboard/profile"
-                  className="flex items-center gap-2 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground rounded-md p-2"
-                >
-                  <img
-                    src="/placeholder.svg?height=32&width=32"
-                    alt="Avatar"
-                    className="rounded-full size-8"
-                  />
-                  <div className="grid flex-1 text-left text-sm leading-tight">
-                    <span className="truncate font-semibold">Faculty User</span>
-                    <span className="truncate text-xs text-muted-foreground">
-                      faculty@university.edu
-                    </span>  
-                  </div>
-                </Link>
-              </div> */}
+              {user && (
+                <div className="ml-auto flex items-center gap-2">
+                  <Link
+                    href="/dashboard/profile"
+                    className="flex items-center gap-2 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground rounded-md p-2"
+                  >
+                    <div className="flex aspect-square size-8 items-center justify-center rounded-full bg-sidebar-primary text-sidebar-primary-foreground">
+                      {user.firstName?.[0]?.toUpperCase() || user.username?.[0]?.toUpperCase() || "U"}
+                    </div>
+                    <div className="grid flex-1 text-left text-sm leading-tight">
+                      <span className="truncate font-semibold">
+                        {user.firstName && user.lastName ? `${user.firstName} ${user.lastName}` : user.username}
+                      </span>
+                      <span className="truncate text-xs text-muted-foreground">
+                        {user.email}
+                      </span>  
+                    </div>
+                  </Link>
+                </div>
+              )}
             </div>
           </div>
         </header>

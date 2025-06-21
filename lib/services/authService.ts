@@ -1,5 +1,27 @@
 import api from '../api';
-import { LoginCredentials, RegisterData, AuthResponse } from '../types';
+import { useAuthStore } from '../store';
+
+interface LoginCredentials {
+  email: string;
+  password: string;
+}
+
+interface RegisterData {
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  username?: string;
+}
+
+interface AuthResponse {
+  success: boolean;
+  data?: {
+    user: any;
+    tokenType?: string;
+  };
+  message?: string;
+}
 
 class AuthService {
   async login(credentials: LoginCredentials): Promise<AuthResponse> {
@@ -17,25 +39,28 @@ class AuthService {
     return response.data;
   }
 
-  // Helper method to store token
-  setToken(token: string): void {
-    localStorage.setItem('token', token);
+  async logout(): Promise<void> {
+    await api.post('/auth/logout');
   }
 
-  // Helper method to get token
-  getToken(): string | null {
-    return localStorage.getItem('token');
+  async refresh(): Promise<void> {
+    await api.post('/auth/refresh');
   }
 
-  // Helper method to remove token
-  removeToken(): void {
-    localStorage.removeItem('token');
+  // Check if user is authenticated by verifying with the server
+  async isAuthenticated(): Promise<boolean> {
+    try {
+      const response = await this.verify();
+      return response.success === true;
+    } catch {
+      return false;
+    }
   }
 
-  // Helper method to check if user is authenticated
-  isAuthenticated(): boolean {
-    return !!this.getToken();
+  // Get current user from store
+  getCurrentUser() {
+    return useAuthStore.getState().user;
   }
 }
 
-export const authService = new AuthService(); 
+export const authService = new AuthService();

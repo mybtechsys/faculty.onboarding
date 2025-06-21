@@ -1,30 +1,8 @@
-import { create } from "zustand";
-import { devtools } from "zustand/middleware";
+import { create } from 'zustand';
+import { devtools } from 'zustand/middleware';
 
-// Auth Store
-interface AuthState {
-  user: any | null;
-  token: string | null;
-  isAuthenticated: boolean;
-  setAuth: (user: any, token: string) => void;
-  logout: () => void;
-}
-
-export const useAuthStore = create<AuthState>()(
-  devtools(
-    (set) => ({
-      user: null,
-      token: null,
-      isAuthenticated: false,
-      setAuth: (user, token) => set({ user, token, isAuthenticated: true }),
-      logout: () => {
-        localStorage.removeItem("authToken");
-        set({ user: null, token: null, isAuthenticated: false });
-      },
-    }),
-    { name: "auth-store" }
-  )
-);
+// Re-export auth store from separate file
+export { useAuthStore, type User } from './auth-store';
 
 // UI Store
 interface UIState {
