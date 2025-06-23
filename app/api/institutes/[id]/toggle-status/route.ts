@@ -1,40 +1,12 @@
-import { NextResponse } from "next/server";
-import type { NextRequest } from "next/server";
+import { withAPIHandler } from "@/lib/utils/withAPIHandler";
+import { backendApi } from "../../../utils/backend-client";
+import { NextRequest, NextResponse } from "next/server";
 
-// Mock database - replace with your actual database
-const institutes = [
-  {
-    id: "INS001",
-    shortName: "MIT",
-    name: "Massachusetts Institute of Technology",
-    location: "Cambridge, MA",
-    status: "active",
-  },
-  {
-    id: "INS002",
-    shortName: "Stanford",
-    name: "Stanford University",
-    location: "Stanford, CA",
-    status: "active",
-  },
-];
-
-// PATCH /api/institutes/:id/toggle-status
-export async function PATCH(
-  request: NextRequest,
+export const PATCH = withAPIHandler(async (
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
-) {
+) => {
   const { id } = await params;
-  const index = institutes.findIndex((inst) => inst.id === id);
-
-  if (index === -1) {
-    return NextResponse.json({ error: "Institute not found" }, { status: 404 });
-  }
-
-  institutes[index] = {
-    ...institutes[index],
-    status: institutes[index].status === "active" ? "inactive" : "active",
-  };
-
-  return NextResponse.json(institutes[index]);
-}
+  const { data } = await backendApi.patch(req, `/api/v1/institutes/${id}/toggle-status`);
+  return NextResponse.json(data, { status: 200 });
+});

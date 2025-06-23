@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useEffect } from "react";
-import type { Room } from "@/app/dashboard/rooms/page";
+import type { RoomData } from "../data/schema";
 import { offices } from "@/app/dashboard/rooms/constants";
 
 import { Button } from "@/components/ui/button";
@@ -52,8 +52,8 @@ type FormValues = z.infer<typeof formSchema>;
 interface EditRoomDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  room: Room;
-  onSave: (room: Room) => void;
+  room: RoomData;
+  onSave: (room: RoomData) => void;
 }
 
 export function EditRoomDialog({

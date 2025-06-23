@@ -3,7 +3,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import type { Subject } from "@/app/dashboard/subjects/page";
+import { useState } from "react";
+import { toast } from "sonner";
+import type { SubjectData } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -64,7 +66,7 @@ type FormValues = z.infer<typeof formSchema>;
 interface AddSubjectDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onAdd: (subject: Omit<Subject, "id">) => void;
+  onAdd: (subject: Omit<SubjectData, "id">) => void;
 }
 
 export function AddSubjectDialog({
@@ -72,6 +74,8 @@ export function AddSubjectDialog({
   onOpenChange,
   onAdd,
 }: AddSubjectDialogProps) {
+  const [isLoading, setIsLoading] = useState(false);
+
   // Initialize the form
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -88,9 +92,17 @@ export function AddSubjectDialog({
   });
 
   // Handle form submission
-  function onSubmit(values: FormValues) {
-    onAdd(values);
-    form.reset();
+  async function onSubmit(values: FormValues) {
+    try {
+      setIsLoading(true);
+      onAdd(values);
+      form.reset();
+      onOpenChange(false);
+    } catch (error) {
+      toast.error("Failed to add subject. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
   }
 
   return (
@@ -239,10 +251,13 @@ export function AddSubjectDialog({
                 type="button"
                 variant="outline"
                 onClick={() => onOpenChange(false)}
+                disabled={isLoading}
               >
                 Cancel
               </Button>
-              <Button type="submit">Add Subject</Button>
+              <Button type="submit" disabled={isLoading}>
+                {isLoading ? "Adding..." : "Add Subject"}
+              </Button>
             </DialogFooter>
           </form>
         </Form>

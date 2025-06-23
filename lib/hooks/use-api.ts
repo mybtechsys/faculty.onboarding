@@ -5,13 +5,6 @@ import {
   UseQueryOptions,
   UseMutationOptions,
 } from "@tanstack/react-query";
-import {
-  axiosGet,
-  axiosPost,
-  axiosPut,
-  axiosDelete,
-  axiosPatch,
-} from "../utils/axiosUtil";
 import { useUIStore } from "../store";
 import { toast } from "sonner";
 

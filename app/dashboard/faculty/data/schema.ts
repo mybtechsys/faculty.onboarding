@@ -1,6 +1,8 @@
-// Faculty data types and interfaces
+// Faculty data types and interfaces matching backend DTOs
 export interface FacultyData {
   id: string;
+  facultyId: string;
+  email: string;
   officePrimary: string;
   type: "Full-time" | "Part-time" | "Adjunct" | "Visiting";
   designationLevel: string;
@@ -9,11 +11,13 @@ export interface FacultyData {
   citation: string;
   status: "active" | "inactive";
   reportsTo: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
-export type CreateFacultyRequest = Omit<FacultyData, "id">;
+export type CreateFacultyRequest = Omit<FacultyData, "id" | "createdAt" | "updatedAt">;
 
-export type UpdateFacultyRequest = FacultyData;
+export type UpdateFacultyRequest = Omit<FacultyData, "createdAt" | "updatedAt">;
 
 export interface FacultyResponse {
   success: boolean;
@@ -29,6 +33,8 @@ export interface FacultyListResponse {
 
 // Form validation types
 export interface FacultyFormData {
+  facultyId: string;
+  email: string;
   officePrimary: string;
   type: "Full-time" | "Part-time" | "Adjunct" | "Visiting";
   designationLevel: string;

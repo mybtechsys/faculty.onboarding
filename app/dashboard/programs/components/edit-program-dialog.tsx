@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useEffect } from "react";
-import type { Program } from "@/lib/types";
+import type { ProgramData } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -50,8 +50,8 @@ type FormValues = z.infer<typeof formSchema>;
 interface EditProgramDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  program: Program;
-  onSave: (program: Program) => void;
+  program: ProgramData;
+  onSave: (program: ProgramData) => void;
 }
 
 export function EditProgramDialog({

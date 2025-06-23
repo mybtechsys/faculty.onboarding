@@ -4,8 +4,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useEffect } from "react";
-import type { Curriculum } from "@/app/dashboard/curriculum/page";
-import { programs } from "@/app/dashboard/curriculum/constants";
+import type { CurriculumData } from "../data/schema";
+import { usePrograms } from "@/app/dashboard/programs/hooks/use-programs";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -36,7 +36,7 @@ import {
 // Define the form schema
 const formSchema = z.object({
   id: z.string(),
-  program: z.string().min(1, "Program is required"),
+  programId: z.string().min(1, "Program is required"),
   effectivity: z.string().min(1, "Effectivity is required"),
   status: z.enum(["active", "inactive"]),
 });
@@ -46,8 +46,8 @@ type FormValues = z.infer<typeof formSchema>;
 interface EditCurriculumDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  curriculum: Curriculum;
-  onSave: (curriculum: Curriculum) => void;
+  curriculum: CurriculumData;
+  onSave: (curriculum: CurriculumData) => void;
 }
 
 export function EditCurriculumDialog({
@@ -56,12 +56,14 @@ export function EditCurriculumDialog({
   curriculum,
   onSave,
 }: EditCurriculumDialogProps) {
+  const { data: programs = [] } = usePrograms();
+
   // Initialize the form
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       id: curriculum.id,
-      program: curriculum.program,
+      programId: curriculum.program.id,
       effectivity: curriculum.effectivity,
       status: curriculum.status,
     },
@@ -71,7 +73,7 @@ export function EditCurriculumDialog({
   useEffect(() => {
     form.reset({
       id: curriculum.id,
-      program: curriculum.program,
+      programId: curriculum.program.id,
       effectivity: curriculum.effectivity,
       status: curriculum.status,
     });
@@ -79,7 +81,19 @@ export function EditCurriculumDialog({
 
   // Handle form submission
   function onSubmit(values: FormValues) {
-    onSave(values);
+    const selectedProgram = programs.find(p => p.id === values.programId);
+    if (selectedProgram) {
+      onSave({
+        ...curriculum,
+        id: values.id,
+        program: {
+          id: values.programId,
+          name: selectedProgram.name,
+        },
+        effectivity: values.effectivity,
+        status: values.status,
+      });
+    }
   }
 
   // Get current year for effectivity suggestions
@@ -117,7 +131,7 @@ export function EditCurriculumDialog({
             />
             <FormField
               control={form.control}
-              name="program"
+              name="programId"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Program</FormLabel>
@@ -132,8 +146,8 @@ export function EditCurriculumDialog({
                     </FormControl>
                     <SelectContent>
                       {programs.map((program) => (
-                        <SelectItem key={program} value={program}>
-                          {program}
+                        <SelectItem key={program.id} value={program.id}>
+                          {program.name}
                         </SelectItem>
                       ))}
                     </SelectContent>

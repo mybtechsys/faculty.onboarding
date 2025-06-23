@@ -1,90 +1,48 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Plus, Search } from "lucide-react";
+import { Plus } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { InstituteTable } from "./components/institute-table";
+import { AddInstituteDialog } from "./components/add-institute-dialog";
+import { EditInstituteDialog } from "./components/edit-institute-dialog";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { InstituteTable } from "@/app/dashboard/institutes/components/institute-table";
-import { AddInstituteDialog } from "@/app/dashboard/institutes/components/add-institute-dialog";
-import { EditInstituteDialog } from "@/app/dashboard/institutes/components/edit-institute-dialog";
-import { instituteService } from "@/lib/services/instituteService";
-
-// Define the Institute type
-export interface Institute {
-  id: string;
-  shortName: string;
-  name: string;
-  location: string;
-  status: "active" | "inactive";
-}
+  useInstitutes,
+  useCreateInstitute,
+  useUpdateInstitute,
+  useDeleteInstitute,
+  useToggleInstituteStatus,
+} from "./hooks/use-institutes";
+import type { InstituteData } from "./data/schema";
 
 export default function InstitutesPage() {
-  const [institutes, setInstitutes] = useState<Institute[]>([]);
-  const [filteredInstitutes, setFilteredInstitutes] = useState<Institute[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [selectedInstitute, setSelectedInstitute] = useState<Institute | null>(null);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
+  const [selectedInstitute, setSelectedInstitute] = useState<InstituteData | null>(null);
 
-  // Fetch institutes on component mount
+  // React Query hooks
+  const { data: institutes = [], isLoading, error } = useInstitutes();
+  const createInstituteMutation = useCreateInstitute();
+  const updateInstituteMutation = useUpdateInstitute();
+  const deleteInstituteMutation = useDeleteInstitute();
+  const toggleStatusMutation = useToggleInstituteStatus();
+
+  // Handle error
   useEffect(() => {
-    fetchInstitutes();
-  }, []);
-
-  // Filter institutes when search query or status filter changes
-  useEffect(() => {
-    let filtered = institutes;
-    
-    // Apply status filter
-    if (statusFilter !== "all") {
-      filtered = filtered.filter(institute => institute.status === statusFilter);
-    }
-    
-    // Apply search filter
-    if (searchQuery) {
-      const query = searchQuery.toLowerCase();
-      filtered = filtered.filter(
-        institute =>
-          institute.name.toLowerCase().includes(query) ||
-          institute.shortName.toLowerCase().includes(query) ||
-          institute.location.toLowerCase().includes(query)
-      );
-    }
-    
-    setFilteredInstitutes(filtered);
-  }, [institutes, searchQuery, statusFilter]);
-
-  // Function to fetch institutes
-  const fetchInstitutes = async () => {
-    try {
-      setIsLoading(true);
-      const data = await instituteService.getAll();
-      setInstitutes(data);
-    } catch (error) {
+    if (error) {
       toast.error("Failed to fetch institutes");
       console.error("Error fetching institutes:", error);
-    } finally {
-      setIsLoading(false);
     }
-  };
+  }, [error]);
+
 
   // Function to add a new institute
-  const handleAddInstitute = async (institute: Omit<Institute, "id">) => {
+  const handleAddInstitute = async (institute: Omit<InstituteData, "id">) => {
     try {
-      const newInstitute = await instituteService.create(institute);
-    setInstitutes([...institutes, newInstitute]);
-    setIsAddDialogOpen(false);
+      await createInstituteMutation.mutateAsync(institute);
+      setIsAddDialogOpen(false);
       toast.success("Institute added successfully");
     } catch (error) {
       toast.error("Failed to add institute");
@@ -93,16 +51,14 @@ export default function InstitutesPage() {
   };
 
   // Function to edit an institute
-  const handleEditInstitute = async (updatedInstitute: Institute) => {
+  const handleEditInstitute = async (updatedInstitute: InstituteData) => {
     try {
-      const result = await instituteService.update(updatedInstitute.id, updatedInstitute);
-    setInstitutes(
-      institutes.map(institute =>
-          institute.id === result.id ? result : institute
-      )
-    );
-    setIsEditDialogOpen(false);
-    setSelectedInstitute(null);
+      await updateInstituteMutation.mutateAsync({
+        id: updatedInstitute.id,
+        data: updatedInstitute,
+      });
+      setIsEditDialogOpen(false);
+      setSelectedInstitute(null);
       toast.success("Institute updated successfully");
     } catch (error) {
       toast.error("Failed to update institute");
@@ -113,12 +69,7 @@ export default function InstitutesPage() {
   // Function to toggle institute status
   const handleToggleStatus = async (id: string) => {
     try {
-      const updatedInstitute = await instituteService.toggleStatus(id);
-    setInstitutes(
-      institutes.map(institute =>
-          institute.id === id ? updatedInstitute : institute
-        )
-      );
+      await toggleStatusMutation.mutateAsync(id);
       toast.success("Institute status updated");
     } catch (error) {
       toast.error("Failed to update institute status");
@@ -127,7 +78,7 @@ export default function InstitutesPage() {
   };
 
   // Function to open edit dialog
-  const handleEdit = (institute: Institute) => {
+  const handleEdit = (institute: InstituteData) => {
     setSelectedInstitute(institute);
     setIsEditDialogOpen(true);
   };
@@ -135,8 +86,7 @@ export default function InstitutesPage() {
   // Function to delete an institute
   const handleDeleteInstitute = async (id: string) => {
     try {
-      await instituteService.delete(id);
-      setInstitutes(institutes.filter(institute => institute.id !== id));
+      await deleteInstituteMutation.mutateAsync(id);
       toast.success("Institute deleted successfully");
     } catch (error) {
       toast.error("Failed to delete institute");
@@ -159,33 +109,9 @@ export default function InstitutesPage() {
         </Button>
       </div>
 
-      <div className="flex items-center gap-4">
-        <div className="relative flex-1">
-          <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Search institutes..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-8"
-          />
-        </div>
-        <Select
-          value={statusFilter}
-          onValueChange={(value: "all" | "active" | "inactive") => setStatusFilter(value)}
-        >
-          <SelectTrigger className="w-[180px]">
-            <SelectValue placeholder="Filter by status" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Status</SelectItem>
-            <SelectItem value="active">Active</SelectItem>
-            <SelectItem value="inactive">Inactive</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
 
       <InstituteTable
-        institutes={filteredInstitutes}
+        institutes={institutes}
         onEdit={handleEdit}
         onToggleStatus={handleToggleStatus}
         onDelete={handleDeleteInstitute}

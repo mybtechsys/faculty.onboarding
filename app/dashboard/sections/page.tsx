@@ -1,125 +1,97 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { Plus } from "lucide-react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { SectionTable } from "@/components/section-table";
-import { AddSectionDialog } from "@/app/dashboard/sections/components/add-section-dialog";
-import { EditSectionDialog } from "@/app/dashboard/sections/components/edit-section-dialog";
-import { useSections, useCreateSection, useUpdateSection, useDeleteSection } from "./hooks/use-sections";
-import { Input } from "@/components/ui/input";
+import { SectionTable } from "./components/section-table";
+import { AddSectionDialog } from "./components/add-section-dialog";
+import { EditSectionDialog } from "./components/edit-section-dialog";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-
-// Define the Section type
-export interface Section {
-  id: string;
-  curriculum: string;
-  academicYear: string;
-  semester: "First" | "Second" | "Summer";
-  yearLevel:
-    | "First Year"
-    | "Second Year"
-    | "Third Year"
-    | "Fourth Year"
-    | "Fifth Year"
-    | "Graduate";
-  name: string;
-  status: "active" | "inactive";
-}
-
-// Sample curricula for dropdown
-export const curricula = [
-  "Computer Science",
-  "Mathematics",
-  "Physics",
-  "Chemistry",
-  "Biology",
-  "Engineering",
-  "Business Administration",
-  "Psychology",
-  "Sociology",
-  "English",
-  "History",
-  "Political Science",
-  "Economics",
-  "Medicine",
-  "Law",
-];
-
-// Sample academic years
-export const academicYears = [
-  "2022-2023",
-  "2023-2024",
-  "2024-2025",
-  "2025-2026",
-];
+  useSections,
+  useCreateSection,
+  useUpdateSection,
+  useDeleteSection,
+  useToggleSectionStatus,
+} from "./hooks/use-sections";
+import type { SectionData } from "./data/schema";
 
 export default function SectionsPage() {
-  const { data: sections = [], isLoading, isError } = useSections();
-  const createSection = useCreateSection();
-  const updateSection = useUpdateSection();
-  const deleteSection = useDeleteSection();
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [selectedSection, setSelectedSection] = useState<Section | null>(null);
-  const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState("");
+  const [selectedSection, setSelectedSection] = useState<SectionData | null>(null);
 
-  // Filter and search logic
-  const filteredSections = useMemo(() => {
-    return sections.filter(section => {
-      const matchesSearch =
-        (section.name?.toLowerCase() ?? "").includes(search.toLowerCase()) ||
-        (section.curriculum?.toLowerCase() ?? "").includes(search.toLowerCase()) ||
-        (section.academicYear?.toLowerCase() ?? "").includes(search.toLowerCase());
-      const matchesFilter = filter ? section.curriculum === filter : true;
-      return matchesSearch && matchesFilter;
-    });
-  }, [sections, search, filter]);
+  // React Query hooks
+  const { data: sections = [], isLoading, error } = useSections();
+  const createSectionMutation = useCreateSection();
+  const updateSectionMutation = useUpdateSection();
+  const deleteSectionMutation = useDeleteSection();
+  const toggleStatusMutation = useToggleSectionStatus();
+
+  // Handle error
+  useEffect(() => {
+    if (error) {
+      toast.error("Failed to fetch sections");
+      console.error("Error fetching sections:", error);
+    }
+  }, [error]);
 
   // Function to add a new section
-  const handleAddSection = (section: Omit<Section, "id">) => {
-    createSection.mutate(section);
-    setIsAddDialogOpen(false);
+  const handleAddSection = async (section: Omit<SectionData, "id" | "createdAt" | "updatedAt">) => {
+    try {
+      await createSectionMutation.mutateAsync(section);
+      setIsAddDialogOpen(false);
+      toast.success("Section added successfully");
+    } catch (error) {
+      toast.error("Failed to add section");
+      console.error("Error adding section:", error);
+    }
   };
 
   // Function to edit a section
-  const handleEditSection = (updatedSection: Section) => {
-    updateSection.mutate(updatedSection);
-    setIsEditDialogOpen(false);
-    setSelectedSection(null);
+  const handleEditSection = async (updatedSection: SectionData) => {
+    try {
+      await updateSectionMutation.mutateAsync({
+        id: updatedSection.id,
+        data: updatedSection,
+      });
+      setIsEditDialogOpen(false);
+      setSelectedSection(null);
+      toast.success("Section updated successfully");
+    } catch (error) {
+      toast.error("Failed to update section");
+      console.error("Error updating section:", error);
+    }
   };
 
-  // Function to delete a section
-  const handleDeleteSection = (id: string) => {
-    deleteSection.mutate(id);
+  // Function to toggle section status
+  const handleToggleStatus = async (id: string) => {
+    try {
+      await toggleStatusMutation.mutateAsync(id);
+      toast.success("Section status updated");
+    } catch (error) {
+      toast.error("Failed to update section status");
+      console.error("Error toggling section status:", error);
+    }
   };
 
   // Function to open edit dialog
-  const handleEdit = (section: Section) => {
+  const handleEdit = (section: SectionData) => {
     setSelectedSection(section);
     setIsEditDialogOpen(true);
   };
 
-  // Function to toggle section status (placeholder)
-  const handleToggleStatus = (id: string) => {
-    // TODO: Implement API call
+  // Function to delete a section
+  const handleDeleteSection = async (id: string) => {
+    try {
+      await deleteSectionMutation.mutateAsync(id);
+      toast.success("Section deleted successfully");
+    } catch (error) {
+      toast.error("Failed to delete section");
+      console.error("Error deleting section:", error);
+    }
   };
-
-  if (isLoading) {
-    return <div>Loading sections...</div>;
-  }
-
-  if (isError) {
-    return <div>Failed to load sections.</div>;
-  }
 
   return (
     <div className="space-y-6">
@@ -135,32 +107,12 @@ export default function SectionsPage() {
           Add Section
         </Button>
       </div>
-      <div className="flex gap-4 items-center mb-2">
-        <Input
-          type="text"
-          placeholder="Search by name, curriculum, or year..."
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          className="w-64"
-        />
-        <Select value={filter || undefined} onValueChange={v => setFilter(v || "")}>
-          <SelectTrigger className="w-64">
-            <SelectValue placeholder="All Curricula" />
-          </SelectTrigger>
-          <SelectContent>
-            {curricula.map(c => (
-              <SelectItem key={c} value={c}>
-                {c}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
       <SectionTable
-        sections={filteredSections}
+        sections={sections}
         onEdit={handleEdit}
         onToggleStatus={handleToggleStatus}
         onDelete={handleDeleteSection}
+        isLoading={isLoading}
       />
       <AddSectionDialog
         open={isAddDialogOpen}

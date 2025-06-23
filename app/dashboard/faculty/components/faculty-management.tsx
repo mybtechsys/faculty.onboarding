@@ -1,17 +1,15 @@
 "use client";
 
 import * as React from "react";
-import { Plus } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { FormModal } from "@/components/ui/form-modal";
-import { FacultyFormFields } from "./faculty-form-fields";
-import { createFacultyColumns } from "./faculty-table-columns";
 import { useFaculty } from "@/lib/hooks/use-api";
 import { Faculty } from "@/lib/types/entities";
-import { facultySchema, FacultyFormData } from "@/lib/validations/schemas";
+import { FacultyFormData, facultySchema } from "@/lib/validations/schemas";
 import { toast } from "sonner";
+import { FacultyFormFields } from "./faculty-form-fields";
+import { createFacultyColumns } from "./faculty-table-columns";
 
 export function FacultyManagement() {
   const [isAddModalOpen, setIsAddModalOpen] = React.useState(false);
@@ -88,14 +86,13 @@ export function FacultyManagement() {
             Manage faculty members and their information
           </p>
         </div>
-   
       </div>
 
       <DataTable
-        columns={columns}
+        columns={columns as any}
         data={facultyList}
         loading={isLoading}
-        searchKey="name" 
+        searchKey="name"
         title="Faculty Members"
         onAdd={() => setIsAddModalOpen(true)}
         addLabel="Add Faculty"
@@ -103,7 +100,7 @@ export function FacultyManagement() {
 
       {/* Add Faculty Modal */}
       <FormModal
-         open={isAddModalOpen}
+        open={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
         title="Add New Faculty"
         description="Create a new faculty member profile"

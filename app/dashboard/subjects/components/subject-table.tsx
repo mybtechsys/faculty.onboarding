@@ -1,7 +1,9 @@
 "use client";
 
-import { Edit, MoreHorizontal, Trash2 } from "lucide-react";
-import type { Subject } from "@/app/dashboard/subjects/page";
+import { useState } from "react";
+import { ColumnDef } from "@tanstack/react-table";
+import { Edit, MoreHorizontal, Trash2, ArrowUpDown } from "lucide-react";
+import type { SubjectData } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -10,14 +12,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -30,13 +24,15 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { useState } from "react";
+import { DataTable } from "@/components/ui/data-table/data-table";
+import { exportToCSV } from "@/lib/utils/export";
 
 interface SubjectTableProps {
-  subjects: Subject[];
-  onEdit: (subject: Subject) => void;
+  subjects: SubjectData[];
+  onEdit: (subject: SubjectData) => void;
   onToggleStatus: (id: string) => void;
   onDelete: (id: string) => void;
+  isLoading?: boolean;
 }
 
 export function SubjectTable({
@@ -44,112 +40,197 @@ export function SubjectTable({
   onEdit,
   onToggleStatus,
   onDelete,
+  isLoading = false,
 }: SubjectTableProps) {
-  const [subjectToDelete, setSubjectToDelete] = useState<Subject | null>(null);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [subjectToDelete, setSubjectToDelete] = useState<SubjectData | null>(null);
+
+  const handleDeleteClick = (subject: SubjectData) => {
+    setSubjectToDelete(subject);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleConfirmDelete = () => {
+    if (subjectToDelete) {
+      onDelete(subjectToDelete.id);
+      setDeleteDialogOpen(false);
+      setSubjectToDelete(null);
+    }
+  };
+
+  const handleExport = (data: SubjectData[]) => {
+    const exportData = data.map(({ id, createdAt, updatedAt, ...rest }) => rest);
+    exportToCSV(exportData, `subjects-export-${new Date().toISOString().split('T')[0]}`, [
+      { key: "code", label: "Code" },
+      { key: "name", label: "Name" },
+      { key: "description", label: "Description" },
+      { key: "units", label: "Units" },
+      { key: "lec", label: "Lecture" },
+      { key: "lab", label: "Laboratory" },
+      { key: "prep", label: "Preparation" },
+      { key: "status", label: "Status" },
+    ]);
+  };
+
+  const columns: ColumnDef<SubjectData>[] = [
+    {
+      accessorKey: "code",
+      header: ({ column }) => {
+        return (
+          <Button
+            variant="ghost"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+          >
+            Code
+            <ArrowUpDown className="ml-2 h-4 w-4" />
+          </Button>
+        );
+      },
+    },
+    {
+      accessorKey: "name",
+      header: ({ column }) => {
+        return (
+          <Button
+            variant="ghost"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+          >
+            Name
+            <ArrowUpDown className="ml-2 h-4 w-4" />
+          </Button>
+        );
+      },
+    },
+    {
+      accessorKey: "description",
+      header: "Description",
+      cell: ({ row }) => {
+        const description = row.getValue("description") as string;
+        return (
+          <div className="max-w-[300px] truncate" title={description}>
+            {description}
+          </div>
+        );
+      },
+    },
+    {
+      accessorKey: "units",
+      header: ({ column }) => {
+        return (
+          <Button
+            variant="ghost"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+          >
+            Units
+            <ArrowUpDown className="ml-2 h-4 w-4" />
+          </Button>
+        );
+      },
+    },
+    {
+      accessorKey: "lec",
+      header: "Lecture",
+    },
+    {
+      accessorKey: "lab",
+      header: "Lab",
+    },
+    {
+      accessorKey: "prep",
+      header: "Prep",
+    },
+    {
+      accessorKey: "status",
+      header: "Status",
+      cell: ({ row }) => {
+        const subject = row.original;
+        return (
+          <div className="flex items-center gap-2">
+            <Switch
+              checked={subject.status === "active"}
+              onCheckedChange={() => onToggleStatus(subject.id)}
+            />
+            <Badge
+              variant={subject.status === "active" ? "default" : "secondary"}
+            >
+              {subject.status === "active" ? "Active" : "Inactive"}
+            </Badge>
+          </div>
+        );
+      },
+      filterFn: (row, id, value) => {
+        return value.includes(row.getValue(id));
+      },
+    },
+    {
+      id: "actions",
+      enableHiding: false,
+      cell: ({ row }) => {
+        const subject = row.original;
+
+        return (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" className="h-8 w-8 p-0">
+                <span className="sr-only">Open menu</span>
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => onEdit(subject)}>
+                <Edit className="mr-2 h-4 w-4" />
+                Edit
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="text-destructive"
+                onClick={() => handleDeleteClick(subject)}
+              >
+                <Trash2 className="mr-2 h-4 w-4" />
+                Delete
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        );
+      },
+    },
+  ];
+
+  const statusOptions = [
+    { label: "Active", value: "active" },
+    { label: "Inactive", value: "inactive" },
+  ];
 
   return (
     <>
-      <div className="rounded-md border overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-[120px]">Code</TableHead>
-              <TableHead>Name</TableHead>
-              <TableHead className="hidden md:table-cell">Description</TableHead>
-              <TableHead className="w-[80px] text-center">Units</TableHead>
-              <TableHead className="w-[80px] text-center">LEC</TableHead>
-              <TableHead className="w-[80px] text-center">LAB</TableHead>
-              <TableHead className="w-[80px] text-center">PREP</TableHead>
-              <TableHead className="w-[120px]">Status</TableHead>
-              <TableHead className="w-[80px] text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {subjects.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={9} className="h-24 text-center">
-                  No subjects found.
-                </TableCell>
-              </TableRow>
-            ) : (
-              subjects.map(subject => (
-                <TableRow key={subject.id}>
-                  <TableCell>{subject.code}</TableCell>
-                  <TableCell>{subject.name}</TableCell>
-                  <TableCell className="hidden md:table-cell max-w-xs truncate">
-                    {subject.description}
-                  </TableCell>
-                  <TableCell className="text-center">{subject.units}</TableCell>
-                  <TableCell className="text-center">{subject.lec}</TableCell>
-                  <TableCell className="text-center">{subject.lab}</TableCell>
-                  <TableCell className="text-center">{subject.prep}</TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      <Switch
-                        checked={subject.status === "active"}
-                        onCheckedChange={() => onToggleStatus(subject.id)}
-                      />
-                      <Badge
-                        variant={
-                          subject.status === "active" ? "default" : "secondary"
-                        }
-                      >
-                        {subject.status === "active" ? "Active" : "Inactive"}
-                      </Badge>
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon">
-                          <MoreHorizontal className="h-4 w-4" />
-                          <span className="sr-only">Open menu</span>
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => onEdit(subject)}>
-                          <Edit className="mr-2 h-4 w-4" />
-                          Edit
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          className="text-destructive"
-                          onClick={() => setSubjectToDelete(subject)}
-                        >
-                          <Trash2 className="mr-2 h-4 w-4" />
-                          Delete
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <DataTable
+        columns={columns}
+        data={subjects}
+        searchPlaceholder="Search subjects by code, name, or description..."
+        filterableColumns={[
+          {
+            id: "status",
+            title: "Status",
+            options: statusOptions,
+          },
+        ]}
+        onExport={handleExport}
+        isLoading={isLoading}
+      />
 
-      <AlertDialog
-        open={!!subjectToDelete}
-        onOpenChange={() => setSubjectToDelete(null)}
-      >
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             <AlertDialogDescription>
               This action cannot be undone. This will permanently delete the
-              subject "{subjectToDelete?.name}".
+              subject "{subjectToDelete?.name}" ({subjectToDelete?.code}).
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
+              onClick={handleConfirmDelete}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => {
-                if (subjectToDelete) {
-                  onDelete(subjectToDelete.id);
-                  setSubjectToDelete(null);
-                }
-              }}
             >
               Delete
             </AlertDialogAction>

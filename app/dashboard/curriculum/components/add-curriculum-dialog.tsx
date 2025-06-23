@@ -3,8 +3,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import type { Curriculum } from "@/app/dashboard/curriculum/page";
-import { programs } from "@/app/dashboard/curriculum/constants";
+import { useState, useEffect } from "react";
+import type { CurriculumFormData } from "../data/schema";
+import { usePrograms } from "@/app/dashboard/programs/hooks/use-programs";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -33,7 +34,7 @@ import {
 
 // Define the form schema
 const formSchema = z.object({
-  program: z.string().min(1, "Program is required"),
+  programId: z.string().min(1, "Program is required"),
   effectivity: z.string().min(1, "Effectivity is required"),
   status: z.enum(["active", "inactive"]),
 });
@@ -43,7 +44,7 @@ type FormValues = z.infer<typeof formSchema>;
 interface AddCurriculumDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onAdd: (curriculum: Omit<Curriculum, "id">) => void;
+  onAdd: (curriculum: CurriculumFormData) => void;
 }
 
 export function AddCurriculumDialog({
@@ -51,20 +52,25 @@ export function AddCurriculumDialog({
   onOpenChange,
   onAdd,
 }: AddCurriculumDialogProps) {
+  const [isLoading, setIsLoading] = useState(false);
+  const { data: programs = [] } = usePrograms();
+
   // Initialize the form
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      program: "",
+      programId: "",
       effectivity: "",
       status: "active",
     },
   });
 
   // Handle form submission
-  function onSubmit(values: FormValues) {
+  async function onSubmit(values: FormValues) {
+    setIsLoading(true);
     onAdd(values);
     form.reset();
+    setIsLoading(false);
   }
 
   // Get current year for effectivity suggestions
@@ -88,7 +94,7 @@ export function AddCurriculumDialog({
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FormField
               control={form.control}
-              name="program"
+              name="programId"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Program</FormLabel>
@@ -103,8 +109,8 @@ export function AddCurriculumDialog({
                     </FormControl>
                     <SelectContent>
                       {programs.map((program) => (
-                        <SelectItem key={program} value={program}>
-                          {program}
+                        <SelectItem key={program.id} value={program.id}>
+                          {program.name}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -169,10 +175,13 @@ export function AddCurriculumDialog({
                 type="button"
                 variant="outline"
                 onClick={() => onOpenChange(false)}
+                disabled={isLoading}
               >
                 Cancel
               </Button>
-              <Button type="submit">Add Curriculum</Button>
+              <Button type="submit" disabled={isLoading}>
+                {isLoading ? "Adding..." : "Add Curriculum"}
+              </Button>
             </DialogFooter>
           </form>
         </Form>

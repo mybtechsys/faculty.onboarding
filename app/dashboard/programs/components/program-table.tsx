@@ -1,7 +1,9 @@
 "use client";
 
-import { Edit, MoreHorizontal, Trash2 } from "lucide-react";
-import type { Program } from "@/app/dashboard/programs/page";
+import { useState } from "react";
+import { ColumnDef } from "@tanstack/react-table";
+import { Edit, MoreHorizontal, Trash2, ArrowUpDown } from "lucide-react";
+import type { ProgramData } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -10,134 +12,208 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Skeleton } from "@/components/ui/skeleton";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { DataTable } from "@/components/ui/data-table";
+import { exportToCSV } from "@/lib/utils/export";
 
 interface ProgramTableProps {
-  programs: Program[];
-  onEdit: (program: Program) => void;
-  onDelete: (id: string) => void;
+  programs: ProgramData[];
+  onEdit: (program: ProgramData) => void;
   onToggleStatus: (id: string) => void;
+  onDelete: (id: string) => void;
   isLoading?: boolean;
 }
 
 export function ProgramTable({
   programs,
   onEdit,
-  onDelete,
   onToggleStatus,
+  onDelete,
   isLoading = false,
 }: ProgramTableProps) {
-  if (isLoading) {
-    return (
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Office</TableHead>
-              <TableHead className="w-[150px]">Short Name</TableHead>
-              <TableHead>Name</TableHead>
-              <TableHead className="w-[120px]">Status</TableHead>
-              <TableHead>Focal Person</TableHead>
-              <TableHead className="w-[80px] text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {Array.from({ length: 5 }).map((_, index) => (
-              <TableRow key={index}>
-                <TableCell><Skeleton className="h-4 w-[200px]" /></TableCell>
-                <TableCell><Skeleton className="h-4 w-[100px]" /></TableCell>
-                <TableCell><Skeleton className="h-4 w-[250px]" /></TableCell>
-                <TableCell><Skeleton className="h-4 w-[100px]" /></TableCell>
-                <TableCell><Skeleton className="h-4 w-[150px]" /></TableCell>
-                <TableCell className="text-right"><Skeleton className="h-8 w-8 ml-auto" /></TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
-    );
-  }
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [programToDelete, setProgramToDelete] = useState<ProgramData | null>(null);
+
+  const handleDeleteClick = (program: ProgramData) => {
+    setProgramToDelete(program);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleConfirmDelete = () => {
+    if (programToDelete) {
+      onDelete(programToDelete.id);
+      setDeleteDialogOpen(false);
+      setProgramToDelete(null);
+    }
+  };
+
+  const handleExport = (data: ProgramData[]) => {
+    const exportData = data.map(({ id, createdAt, updatedAt, ...rest }) => rest);
+    exportToCSV(exportData, `programs-export-${new Date().toISOString().split('T')[0]}`, [
+      { key: "shortName", label: "Short Name" },
+      { key: "name", label: "Name" },
+      { key: "office", label: "Office" },
+      { key: "focalPerson", label: "Focal Person" },
+      { key: "status", label: "Status" },
+    ]);
+  };
+
+  const columns: ColumnDef<ProgramData>[] = [
+    {
+      accessorKey: "shortName",
+      header: ({ column }) => {
+        return (
+          <Button
+            variant="ghost"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+          >
+            Short Name
+            <ArrowUpDown className="ml-2 h-4 w-4" />
+          </Button>
+        );
+      },
+    },
+    {
+      accessorKey: "name",
+      header: ({ column }) => {
+        return (
+          <Button
+            variant="ghost"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+          >
+            Name
+            <ArrowUpDown className="ml-2 h-4 w-4" />
+          </Button>
+        );
+      },
+    },
+    {
+      accessorKey: "office",
+      header: ({ column }) => {
+        return (
+          <Button
+            variant="ghost"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+          >
+            Office
+            <ArrowUpDown className="ml-2 h-4 w-4" />
+          </Button>
+        );
+      },
+    },
+    {
+      accessorKey: "focalPerson",
+      header: "Focal Person",
+    },
+    {
+      accessorKey: "status",
+      header: "Status",
+      cell: ({ row }) => {
+        const program = row.original;
+        return (
+          <div className="flex items-center gap-2">
+            <Switch
+              checked={program.status === "active"}
+              onCheckedChange={() => onToggleStatus(program.id)}
+            />
+            <Badge
+              variant={program.status === "active" ? "default" : "secondary"}
+            >
+              {program.status === "active" ? "Active" : "Inactive"}
+            </Badge>
+          </div>
+        );
+      },
+      filterFn: (row, id, value) => {
+        return value.includes(row.getValue(id));
+      },
+    },
+    {
+      id: "actions",
+      enableHiding: false,
+      cell: ({ row }) => {
+        const program = row.original;
+
+        return (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" className="h-8 w-8 p-0">
+                <span className="sr-only">Open menu</span>
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => onEdit(program)}>
+                <Edit className="mr-2 h-4 w-4" />
+                Edit
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="text-destructive"
+                onClick={() => handleDeleteClick(program)}
+              >
+                <Trash2 className="mr-2 h-4 w-4" />
+                Delete
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        );
+      },
+    },
+  ];
+
+  const statusOptions = [
+    { label: "Active", value: "active" },
+    { label: "Inactive", value: "inactive" },
+  ];
 
   return (
-    <div className="rounded-md border">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Office</TableHead>
-            <TableHead className="w-[150px]">Short Name</TableHead>
-            <TableHead>Name</TableHead>
-            <TableHead className="w-[120px]">Status</TableHead>
-            <TableHead>Focal Person</TableHead>
-            <TableHead className="w-[80px] text-right">Actions</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {programs.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={6} className="h-24 text-center">
-                No programs found.
-              </TableCell>
-            </TableRow>
-          ) : (
-            programs.map(program => (
-              <TableRow key={program.id}>
-                <TableCell>{program.office}</TableCell>
-                <TableCell>{program.shortName}</TableCell>
-                <TableCell>{program.name}</TableCell>
-                <TableCell>
-                  <div className="flex items-center gap-2">
-                    <Switch
-                      checked={program.status === "active"}
-                      onCheckedChange={() => onToggleStatus(program.id)}
-                    />
-                    <Badge
-                      variant={
-                        program.status === "active" ? "default" : "secondary"
-                      }
-                    >
-                      {program.status === "active" ? "Active" : "Inactive"}
-                    </Badge>
-                  </div>
-                </TableCell>
-                <TableCell>{program.focalPerson}</TableCell>
-                <TableCell className="text-right">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon">
-                        <MoreHorizontal className="h-4 w-4" />
-                        <span className="sr-only">Open menu</span>
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => onEdit(program)}>
-                        <Edit className="mr-2 h-4 w-4" />
-                        Edit
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() => onDelete(program.id)}
-                        className="text-destructive focus:text-destructive"
-                      >
-                        <Trash2 className="mr-2 h-4 w-4" />
-                        Delete
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </TableCell>
-              </TableRow>
-            ))
-          )}
-        </TableBody>
-      </Table>
-    </div>
+    <>
+      <DataTable
+        columns={columns}
+        data={programs}
+        searchPlaceholder="Search programs by name, short name, or office..."
+        filterableColumns={[
+          {
+            id: "status",
+            title: "Status",
+            options: statusOptions,
+          },
+        ]}
+        onExport={handleExport}
+        isLoading={isLoading}
+      />
+
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the
+              program "{programToDelete?.name}".
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmDelete}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }

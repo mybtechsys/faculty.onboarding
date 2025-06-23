@@ -22,7 +22,29 @@ export async function POST(request: NextRequest) {
     const data = await response.json();
 
     if (!response.ok) {
-      return NextResponse.json(data, { status: response.status });
+      // Handle specific error cases
+      if (response.status === 401) {
+        return NextResponse.json({
+          success: false,
+          error: "Invalid credentials",
+          message: "The username/email or password you entered is incorrect.",
+        }, { status: 401 });
+      }
+      
+      if (response.status === 403) {
+        return NextResponse.json({
+          success: false,
+          error: "Account disabled",
+          message: "Your account has been disabled. Please contact support.",
+        }, { status: 403 });
+      }
+      
+      // Return the backend error for other cases
+      return NextResponse.json({
+        success: false,
+        error: data.error || "Authentication failed",
+        message: data.message || "Unable to authenticate. Please try again.",
+      }, { status: response.status });
     }
 
     // Extract tokens from response

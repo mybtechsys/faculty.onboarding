@@ -1,36 +1,16 @@
-import { NextResponse } from "next/server";
-import type { NextRequest } from "next/server";
+import { withAPIHandler } from "@/lib/utils/withAPIHandler";
+import { backendApi } from "../utils/backend-client";
+import { NextRequest, NextResponse } from "next/server";
 
-// Mock database
-const courses = [
-  {
-    id: "CS101",
-    name: "Introduction to Computer Science",
-    code: "CS101",
-    units: 3,
-    description: "Basic concepts of computer science",
-    status: "active",
-  },
-  {
-    id: "CS201",
-    name: "Data Structures and Algorithms",
-    code: "CS201",
-    units: 4,
-    description: "Study of data structures and algorithms",
-    status: "active",
-  },
-];
+// GET all courses
+export const GET = withAPIHandler(async (req: NextRequest) => {
+  const response = await backendApi.get(req, "/api/v1/courses");
+  return NextResponse.json(response.data, { status: 200 });
+});
 
-export async function GET() {
-  return NextResponse.json(courses);
-}
-
-export async function POST(request: NextRequest) {
-  const body = await request.json();
-  const newCourse = {
-    id: body.code,
-    ...body,
-  };
-  courses.push(newCourse);
-  return NextResponse.json(newCourse, { status: 201 });
-}
+// POST new course
+export const POST = withAPIHandler(async (req: NextRequest) => {
+  const body = await req.json();
+  const { data } = await backendApi.post(req, "/api/v1/courses", body);
+  return NextResponse.json(data, { status: 201 });
+});

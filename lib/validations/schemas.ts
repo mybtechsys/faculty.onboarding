@@ -2,6 +2,8 @@ import { z } from "zod";
 
 // Faculty Schema
 export const facultySchema = z.object({
+  facultyId: z.string().min(1, "Faculty ID is required"),
+  email: z.string().email("Invalid email address"),
   officePrimary: z.string().min(1, "Office primary is required"),
   type: z.enum(["Full-time", "Part-time", "Adjunct", "Visiting"]),
   designationLevel: z.string().min(1, "Designation level is required"),

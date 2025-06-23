@@ -4,13 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useEffect } from "react";
-import type { Schedule } from "@/app/dashboard/schedule/page";
-import {
-  subjects,
-  sections,
-  rooms,
-  instructors,
-} from "@/app/dashboard/schedule/page";
+import type { ScheduleData } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -57,8 +51,8 @@ type FormValues = z.infer<typeof formSchema>;
 interface EditScheduleDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  schedule: Schedule;
-  onSave: (schedule: Schedule) => void;
+  schedule: ScheduleData;
+  onSave: (schedule: ScheduleData) => void;
 }
 
 export function EditScheduleDialog({
@@ -79,7 +73,7 @@ export function EditScheduleDialog({
       timeEnd: schedule.timeEnd,
       room: schedule.room,
       instructor: schedule.instructor,
-      status: schedule.status,
+      status: (schedule.status || "active") as "active" | "inactive",
     },
   });
 
@@ -94,7 +88,7 @@ export function EditScheduleDialog({
       timeEnd: schedule.timeEnd,
       room: schedule.room,
       instructor: schedule.instructor,
-      status: schedule.status,
+      status: (schedule.status || "active") as "active" | "inactive",
     });
   }, [form, schedule]);
 
@@ -134,23 +128,9 @@ export function EditScheduleDialog({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Subject</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select subject" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {subjects.map(subject => (
-                        <SelectItem key={subject} value={subject}>
-                          {subject}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <FormControl>
+                    <Input {...field} />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
@@ -162,23 +142,9 @@ export function EditScheduleDialog({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Section</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select section" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {sections.map(section => (
-                        <SelectItem key={section} value={section}>
-                          {section}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <FormControl>
+                    <Input {...field} />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
@@ -213,6 +179,12 @@ export function EditScheduleDialog({
                           <RadioGroupItem value="Sat" />
                         </FormControl>
                         <FormLabel className="font-normal">Sat</FormLabel>
+                      </FormItem>
+                      <FormItem className="flex items-center space-x-2 space-y-0">
+                        <FormControl>
+                          <RadioGroupItem value="Daily" />
+                        </FormControl>
+                        <FormLabel className="font-normal">Daily</FormLabel>
                       </FormItem>
                     </RadioGroup>
                   </FormControl>
@@ -257,23 +229,9 @@ export function EditScheduleDialog({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Room</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select room" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {rooms.map(room => (
-                        <SelectItem key={room} value={room}>
-                          {room}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <FormControl>
+                    <Input {...field} />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
@@ -285,23 +243,9 @@ export function EditScheduleDialog({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Instructor</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select instructor" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {instructors.map(instructor => (
-                        <SelectItem key={instructor} value={instructor}>
-                          {instructor}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <FormControl>
+                    <Input {...field} />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}

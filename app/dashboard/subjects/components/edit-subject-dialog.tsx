@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useEffect } from "react";
-import type { Subject } from "@/app/dashboard/subjects/page";
+import type { SubjectData } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -66,8 +66,8 @@ type FormValues = z.infer<typeof formSchema>;
 interface EditSubjectDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  subject: Subject;
-  onSave: (subject: Subject) => void;
+  subject: SubjectData;
+  onSave: (subject: SubjectData) => void;
 }
 
 export function EditSubjectDialog({

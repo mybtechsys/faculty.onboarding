@@ -7,6 +7,8 @@ export interface BaseEntity {
 
 // Faculty Types
 export interface Faculty extends BaseEntity {
+  facultyId: string;
+  email: string;
   officePrimary: string;
   type: "Full-time" | "Part-time" | "Adjunct" | "Visiting";
   designationLevel: string;
@@ -18,6 +20,8 @@ export interface Faculty extends BaseEntity {
 }
 
 export interface FacultyFormData {
+  facultyId: string;
+  email: string;
   officePrimary: string;
   type: "Full-time" | "Part-time" | "Adjunct" | "Visiting";
   designationLevel: string;

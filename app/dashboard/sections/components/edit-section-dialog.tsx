@@ -4,8 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useEffect } from "react";
-import type { Section } from "@/app/dashboard/sections/page";
-import { curricula, academicYears } from "@/app/dashboard/sections/page";
+import type { SectionData } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -53,11 +52,38 @@ const formSchema = z.object({
 
 type FormValues = z.infer<typeof formSchema>;
 
+// Sample curricula for dropdown
+const curricula = [
+  "Computer Science",
+  "Mathematics",
+  "Physics",
+  "Chemistry",
+  "Biology",
+  "Engineering",
+  "Business Administration",
+  "Psychology",
+  "Sociology",
+  "English",
+  "History",
+  "Political Science",
+  "Economics",
+  "Medicine",
+  "Law",
+];
+
+// Sample academic years
+const academicYears = [
+  "2022-2023",
+  "2023-2024",
+  "2024-2025",
+  "2025-2026",
+];
+
 interface EditSectionDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  section: Section;
-  onSave: (section: Section) => void;
+  section: SectionData;
+  onSave: (section: SectionData) => void;
 }
 
 export function EditSectionDialog({

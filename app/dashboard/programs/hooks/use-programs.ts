@@ -1,0 +1,153 @@
+"use client";
+
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import api from "@/lib/api";
+import type { 
+  ProgramData, 
+  CreateProgramRequest, 
+  UpdateProgramRequest,
+  ProgramListResponse,
+  ProgramResponse 
+} from "../data/schema";
+
+const BASE_URL = "/programs"; // Points to Next.js API route
+const QUERY_KEY = ["programs"];
+
+// Get all programs
+export function usePrograms() {
+  return useQuery<ProgramData[]>({
+    queryKey: QUERY_KEY,
+    queryFn: async () => {
+      try {
+        const response = await api.get(BASE_URL);
+        const data = response.data;
+        
+        // Handle wrapped response with data.content property (Spring Boot Page)
+        if (data && data.data && Array.isArray(data.data.content)) {
+          return data.data.content;
+        }
+        // Handle direct array response
+        if (Array.isArray(data)) {
+          return data;
+        }
+        // Handle wrapped response with data property
+        if (data && Array.isArray(data.data)) {
+          return data.data;
+        }
+        // Handle wrapped response with content property
+        if (data && Array.isArray(data.content)) {
+          return data.content;
+        }
+        
+        console.warn("Unexpected programs data format:", data);
+        return [];
+      } catch (error) {
+        console.error("Error fetching programs:", error);
+        throw error;
+      }
+    },
+    staleTime: 1000 * 60 * 5, // 5 minutes
+    retry: 1,
+    refetchOnWindowFocus: false,
+  });
+}
+
+// Get single program
+export function useProgram(id: string) {
+  return useQuery<ProgramData>({
+    queryKey: [...QUERY_KEY, id],
+    queryFn: async () => {
+      const { data } = await api.get<ProgramResponse>(`${BASE_URL}/${id}`);
+      if (!data.data) {
+        throw new Error("Program not found");
+      }
+      return data.data;
+    },
+    enabled: !!id,
+    staleTime: 1000 * 60 * 5,
+    retry: 1,
+    refetchOnWindowFocus: false,
+  });
+}
+
+// Create program
+export function useCreateProgram() {
+  const queryClient = useQueryClient();
+
+  return useMutation<ProgramData, Error, CreateProgramRequest>({
+    mutationFn: async (newProgram) => {
+      const { data } = await api.post<ProgramResponse>(BASE_URL, newProgram);
+      if (!data.data) {
+        throw new Error(data.message || "Failed to create program");
+      }
+      return data.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+    },
+    onError: (error) => {
+      console.error("Failed to create program:", error);
+    },
+  });
+}
+
+// Update program
+export function useUpdateProgram() {
+  const queryClient = useQueryClient();
+
+  return useMutation<ProgramData, Error, { id: string; data: UpdateProgramRequest }>({
+    mutationFn: async ({ id, data }) => {
+      const response = await api.put<ProgramResponse>(`${BASE_URL}/${id}`, data);
+      if (!response.data.data) {
+        throw new Error(response.data.message || "Failed to update program");
+      }
+      return response.data.data;
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: [...QUERY_KEY, variables.id] });
+    },
+    onError: (error) => {
+      console.error("Failed to update program:", error);
+    },
+  });
+}
+
+// Delete program
+export function useDeleteProgram() {
+  const queryClient = useQueryClient();
+
+  return useMutation<void, Error, string>({
+    mutationFn: async (id) => {
+      await api.delete(`${BASE_URL}/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+    },
+    onError: (error) => {
+      console.error("Failed to delete program:", error);
+    },
+  });
+}
+
+// Toggle program status
+export function useToggleProgramStatus() {
+  const queryClient = useQueryClient();
+
+  return useMutation<ProgramData, Error, string>({
+    mutationFn: async (id) => {
+      const { data } = await api.patch<ProgramResponse>(`${BASE_URL}/${id}/toggle-status`);
+      if (!data.data) {
+        throw new Error(data.message || "Failed to toggle program status");
+      }
+      return data.data;
+    },
+    onSuccess: (_, id) => {
+      queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: [...QUERY_KEY, id] });
+    },
+    onError: (error) => {
+      console.error("Failed to toggle program status:", error);
+    },
+  });
+}

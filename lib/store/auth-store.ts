@@ -17,7 +17,7 @@ interface AuthState {
   isAuthenticated: boolean;
   isLoading: boolean;
   error: string | null;
-  
+
   // Actions
   setUser: (user: User | null) => void;
   setLoading: (loading: boolean) => void;
@@ -54,9 +54,9 @@ export const useAuthStore = create<AuthState>()(
           }),
 
         setLoading: (loading) => set({ isLoading: loading }),
-        
+
         setError: (error) => set({ error }),
-        
+
         clearError: () => set({ error: null }),
 
         login: async (email, password) => {
@@ -69,9 +69,18 @@ export const useAuthStore = create<AuthState>()(
             });
 
             const data = await response.json();
+            console.log("🚀 ~ login: ~ data:", data);
 
             if (!response.ok) {
-              throw new Error(data.message || "Login failed");
+              // Use the more descriptive error message from the API
+              const errorMessage = data.message || data.error || "Login failed";
+              set({
+                user: null,
+                isAuthenticated: false,
+                isLoading: false,
+                error: errorMessage,
+              });
+              return; // Don't throw, just return
             }
 
             set({
@@ -81,13 +90,13 @@ export const useAuthStore = create<AuthState>()(
               error: null,
             });
           } catch (error) {
+            console.error("Login error:", error);
             set({
               user: null,
               isAuthenticated: false,
               isLoading: false,
               error: error instanceof Error ? error.message : "Login failed",
             });
-            throw error;
           }
         },
 
@@ -113,7 +122,8 @@ export const useAuthStore = create<AuthState>()(
           } catch (error) {
             set({
               isLoading: false,
-              error: error instanceof Error ? error.message : "Registration failed",
+              error:
+                error instanceof Error ? error.message : "Registration failed",
             });
             throw error;
           }
@@ -123,7 +133,7 @@ export const useAuthStore = create<AuthState>()(
           set({ isLoading: true });
           try {
             await fetch("/api/auth/logout", { method: "POST" });
-            
+
             set({
               user: null,
               isAuthenticated: false,

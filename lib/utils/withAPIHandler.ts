@@ -5,7 +5,7 @@ type ApiHandler = (
   context?: { params?: Promise<{ [key: string]: string }> }
 ) => Promise<NextResponse>;
 
-export function withApiHandler(handler: ApiHandler) {
+export function withAPIHandler(handler: ApiHandler) {
   return async (
     req: NextRequest,
     context?: { params?: Promise<{ [key: string]: string }> }

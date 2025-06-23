@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import type { Institute } from "@/app/dashboard/institutes/page";
+import type { InstituteData } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -47,7 +47,7 @@ type FormValues = z.infer<typeof formSchema>;
 interface AddInstituteDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onAdd: (institute: Omit<Institute, "id">) => void;
+  onAdd: (institute: Omit<InstituteData, "id">) => void;
 }
 
 export function AddInstituteDialog({

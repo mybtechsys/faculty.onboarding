@@ -2,141 +2,101 @@
 
 import { useState, useEffect } from "react";
 import { Plus } from "lucide-react";
-
-import { Button } from "@/components/ui/button";
-import { AddCurriculumDialog } from "./components/add-curriculum-dialog";
-import { CurriculumTable } from "@/app/dashboard/curriculum/components/curriculum-table";
-import { EditCurriculumDialog } from "@/app/dashboard/curriculum/components/edit-curriculum-dialog";
 import { toast } from "sonner";
 
-// Define the Curriculum type
-export interface Curriculum {
-  id: string;
-  program: string;
-  effectivity: string;
-  status: "active" | "inactive";
-}
+import { Button } from "@/components/ui/button";
+import { CurriculumTable } from "./components/curriculum-table";
+import { AddCurriculumDialog } from "./components/add-curriculum-dialog";
+import { EditCurriculumDialog } from "./components/edit-curriculum-dialog";
+import {
+  useCurriculum,
+  useCreateCurriculum,
+  useUpdateCurriculum,
+  useDeleteCurriculum,
+  useToggleCurriculumStatus,
+} from "./hooks/use-curriculum";
+import type { CurriculumData, CurriculumFormData } from "./data/schema";
 
 export default function CurriculumPage() {
-  const [curricula, setCurricula] = useState<Curriculum[]>([]);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [selectedCurriculum, setSelectedCurriculum] = useState<Curriculum | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [selectedCurriculum, setSelectedCurriculum] = useState<CurriculumData | null>(null);
 
-  // Fetch curricula on component mount
+  // React Query hooks
+  const { data: curricula = [], isLoading, error } = useCurriculum();
+  const createCurriculumMutation = useCreateCurriculum();
+  const updateCurriculumMutation = useUpdateCurriculum();
+  const deleteCurriculumMutation = useDeleteCurriculum();
+  const toggleStatusMutation = useToggleCurriculumStatus();
+
+  // Handle error
   useEffect(() => {
-    fetchCurricula();
-  }, []);
-
-  const fetchCurricula = async () => {
-    try {
-      const response = await fetch("/api/curriculum");
-      if (!response.ok) throw new Error("Failed to fetch curricula");
-      const data = await response.json();
-      setCurricula(data);
-    } catch (error) {
-      toast.error("Failed to load curricula");
-      console.error(error);
-    } finally {
-      setIsLoading(false);
+    if (error) {
+      toast.error("Failed to fetch curricula");
+      console.error("Error fetching curricula:", error);
     }
-  };
+  }, [error]);
 
   // Function to add a new curriculum
-  const handleAddCurriculum = async (curriculum: Omit<Curriculum, "id">) => {
+  const handleAddCurriculum = async (curriculum: CurriculumFormData) => {
     try {
-      const response = await fetch("/api/curriculum", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(curriculum),
-      });
-
-      if (!response.ok) throw new Error("Failed to add curriculum");
-      
-      const newCurriculum = await response.json();
-      setCurricula([...curricula, newCurriculum]);
+      await createCurriculumMutation.mutateAsync(curriculum);
       setIsAddDialogOpen(false);
       toast.success("Curriculum added successfully");
     } catch (error) {
       toast.error("Failed to add curriculum");
-      console.error(error);
+      console.error("Error adding curriculum:", error);
     }
   };
 
   // Function to edit a curriculum
-  const handleEditCurriculum = async (updatedCurriculum: Curriculum) => {
+  const handleEditCurriculum = async (updatedCurriculum: CurriculumData) => {
     try {
-      const response = await fetch("/api/curriculum", {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(updatedCurriculum),
+      const formData: CurriculumFormData = {
+        programId: updatedCurriculum.program.id,
+        effectivity: updatedCurriculum.effectivity,
+        status: updatedCurriculum.status,
+      };
+      await updateCurriculumMutation.mutateAsync({
+        id: updatedCurriculum.id,
+        data: formData,
       });
-
-      if (!response.ok) throw new Error("Failed to update curriculum");
-      
-      const updated = await response.json();
-      setCurricula(
-        curricula.map((curriculum) =>
-          curriculum.id === updated.id ? updated : curriculum
-        )
-      );
       setIsEditDialogOpen(false);
       setSelectedCurriculum(null);
       toast.success("Curriculum updated successfully");
     } catch (error) {
       toast.error("Failed to update curriculum");
-      console.error(error);
+      console.error("Error updating curriculum:", error);
     }
   };
 
   // Function to toggle curriculum status
   const handleToggleStatus = async (id: string) => {
     try {
-      const curriculum = curricula.find((c) => c.id === id);
-      if (!curriculum) throw new Error("Curriculum not found");
-
-      const updatedCurriculum = {
-        ...curriculum,
-        status: curriculum.status === "active" ? "inactive" : "active",
-      };
-
-      const response = await fetch("/api/curriculum", {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(updatedCurriculum),
-      });
-
-      if (!response.ok) throw new Error("Failed to update curriculum status");
-      
-      const updated = await response.json();
-      setCurricula(
-        curricula.map((curriculum) =>
-          curriculum.id === updated.id ? updated : curriculum
-        )
-      );
-      toast.success("Curriculum status updated successfully");
+      await toggleStatusMutation.mutateAsync(id);
+      toast.success("Curriculum status updated");
     } catch (error) {
       toast.error("Failed to update curriculum status");
-      console.error(error);
+      console.error("Error toggling curriculum status:", error);
     }
   };
 
   // Function to open edit dialog
-  const handleEdit = (curriculum: Curriculum) => {
+  const handleEdit = (curriculum: CurriculumData) => {
     setSelectedCurriculum(curriculum);
     setIsEditDialogOpen(true);
   };
 
-  if (isLoading) {
-    return <div>Loading...</div>;
-  }
+  // Function to delete a curriculum
+  const handleDeleteCurriculum = async (id: string) => {
+    try {
+      await deleteCurriculumMutation.mutateAsync(id);
+      toast.success("Curriculum deleted successfully");
+    } catch (error) {
+      toast.error("Failed to delete curriculum");
+      console.error("Error deleting curriculum:", error);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -157,6 +117,8 @@ export default function CurriculumPage() {
         curricula={curricula}
         onEdit={handleEdit}
         onToggleStatus={handleToggleStatus}
+        onDelete={handleDeleteCurriculum}
+        isLoading={isLoading}
       />
 
       <AddCurriculumDialog

@@ -3,13 +3,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import type { Schedule } from "@/app/dashboard/schedule/page";
-import {
-  subjects,
-  sections,
-  rooms,
-  instructors,
-} from "@/app/dashboard/schedule/page";
+import { useState } from "react";
+import { toast } from "sonner";
+import type { ScheduleData } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -55,7 +51,7 @@ type FormValues = z.infer<typeof formSchema>;
 interface AddScheduleDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onAdd: (schedule: Omit<Schedule, "id">) => void;
+  onAdd: (schedule: Omit<ScheduleData, "id">) => void;
 }
 
 export function AddScheduleDialog({
@@ -63,6 +59,8 @@ export function AddScheduleDialog({
   onOpenChange,
   onAdd,
 }: AddScheduleDialogProps) {
+  const [isLoading, setIsLoading] = useState(false);
+
   // Initialize the form
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -79,9 +77,17 @@ export function AddScheduleDialog({
   });
 
   // Handle form submission
-  function onSubmit(values: FormValues) {
-    onAdd(values);
-    form.reset();
+  async function onSubmit(values: FormValues) {
+    try {
+      setIsLoading(true);
+      onAdd(values);
+      form.reset();
+      onOpenChange(false);
+    } catch (error) {
+      toast.error("Failed to add schedule. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
   }
 
   return (
@@ -101,23 +107,9 @@ export function AddScheduleDialog({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Subject</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select subject" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {subjects.map(subject => (
-                        <SelectItem key={subject} value={subject}>
-                          {subject}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <FormControl>
+                    <Input placeholder="Introduction to Computer Science" {...field} />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
@@ -129,23 +121,9 @@ export function AddScheduleDialog({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Section</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select section" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {sections.map(section => (
-                        <SelectItem key={section} value={section}>
-                          {section}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <FormControl>
+                    <Input placeholder="CS-101-A" {...field} />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
@@ -180,6 +158,12 @@ export function AddScheduleDialog({
                           <RadioGroupItem value="Sat" />
                         </FormControl>
                         <FormLabel className="font-normal">Sat</FormLabel>
+                      </FormItem>
+                      <FormItem className="flex items-center space-x-2 space-y-0">
+                        <FormControl>
+                          <RadioGroupItem value="Daily" />
+                        </FormControl>
+                        <FormLabel className="font-normal">Daily</FormLabel>
                       </FormItem>
                     </RadioGroup>
                   </FormControl>
@@ -224,23 +208,9 @@ export function AddScheduleDialog({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Room</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select room" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {rooms.map(room => (
-                        <SelectItem key={room} value={room}>
-                          {room}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <FormControl>
+                    <Input placeholder="Room 101" {...field} />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
@@ -252,23 +222,9 @@ export function AddScheduleDialog({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Instructor</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select instructor" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {instructors.map(instructor => (
-                        <SelectItem key={instructor} value={instructor}>
-                          {instructor}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <FormControl>
+                    <Input placeholder="Dr. John Smith" {...field} />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
@@ -304,10 +260,13 @@ export function AddScheduleDialog({
                 type="button"
                 variant="outline"
                 onClick={() => onOpenChange(false)}
+                disabled={isLoading}
               >
                 Cancel
               </Button>
-              <Button type="submit">Add Schedule</Button>
+              <Button type="submit" disabled={isLoading}>
+                {isLoading ? "Adding..." : "Add Schedule"}
+              </Button>
             </DialogFooter>
           </form>
         </Form>

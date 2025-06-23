@@ -1,7 +1,9 @@
 "use client";
 
-import { Edit, MoreHorizontal, Trash2 } from "lucide-react";
-import type { Room } from "@/app/dashboard/rooms/page";
+import { useState } from "react";
+import { ColumnDef } from "@tanstack/react-table";
+import { Edit, MoreHorizontal, Trash2, ArrowUpDown } from "lucide-react";
+import type { RoomData } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -10,136 +12,259 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import React from "react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { DataTable } from "@/components/ui/data-table/data-table";
+import { exportToCSV } from "@/lib/utils/export";
 
 interface RoomTableProps {
-  rooms: Room[];
-  onEdit: (room: Room) => void;
+  rooms: RoomData[];
+  onEdit: (room: RoomData) => void;
   onToggleStatus: (id: string) => void;
-  filter: string;
-  onFilterChange: (value: string) => void;
-  search: string;
-  onSearchChange: (value: string) => void;
   onDelete: (id: string) => void;
+  isLoading?: boolean;
 }
 
-export function RoomTable({ rooms, onEdit, onToggleStatus, filter, onFilterChange, search, onSearchChange, onDelete }: RoomTableProps) {
+export function RoomTable({
+  rooms,
+  onEdit,
+  onToggleStatus,
+  onDelete,
+  isLoading = false,
+}: RoomTableProps) {
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [roomToDelete, setRoomToDelete] = useState<RoomData | null>(null);
+
+  const handleDeleteClick = (room: RoomData) => {
+    setRoomToDelete(room);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleConfirmDelete = () => {
+    if (roomToDelete) {
+      onDelete(roomToDelete.id);
+      setDeleteDialogOpen(false);
+      setRoomToDelete(null);
+    }
+  };
+
+  const handleExport = (data: RoomData[]) => {
+    const exportData = data.map(({ id, createdAt, updatedAt, ...rest }) => ({
+      ...rest,
+      lecture: rest.lecture ? "Yes" : "No",
+      lab: rest.lab ? "Yes" : "No",
+    }));
+    exportToCSV(exportData, `rooms-export-${new Date().toISOString().split('T')[0]}`, [
+      { key: "name", label: "Name" },
+      { key: "lecture", label: "Lecture" },
+      { key: "lab", label: "Laboratory" },
+      { key: "location", label: "Location" },
+      { key: "primaryOffice", label: "Primary Office" },
+      { key: "secondaryOffice", label: "Secondary Office" },
+      { key: "status", label: "Status" },
+    ]);
+  };
+
+  const columns: ColumnDef<RoomData>[] = [
+    {
+      accessorKey: "name",
+      header: ({ column }) => {
+        return (
+          <Button
+            variant="ghost"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+          >
+            Name
+            <ArrowUpDown className="ml-2 h-4 w-4" />
+          </Button>
+        );
+      },
+    },
+    {
+      accessorKey: "lecture",
+      header: "Lecture",
+      cell: ({ row }) => {
+        const isLecture = row.getValue("lecture") as boolean;
+        return (
+          <div className="flex justify-center">
+            <Checkbox checked={isLecture} disabled />
+          </div>
+        );
+      },
+      filterFn: (row, id, value) => {
+        if (value === "lecture") return row.getValue(id) === true;
+        if (value === "no-lecture") return row.getValue(id) === false;
+        return true;
+      },
+    },
+    {
+      accessorKey: "lab",
+      header: "Lab",
+      cell: ({ row }) => {
+        const isLab = row.getValue("lab") as boolean;
+        return (
+          <div className="flex justify-center">
+            <Checkbox checked={isLab} disabled />
+          </div>
+        );
+      },
+      filterFn: (row, id, value) => {
+        if (value === "lab") return row.getValue(id) === true;
+        if (value === "no-lab") return row.getValue(id) === false;
+        return true;
+      },
+    },
+    {
+      accessorKey: "location",
+      header: ({ column }) => {
+        return (
+          <Button
+            variant="ghost"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+          >
+            Location
+            <ArrowUpDown className="ml-2 h-4 w-4" />
+          </Button>
+        );
+      },
+    },
+    {
+      accessorKey: "primaryOffice",
+      header: "Primary Office",
+    },
+    {
+      accessorKey: "secondaryOffice",
+      header: "Secondary Office",
+    },
+    {
+      accessorKey: "status",
+      header: "Status",
+      cell: ({ row }) => {
+        const room = row.original;
+        return (
+          <div className="flex items-center gap-2">
+            <Switch
+              checked={room.status === "active"}
+              onCheckedChange={() => onToggleStatus(room.id)}
+            />
+            <Badge
+              variant={room.status === "active" ? "default" : "secondary"}
+            >
+              {room.status === "active" ? "Active" : "Inactive"}
+            </Badge>
+          </div>
+        );
+      },
+      filterFn: (row, id, value) => {
+        return value.includes(row.getValue(id));
+      },
+    },
+    {
+      id: "actions",
+      enableHiding: false,
+      cell: ({ row }) => {
+        const room = row.original;
+
+        return (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" className="h-8 w-8 p-0">
+                <span className="sr-only">Open menu</span>
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => onEdit(room)}>
+                <Edit className="mr-2 h-4 w-4" />
+                Edit
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="text-destructive"
+                onClick={() => handleDeleteClick(room)}
+              >
+                <Trash2 className="mr-2 h-4 w-4" />
+                Delete
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        );
+      },
+    },
+  ];
+
+  const statusOptions = [
+    { label: "Active", value: "active" },
+    { label: "Inactive", value: "inactive" },
+  ];
+
+  const roomTypeOptions = [
+    { label: "Lecture", value: "lecture" },
+    { label: "No Lecture", value: "no-lecture" },
+  ];
+
+  const labOptions = [
+    { label: "Lab", value: "lab" },
+    { label: "No Lab", value: "no-lab" },
+  ];
+
   return (
-    <div className="rounded-md border overflow-x-auto">
-      <div className="flex flex-col md:flex-row md:items-center gap-2 p-4">
-        <Input
-          placeholder="Search by name or location..."
-          value={search}
-          onChange={e => onSearchChange(e.target.value)}
-          className="max-w-xs"
-        />
-        <Select value={filter} onValueChange={onFilterChange}>
-          <SelectTrigger className="w-[160px]">
-            <SelectValue placeholder="Filter by status" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Statuses</SelectItem>
-            <SelectItem value="active">Active</SelectItem>
-            <SelectItem value="inactive">Inactive</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Name</TableHead>
-            <TableHead className="w-[100px] text-center">Lecture</TableHead>
-            <TableHead className="w-[80px] text-center">Lab</TableHead>
-            <TableHead className="hidden md:table-cell">Location</TableHead>
-            <TableHead className="hidden lg:table-cell">Primary Office</TableHead>
-            <TableHead className="hidden lg:table-cell">Secondary Office</TableHead>
-            <TableHead className="w-[120px]">Status</TableHead>
-            <TableHead className="w-[80px] text-right">Actions</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rooms.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={8} className="h-24 text-center">
-                No rooms found.
-              </TableCell>
-            </TableRow>
-          ) : (
-            rooms.map(room => (
-              <TableRow key={room.id}>
-                <TableCell>{room.name}</TableCell>
-                <TableCell className="text-center">
-                  <div className="flex justify-center">
-                    <Checkbox checked={room.lecture} disabled />
-                  </div>
-                </TableCell>
-                <TableCell className="text-center">
-                  <div className="flex justify-center">
-                    <Checkbox checked={room.lab} disabled />
-                  </div>
-                </TableCell>
-                <TableCell className="hidden md:table-cell">
-                  {room.location}
-                </TableCell>
-                <TableCell className="hidden lg:table-cell">
-                  {room.primaryOffice}
-                </TableCell>
-                <TableCell className="hidden lg:table-cell">
-                  {room.secondaryOffice}
-                </TableCell>
-                <TableCell>
-                  <div className="flex items-center gap-2">
-                    <Switch
-                      checked={room.status === "active"}
-                      onCheckedChange={() => onToggleStatus(room.id)}
-                    />
-                    <Badge
-                      variant={
-                        room.status === "active" ? "default" : "secondary"
-                      }
-                    >
-                      {room.status === "active" ? "Active" : "Inactive"}
-                    </Badge>
-                  </div>
-                </TableCell>
-                <TableCell className="text-right">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon">
-                        <MoreHorizontal className="h-4 w-4" />
-                        <span className="sr-only">Open menu</span>
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => onEdit(room)}>
-                        <Edit className="mr-2 h-4 w-4" />
-                        Edit
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => onDelete(room.id)} className="text-red-600 focus:text-red-600">
-                        <Trash2 className="mr-2 h-4 w-4" />
-                        Delete
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </TableCell>
-              </TableRow>
-            ))
-          )}
-        </TableBody>
-      </Table>
-    </div>
+    <>
+      <DataTable
+        columns={columns}
+        data={rooms}
+        searchPlaceholder="Search rooms by name or location..."
+        filterableColumns={[
+          {
+            id: "status",
+            title: "Status",
+            options: statusOptions,
+          },
+          {
+            id: "lecture",
+            title: "Type",
+            options: roomTypeOptions,
+          },
+          {
+            id: "lab",
+            title: "Lab",
+            options: labOptions,
+          },
+        ]}
+        onExport={handleExport}
+        isLoading={isLoading}
+      />
+
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the
+              room "{roomToDelete?.name}".
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmDelete}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }

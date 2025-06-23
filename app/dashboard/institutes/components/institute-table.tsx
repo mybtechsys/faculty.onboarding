@@ -1,7 +1,9 @@
 "use client";
 
-import { Edit, MoreHorizontal, Trash2 } from "lucide-react";
-import type { Institute } from "@/app/dashboard/institutes/page";
+import { useState } from "react";
+import { ColumnDef } from "@tanstack/react-table";
+import { Edit, MoreHorizontal, Trash2, ArrowUpDown } from "lucide-react";
+import type { InstituteData } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -10,17 +12,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -31,11 +24,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { useState } from "react";
+import { DataTable } from "@/components/ui/data-table";
+import { exportToCSV } from "@/lib/utils/export";
 
 interface InstituteTableProps {
-  institutes: Institute[];
-  onEdit: (institute: Institute) => void;
+  institutes: InstituteData[];
+  onEdit: (institute: InstituteData) => void;
   onToggleStatus: (id: string) => void;
   onDelete: (id: string) => void;
   isLoading?: boolean;
@@ -49,9 +43,9 @@ export function InstituteTable({
   isLoading = false,
 }: InstituteTableProps) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [instituteToDelete, setInstituteToDelete] = useState<Institute | null>(null);
+  const [instituteToDelete, setInstituteToDelete] = useState<InstituteData | null>(null);
 
-  const handleDeleteClick = (institute: Institute) => {
+  const handleDeleteClick = (institute: InstituteData) => {
     setInstituteToDelete(institute);
     setDeleteDialogOpen(true);
   };
@@ -64,87 +58,136 @@ export function InstituteTable({
     }
   };
 
+  const handleExport = (data: InstituteData[]) => {
+    const exportData = data.map(({ id, createdAt, updatedAt, ...rest }) => rest);
+    exportToCSV(exportData, `institutes-export-${new Date().toISOString().split('T')[0]}`, [
+      { key: "shortName", label: "Short Name" },
+      { key: "name", label: "Name" },
+      { key: "location", label: "Location" },
+      { key: "status", label: "Status" },
+    ]);
+  };
+
+  const columns: ColumnDef<InstituteData>[] = [
+    {
+      accessorKey: "shortName",
+      header: ({ column }) => {
+        return (
+          <Button
+            variant="ghost"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+          >
+            Short Name
+            <ArrowUpDown className="ml-2 h-4 w-4" />
+          </Button>
+        );
+      },
+    },
+    {
+      accessorKey: "name",
+      header: ({ column }) => {
+        return (
+          <Button
+            variant="ghost"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+          >
+            Name
+            <ArrowUpDown className="ml-2 h-4 w-4" />
+          </Button>
+        );
+      },
+    },
+    {
+      accessorKey: "location",
+      header: ({ column }) => {
+        return (
+          <Button
+            variant="ghost"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+          >
+            Location
+            <ArrowUpDown className="ml-2 h-4 w-4" />
+          </Button>
+        );
+      },
+    },
+    {
+      accessorKey: "status",
+      header: "Status",
+      cell: ({ row }) => {
+        const institute = row.original;
+        return (
+          <div className="flex items-center gap-2">
+            <Switch
+              checked={institute.status === "active"}
+              onCheckedChange={() => onToggleStatus(institute.id)}
+            />
+            <Badge
+              variant={institute.status === "active" ? "default" : "secondary"}
+            >
+              {institute.status === "active" ? "Active" : "Inactive"}
+            </Badge>
+          </div>
+        );
+      },
+      filterFn: (row, id, value) => {
+        return value.includes(row.getValue(id));
+      },
+    },
+    {
+      id: "actions",
+      enableHiding: false,
+      cell: ({ row }) => {
+        const institute = row.original;
+
+        return (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" className="h-8 w-8 p-0">
+                <span className="sr-only">Open menu</span>
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => onEdit(institute)}>
+                <Edit className="mr-2 h-4 w-4" />
+                Edit
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="text-destructive"
+                onClick={() => handleDeleteClick(institute)}
+              >
+                <Trash2 className="mr-2 h-4 w-4" />
+                Delete
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        );
+      },
+    },
+  ];
+
+  const statusOptions = [
+    { label: "Active", value: "active" },
+    { label: "Inactive", value: "inactive" },
+  ];
+
   return (
     <>
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-[150px]">Short Name</TableHead>
-              <TableHead>Name</TableHead>
-              <TableHead>Location</TableHead>
-              <TableHead className="w-[120px]">Status</TableHead>
-              <TableHead className="w-[100px] text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              // Loading skeleton
-              Array.from({ length: 5 }).map((_, index) => (
-                <TableRow key={index}>
-                  <TableCell><Skeleton className="h-4 w-[100px]" /></TableCell>
-                  <TableCell><Skeleton className="h-4 w-[200px]" /></TableCell>
-                  <TableCell><Skeleton className="h-4 w-[150px]" /></TableCell>
-                  <TableCell><Skeleton className="h-4 w-[80px]" /></TableCell>
-                  <TableCell className="text-right"><Skeleton className="h-4 w-[40px] ml-auto" /></TableCell>
-                </TableRow>
-              ))
-            ) : institutes.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={5} className="h-24 text-center">
-                  No institutes found.
-                </TableCell>
-              </TableRow>
-            ) : (
-              institutes.map(institute => (
-                <TableRow key={institute.id}>
-                  <TableCell>{institute.shortName}</TableCell>
-                  <TableCell>{institute.name}</TableCell>
-                  <TableCell>{institute.location}</TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      <Switch
-                        checked={institute.status === "active"}
-                        onCheckedChange={() => onToggleStatus(institute.id)}
-                      />
-                      <Badge
-                        variant={
-                          institute.status === "active" ? "default" : "secondary"
-                        }
-                      >
-                        {institute.status === "active" ? "Active" : "Inactive"}
-                      </Badge>
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon">
-                          <MoreHorizontal className="h-4 w-4" />
-                          <span className="sr-only">Open menu</span>
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => onEdit(institute)}>
-                          <Edit className="mr-2 h-4 w-4" />
-                          Edit
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          className="text-destructive"
-                          onClick={() => handleDeleteClick(institute)}
-                        >
-                          <Trash2 className="mr-2 h-4 w-4" />
-                          Delete
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <DataTable
+        columns={columns}
+        data={institutes}
+        searchPlaceholder="Search institutes by name, short name, or location..."
+        filterableColumns={[
+          {
+            id: "status",
+            title: "Status",
+            options: statusOptions,
+          },
+        ]}
+        onExport={handleExport}
+        isLoading={isLoading}
+      />
 
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>

@@ -21,6 +21,23 @@ export function createFacultyColumns({
 }: CreateColumnsProps): ColumnDef<Faculty>[] {
   return [
     {
+      accessorKey: "facultyId",
+      header: ({ column }) => {
+        return (
+          <Button
+            variant="ghost"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+          >
+            Faculty ID
+            <ArrowUpDown className="ml-2 h-4 w-4" />
+          </Button>
+        );
+      },
+      cell: ({ row }) => (
+        <div className="font-mono text-sm">{row.getValue("facultyId")}</div>
+      ),
+    },
+    {
       accessorKey: "name",
       header: ({ column }) => {
         return (
@@ -35,6 +52,13 @@ export function createFacultyColumns({
       },
       cell: ({ row }) => (
         <div className="font-medium">{row.getValue("name")}</div>
+      ),
+    },
+    {
+      accessorKey: "email",
+      header: "Email",
+      cell: ({ row }) => (
+        <div className="text-sm">{row.getValue("email")}</div>
       ),
     },
     {

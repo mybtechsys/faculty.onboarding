@@ -32,6 +32,21 @@ export function FacultyFormFields({ form }: FacultyFormFieldsProps) {
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       <InputField
         form={form}
+        name="facultyId"
+        label="Faculty ID"
+        placeholder="Enter faculty ID"
+        required
+      />
+      <InputField
+        form={form}
+        name="email"
+        label="Email"
+        type="email"
+        placeholder="Enter email address"
+        required
+      />
+      <InputField
+        form={form}
         name="name"
         label="Full Name"
         placeholder="Enter full name"

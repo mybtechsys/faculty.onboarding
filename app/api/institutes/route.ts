@@ -1,36 +1,14 @@
-import { NextResponse } from "next/server";
-import type { NextRequest } from "next/server";
+import { withAPIHandler } from "@/lib/utils/withAPIHandler";
+import { backendApi } from "../utils/backend-client";
+import { NextRequest, NextResponse } from "next/server";
 
-// Mock database - replace with your actual database
-const institutes = [
-  {
-    id: "INS001",
-    shortName: "MIT",
-    name: "Massachusetts Institute of Technology",
-    location: "Cambridge, MA",
-    status: "active",
-  },
-  {
-    id: "INS002",
-    shortName: "Stanford",
-    name: "Stanford University",
-    location: "Stanford, CA",
-    status: "active",
-  },
-];
+export const GET = withAPIHandler(async (req: NextRequest) => {
+  const { data } = await backendApi.get(req, "/api/v1/institutes");
+  return NextResponse.json(data, { status: 200 });
+});
 
-// GET /api/institutes
-export async function GET() {
-  return NextResponse.json(institutes);
-}
-
-// POST /api/institutes
-export async function POST(request: NextRequest) {
-  const body = await request.json();
-  const newInstitute = {
-    id: `INS${String(institutes.length + 1).padStart(3, "0")}`,
-    ...body,
-  };
-  institutes.push(newInstitute);
-  return NextResponse.json(newInstitute, { status: 201 });
-}
+export const POST = withAPIHandler(async (req: NextRequest) => {
+  const body = await req.json();
+  const { data } = await backendApi.post(req, "/api/v1/institutes", body);
+  return NextResponse.json(data, { status: 201 });
+});

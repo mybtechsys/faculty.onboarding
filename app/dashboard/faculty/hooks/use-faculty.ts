@@ -1,148 +1,197 @@
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
-import type {
-  FacultyData,
-  CreateFacultyRequest,
+import api from "@/lib/api";
+import type { 
+  FacultyData, 
+  CreateFacultyRequest, 
   UpdateFacultyRequest,
+  FacultyListResponse,
+  FacultyResponse 
 } from "../data/schema";
 
-const BASE_URL = "/api/faculty";
+const BASE_URL = "/faculty"; // Points to Next.js API route
 const QUERY_KEY = ["faculty"];
 
-// Custom axios client for frontend API calls
-const apiClient = {
-  get: async (url: string) => {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error("Failed to fetch");
-    return response.json();
-  },
-  post: async (url: string, data: unknown) => {
-    const response = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-    });
-    if (!response.ok) throw new Error("Failed to create");
-    return response.json();
-  },
-  put: async (url: string, data: unknown) => {
-    const response = await fetch(url, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-    });
-    if (!response.ok) throw new Error("Failed to update");
-    return response.json();
-  },
-  delete: async (url: string) => {
-    const response = await fetch(url, { method: "DELETE" });
-    if (!response.ok) throw new Error("Failed to delete");
-    return response.json();
-  },
-  patch: async (url: string) => {
-    const response = await fetch(url, { method: "PATCH" });
-    if (!response.ok) throw new Error("Failed to update status");
-    return response.json();
-  },
-};
-
-export function useFaculty() {
+// Get all faculty
+export function useFaculties() {
   return useQuery<FacultyData[]>({
     queryKey: QUERY_KEY,
     queryFn: async () => {
-      const data = await apiClient.get(BASE_URL);
-      return data;
+      try {
+        const response = await api.get(BASE_URL);
+        const data = response.data;
+        
+        // Handle wrapped response with data.content property (Spring Boot Page)
+        if (data && data.data && Array.isArray(data.data.content)) {
+          // Transform the data to match our frontend schema
+          return data.data.content.map((faculty: any) => ({
+            ...faculty,
+            status: faculty.status?.toLowerCase() || 'inactive',
+            type: mapBackendTypeToFrontend(faculty.type),
+            enroll: faculty.enroll === 'Y' ? 'Yes' : 'No'
+          }));
+        }
+        // Handle direct array response
+        if (Array.isArray(data)) {
+          return data;
+        }
+        // Handle wrapped response with data property
+        if (data && Array.isArray(data.data)) {
+          return data.data;
+        }
+        // Handle wrapped response with content property (Spring Boot Page)
+        if (data && Array.isArray(data.content)) {
+          return data.content;
+        }
+        
+        console.warn("Unexpected faculty data format:", data);
+        return [];
+      } catch (error) {
+        console.error("Error fetching faculty:", error);
+        throw error;
+      }
     },
     staleTime: 1000 * 60 * 5, // 5 minutes
     retry: 1,
+    refetchOnWindowFocus: false,
   });
 }
 
-export function useFacultyById(id: string) {
+// Helper function to map backend type to frontend type
+function mapBackendTypeToFrontend(backendType: string): string {
+  const typeMap: Record<string, string> = {
+    'Regular': 'Full-time',
+    'Part-time': 'Part-time',
+    'Adjunct': 'Adjunct',
+    'Visiting': 'Visiting'
+  };
+  return typeMap[backendType] || backendType;
+}
+
+// Helper function to map frontend type to backend type
+function mapFrontendTypeToBackend(frontendType: string): string {
+  const typeMap: Record<string, string> = {
+    'Full-time': 'Regular',
+    'Part-time': 'Part-time',
+    'Adjunct': 'Adjunct',
+    'Visiting': 'Visiting'
+  };
+  return typeMap[frontendType] || frontendType;
+}
+
+// Get single faculty
+export function useFaculty(id: string) {
   return useQuery<FacultyData>({
     queryKey: [...QUERY_KEY, id],
     queryFn: async () => {
-      const data = await apiClient.get(`${BASE_URL}/${id}`);
-      return data;
+      const { data } = await api.get<FacultyResponse>(`${BASE_URL}/${id}`);
+      if (!data.data) {
+        throw new Error("Faculty not found");
+      }
+      return data.data;
     },
+    enabled: !!id,
     staleTime: 1000 * 60 * 5,
     retry: 1,
-    enabled: !!id,
+    refetchOnWindowFocus: false,
   });
 }
 
+// Create faculty
 export function useCreateFaculty() {
   const queryClient = useQueryClient();
 
   return useMutation<FacultyData, Error, CreateFacultyRequest>({
-    mutationFn: async (facultyData: CreateFacultyRequest) => {
-      const data = await apiClient.post(BASE_URL, facultyData);
-      return data;
+    mutationFn: async (newFaculty) => {
+      // Transform data to match backend expectations
+      const backendData = {
+        ...newFaculty,
+        status: newFaculty.status?.toUpperCase() || 'ACTIVE',
+        type: mapFrontendTypeToBackend(newFaculty.type),
+        enroll: newFaculty.enroll === 'Yes' ? 'Y' : 'N'
+      };
+      
+      const { data } = await api.post<FacultyResponse>(BASE_URL, backendData);
+      if (!data.data) {
+        throw new Error(data.message || "Failed to create faculty");
+      }
+      return data.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
-      toast.success("Faculty member created successfully");
     },
-    onError: (error: Error) => {
-      toast.error(`Failed to create faculty: ${error.message}`);
+    onError: (error) => {
+      console.error("Failed to create faculty:", error);
     },
   });
 }
 
+// Update faculty
 export function useUpdateFaculty() {
   const queryClient = useQueryClient();
 
-  return useMutation<FacultyData, Error, UpdateFacultyRequest>({
-    mutationFn: async (facultyData: UpdateFacultyRequest) => {
-      const data = await apiClient.put(
-        `${BASE_URL}/${facultyData.id}`,
-        facultyData
-      );
-      return data;
+  return useMutation<FacultyData, Error, { id: string; data: UpdateFacultyRequest }>({
+    mutationFn: async ({ id, data }) => {
+      // Transform data to match backend expectations
+      const backendData = {
+        ...data,
+        status: data.status?.toUpperCase() || 'ACTIVE',
+        type: mapFrontendTypeToBackend(data.type),
+        enroll: data.enroll === 'Yes' ? 'Y' : 'N'
+      };
+      
+      const response = await api.put<FacultyResponse>(`${BASE_URL}/${id}`, backendData);
+      if (!response.data.data) {
+        throw new Error(response.data.message || "Failed to update faculty");
+      }
+      return response.data.data;
     },
-    onSuccess: () => {
+    onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
-      toast.success("Faculty member updated successfully");
+      queryClient.invalidateQueries({ queryKey: [...QUERY_KEY, variables.id] });
     },
-    onError: (error: Error) => {
-      toast.error(`Failed to update faculty: ${error.message}`);
+    onError: (error) => {
+      console.error("Failed to update faculty:", error);
     },
   });
 }
 
+// Delete faculty
 export function useDeleteFaculty() {
   const queryClient = useQueryClient();
 
   return useMutation<void, Error, string>({
-    mutationFn: async (id: string) => {
-      await apiClient.delete(`${BASE_URL}/${id}`);
+    mutationFn: async (id) => {
+      await api.delete(`${BASE_URL}/${id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
-      toast.success("Faculty member deleted successfully");
     },
-    onError: (error: Error) => {
-      toast.error(`Failed to delete faculty: ${error.message}`);
+    onError: (error) => {
+      console.error("Failed to delete faculty:", error);
     },
   });
 }
 
+// Toggle faculty status
 export function useToggleFacultyStatus() {
   const queryClient = useQueryClient();
 
   return useMutation<FacultyData, Error, string>({
-    mutationFn: async (id: string) => {
-      const data = await apiClient.patch(`${BASE_URL}/${id}/toggle-status`);
-      return data;
+    mutationFn: async (id) => {
+      const { data } = await api.patch<FacultyResponse>(`${BASE_URL}/${id}/toggle-status`);
+      if (!data.data) {
+        throw new Error(data.message || "Failed to toggle faculty status");
+      }
+      return data.data;
     },
-    onSuccess: () => {
+    onSuccess: (_, id) => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
-      toast.success("Faculty status updated successfully");
+      queryClient.invalidateQueries({ queryKey: [...QUERY_KEY, id] });
     },
-    onError: (error: Error) => {
-      toast.error(`Failed to update status: ${error.message}`);
+    onError: (error) => {
+      console.error("Failed to toggle faculty status:", error);
     },
   });
 }

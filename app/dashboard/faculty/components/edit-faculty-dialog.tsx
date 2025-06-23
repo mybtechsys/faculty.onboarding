@@ -4,7 +4,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useEffect } from "react";
-import { useUpdateFaculty } from "../hooks/use-faculty";
 import type { FacultyData } from "../data/schema";
 import {
   offices,
@@ -42,6 +41,8 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 // Define the form schema
 const formSchema = z.object({
   id: z.string(),
+  facultyId: z.string().min(1, "Faculty ID is required"),
+  email: z.string().email("Invalid email address"),
   officePrimary: z.string().min(1, "Primary office is required"),
   type: z.enum(["Full-time", "Part-time", "Adjunct", "Visiting"]),
   designationLevel: z.string().min(1, "Designation level is required"),
@@ -58,21 +59,22 @@ interface EditFacultyDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   faculty: FacultyData;
-  onClose: () => void;
+  onSave: (faculty: FacultyData) => void;
 }
 
 export function EditFacultyDialog({
   open,
   onOpenChange,
   faculty,
-  onClose,
+  onSave,
 }: EditFacultyDialogProps) {
-  const updateFacultyMutation = useUpdateFaculty();
   // Initialize the form
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       id: faculty.id,
+      facultyId: faculty.facultyId,
+      email: faculty.email,
       officePrimary: faculty.officePrimary,
       type: faculty.type,
       designationLevel: faculty.designationLevel,
@@ -88,6 +90,8 @@ export function EditFacultyDialog({
   useEffect(() => {
     form.reset({
       id: faculty.id,
+      facultyId: faculty.facultyId,
+      email: faculty.email,
       officePrimary: faculty.officePrimary,
       type: faculty.type,
       designationLevel: faculty.designationLevel,
@@ -101,11 +105,7 @@ export function EditFacultyDialog({
 
   // Handle form submission
   function onSubmit(values: FormValues) {
-    updateFacultyMutation.mutate(values, {
-      onSuccess: () => {
-        onClose();
-      },
-    });
+    onSave(values);
   }
 
   return (
@@ -146,6 +146,36 @@ export function EditFacultyDialog({
                 </FormItem>
               )}
             />
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="facultyId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Faculty ID</FormLabel>
+                    <FormControl>
+                      <Input {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Email</FormLabel>
+                    <FormControl>
+                      <Input {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <FormField

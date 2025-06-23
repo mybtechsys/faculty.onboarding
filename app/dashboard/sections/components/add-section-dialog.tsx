@@ -3,9 +3,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import type { Section } from "@/app/dashboard/sections/page";
-import { curricula, academicYears } from "@/app/dashboard/sections/page";
-import { toast } from "sonner";
+import { useState } from "react";
+import type { SectionData } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -52,10 +51,37 @@ const formSchema = z.object({
 
 type FormValues = z.infer<typeof formSchema>;
 
+// Sample curricula for dropdown
+const curricula = [
+  "Computer Science",
+  "Mathematics",
+  "Physics",
+  "Chemistry",
+  "Biology",
+  "Engineering",
+  "Business Administration",
+  "Psychology",
+  "Sociology",
+  "English",
+  "History",
+  "Political Science",
+  "Economics",
+  "Medicine",
+  "Law",
+];
+
+// Sample academic years
+const academicYears = [
+  "2022-2023",
+  "2023-2024",
+  "2024-2025",
+  "2025-2026",
+];
+
 interface AddSectionDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onAdd: (section: Omit<Section, "id">) => void;
+  onAdd: (section: Omit<SectionData, "id" | "createdAt" | "updatedAt">) => void;
 }
 
 export function AddSectionDialog({
@@ -63,6 +89,8 @@ export function AddSectionDialog({
   onOpenChange,
   onAdd,
 }: AddSectionDialogProps) {
+  const [isLoading, setIsLoading] = useState(false);
+
   // Initialize the form
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -77,10 +105,11 @@ export function AddSectionDialog({
   });
 
   // Handle form submission
-  function onSubmit(values: FormValues) {
+  async function onSubmit(values: FormValues) {
+    setIsLoading(true);
     onAdd(values);
-    toast.success("Section added successfully");
     form.reset();
+    setIsLoading(false);
   }
 
   return (
@@ -253,10 +282,13 @@ export function AddSectionDialog({
                 type="button"
                 variant="outline"
                 onClick={() => onOpenChange(false)}
+                disabled={isLoading}
               >
                 Cancel
               </Button>
-              <Button type="submit">Add Section</Button>
+              <Button type="submit" disabled={isLoading}>
+                {isLoading ? "Adding..." : "Add Section"}
+              </Button>
             </DialogFooter>
           </form>
         </Form>

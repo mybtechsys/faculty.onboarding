@@ -1,31 +1,17 @@
-import { axiosGet, axiosPost } from "@/lib/utils/axiosUtil";
+import { withAPIHandler } from "@/lib/utils/withAPIHandler";
+import { backendApi } from "../utils/backend-client";
 import { NextRequest, NextResponse } from "next/server";
 
-// This file now uses the Spring Boot API through axios utilities
+// GET all faculty
+export const GET = withAPIHandler(async (req: NextRequest) => {
+  const response = await backendApi.get(req, "/api/v1/faculty");
+  // The backend returns the data directly, not wrapped
+  return NextResponse.json(response.data, { status: 200 });
+});
 
-export async function GET() {
-  try {
-    const { data } = await axiosGet("/faculty");
-    return NextResponse.json(data, { status: 200 });
-  } catch (error) {
-    console.error("API Error:", error);
-    return NextResponse.json(
-      { message: "Internal Server Error" },
-      { status: 500 }
-    );
-  }
-}
-
-export async function POST(req: NextRequest) {
-  try {
-    const body = await req.json();
-    const { data } = await axiosPost("/faculty", body);
-    return NextResponse.json(data, { status: 201 });
-  } catch (error) {
-    console.error("API Error:", error);
-    return NextResponse.json(
-      { message: "Internal Server Error" },
-      { status: 500 }
-    );
-  }
-}
+// POST new faculty
+export const POST = withAPIHandler(async (req: NextRequest) => {
+  const body = await req.json();
+  const { data } = await backendApi.post(req, "/api/v1/faculty", body);
+  return NextResponse.json(data, { status: 201 });
+});

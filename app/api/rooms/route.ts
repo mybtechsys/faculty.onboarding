@@ -1,29 +1,16 @@
-import { axiosGet, axiosPost } from "@/lib/utils/axiosUtil";
+import { withAPIHandler } from "@/lib/utils/withAPIHandler";
+import { backendApi } from "../utils/backend-client";
 import { NextRequest, NextResponse } from "next/server";
 
-export async function GET() {
-  try {
-    const { data } = await axiosGet("/rooms");
-    return NextResponse.json(data, { status: 200 });
-  } catch (error) {
-    console.error("API Error:", error);
-    return NextResponse.json(
-      { message: "Internal Server Error" },
-      { status: 500 }
-    );
-  }
-}
+// GET all rooms
+export const GET = withAPIHandler(async (req: NextRequest) => {
+  const response = await backendApi.get(req, "/api/v1/rooms");
+  return NextResponse.json(response.data, { status: 200 });
+});
 
-export async function POST(req: NextRequest) {
-  try {
-    const body = await req.json();
-    const { data } = await axiosPost("/rooms", body);
-    return NextResponse.json(data, { status: 201 });
-  } catch (error) {
-    console.error("API Error:", error);
-    return NextResponse.json(
-      { message: "Internal Server Error" },
-      { status: 500 }
-    );
-  }
-}
+// POST new room
+export const POST = withAPIHandler(async (req: NextRequest) => {
+  const body = await req.json();
+  const { data } = await backendApi.post(req, "/api/v1/rooms", body);
+  return NextResponse.json(data, { status: 201 });
+});

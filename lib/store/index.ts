@@ -1,18 +1,16 @@
-import { create } from 'zustand';
-import { devtools } from 'zustand/middleware';
+import { create } from "zustand";
+import { devtools } from "zustand/middleware";
 
 // Re-export auth store from separate file
-export { useAuthStore, type User } from './auth-store';
+export { useAuthStore, type User } from "./auth-store";
 
 // UI Store
 interface UIState {
   isLoading: boolean;
   error: string | null;
-  theme: "light" | "dark";
   sidebarOpen: boolean;
   setLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
-  setTheme: (theme: "light" | "dark") => void;
   setSidebarOpen: (open: boolean) => void;
 }
 
@@ -21,11 +19,9 @@ export const useUIStore = create<UIState>()(
     (set) => ({
       isLoading: false,
       error: null,
-      theme: "light",
       sidebarOpen: true,
       setLoading: (loading) => set({ isLoading: loading }),
       setError: (error) => set({ error }),
-      setTheme: (theme) => set({ theme }),
       setSidebarOpen: (open) => set({ sidebarOpen: open }),
     }),
     { name: "ui-store" }

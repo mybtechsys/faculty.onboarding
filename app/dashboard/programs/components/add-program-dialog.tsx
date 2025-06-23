@@ -5,8 +5,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useState } from "react";
 import { toast } from "sonner";
-import type { Program } from "@/lib/types";
-import { programService } from "@/lib/services/programService";
+import type { ProgramData } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -51,7 +50,7 @@ type FormValues = z.infer<typeof formSchema>;
 interface AddProgramDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onAdd: (program: Omit<Program, "id">) => void;
+  onAdd: (program: Omit<ProgramData, "id">) => void;
 }
 
 export function AddProgramDialog({

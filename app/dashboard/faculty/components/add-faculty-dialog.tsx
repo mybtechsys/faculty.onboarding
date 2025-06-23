@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { useCreateFaculty } from "../hooks/use-faculty";
+import type { CreateFacultyRequest } from "../data/schema";
 import {
   offices,
   designationLevels,
@@ -39,6 +39,8 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 // Define the form schema
 const formSchema = z.object({
+  facultyId: z.string().min(1, "Faculty ID is required"),
+  email: z.string().email("Invalid email address"),
   officePrimary: z.string().min(1, "Primary office is required"),
   type: z.enum(["Full-time", "Part-time", "Adjunct", "Visiting"]),
   designationLevel: z.string().min(1, "Designation level is required"),
@@ -54,18 +56,20 @@ type FormValues = z.infer<typeof formSchema>;
 interface AddFacultyDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onAdd: (faculty: CreateFacultyRequest) => void;
 }
 
 export function AddFacultyDialog({
   open,
   onOpenChange,
+  onAdd,
 }: AddFacultyDialogProps) {
-  const createFacultyMutation = useCreateFaculty();
-
   // Initialize the form
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
+      facultyId: "",
+      email: "",
       officePrimary: "",
       type: "Full-time",
       designationLevel: "",
@@ -79,12 +83,8 @@ export function AddFacultyDialog({
 
   // Handle form submission
   function onSubmit(values: FormValues) {
-    createFacultyMutation.mutate(values, {
-      onSuccess: () => {
-        form.reset();
-        onOpenChange(false);
-      },
-    });
+    onAdd(values);
+    form.reset();
   }
 
   return (
@@ -111,6 +111,36 @@ export function AddFacultyDialog({
                 </FormItem>
               )}
             />
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="facultyId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Faculty ID</FormLabel>
+                    <FormControl>
+                      <Input placeholder="FAC-001" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Email</FormLabel>
+                    <FormControl>
+                      <Input placeholder="alan.turing@university.edu" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <FormField

@@ -3,7 +3,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import type { Room } from "@/app/dashboard/rooms/page";
+import { useState } from "react";
+import { toast } from "sonner";
+import type { RoomData } from "../data/schema";
 import { offices } from "@/app/dashboard/rooms/constants";
 
 import { Button } from "@/components/ui/button";
@@ -50,7 +52,7 @@ type FormValues = z.infer<typeof formSchema>;
 interface AddRoomDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onAdd: (room: Omit<Room, "id">) => void;
+  onAdd: (room: Omit<RoomData, "id">) => void;
 }
 
 export function AddRoomDialog({
@@ -58,6 +60,8 @@ export function AddRoomDialog({
   onOpenChange,
   onAdd,
 }: AddRoomDialogProps) {
+  const [isLoading, setIsLoading] = useState(false);
+
   // Initialize the form
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -73,12 +77,20 @@ export function AddRoomDialog({
   });
 
   // Handle form submission
-  function onSubmit(values: FormValues) {
-    onAdd({
-      ...values,
-      secondaryOffice: (values.secondaryOffice ?? "") === "none" ? "" : (values.secondaryOffice ?? ""),
-    });
-    form.reset();
+  async function onSubmit(values: FormValues) {
+    try {
+      setIsLoading(true);
+      onAdd({
+        ...values,
+        secondaryOffice: (values.secondaryOffice ?? "") === "none" ? "" : (values.secondaryOffice ?? ""),
+      });
+      form.reset();
+      onOpenChange(false);
+    } catch (error) {
+      toast.error("Failed to add room. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
   }
 
   return (
@@ -256,10 +268,13 @@ export function AddRoomDialog({
                 type="button"
                 variant="outline"
                 onClick={() => onOpenChange(false)}
+                disabled={isLoading}
               >
                 Cancel
               </Button>
-              <Button type="submit">Add Room</Button>
+              <Button type="submit" disabled={isLoading}>
+                {isLoading ? "Adding..." : "Add Room"}
+              </Button>
             </DialogFooter>
           </form>
         </Form>

@@ -25,7 +25,8 @@ const api = axios.create({
 // Add request interceptor
 api.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
-    // No need to manually add token - it's in httpOnly cookies
+    // Ensure cookies are sent with requests
+    config.withCredentials = true;
     return config;
   },
   (error: AxiosError) => {

@@ -1,112 +1,114 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Plus } from "lucide-react";
-
-import { Button } from "@/components/ui/button";
-import { UserTable } from "@/app/dashboard/users/components/user-table";
-import { AddUserDialog } from "@/app/dashboard/users/components/add-user-dialog";
-import { EditUserDialog } from "@/app/dashboard/users/components/edit-user-dialog";
-import { useUsers, useDeleteUser } from "./hooks/use-users";
 import { toast } from "sonner";
 
-// Define the User type
-export interface User {
-  id: string;
-  code: string;
-  name: string;
-  position: string;
-  institute: string;
-  status: "active" | "inactive";
-}
-
-// Sample positions for dropdown
-export const positions = [
-  "System Administrator",
-  "Professor",
-  "Associate Professor",
-  "Assistant Professor",
-  "Lecturer",
-  "Dean",
-  "Department Chair",
-  "Staff",
-  "Research Assistant",
-  "Teaching Assistant",
-  "Registrar",
-  "Librarian",
-  "Counselor",
-  "IT Support",
-  "Administrative Assistant",
-];
-
-// Sample institutes for dropdown
-export const institutes = [
-  "Information Technology Department",
-  "Department of Computer Science",
-  "Department of Mathematics",
-  "Department of Physics",
-  "Department of Chemistry",
-  "Department of Biology",
-  "College of Engineering",
-  "College of Arts and Sciences",
-  "College of Business Administration",
-  "College of Education",
-  "College of Medicine",
-  "College of Law",
-  "School of Architecture",
-  "School of Nursing",
-  "Graduate School",
-];
+import { Button } from "@/components/ui/button";
+import { UserTable } from "./components/user-table";
+import { AddUserDialog } from "./components/add-user-dialog";
+import { EditUserDialog } from "./components/edit-user-dialog";
+import {
+  useUsers,
+  useCreateUser,
+  useUpdateUser,
+  useDeleteUser,
+  useToggleUserStatus,
+} from "./hooks/use-users";
+import type { UserData } from "./data/schema";
 
 export default function UsersPage() {
-  const { data: users = [], isLoading, error } = useUsers();
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [selectedUser, setSelectedUser] = useState<User | null>(null);
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const { mutateAsync: deleteUser, isPending: isDeleting } = useDeleteUser();
+  const [selectedUser, setSelectedUser] = useState<UserData | null>(null);
 
-  // Function to add a new user (to be implemented with API)
-  // const handleAddUser = (user: Omit<User, "id">) => {
-  //   // TODO: Implement API call
-  // };
+  // React Query hooks
+  const { data: users = [], isLoading, error } = useUsers();
+  const createUserMutation = useCreateUser();
+  const updateUserMutation = useUpdateUser();
+  const deleteUserMutation = useDeleteUser();
+  const toggleStatusMutation = useToggleUserStatus();
 
-  // Function to edit a user (to be implemented with API)
-  const handleEditUser = (updatedUser: User) => {
-    // TODO: Implement API call
-    setSelectedUser(updatedUser);
-    setIsEditDialogOpen(false);
+  // Handle error
+  useEffect(() => {
+    if (error) {
+      toast.error("Failed to fetch users");
+      console.error("Error fetching users:", error);
+    }
+  }, [error]);
+
+  // Function to add a new user
+  const handleAddUser = async (
+    user: Omit<UserData, "id" | "createdAt" | "updatedAt">
+  ) => {
+    try {
+      await createUserMutation.mutateAsync(user);
+      setIsAddDialogOpen(false);
+      toast.success("User created successfully");
+    } catch (error) {
+      toast.error("Failed to create user");
+      console.error("Error creating user:", error);
+    }
   };
 
-  // Function to toggle user status (to be implemented with API)
-  // const handleToggleStatus = (id: string) => {
-  //   // TODO: Implement API call
-  // };
+  // Function to edit a user
+  const handleEditUser = async (updatedUser: UserData) => {
+    try {
+      await updateUserMutation.mutateAsync({
+        id: updatedUser.id,
+        data: updatedUser,
+      });
+      setIsEditDialogOpen(false);
+      setSelectedUser(null);
+      toast.success("User updated successfully");
+    } catch (error) {
+      toast.error("Failed to update user");
+      console.error("Error updating user:", error);
+    }
+  };
+
+  // Function to toggle user status
+  const handleToggleStatus = async (id: string) => {
+    try {
+      await toggleStatusMutation.mutateAsync(id);
+      toast.success("User status updated");
+    } catch (error) {
+      toast.error("Failed to update user status");
+      console.error("Error toggling user status:", error);
+    }
+  };
 
   // Function to open edit dialog
-  const handleEdit = (user: User) => {
+  const handleEdit = (user: UserData) => {
     setSelectedUser(user);
     setIsEditDialogOpen(true);
   };
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm("Are you sure you want to delete this user? This action cannot be undone.")) return;
+  // Function to delete a user
+  const handleDeleteUser = async (id: string) => {
     try {
-      await deleteUser(id);
+      await deleteUserMutation.mutateAsync(id);
       toast.success("User deleted successfully");
-    } catch (e) {
+    } catch (error) {
       toast.error("Failed to delete user");
+      console.error("Error deleting user:", error);
     }
+  };
+
+  // Function to view user details
+  const handleView = (user: UserData) => {
+    toast.info(`Viewing ${user.username} details`);
   };
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Users</h1>
+          <h1 className="text-3xl font-bold tracking-tight">
+            User Management
+          </h1>
           <p className="text-muted-foreground">
-            Manage system users and their details.
+            Manage system users and their access levels
           </p>
         </div>
         <Button onClick={() => setIsAddDialogOpen(true)}>
@@ -115,26 +117,19 @@ export default function UsersPage() {
         </Button>
       </div>
 
-      {isLoading ? (
-        <div>Loading users...</div>
-      ) : error ? (
-        <div className="text-red-500">Failed to load users.</div>
-      ) : (
-        <UserTable
-          users={users}
-          onEdit={handleEdit}
-          onToggleStatus={() => {}}
-          onDelete={handleDelete}
-          search={search}
-          statusFilter={statusFilter}
-          onSearchChange={setSearch}
-          onStatusFilterChange={setStatusFilter}
-        />
-      )}
+      <UserTable
+        users={users}
+        onView={handleView}
+        onEdit={handleEdit}
+        onToggleStatus={handleToggleStatus}
+        onDelete={handleDeleteUser}
+        isLoading={isLoading}
+      />
 
       <AddUserDialog
         open={isAddDialogOpen}
         onOpenChange={setIsAddDialogOpen}
+        onAdd={handleAddUser}
       />
 
       {selectedUser && (

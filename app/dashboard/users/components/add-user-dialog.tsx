@@ -3,8 +3,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import type { User } from "@/app/dashboard/users/page";
-import { positions, institutes } from "@/app/dashboard/users/page";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -31,18 +29,25 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useAddUser } from "../hooks/use-users";
+import { useCreateUser } from "../hooks/use-users";
+import type { CreateUserRequest } from "../data/schema";
+import { USER_ROLES, USER_STATUS } from "../data/schema";
 
 // Define the form schema
 const formSchema = z.object({
-  code: z
+  username: z
     .string()
-    .min(3, "Code must be at least 3 characters")
-    .max(10, "Code must be at most 10 characters"),
-  name: z.string().min(3, "Name must be at least 3 characters"),
-  position: z.string().min(1, "Position is required"),
-  institute: z.string().min(1, "Institute is required"),
-  status: z.enum(["active", "inactive"]),
+    .min(3, "Username must be at least 3 characters")
+    .max(50, "Username must be at most 50 characters"),
+  email: z.string().email("Invalid email address"),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+  firstName: z.string().min(1, "First name is required"),
+  lastName: z.string().min(1, "Last name is required"),
+  code: z.string().optional(),
+  position: z.string().optional(),
+  institute: z.string().optional(),
+  role: z.enum(["admin", "faculty", "staff", "user"]),
+  status: z.enum(["active", "inactive", "pending", "suspended"]),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -50,40 +55,40 @@ type FormValues = z.infer<typeof formSchema>;
 interface AddUserDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onAdd: (user: CreateUserRequest) => void;
 }
 
 export function AddUserDialog({
   open,
   onOpenChange,
+  onAdd,
 }: AddUserDialogProps) {
   // Initialize the form
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
+      username: "",
+      email: "",
+      password: "",
+      firstName: "",
+      lastName: "",
       code: "",
-      name: "",
       position: "",
       institute: "",
+      role: "user",
       status: "active",
     },
   });
 
-  const { mutateAsync, isPending, error } = useAddUser();
-
   // Handle form submission
   async function onSubmit(values: FormValues) {
-    try {
-      await mutateAsync(values);
-      form.reset();
-      onOpenChange(false);
-    } catch (e) {
-      // Error is handled below
-    }
+    onAdd(values as CreateUserRequest);
+    form.reset();
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[550px]">
+      <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Add New User</DialogTitle>
           <DialogDescription>
@@ -95,12 +100,12 @@ export function AddUserDialog({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
-                name="code"
+                name="username"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>User Code</FormLabel>
+                    <FormLabel>Username</FormLabel>
                     <FormControl>
-                      <Input placeholder="ADMIN001" {...field} />
+                      <Input placeholder="johndoe" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -109,12 +114,16 @@ export function AddUserDialog({
 
               <FormField
                 control={form.control}
-                name="name"
+                name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Full Name</FormLabel>
+                    <FormLabel>Email</FormLabel>
                     <FormControl>
-                      <Input placeholder="John Smith" {...field} />
+                      <Input
+                        type="email"
+                        placeholder="john.doe@example.com"
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -124,84 +133,153 @@ export function AddUserDialog({
 
             <FormField
               control={form.control}
-              name="position"
+              name="password"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Position</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select position" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {positions.map(position => (
-                        <SelectItem key={position} value={position}>
-                          {position}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <FormLabel>Password</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="password"
+                      placeholder="Enter password"
+                      {...field}
+                    />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="firstName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>First Name</FormLabel>
+                    <FormControl>
+                      <Input placeholder="John" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="lastName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Last Name</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Doe" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="code"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>User Code (Optional)</FormLabel>
+                    <FormControl>
+                      <Input placeholder="USR001" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="position"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Position (Optional)</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Administrator" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
 
             <FormField
               control={form.control}
               name="institute"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Institute</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select institute" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {institutes.map(institute => (
-                        <SelectItem key={institute} value={institute}>
-                          {institute}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <FormLabel>Institute (Optional)</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Enter institute name" {...field} />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
 
-            <FormField
-              control={form.control}
-              name="status"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Status</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select status" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="active">Active</SelectItem>
-                      <SelectItem value="inactive">Inactive</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="role"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Role</FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select role" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {USER_ROLES.map((role) => (
+                          <SelectItem key={role.value} value={role.value}>
+                            {role.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="status"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Status</FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select status" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {USER_STATUS.map((status) => (
+                          <SelectItem key={status.value} value={status.value}>
+                            {status.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
 
             <DialogFooter>
               <Button
@@ -211,13 +289,8 @@ export function AddUserDialog({
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={isPending}>
-                {isPending ? "Adding..." : "Add User"}
-              </Button>
+              <Button type="submit">Add User</Button>
             </DialogFooter>
-            {error && (
-              <div className="text-red-500 text-sm mt-2">Failed to add user.</div>
-            )}
           </form>
         </Form>
       </DialogContent>
