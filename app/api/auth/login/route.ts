@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 
-const BACKEND_URL = process.env.BACKEND_URL || "http://localhost:5050";
+const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5050";
 
 export async function POST(request: NextRequest) {
   try {
@@ -24,27 +24,36 @@ export async function POST(request: NextRequest) {
     if (!response.ok) {
       // Handle specific error cases
       if (response.status === 401) {
-        return NextResponse.json({
-          success: false,
-          error: "Invalid credentials",
-          message: "The username/email or password you entered is incorrect.",
-        }, { status: 401 });
+        return NextResponse.json(
+          {
+            success: false,
+            error: "Invalid credentials",
+            message: "The username/email or password you entered is incorrect.",
+          },
+          { status: 401 }
+        );
       }
-      
+
       if (response.status === 403) {
-        return NextResponse.json({
-          success: false,
-          error: "Account disabled",
-          message: "Your account has been disabled. Please contact support.",
-        }, { status: 403 });
+        return NextResponse.json(
+          {
+            success: false,
+            error: "Account disabled",
+            message: "Your account has been disabled. Please contact support.",
+          },
+          { status: 403 }
+        );
       }
-      
+
       // Return the backend error for other cases
-      return NextResponse.json({
-        success: false,
-        error: data.error || "Authentication failed",
-        message: data.message || "Unable to authenticate. Please try again.",
-      }, { status: response.status });
+      return NextResponse.json(
+        {
+          success: false,
+          error: data.error || "Authentication failed",
+          message: data.message || "Unable to authenticate. Please try again.",
+        },
+        { status: response.status }
+      );
     }
 
     // Extract tokens from response
