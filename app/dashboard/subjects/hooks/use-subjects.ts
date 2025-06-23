@@ -2,6 +2,8 @@
 
 import api from "@/lib/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { usePaginatedQuery } from "@/hooks/use-paginated-query";
+import { PaginationParams } from "@/lib/types/pagination";
 import type {
   CreateSubjectRequest,
   SubjectData,
@@ -160,5 +162,14 @@ export function useToggleSubjectStatus() {
     onError: (error) => {
       console.error("Failed to toggle subject status:", error);
     },
+  });
+}
+
+// Get paginated subjects
+export function useSubjectsPaginated(params?: PaginationParams) {
+  return usePaginatedQuery({
+    endpoint: BASE_URL,
+    queryKey: QUERY_KEY,
+    params,
   });
 }

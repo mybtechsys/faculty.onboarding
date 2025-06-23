@@ -54,12 +54,14 @@ api.interceptors.response.use(
         return api(originalRequest);
       } catch (refreshError) {
         // Refresh failed, logout user
-        const authStore = useAuthStore.getState();
-        await authStore.logout();
-        
-        // Redirect to login
+        // Use setTimeout to avoid state update during render
         if (typeof window !== "undefined") {
-          window.location.href = "/login";
+          setTimeout(() => {
+            const authStore = useAuthStore.getState();
+            authStore.logout().then(() => {
+              window.location.href = "/login";
+            });
+          }, 0);
         }
         
         return Promise.reject(refreshError);

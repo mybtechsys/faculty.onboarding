@@ -34,7 +34,10 @@ export default function FacultyPage() {
   // Handle error
   useEffect(() => {
     if (error) {
-      toast.error("Failed to fetch faculty members");
+      // Use setTimeout to ensure toast is called outside of render
+      setTimeout(() => {
+        toast.error("Failed to fetch faculty members");
+      }, 0);
       console.error("Error fetching faculty:", error);
     }
   }, [error]);
@@ -99,7 +102,10 @@ export default function FacultyPage() {
 
   // Function to view faculty details
   const handleView = (faculty: FacultyData) => {
-    toast.info(`Viewing ${faculty.name} details`);
+    // Use setTimeout to ensure toast is called outside of render
+    setTimeout(() => {
+      toast.info(`Viewing ${faculty.name} details`);
+    }, 0);
   };
 
   return (

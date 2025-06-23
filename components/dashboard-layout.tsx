@@ -49,22 +49,28 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   const mainNavigation = [
     { name: "Dashboard", href: "/dashboard", icon: Home },
     { name: "Profile", href: "/dashboard/profile", icon: User },
-    { name: "Schedule", href: "/dashboard/schedule", icon: Clock },
-    // { name: "Calendar", href: "/dashboard/calendar", icon: Calendar },
-    // { name: "Messages", href: "/dashboard/messages", icon: MessageSquare },
-    // { name: "Analytics", href: "/dashboard/analytics", icon: BarChart3 },
   ];
 
-  const managementNavigation = [
+  const peopleManagement = [
+    { name: "Faculty", href: "/dashboard/faculty", icon: UserCheck },
+    { name: "Users", href: "/dashboard/users", icon: User },
+  ];
+
+  const academicStructure = [
     { name: "Institutes", href: "/dashboard/institutes", icon: Building },
     { name: "Programs", href: "/dashboard/programs", icon: GraduationCap },
-    { name: "Curriculum", href: "/dashboard/curriculum", icon: BookOpen },
-    { name: "Subjects", href: "/dashboard/subjects", icon: FileText },
     { name: "Courses", href: "/dashboard/courses", icon: Layers },
-    { name: "Rooms", href: "/dashboard/rooms", icon: MapPin },
-    { name: "Faculty", href: "/dashboard/faculty", icon: UserCheck },
+    { name: "Subjects", href: "/dashboard/subjects", icon: FileText },
     { name: "Sections", href: "/dashboard/sections", icon: Users },
-    { name: "Users", href: "/dashboard/users", icon: User },
+  ];
+
+  const curriculumManagement = [
+    { name: "Curriculum", href: "/dashboard/curriculum", icon: BookOpen },
+  ];
+
+  const schedulingResources = [
+    { name: "Schedule", href: "/dashboard/schedule", icon: Clock },
+    { name: "Rooms", href: "/dashboard/rooms", icon: MapPin },
   ];
 
   return (
@@ -111,11 +117,78 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
+          
           <SidebarGroup>
-            <SidebarGroupLabel>Management</SidebarGroupLabel>
+            <SidebarGroupLabel>People Management</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
-                {managementNavigation.map(item => (
+                {peopleManagement.map(item => (
+                  <SidebarMenuItem key={item.name}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={pathname === item.href}
+                      tooltip={item.name}
+                    >
+                      <Link href={item.href}>
+                        <item.icon />
+                        <span>{item.name}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+
+          <SidebarGroup>
+            <SidebarGroupLabel>Academic Structure</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {academicStructure.map(item => (
+                  <SidebarMenuItem key={item.name}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={pathname === item.href}
+                      tooltip={item.name}
+                    >
+                      <Link href={item.href}>
+                        <item.icon />
+                        <span>{item.name}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+
+          <SidebarGroup>
+            <SidebarGroupLabel>Curriculum Management</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {curriculumManagement.map(item => (
+                  <SidebarMenuItem key={item.name}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={pathname === item.href}
+                      tooltip={item.name}
+                    >
+                      <Link href={item.href}>
+                        <item.icon />
+                        <span>{item.name}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+
+          <SidebarGroup>
+            <SidebarGroupLabel>Scheduling & Resources</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {schedulingResources.map(item => (
                   <SidebarMenuItem key={item.name}>
                     <SidebarMenuButton
                       asChild

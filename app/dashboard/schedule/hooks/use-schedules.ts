@@ -2,6 +2,8 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/api";
+import { usePaginatedQuery } from "@/hooks/use-paginated-query";
+import { PaginationParams } from "@/lib/types/pagination";
 import type { 
   ScheduleData, 
   CreateScheduleRequest, 
@@ -10,7 +12,7 @@ import type {
   ScheduleResponse 
 } from "../data/schema";
 
-const BASE_URL = "/schedules"; // Points to Next.js API route
+const BASE_URL = "/schedule"; // Points to Next.js API route
 const QUERY_KEY = ["schedules"];
 
 // Get all schedules
@@ -152,5 +154,14 @@ export function useToggleScheduleStatus() {
     onError: (error) => {
       console.error("Failed to toggle schedule status:", error);
     },
+  });
+}
+
+// Get paginated schedules
+export function useSchedulesPaginated(params?: PaginationParams) {
+  return usePaginatedQuery({
+    endpoint: BASE_URL,
+    queryKey: QUERY_KEY,
+    params,
   });
 }

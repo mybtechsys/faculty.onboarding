@@ -1,9 +1,11 @@
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { usePaginatedQuery } from "@/hooks/use-paginated-query";
+import { PaginationParams } from "@/lib/types/pagination";
 import type { SectionData } from "../data/schema";
 
-const BASE_URL = "/api/sections";
+const BASE_URL = "/sections"; // Points to Next.js API route
 const QUERY_KEY = ["sections"];
 
 export function useSections() {
@@ -102,5 +104,14 @@ export function useToggleSectionStatus() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
     },
+  });
+}
+
+// Get paginated sections
+export function useSectionsPaginated(params?: PaginationParams) {
+  return usePaginatedQuery({
+    endpoint: BASE_URL,
+    queryKey: QUERY_KEY,
+    params,
   });
 } 

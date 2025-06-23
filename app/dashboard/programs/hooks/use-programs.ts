@@ -2,6 +2,8 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/api";
+import { usePaginatedQuery } from "@/hooks/use-paginated-query";
+import { PaginationParams } from "@/lib/types/pagination";
 import type { 
   ProgramData, 
   CreateProgramRequest, 
@@ -149,5 +151,14 @@ export function useToggleProgramStatus() {
     onError: (error) => {
       console.error("Failed to toggle program status:", error);
     },
+  });
+}
+
+// Get paginated programs
+export function useProgramsPaginated(params?: PaginationParams) {
+  return usePaginatedQuery({
+    endpoint: BASE_URL,
+    queryKey: QUERY_KEY,
+    params,
   });
 }

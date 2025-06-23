@@ -2,6 +2,8 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/api";
+import { usePaginatedQuery } from "@/hooks/use-paginated-query";
+import { PaginationParams } from "@/lib/types/pagination";
 import type { 
   CourseData, 
   CreateCourseRequest, 
@@ -152,5 +154,14 @@ export function useToggleCourseStatus() {
     onError: (error) => {
       console.error("Failed to toggle course status:", error);
     },
+  });
+}
+
+// Get paginated courses
+export function useCoursesPaginated(params?: PaginationParams) {
+  return usePaginatedQuery({
+    endpoint: BASE_URL,
+    queryKey: QUERY_KEY,
+    params,
   });
 }

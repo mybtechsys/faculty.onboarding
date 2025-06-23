@@ -2,8 +2,10 @@
 
 import type React from "react";
 
-import { useState } from "react";
-import { Loader2, Mail, MapPin, Phone } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Loader2, Mail, MapPin, Phone, Github, Linkedin, Twitter } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -19,46 +21,94 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { useProfile, useUpdateProfile, useChangePassword } from "./hooks/use-profile";
+import { profileFormSchema, changePasswordSchema, type ProfileFormData, type ChangePasswordFormData } from "./data/schema";
 
 export default function ProfilePage() {
-  const [isLoading, setIsLoading] = useState(false);
-  const [profileData, setProfileData] = useState({
-    firstName: "Michael",
-    lastName: "Scott",
-    email: "m.scott@dundermifflin.com",
-    title: "Associate Professor",
-    department: "Computer Science",
-    officeLocation: "Science Building, Room 302",
-    officeHours: "Mon/Wed 2-4pm, Tue 10am-12pm",
-    phoneNumber: "(555) 123-4567",
-    bio: "Dr. Michael Scott is an Associate Professor in the Department of Computer Science. He specializes in artificial intelligence and machine learning, with a focus on natural language processing and computer vision applications.",
-    researchInterests:
-      "Artificial Intelligence, Machine Learning, Natural Language Processing, Computer Vision",
-    teachingAreas:
-      "Introduction to Computer Science, Data Structures and Algorithms, Machine Learning, Advanced AI Techniques",
+  const { data: profile, isLoading: isLoadingProfile } = useProfile();
+  const updateProfile = useUpdateProfile();
+  const changePassword = useChangePassword();
+  
+  // Profile form
+  const profileForm = useForm<ProfileFormData>({
+    resolver: zodResolver(profileFormSchema),
+    defaultValues: {
+      firstName: "",
+      lastName: "",
+      email: "",
+      position: "",
+      institute: "",
+      bio: "",
+      phoneNumber: "",
+      linkedinUrl: "",
+      twitterUrl: "",
+      githubUrl: "",
+    },
   });
-
-  const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
-  ) => {
-    const { name, value } = e.target;
-    setProfileData(prev => ({ ...prev, [name]: value }));
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
-
-    // Simulate API call
-    try {
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      // Success notification would go here
-    } catch (error) {
-      console.error("Failed to update profile:", error);
-    } finally {
-      setIsLoading(false);
+  
+  // Password form
+  const passwordForm = useForm<ChangePasswordFormData>({
+    resolver: zodResolver(changePasswordSchema),
+    defaultValues: {
+      oldPassword: "",
+      newPassword: "",
+      confirmPassword: "",
+    },
+  });
+  
+  // Update form when profile data loads
+  useEffect(() => {
+    if (profile) {
+      profileForm.reset({
+        firstName: profile.firstName || "",
+        lastName: profile.lastName || "",
+        email: profile.email || "",
+        position: profile.position || "",
+        institute: profile.institute || "",
+        bio: profile.bio || "",
+        phoneNumber: profile.phoneNumber || "",
+        linkedinUrl: profile.linkedinUrl || "",
+        twitterUrl: profile.twitterUrl || "",
+        githubUrl: profile.githubUrl || "",
+      });
     }
+  }, [profile, profileForm]);
+  
+  const handleProfileSubmit = (data: ProfileFormData) => {
+    updateProfile.mutate(data);
   };
+  
+  const handlePasswordSubmit = (data: ChangePasswordFormData) => {
+    changePassword.mutate({
+      oldPassword: data.oldPassword,
+      newPassword: data.newPassword,
+    });
+    passwordForm.reset();
+  };
+  
+  if (isLoadingProfile) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
+  
+  if (!profile) {
+    return (
+      <div className="text-center py-8">
+        <p className="text-muted-foreground">Failed to load profile data</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -78,39 +128,41 @@ export default function ProfilePage() {
 
         <TabsContent value="overview" className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            <Card className="">
+            <Card className="md:col-span-2">
               <CardHeader>
                 <div className="flex items-center gap-4">
                   <img
-                    src="/placeholder.svg?height=80&width=80"
+                    src={profile.avatarUrl || "/placeholder.svg?height=80&width=80"}
                     alt="Profile"
                     className="rounded-full border-4 border-background"
                     height={80}
                     width={80}
                   />
                   <div>
-                    <CardTitle>{`${profileData.firstName} ${profileData.lastName}`}</CardTitle>
-                    <CardDescription>{profileData.title}</CardDescription>
-                    <CardDescription>{profileData.department}</CardDescription>
+                    <CardTitle>{`${profile.firstName} ${profile.lastName}`}</CardTitle>
+                    <CardDescription>{profile.position || "No position set"}</CardDescription>
+                    <CardDescription>{profile.institute || "No institute set"}</CardDescription>
                   </div>
                 </div>
               </CardHeader>
               <CardContent className="space-y-4">
+                {profile.bio && (
+                  <>
+                    <div>
+                      <h3 className="font-semibold">Biography</h3>
+                      <p className="mt-2 text-sm">{profile.bio}</p>
+                    </div>
+                    <Separator />
+                  </>
+                )}
                 <div>
-                  <h3 className="font-semibold">Biography</h3>
-                  <p className="mt-2 text-sm">{profileData.bio}</p>
-                </div>
-                <Separator />
-                <div>
-                  <h3 className="font-semibold">Research Interests</h3>
-                  <p className="mt-2 text-sm">
-                    {profileData.researchInterests}
-                  </p>
-                </div>
-                <Separator />
-                <div>
-                  <h3 className="font-semibold">Teaching Areas</h3>
-                  <p className="mt-2 text-sm">{profileData.teachingAreas}</p>
+                  <h3 className="font-semibold">Account Information</h3>
+                  <div className="mt-2 space-y-1">
+                    <p className="text-sm"><span className="font-medium">Username:</span> {profile.username}</p>
+                    <p className="text-sm"><span className="font-medium">Role:</span> {profile.role}</p>
+                    <p className="text-sm"><span className="font-medium">Status:</span> {profile.status}</p>
+                    {profile.code && <p className="text-sm"><span className="font-medium">Code:</span> {profile.code}</p>}
+                  </div>
                 </div>
               </CardContent>
             </Card>
@@ -121,214 +173,341 @@ export default function ProfilePage() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center gap-3">
-                  <MapPin className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm">{profileData.officeLocation}</span>
-                </div>
-                <div className="flex items-center gap-3">
                   <Mail className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm">{profileData.email}</span>
+                  <span className="text-sm">{profile.email}</span>
                 </div>
-                <div className="flex items-center gap-3">
-                  <Phone className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm">{profileData.phoneNumber}</span>
-                </div>
-                <Separator />
-                <div>
-                  <h3 className="text-sm font-medium">Office Hours</h3>
-                  <p className="mt-1 text-sm">{profileData.officeHours}</p>
-                </div>
+                {profile.phoneNumber && (
+                  <div className="flex items-center gap-3">
+                    <Phone className="h-4 w-4 text-muted-foreground" />
+                    <span className="text-sm">{profile.phoneNumber}</span>
+                  </div>
+                )}
+                {(profile.linkedinUrl || profile.twitterUrl || profile.githubUrl) && (
+                  <>
+                    <Separator />
+                    <div>
+                      <h3 className="text-sm font-medium mb-2">Social Links</h3>
+                      <div className="space-y-2">
+                        {profile.linkedinUrl && (
+                          <a
+                            href={profile.linkedinUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-2 text-sm text-blue-600 hover:underline"
+                          >
+                            <Linkedin className="h-4 w-4" />
+                            LinkedIn
+                          </a>
+                        )}
+                        {profile.twitterUrl && (
+                          <a
+                            href={profile.twitterUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-2 text-sm text-blue-600 hover:underline"
+                          >
+                            <Twitter className="h-4 w-4" />
+                            Twitter
+                          </a>
+                        )}
+                        {profile.githubUrl && (
+                          <a
+                            href={profile.githubUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-2 text-sm text-blue-600 hover:underline"
+                          >
+                            <Github className="h-4 w-4" />
+                            GitHub
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  </>
+                )}
               </CardContent>
             </Card>
           </div>
         </TabsContent>
 
         <TabsContent value="edit">
-          <form onSubmit={handleSubmit}>
-            <Card>
-              <CardHeader>
-                <CardTitle>Edit Profile</CardTitle>
-                <CardDescription>
-                  Update your faculty profile information
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="firstName">First Name</Label>
-                    <Input
-                      id="firstName"
+          <Form {...profileForm}>
+            <form onSubmit={profileForm.handleSubmit(handleProfileSubmit)}>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Edit Profile</CardTitle>
+                  <CardDescription>
+                    Update your profile information
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <FormField
+                      control={profileForm.control}
                       name="firstName"
-                      value={profileData.firstName}
-                      onChange={handleChange}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>First Name</FormLabel>
+                          <FormControl>
+                            <Input {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
                     />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="lastName">Last Name</Label>
-                    <Input
-                      id="lastName"
+                    <FormField
+                      control={profileForm.control}
                       name="lastName"
-                      value={profileData.lastName}
-                      onChange={handleChange}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Last Name</FormLabel>
+                          <FormControl>
+                            <Input {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
                     />
                   </div>
-                </div>
 
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="title">Title</Label>
-                    <Input
-                      id="title"
-                      name="title"
-                      value={profileData.title}
-                      onChange={handleChange}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="department">Department</Label>
-                    <Input
-                      id="department"
-                      name="department"
-                      value={profileData.department}
-                      onChange={handleChange}
-                    />
-                  </div>
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="officeLocation">Office Location</Label>
-                    <Input
-                      id="officeLocation"
-                      name="officeLocation"
-                      value={profileData.officeLocation}
-                      onChange={handleChange}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="phoneNumber">Phone Number</Label>
-                    <Input
-                      id="phoneNumber"
-                      name="phoneNumber"
-                      value={profileData.phoneNumber}
-                      onChange={handleChange}
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="officeHours">Office Hours</Label>
-                  <Input
-                    id="officeHours"
-                    name="officeHours"
-                    value={profileData.officeHours}
-                    onChange={handleChange}
+                  <FormField
+                    control={profileForm.control}
+                    name="email"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Email</FormLabel>
+                        <FormControl>
+                          <Input type="email" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
                   />
-                </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="bio">Biography</Label>
-                  <Textarea
-                    id="bio"
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <FormField
+                      control={profileForm.control}
+                      name="position"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Position</FormLabel>
+                          <FormControl>
+                            <Input placeholder="e.g. Associate Professor" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={profileForm.control}
+                      name="institute"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Institute</FormLabel>
+                          <FormControl>
+                            <Input placeholder="e.g. Computer Science Department" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <FormField
+                    control={profileForm.control}
+                    name="phoneNumber"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Phone Number</FormLabel>
+                        <FormControl>
+                          <Input placeholder="+1234567890" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={profileForm.control}
                     name="bio"
-                    rows={4}
-                    value={profileData.bio}
-                    onChange={handleChange}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Biography</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            rows={4}
+                            placeholder="Tell us about yourself..."
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
                   />
-                </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="researchInterests">Research Interests</Label>
-                  <Textarea
-                    id="researchInterests"
-                    name="researchInterests"
-                    rows={3}
-                    value={profileData.researchInterests}
-                    onChange={handleChange}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="teachingAreas">Teaching Areas</Label>
-                  <Textarea
-                    id="teachingAreas"
-                    name="teachingAreas"
-                    rows={3}
-                    value={profileData.teachingAreas}
-                    onChange={handleChange}
-                  />
-                </div>
-              </CardContent>
-              <CardFooter>
-                <Button type="submit" disabled={isLoading}>
-                  {isLoading ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Saving...
-                    </>
-                  ) : (
-                    "Save Changes"
-                  )}
-                </Button>
-              </CardFooter>
-            </Card>
-          </form>
+                  <Separator />
+                  
+                  <div>
+                    <h3 className="text-lg font-medium mb-4">Social Links</h3>
+                    <div className="space-y-4">
+                      <FormField
+                        control={profileForm.control}
+                        name="linkedinUrl"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>LinkedIn URL</FormLabel>
+                            <FormControl>
+                              <Input placeholder="https://linkedin.com/in/yourprofile" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={profileForm.control}
+                        name="twitterUrl"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Twitter URL</FormLabel>
+                            <FormControl>
+                              <Input placeholder="https://twitter.com/yourhandle" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={profileForm.control}
+                        name="githubUrl"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>GitHub URL</FormLabel>
+                            <FormControl>
+                              <Input placeholder="https://github.com/yourusername" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  </div>
+                </CardContent>
+                <CardFooter>
+                  <Button type="submit" disabled={updateProfile.isPending}>
+                    {updateProfile.isPending ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Saving...
+                      </>
+                    ) : (
+                      "Save Changes"
+                    )}
+                  </Button>
+                </CardFooter>
+              </Card>
+            </form>
+          </Form>
         </TabsContent>
 
         <TabsContent value="settings">
-          <Card>
-            <CardHeader>
-              <CardTitle>Account Settings</CardTitle>
-              <CardDescription>
-                Manage your account settings and preferences
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="space-y-2">
-                <Label htmlFor="email">Email Address</Label>
-                <Input
-                  id="email"
-                  name="email"
-                  type="email"
-                  value={profileData.email}
-                  onChange={handleChange}
-                />
-              </div>
+          <div className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Change Password</CardTitle>
+                <CardDescription>
+                  Update your account password
+                </CardDescription>
+              </CardHeader>
+              <Form {...passwordForm}>
+                <form onSubmit={passwordForm.handleSubmit(handlePasswordSubmit)}>
+                  <CardContent className="space-y-6">
+                    <FormField
+                      control={passwordForm.control}
+                      name="oldPassword"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Current Password</FormLabel>
+                          <FormControl>
+                            <Input type="password" placeholder="••••••••" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-              <div className="space-y-2">
-                <Label htmlFor="currentPassword">Current Password</Label>
-                <Input
-                  id="currentPassword"
-                  name="currentPassword"
-                  type="password"
-                  placeholder="••••••••"
-                />
-              </div>
+                    <FormField
+                      control={passwordForm.control}
+                      name="newPassword"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>New Password</FormLabel>
+                          <FormControl>
+                            <Input type="password" placeholder="••••••••" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="newPassword">New Password</Label>
-                  <Input
-                    id="newPassword"
-                    name="newPassword"
-                    type="password"
-                    placeholder="••••••••"
-                  />
+                    <FormField
+                      control={passwordForm.control}
+                      name="confirmPassword"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Confirm New Password</FormLabel>
+                          <FormControl>
+                            <Input type="password" placeholder="••••••••" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </CardContent>
+                  <CardFooter>
+                    <Button type="submit" disabled={changePassword.isPending}>
+                      {changePassword.isPending ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Updating...
+                        </>
+                      ) : (
+                        "Update Password"
+                      )}
+                    </Button>
+                  </CardFooter>
+                </form>
+              </Form>
+            </Card>
+            
+            <Card>
+              <CardHeader>
+                <CardTitle>Account Information</CardTitle>
+                <CardDescription>
+                  Your account details
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground">Username</p>
+                    <p className="text-lg">{profile.username}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground">Email</p>
+                    <p className="text-lg">{profile.email}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground">Role</p>
+                    <p className="text-lg">{profile.role}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground">Account Status</p>
+                    <p className="text-lg">{profile.status}</p>
+                  </div>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="confirmPassword">Confirm New Password</Label>
-                  <Input
-                    id="confirmPassword"
-                    name="confirmPassword"
-                    type="password"
-                    placeholder="••••••••"
-                  />
-                </div>
-              </div>
-            </CardContent>
-            <CardFooter>
-              <Button>Update Account</Button>
-            </CardFooter>
-          </Card>
+              </CardContent>
+            </Card>
+          </div>
         </TabsContent>
       </Tabs>
     </div>

@@ -2,6 +2,8 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/api";
+import { usePaginatedQuery } from "@/hooks/use-paginated-query";
+import { PaginationParams } from "@/lib/types/pagination";
 import type { 
   FacultyData, 
   CreateFacultyRequest, 
@@ -18,39 +20,35 @@ export function useFaculties() {
   return useQuery<FacultyData[]>({
     queryKey: QUERY_KEY,
     queryFn: async () => {
-      try {
-        const response = await api.get(BASE_URL);
-        const data = response.data;
-        
-        // Handle wrapped response with data.content property (Spring Boot Page)
-        if (data && data.data && Array.isArray(data.data.content)) {
-          // Transform the data to match our frontend schema
-          return data.data.content.map((faculty: any) => ({
-            ...faculty,
-            status: faculty.status?.toLowerCase() || 'inactive',
-            type: mapBackendTypeToFrontend(faculty.type),
-            enroll: faculty.enroll === 'Y' ? 'Yes' : 'No'
-          }));
-        }
-        // Handle direct array response
-        if (Array.isArray(data)) {
-          return data;
-        }
-        // Handle wrapped response with data property
-        if (data && Array.isArray(data.data)) {
-          return data.data;
-        }
-        // Handle wrapped response with content property (Spring Boot Page)
-        if (data && Array.isArray(data.content)) {
-          return data.content;
-        }
-        
-        console.warn("Unexpected faculty data format:", data);
-        return [];
-      } catch (error) {
-        console.error("Error fetching faculty:", error);
-        throw error;
+      const response = await api.get(BASE_URL);
+      const data = response.data;
+      
+      let facultyArray: any[] = [];
+      
+      // Handle wrapped response with data.content property (Spring Boot Page)
+      if (data && data.data && Array.isArray(data.data.content)) {
+        facultyArray = data.data.content;
       }
+      // Handle direct array response
+      else if (Array.isArray(data)) {
+        facultyArray = data;
+      }
+      // Handle wrapped response with data property
+      else if (data && Array.isArray(data.data)) {
+        facultyArray = data.data;
+      }
+      // Handle wrapped response with content property (Spring Boot Page)
+      else if (data && Array.isArray(data.content)) {
+        facultyArray = data.content;
+      }
+      
+      // Transform the data to match our frontend schema
+      return facultyArray.map((faculty: any) => ({
+        ...faculty,
+        status: faculty.status?.toLowerCase() || 'inactive',
+        type: mapBackendTypeToFrontend(faculty.type),
+        enroll: faculty.enroll === 'Y' ? 'Yes' : 'No'
+      }));
     },
     staleTime: 1000 * 60 * 5, // 5 minutes
     retry: 1,
@@ -193,5 +191,20 @@ export function useToggleFacultyStatus() {
     onError: (error) => {
       console.error("Failed to toggle faculty status:", error);
     },
+  });
+}
+
+// Get paginated faculty
+export function useFacultiesPaginated(params?: PaginationParams) {
+  return usePaginatedQuery<FacultyData>({
+    endpoint: BASE_URL,
+    queryKey: QUERY_KEY,
+    params,
+    transformData: (faculty: any) => ({
+      ...faculty,
+      status: faculty.status?.toLowerCase() || 'inactive',
+      type: mapBackendTypeToFrontend(faculty.type),
+      enroll: faculty.enroll === 'Y' ? 'Yes' : 'No'
+    })
   });
 }

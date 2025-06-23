@@ -1,9 +1,11 @@
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { usePaginatedQuery } from "@/hooks/use-paginated-query";
+import { PaginationParams } from "@/lib/types/pagination";
 import type { CurriculumData, CurriculumFormData } from "../data/schema";
 
-const BASE_URL = "/api/curriculum";
+const BASE_URL = "/curriculum"; // Points to Next.js API route
 const QUERY_KEY = ["curriculum"];
 
 export function useCurriculum() {
@@ -108,5 +110,14 @@ export function useToggleCurriculumStatus() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
     },
+  });
+}
+
+// Get paginated curriculum
+export function useCurriculumPaginated(params?: PaginationParams) {
+  return usePaginatedQuery({
+    endpoint: BASE_URL,
+    queryKey: QUERY_KEY,
+    params,
   });
 }
