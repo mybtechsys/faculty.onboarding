@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ColumnDef } from "@tanstack/react-table";
 import { Edit, MoreHorizontal, Trash2, ArrowUpDown } from "lucide-react";
-import type { SectionData } from "../data/schema";
+import type { SectionData, Semester, YearLevel, Status } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -117,10 +117,16 @@ export function SectionTable({
       accessorKey: "semester",
       header: "Semester",
       cell: ({ row }) => {
-        const semester = row.getValue("semester") as string;
+        const semester = row.getValue("semester") as Semester;
+        const displayText = {
+          "FIRST_SEMESTER": "First Semester",
+          "SECOND_SEMESTER": "Second Semester",
+          "SUMMER": "Summer",
+          "INTERSESSION": "Intersession"
+        }[semester] || semester;
         return (
           <Badge variant="outline">
-            {semester}
+            {displayText}
           </Badge>
         );
       },
@@ -138,6 +144,17 @@ export function SectionTable({
           </Button>
         );
       },
+      cell: ({ row }) => {
+        const yearLevel = row.getValue("yearLevel") as YearLevel;
+        const displayText = {
+          "FIRST_YEAR": "First Year",
+          "SECOND_YEAR": "Second Year",
+          "THIRD_YEAR": "Third Year",
+          "FOURTH_YEAR": "Fourth Year",
+          "FIFTH_YEAR": "Fifth Year"
+        }[yearLevel] || yearLevel;
+        return displayText;
+      },
     },
     {
       accessorKey: "status",
@@ -147,13 +164,13 @@ export function SectionTable({
         return (
           <div className="flex items-center gap-2">
             <Switch
-              checked={section.status === "active"}
+              checked={section.status === "ACTIVE"}
               onCheckedChange={() => onToggleStatus(section.id)}
             />
             <Badge
-              variant={section.status === "active" ? "default" : "secondary"}
+              variant={section.status === "ACTIVE" ? "default" : "secondary"}
             >
-              {section.status === "active" ? "Active" : "Inactive"}
+              {section.status === "ACTIVE" ? "Active" : "Inactive"}
             </Badge>
           </div>
         );
@@ -196,23 +213,23 @@ export function SectionTable({
   ];
 
   const statusOptions = [
-    { label: "Active", value: "active" },
-    { label: "Inactive", value: "inactive" },
+    { label: "Active", value: "ACTIVE" },
+    { label: "Inactive", value: "INACTIVE" },
   ];
 
   const semesterOptions = [
-    { label: "First", value: "First" },
-    { label: "Second", value: "Second" },
-    { label: "Summer", value: "Summer" },
+    { label: "First Semester", value: "FIRST_SEMESTER" },
+    { label: "Second Semester", value: "SECOND_SEMESTER" },
+    { label: "Summer", value: "SUMMER" },
+    { label: "Intersession", value: "INTERSESSION" },
   ];
 
   const yearLevelOptions = [
-    { label: "First Year", value: "First Year" },
-    { label: "Second Year", value: "Second Year" },
-    { label: "Third Year", value: "Third Year" },
-    { label: "Fourth Year", value: "Fourth Year" },
-    { label: "Fifth Year", value: "Fifth Year" },
-    { label: "Graduate", value: "Graduate" },
+    { label: "First Year", value: "FIRST_YEAR" },
+    { label: "Second Year", value: "SECOND_YEAR" },
+    { label: "Third Year", value: "THIRD_YEAR" },
+    { label: "Fourth Year", value: "FOURTH_YEAR" },
+    { label: "Fifth Year", value: "FIFTH_YEAR" },
   ];
 
   return (

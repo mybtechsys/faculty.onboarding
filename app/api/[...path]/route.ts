@@ -84,22 +84,27 @@ async function forwardRequest(
   }
 }
 
-export async function GET(request: NextRequest, { params }: { params: { path: string[] } }) {
+export async function GET(request: NextRequest, props: { params: Promise<{ path: string[] }> }) {
+  const params = await props.params;
   return forwardRequest(request, 'GET', params.path);
 }
 
-export async function POST(request: NextRequest, { params }: { params: { path: string[] } }) {
+export async function POST(request: NextRequest, props: { params: Promise<{ path: string[] }> }) {
+  const params = await props.params;
   return forwardRequest(request, 'POST', params.path);
 }
 
-export async function PUT(request: NextRequest, { params }: { params: { path: string[] } }) {
+export async function PUT(request: NextRequest, props: { params: Promise<{ path: string[] }> }) {
+  const params = await props.params;
   return forwardRequest(request, 'PUT', params.path);
 }
 
-export async function DELETE(request: NextRequest, { params }: { params: { path: string[] } }) {
+export async function DELETE(request: NextRequest, props: { params: Promise<{ path: string[] }> }) {
+  const params = await props.params;
   return forwardRequest(request, 'DELETE', params.path);
 }
 
-export async function PATCH(request: NextRequest, { params }: { params: { path: string[] } }) {
+export async function PATCH(request: NextRequest, props: { params: Promise<{ path: string[] }> }) {
+  const params = await props.params;
   return forwardRequest(request, 'PATCH', params.path);
 }

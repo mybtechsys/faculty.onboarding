@@ -1,18 +1,16 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
-
-const BACKEND_URL = process.env.BACKEND_URL || 'http://localhost:5050';
+import { NextRequest, NextResponse } from "next/server";
+import { cookies } from "next/headers";
 
 export async function GET(request: NextRequest) {
   try {
     const cookieStore = await cookies();
-    const accessToken = cookieStore.get('access-token')?.value;
+    const accessToken = cookieStore.get("access-token")?.value;
 
     if (!accessToken) {
       return NextResponse.json(
         {
           success: false,
-          error: 'No token found',
+          error: "No token found",
         },
         { status: 401 }
       );
@@ -23,24 +21,27 @@ export async function GET(request: NextRequest) {
     // For now, we'll parse the JWT to get user info
     try {
       // Decode JWT payload (base64)
-      const [, payload] = accessToken.split('.');
+      const [, payload] = accessToken.split(".");
       const decodedPayload = JSON.parse(
-        Buffer.from(payload, 'base64').toString('utf-8')
+        Buffer.from(payload, "base64").toString("utf-8")
       );
 
       // Check if token is expired
       const currentTime = Math.floor(Date.now() / 1000);
       if (decodedPayload.exp && decodedPayload.exp < currentTime) {
         // Token expired, try to refresh
-        const refreshResponse = await fetch(`${request.nextUrl.origin}/api/auth/refresh`, {
-          method: 'POST',
-        });
+        const refreshResponse = await fetch(
+          `${request.nextUrl.origin}/api/auth/refresh`,
+          {
+            method: "POST",
+          }
+        );
 
         if (!refreshResponse.ok) {
           return NextResponse.json(
             {
               success: false,
-              error: 'Token expired and refresh failed',
+              error: "Token expired and refresh failed",
             },
             { status: 401 }
           );
@@ -71,22 +72,22 @@ export async function GET(request: NextRequest) {
         },
       });
     } catch (error) {
-      console.error('Token verification error:', error);
+      console.error("Token verification error:", error);
       return NextResponse.json(
         {
           success: false,
-          error: 'Invalid token',
+          error: "Invalid token",
         },
         { status: 401 }
       );
     }
   } catch (error) {
-    console.error('Verify error:', error);
+    console.error("Verify error:", error);
     return NextResponse.json(
       {
         success: false,
-        error: 'Failed to verify token',
-        message: error instanceof Error ? error.message : 'Unknown error',
+        error: "Failed to verify token",
+        message: error instanceof Error ? error.message : "Unknown error",
       },
       { status: 500 }
     );

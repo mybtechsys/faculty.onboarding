@@ -45,6 +45,14 @@ export function exportToCSV<T extends Record<string, any>>(
   document.body.removeChild(link);
 }
 
+export function exportTableToCSV<T extends Record<string, any>>(
+  data: T[],
+  filename: string,
+  columns?: { key: keyof T; label: string }[]
+) {
+  return exportToCSV(data, filename, columns);
+}
+
 export function exportToJSON<T>(data: T[], filename: string) {
   const jsonContent = JSON.stringify(data, null, 2);
   const blob = new Blob([jsonContent], { type: "application/json" });

@@ -1,3 +1,5 @@
+import { InstituteData } from "@/app/dashboard/institutes/data/schema";
+
 // Program data types and interfaces matching backend DTOs
 export interface ProgramData {
   id: string;
@@ -8,9 +10,13 @@ export interface ProgramData {
   focalPerson: string;
   createdAt?: string;
   updatedAt?: string;
+  institute: InstituteData;
 }
 
-export type CreateProgramRequest = Omit<ProgramData, "id" | "createdAt" | "updatedAt">;
+export type CreateProgramRequest = Omit<
+  ProgramData,
+  "id" | "createdAt" | "updatedAt"
+>;
 
 export type UpdateProgramRequest = Omit<ProgramData, "createdAt" | "updatedAt">;
 

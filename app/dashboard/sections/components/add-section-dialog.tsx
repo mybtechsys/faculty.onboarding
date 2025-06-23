@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useState } from "react";
-import type { SectionData } from "../data/schema";
+import type { SectionData, Semester, YearLevel, Status } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -35,18 +35,13 @@ import {
 // Define the form schema
 const formSchema = z.object({
   curriculum: z.string().min(1, "Curriculum is required"),
-  academicYear: z.string().min(1, "Academic year is required"),
-  semester: z.enum(["First", "Second", "Summer"]),
-  yearLevel: z.enum([
-    "First Year",
-    "Second Year",
-    "Third Year",
-    "Fourth Year",
-    "Fifth Year",
-    "Graduate",
-  ]),
+  academicYear: z.string()
+    .min(1, "Academic year is required")
+    .regex(/^\d{4}-\d{4}$/, "Academic year must be in format YYYY-YYYY"),
+  semester: z.enum(["FIRST_SEMESTER", "SECOND_SEMESTER", "SUMMER", "INTERSESSION"]),
+  yearLevel: z.enum(["FIRST_YEAR", "SECOND_YEAR", "THIRD_YEAR", "FOURTH_YEAR", "FIFTH_YEAR"]),
   name: z.string().min(2, "Name must be at least 2 characters"),
-  status: z.enum(["active", "inactive"]),
+  status: z.enum(["ACTIVE", "INACTIVE"]),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -97,17 +92,17 @@ export function AddSectionDialog({
     defaultValues: {
       curriculum: "",
       academicYear: academicYears[1], // Default to current academic year
-      semester: "First",
-      yearLevel: "First Year",
+      semester: "FIRST_SEMESTER" as Semester,
+      yearLevel: "FIRST_YEAR" as YearLevel,
       name: "",
-      status: "active",
+      status: "ACTIVE" as Status,
     },
   });
 
   // Handle form submission
   async function onSubmit(values: FormValues) {
     setIsLoading(true);
-    onAdd(values);
+    onAdd(values as Omit<SectionData, "id" | "createdAt" | "updatedAt">);
     form.reset();
     setIsLoading(false);
   }
@@ -198,9 +193,10 @@ export function AddSectionDialog({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="First">First</SelectItem>
-                        <SelectItem value="Second">Second</SelectItem>
-                        <SelectItem value="Summer">Summer</SelectItem>
+                        <SelectItem value="FIRST_SEMESTER">First Semester</SelectItem>
+                        <SelectItem value="SECOND_SEMESTER">Second Semester</SelectItem>
+                        <SelectItem value="SUMMER">Summer</SelectItem>
+                        <SelectItem value="INTERSESSION">Intersession</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -224,12 +220,11 @@ export function AddSectionDialog({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="First Year">First Year</SelectItem>
-                        <SelectItem value="Second Year">Second Year</SelectItem>
-                        <SelectItem value="Third Year">Third Year</SelectItem>
-                        <SelectItem value="Fourth Year">Fourth Year</SelectItem>
-                        <SelectItem value="Fifth Year">Fifth Year</SelectItem>
-                        <SelectItem value="Graduate">Graduate</SelectItem>
+                        <SelectItem value="FIRST_YEAR">First Year</SelectItem>
+                        <SelectItem value="SECOND_YEAR">Second Year</SelectItem>
+                        <SelectItem value="THIRD_YEAR">Third Year</SelectItem>
+                        <SelectItem value="FOURTH_YEAR">Fourth Year</SelectItem>
+                        <SelectItem value="FIFTH_YEAR">Fifth Year</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -268,8 +263,8 @@ export function AddSectionDialog({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="active">Active</SelectItem>
-                      <SelectItem value="inactive">Inactive</SelectItem>
+                      <SelectItem value="ACTIVE">Active</SelectItem>
+                      <SelectItem value="INACTIVE">Inactive</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />

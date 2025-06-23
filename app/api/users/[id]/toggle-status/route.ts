@@ -3,7 +3,8 @@ import { withAPIHandler } from "@/lib/utils/withAPIHandler";
 import { backendApi } from "@/app/api/utils/backend-client";
 
 export const PATCH = withAPIHandler(
-  async (req: NextRequest, { params }: { params: { id: string } }) => {
+  async (req: NextRequest, props: { params: Promise<{ id: string }> }) => {
+    const params = await props.params;
     const response = await backendApi.patch(
       req,
       `/api/v1/users/${params.id}/toggle-status`

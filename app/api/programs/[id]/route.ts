@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 // Mock database - import from parent route
-let programs = [
+const programs = [
   {
     id: "PROG001",
     office: "College of Engineering",
@@ -24,8 +24,9 @@ let programs = [
 // GET /api/programs/[id]
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  props: { params: Promise<{ id: string }> }
 ) {
+  const params = await props.params;
   const program = programs.find((p) => p.id === params.id);
   if (!program) {
     return NextResponse.json({ error: "Program not found" }, { status: 404 });
@@ -36,8 +37,9 @@ export async function GET(
 // PUT /api/programs/[id]
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  props: { params: Promise<{ id: string }> }
 ) {
+  const params = await props.params;
   const body = await request.json();
   const programIndex = programs.findIndex((p) => p.id === params.id);
 
@@ -52,8 +54,9 @@ export async function PUT(
 // DELETE /api/programs/[id]
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  props: { params: Promise<{ id: string }> }
 ) {
+  const params = await props.params;
   const programIndex = programs.findIndex((p) => p.id === params.id);
 
   if (programIndex === -1) {

@@ -144,12 +144,51 @@ export function useToggleProgramStatus() {
       }
       return data.data;
     },
-    onSuccess: (_, id) => {
+    onMutate: async (id) => {
+      // Cancel outgoing refetches
+      await queryClient.cancelQueries({ queryKey: QUERY_KEY });
+
+      // Snapshot the previous value
+      const previousPrograms = queryClient.getQueryData<ProgramData[]>(QUERY_KEY);
+
+      // Optimistically update the cache
+      if (previousPrograms) {
+        queryClient.setQueryData<ProgramData[]>(QUERY_KEY, 
+          previousPrograms.map(program => 
+            program.id === id 
+              ? { ...program, status: program.status?.toLowerCase() === 'active' ? 'inactive' : 'active' }
+              : program
+          )
+        );
+      }
+
+      // Return a context object with the snapshot value
+      return { previousPrograms };
+    },
+    onSuccess: (data, id) => {
+      // Log the response to debug
+      console.log("Toggle status response:", data);
+      
+      // Update the cache with the actual response
+      const programs = queryClient.getQueryData<ProgramData[]>(QUERY_KEY);
+      if (programs) {
+        queryClient.setQueryData<ProgramData[]>(QUERY_KEY,
+          programs.map(program => 
+            program.id === id ? data : program
+          )
+        );
+      }
+      
+      // Also invalidate to ensure consistency
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: [...QUERY_KEY, id] });
     },
-    onError: (error) => {
+    onError: (error, id, context) => {
       console.error("Failed to toggle program status:", error);
+      // If the mutation fails, use the context returned from onMutate to roll back
+      if (context?.previousPrograms) {
+        queryClient.setQueryData<ProgramData[]>(QUERY_KEY, context.previousPrograms);
+      }
     },
   });
 }

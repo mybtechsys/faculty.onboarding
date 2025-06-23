@@ -13,7 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
+import { StatusSwitch } from "@/app/dashboard/components/status-switch";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -43,7 +43,9 @@ export function ProgramTable({
   isLoading = false,
 }: ProgramTableProps) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [programToDelete, setProgramToDelete] = useState<ProgramData | null>(null);
+  const [programToDelete, setProgramToDelete] = useState<ProgramData | null>(
+    null
+  );
 
   const handleDeleteClick = (program: ProgramData) => {
     setProgramToDelete(program);
@@ -59,14 +61,20 @@ export function ProgramTable({
   };
 
   const handleExport = (data: ProgramData[]) => {
-    const exportData = data.map(({ id, createdAt, updatedAt, ...rest }) => rest);
-    exportToCSV(exportData, `programs-export-${new Date().toISOString().split('T')[0]}`, [
-      { key: "shortName", label: "Short Name" },
-      { key: "name", label: "Name" },
-      { key: "office", label: "Office" },
-      { key: "focalPerson", label: "Focal Person" },
-      { key: "status", label: "Status" },
-    ]);
+    const exportData = data.map(
+      ({ id, createdAt, updatedAt, ...rest }) => rest
+    );
+    exportToCSV(
+      exportData,
+      `programs-export-${new Date().toISOString().split("T")[0]}`,
+      [
+        { key: "shortName", label: "Short Name" },
+        { key: "name", label: "Name" },
+        { key: "office", label: "Office" },
+        { key: "focalPerson", label: "Focal Person" },
+        { key: "status", label: "Status" },
+      ]
+    );
   };
 
   const columns: ColumnDef<ProgramData>[] = [
@@ -111,6 +119,10 @@ export function ProgramTable({
           </Button>
         );
       },
+      cell: ({ row }) => {
+        const program = row.original;
+        return <div>{program.institute.shortName}</div>;
+      },
     },
     {
       accessorKey: "focalPerson",
@@ -122,21 +134,15 @@ export function ProgramTable({
       cell: ({ row }) => {
         const program = row.original;
         return (
-          <div className="flex items-center gap-2">
-            <Switch
-              checked={program.status === "active"}
-              onCheckedChange={() => onToggleStatus(program.id)}
-            />
-            <Badge
-              variant={program.status === "active" ? "default" : "secondary"}
-            >
-              {program.status === "active" ? "Active" : "Inactive"}
-            </Badge>
-          </div>
+          <StatusSwitch
+            checked={program.status?.toLowerCase() === "active"}
+            onCheckedChange={() => onToggleStatus(program.id)}
+          />
         );
       },
       filterFn: (row, id, value) => {
-        return value.includes(row.getValue(id));
+        const status = row.getValue(id) as string;
+        return value.includes(status?.toLowerCase());
       },
     },
     {

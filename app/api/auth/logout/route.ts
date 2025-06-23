@@ -1,43 +1,43 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
+import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 
-const BACKEND_URL = process.env.BACKEND_URL || 'http://localhost:5050';
+const BACKEND_URL = process.env.BACKEND_URL || "http://localhost:5050";
 
-export async function POST(request: NextRequest) {
+export async function POST() {
   try {
-    const cookieStore = cookies();
-    const accessToken = cookieStore.get('access-token')?.value;
+    const cookieStore = await cookies();
+    const accessToken = cookieStore.get("access-token")?.value;
 
     // Call backend logout endpoint if token exists
     if (accessToken) {
       try {
         await fetch(`${BACKEND_URL}/api/v1/auth/logout`, {
-          method: 'POST',
+          method: "POST",
           headers: {
-            'Authorization': `Bearer ${accessToken}`,
+            Authorization: `Bearer ${accessToken}`,
           },
         });
       } catch (error) {
         // Log error but continue with logout
-        console.error('Backend logout error:', error);
+        console.error("Backend logout error:", error);
       }
     }
 
     // Clear cookies
-    cookieStore.delete('access-token');
-    cookieStore.delete('refresh-token');
+    cookieStore.delete("access-token");
+    cookieStore.delete("refresh-token");
 
     return NextResponse.json({
       success: true,
-      message: 'Logged out successfully',
+      message: "Logged out successfully",
     });
   } catch (error) {
-    console.error('Logout error:', error);
+    console.error("Logout error:", error);
     return NextResponse.json(
       {
         success: false,
-        error: 'Failed to logout',
-        message: error instanceof Error ? error.message : 'Unknown error',
+        error: "Failed to logout",
+        message: error instanceof Error ? error.message : "Unknown error",
       },
       { status: 500 }
     );

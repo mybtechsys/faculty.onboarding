@@ -14,12 +14,23 @@ import {
   User,
   UserCheck,
   Users,
+  Search,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import type * as React from "react";
+import * as React from "react";
 import { useAuthStore } from "@/lib/store";
 import { LogoutButton } from "@/features/auth/components";
+import { Input } from "@/components/ui/input";
+import { useProfile } from "@/app/dashboard/profile/hooks/use-profile";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
 
 import {
   Sidebar,
@@ -45,10 +56,25 @@ interface DashboardLayoutProps {
 export function DashboardLayout({ children }: DashboardLayoutProps) {
   const pathname = usePathname();
   const { user } = useAuthStore();
+  const { data: profile } = useProfile();
+
+  // Generate breadcrumb items from pathname
+  const generateBreadcrumbs = () => {
+    const paths = pathname.split("/").filter(Boolean);
+    const breadcrumbs = [];
+
+    paths.forEach((path, index) => {
+      const href = "/" + paths.slice(0, index + 1).join("/");
+      const label =
+        path.charAt(0).toUpperCase() + path.slice(1).replace(/-/g, " ");
+      breadcrumbs.push({ label, href, isLast: index === paths.length - 1 });
+    });
+
+    return breadcrumbs;
+  };
 
   const mainNavigation = [
     { name: "Dashboard", href: "/dashboard", icon: Home },
-    { name: "Profile", href: "/dashboard/profile", icon: User },
   ];
 
   const peopleManagement = [
@@ -60,7 +86,6 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
     { name: "Institutes", href: "/dashboard/institutes", icon: Building },
     { name: "Programs", href: "/dashboard/programs", icon: GraduationCap },
     { name: "Courses", href: "/dashboard/courses", icon: Layers },
-    { name: "Subjects", href: "/dashboard/subjects", icon: FileText },
     { name: "Sections", href: "/dashboard/sections", icon: Users },
   ];
 
@@ -100,7 +125,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
             <SidebarGroupLabel>Main</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
-                {mainNavigation.map(item => (
+                {mainNavigation.map((item) => (
                   <SidebarMenuItem key={item.name}>
                     <SidebarMenuButton
                       asChild
@@ -117,12 +142,12 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
-          
+
           <SidebarGroup>
             <SidebarGroupLabel>People Management</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
-                {peopleManagement.map(item => (
+                {peopleManagement.map((item) => (
                   <SidebarMenuItem key={item.name}>
                     <SidebarMenuButton
                       asChild
@@ -144,7 +169,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
             <SidebarGroupLabel>Academic Structure</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
-                {academicStructure.map(item => (
+                {academicStructure.map((item) => (
                   <SidebarMenuItem key={item.name}>
                     <SidebarMenuButton
                       asChild
@@ -166,7 +191,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
             <SidebarGroupLabel>Curriculum Management</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
-                {curriculumManagement.map(item => (
+                {curriculumManagement.map((item) => (
                   <SidebarMenuItem key={item.name}>
                     <SidebarMenuButton
                       asChild
@@ -188,7 +213,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
             <SidebarGroupLabel>Scheduling & Resources</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
-                {schedulingResources.map(item => (
+                {schedulingResources.map((item) => (
                   <SidebarMenuItem key={item.name}>
                     <SidebarMenuButton
                       asChild
@@ -209,6 +234,18 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         <SidebarFooter>
           <SidebarMenu>
             <SidebarMenuItem>
+              <SidebarMenuButton
+                asChild
+                tooltip="Profile"
+                isActive={pathname === "/dashboard/profile"}
+              >
+                <Link href="/dashboard/profile">
+                  <User />
+                  <span>Profile</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
               <SidebarMenuButton asChild tooltip="Settings">
                 <Link href="/dashboard/settings">
                   <Settings />
@@ -217,8 +254,8 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <LogoutButton 
-                variant="ghost" 
+              <LogoutButton
+                variant="ghost"
                 className="w-full justify-start"
                 showIcon={true}
                 showText={true}
@@ -229,35 +266,86 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         <SidebarRail />
       </Sidebar>
       <SidebarInset>
-        <header className="flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-[[data-collapsible=icon]]/sidebar-wrapper:h-12">
-          <div className="flex items-center gap-2 px-4">
+        <header className="sticky top-0 z-10 bg-background">
+          {/* First layer: User info, search, and settings */}
+          <div className="flex h-16 items-center border-b px-4 gap-4">
             <SidebarTrigger className="-ml-1" />
-            <div className="h-4 w-px bg-sidebar-border" />
-            <div className="flex items-center gap-2">
-              {user && (
-                <div className="ml-auto flex items-center gap-2">
-                  <Link
-                    href="/dashboard/profile"
-                    className="flex items-center gap-2 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground rounded-md p-2"
-                  >
-                    <div className="flex aspect-square size-8 items-center justify-center rounded-full bg-sidebar-primary text-sidebar-primary-foreground">
-                      {user.firstName?.[0]?.toUpperCase() || user.username?.[0]?.toUpperCase() || "U"}
-                    </div>
-                    <div className="grid flex-1 text-left text-sm leading-tight">
-                      <span className="truncate font-semibold">
-                        {user.firstName && user.lastName ? `${user.firstName} ${user.lastName}` : user.username}
-                      </span>
-                      <span className="truncate text-xs text-muted-foreground">
-                        {user.email}
-                      </span>  
-                    </div>
-                  </Link>
-                </div>
-              )}
+            <div className="h-5 w-px bg-border" />
+
+            {/* Search Input */}
+            <div className="flex-1 max-w-md">
+              <div className="relative">
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  type="search"
+                  placeholder="Search..."
+                  className="pl-8 h-9"
+                />
+              </div>
             </div>
+
+            {/* User Info */}
+            {user && (
+              <div className="flex items-center gap-3 min-w-0 ml-auto">
+                <div className="flex aspect-square size-8 items-center justify-center rounded-full bg-primary text-primary-foreground flex-shrink-0">
+                  {profile?.firstName?.[0]?.toUpperCase() ||
+                    user.firstName?.[0]?.toUpperCase() ||
+                    user.username?.[0]?.toUpperCase() ||
+                    "U"}
+                </div>
+                <div className="grid text-left text-sm leading-tight min-w-0">
+                  <span className="truncate font-semibold">
+                    {profile?.firstName && profile?.lastName
+                      ? `${profile.firstName} ${profile.lastName}`
+                      : user.firstName && user.lastName
+                      ? `${user.firstName} ${user.lastName}`
+                      : user.username}
+                  </span>
+                  <span className="truncate text-xs text-muted-foreground">
+                    {profile?.position && profile?.institute
+                      ? `${profile.position} • ${profile.institute}`
+                      : profile?.position ||
+                        profile?.institute ||
+                        user.role ||
+                        "Member"}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {/* Settings Icon */}
+            <Link
+              href="/dashboard/settings"
+              className="flex size-9 items-center justify-center rounded-md border border-input bg-background hover:bg-accent hover:text-accent-foreground"
+            >
+              <Settings className="h-4 w-4" />
+              <span className="sr-only">Settings</span>
+            </Link>
+          </div>
+
+          {/* Second layer: Breadcrumb */}
+          <div className="flex h-10 items-center border-b px-4">
+            <Breadcrumb>
+              <BreadcrumbList>
+                {generateBreadcrumbs().map((item, index) => (
+                  <React.Fragment key={item.href}>
+                    {index > 0 && <BreadcrumbSeparator />}
+                    <BreadcrumbItem>
+                      {item.isLast ? (
+                        <BreadcrumbPage>{item.label}</BreadcrumbPage>
+                      ) : (
+                        <BreadcrumbLink href={item.href}>
+                          {item.label}
+                        </BreadcrumbLink>
+                      )}
+                    </BreadcrumbItem>
+                  </React.Fragment>
+                ))}
+              </BreadcrumbList>
+            </Breadcrumb>
           </div>
         </header>
-        <div className="flex flex-1 flex-col gap-4 p-4 pt-0">{children}</div>
+        <div className="flex flex-1 flex-col gap-4 p-4">{children}</div>
       </SidebarInset>
     </SidebarProvider>
   );
