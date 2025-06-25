@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useAuthStore } from "@/lib/store";
 import { usePathname, useRouter } from "next/navigation";
+import { LoadingScreen } from "@/components/ui/loading-screen";
 
 interface AuthProviderProps {
   children: React.ReactNode;
@@ -20,14 +21,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   // Show loading state while checking auth
   if (isLoading) {
-    return (
-      <div className="flex h-screen items-center justify-center">
-        <div className="flex flex-col items-center gap-4">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-          <p className="text-sm text-muted-foreground">Loading...</p>
-        </div>
-      </div>
-    );
+    return <LoadingScreen text="Authenticating..." />;
   }
 
   return <>{children}</>;

@@ -1,1 +1,10 @@
-export { useFaculty } from "@/lib/hooks/use-api";
+export {
+  useFaculty,
+  useFaculties,
+  useFacultyById,
+  useCreateFaculty,
+  useUpdateFaculty,
+  useDeleteFaculty,
+  useToggleFacultyStatus,
+  useFacultiesPaginated,
+} from "./use-faculty";

@@ -4,7 +4,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useEffect } from "react";
-import type { ProgramData } from "../data/schema";
+import { Loader2 } from "lucide-react";
+import type { ProgramData, UpdateProgramRequest } from "../data/schema";
+import { useInstitutes } from "../hooks/use-institutes";
+import { useProgramDirectors } from "../hooks/use-program-directors";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -35,14 +38,14 @@ import {
 // Define the form schema
 const formSchema = z.object({
   id: z.string(),
-  office: z.string().min(3, "Office must be at least 3 characters"),
+  instituteId: z.string().min(1, "Institute is required"),
   shortName: z
     .string()
     .min(2, "Short name must be at least 2 characters")
     .max(10, "Short name must be at most 10 characters"),
   name: z.string().min(3, "Name must be at least 3 characters"),
-  status: z.enum(["active", "inactive"]),
-  focalPerson: z.string().min(3, "Focal person must be at least 3 characters"),
+  status: z.enum(["ACTIVE", "INACTIVE"]),
+  focalPerson: z.string().min(1, "Focal person is required"),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -51,7 +54,8 @@ interface EditProgramDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   program: ProgramData;
-  onSave: (program: ProgramData) => void;
+  onSave: (program: UpdateProgramRequest) => void;
+  isLoading?: boolean;
 }
 
 export function EditProgramDialog({
@@ -59,16 +63,19 @@ export function EditProgramDialog({
   onOpenChange,
   program,
   onSave,
+  isLoading = false,
 }: EditProgramDialogProps) {
+  const { data: institutes, isLoading: institutesLoading } = useInstitutes();
+  const { data: programDirectors, isLoading: directorsLoading } = useProgramDirectors();
   // Initialize the form
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       id: program.id,
-      office: program.office,
+      instituteId: program.institute?.id || program.instituteId || "",
       shortName: program.shortName,
       name: program.name,
-      status: program.status,
+      status: program.status?.toUpperCase() as "ACTIVE" | "INACTIVE",
       focalPerson: program.focalPerson,
     },
   });
@@ -77,10 +84,10 @@ export function EditProgramDialog({
   useEffect(() => {
     form.reset({
       id: program.id,
-      office: program.office,
+      instituteId: program.institute?.id || program.instituteId || "",
       shortName: program.shortName,
       name: program.name,
-      status: program.status,
+      status: program.status?.toUpperCase() as "ACTIVE" | "INACTIVE",
       focalPerson: program.focalPerson,
     });
   }, [form, program]);
@@ -116,13 +123,28 @@ export function EditProgramDialog({
             />
             <FormField
               control={form.control}
-              name="office"
+              name="instituteId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Office</FormLabel>
-                  <FormControl>
-                    <Input {...field} />
-                  </FormControl>
+                  <FormLabel>Office (Institute)</FormLabel>
+                  <Select
+                    onValueChange={field.onChange}
+                    value={field.value}
+                    disabled={institutesLoading}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder={institutesLoading ? "Loading institutes..." : "Select an institute"} />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {institutes?.map((institute) => (
+                        <SelectItem key={institute.id} value={institute.id}>
+                          {institute.shortName} - {institute.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <FormMessage />
                 </FormItem>
               )}
@@ -169,8 +191,8 @@ export function EditProgramDialog({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="active">Active</SelectItem>
-                      <SelectItem value="inactive">Inactive</SelectItem>
+                      <SelectItem value="ACTIVE">Active</SelectItem>
+                      <SelectItem value="INACTIVE">Inactive</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -182,10 +204,25 @@ export function EditProgramDialog({
               name="focalPerson"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Focal Person</FormLabel>
-                  <FormControl>
-                    <Input {...field} />
-                  </FormControl>
+                  <FormLabel>Focal Person (Program Director)</FormLabel>
+                  <Select
+                    onValueChange={field.onChange}
+                    value={field.value}
+                    disabled={directorsLoading}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder={directorsLoading ? "Loading directors..." : "Select a program director"} />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {programDirectors?.map((director) => (
+                        <SelectItem key={director.id} value={director.name}>
+                          {director.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <FormMessage />
                 </FormItem>
               )}
@@ -195,10 +232,14 @@ export function EditProgramDialog({
                 type="button"
                 variant="outline"
                 onClick={() => onOpenChange(false)}
+                disabled={isLoading}
               >
                 Cancel
               </Button>
-              <Button type="submit">Save Changes</Button>
+              <Button type="submit" disabled={isLoading}>
+                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Save Changes
+              </Button>
             </DialogFooter>
           </form>
         </Form>

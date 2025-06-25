@@ -10,13 +10,13 @@ import {
   FormMessage,
   FormDescription,
 } from "@/components/ui/form";
-import { Input, InputProps } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 interface FormInputProps<
   TFieldValues extends FieldValues = FieldValues,
   TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>
-> extends Omit<InputProps, "name"> {
+> extends Omit<React.ComponentProps<"input">, "name"> {
   control: Control<TFieldValues>;
   name: TName;
   label?: string;

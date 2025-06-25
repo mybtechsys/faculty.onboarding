@@ -13,7 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
+import { StatusSwitch } from "@/components/mappers/status-switch";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -31,6 +31,7 @@ interface CurriculumTableProps {
   curricula: CurriculumData[];
   onEdit: (curriculum: CurriculumData) => void;
   onToggleStatus: (id: string) => void;
+  toggleStatusMutation?: any;
   onDelete: (id: string) => void;
   isLoading?: boolean;
 }
@@ -39,11 +40,22 @@ export function CurriculumTable({
   curricula,
   onEdit,
   onToggleStatus,
+  toggleStatusMutation,
   onDelete,
   isLoading = false,
 }: CurriculumTableProps) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [curriculumToDelete, setCurriculumToDelete] = useState<CurriculumData | null>(null);
+
+  // Extract unique effectivity values for filter
+  const effectivityOptions = Array.from(
+    new Set(curricula.map(curriculum => curriculum.effectivity))
+  )
+    .sort()
+    .map(effectivity => ({
+      label: effectivity,
+      value: effectivity,
+    }));
 
   const handleDeleteClick = (curriculum: CurriculumData) => {
     setCurriculumToDelete(curriculum);
@@ -98,6 +110,9 @@ export function CurriculumTable({
           </Button>
         );
       },
+      filterFn: (row, id, value) => {
+        return value.includes(row.getValue(id));
+      },
     },
     {
       accessorKey: "status",
@@ -105,17 +120,17 @@ export function CurriculumTable({
       cell: ({ row }) => {
         const curriculum = row.original;
         return (
-          <div className="flex items-center gap-2">
-            <Switch
-              checked={curriculum.status === "active"}
-              onCheckedChange={() => onToggleStatus(curriculum.id)}
-            />
-            <Badge
-              variant={curriculum.status === "active" ? "default" : "secondary"}
-            >
-              {curriculum.status === "active" ? "Active" : "Inactive"}
-            </Badge>
-          </div>
+          <StatusSwitch
+            checked={curriculum.status === "active"}
+            onToggle={() => onToggleStatus(curriculum.id)}
+            mutationFn={
+              toggleStatusMutation
+                ? () => toggleStatusMutation.mutateAsync(curriculum.id)
+                : undefined
+            }
+            id={`status-switch-${curriculum.id}`}
+            entityName={`${curriculum.program.name} - ${curriculum.effectivity}`}
+          />
         );
       },
       filterFn: (row, id, value) => {
@@ -171,6 +186,11 @@ export function CurriculumTable({
             id: "status",
             title: "Status",
             options: statusOptions,
+          },
+          {
+            id: "effectivity",
+            title: "Effectivity",
+            options: effectivityOptions,
           },
         ]}
         onExport={handleExport}

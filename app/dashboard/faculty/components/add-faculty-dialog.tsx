@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { Loader2 } from "lucide-react";
 import type { CreateFacultyRequest } from "../data/schema";
 import {
   offices,
@@ -57,12 +58,14 @@ interface AddFacultyDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onAdd: (faculty: CreateFacultyRequest) => void;
+  isLoading?: boolean;
 }
 
 export function AddFacultyDialog({
   open,
   onOpenChange,
   onAdd,
+  isLoading = false,
 }: AddFacultyDialogProps) {
   // Initialize the form
   const form = useForm<FormValues>({
@@ -71,12 +74,12 @@ export function AddFacultyDialog({
       facultyId: "",
       email: "",
       officePrimary: "",
-      type: "Full-time",
+      type: "FULL_TIME",
       designationLevel: "",
       enroll: "Yes",
       name: "",
       citation: "",
-      status: "active",
+      status: "ACTIVE",
       reportsTo: "",
     },
   });
@@ -134,7 +137,10 @@ export function AddFacultyDialog({
                   <FormItem>
                     <FormLabel>Email</FormLabel>
                     <FormControl>
-                      <Input placeholder="alan.turing@university.edu" {...field} />
+                      <Input
+                        placeholder="alan.turing@university.edu"
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -187,10 +193,11 @@ export function AddFacultyDialog({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="Full-time">Full-time</SelectItem>
-                        <SelectItem value="Part-time">Part-time</SelectItem>
-                        <SelectItem value="Adjunct">Adjunct</SelectItem>
-                        <SelectItem value="Visiting">Visiting</SelectItem>
+                        <SelectItem value="FULL_TIME">Full-time</SelectItem>
+                        <SelectItem value="PART_TIME">Part-time</SelectItem>
+                        <SelectItem value="ADJUNCT">Adjunct</SelectItem>
+                        <SelectItem value="VISITING">Visiting</SelectItem>
+                        <SelectItem value="EMERITUS">Emeritus</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -318,8 +325,8 @@ export function AddFacultyDialog({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="active">Active</SelectItem>
-                      <SelectItem value="inactive">Inactive</SelectItem>
+                      <SelectItem value="ACTIVE">Active</SelectItem>
+                      <SelectItem value="INACTIVE">Inactive</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -335,7 +342,10 @@ export function AddFacultyDialog({
               >
                 Cancel
               </Button>
-              <Button type="submit">Add Faculty</Button>
+              <Button type="submit" disabled={isLoading}>
+                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Add Faculty
+              </Button>
             </DialogFooter>
           </form>
         </Form>

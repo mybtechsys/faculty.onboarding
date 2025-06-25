@@ -1,21 +1,36 @@
+import { InstituteData } from "@/app/dashboard/institutes/data/schema";
+
 // Faculty data types and interfaces matching backend DTOs
 export interface FacultyData {
   id: string;
   facultyId: string;
   email: string;
   officePrimary: string;
-  type: "Full-time" | "Part-time" | "Adjunct" | "Visiting";
-  designationLevel: string;
+  type: "FULL_TIME" | "PART_TIME" | "ADJUNCT" | "VISITING" | "EMERITUS";
+  designationLevel:
+    | "PROFESSOR"
+    | "ASSOCIATE_PROFESSOR"
+    | "ASSISTANT_PROFESSOR"
+    | "INSTRUCTOR"
+    | "LECTURER"
+    | "INSTITUTE_HEAD"
+    | "DEAN"
+    | "VICE_DEAN"
+    | "PROGRAM_DIRECTOR";
   enroll: "Yes" | "No";
   name: string;
   citation: string;
-  status: "active" | "inactive";
+  status: "ACTIVE" | "INACTIVE";
   reportsTo: string;
   createdAt?: string;
   updatedAt?: string;
+  institutePrimary: InstituteData;
 }
 
-export type CreateFacultyRequest = Omit<FacultyData, "id" | "createdAt" | "updatedAt">;
+export type CreateFacultyRequest = Omit<
+  FacultyData,
+  "id" | "createdAt" | "updatedAt"
+>;
 
 export type UpdateFacultyRequest = Omit<FacultyData, "createdAt" | "updatedAt">;
 
@@ -36,23 +51,33 @@ export interface FacultyFormData {
   facultyId: string;
   email: string;
   officePrimary: string;
-  type: "Full-time" | "Part-time" | "Adjunct" | "Visiting";
-  designationLevel: string;
+  type: "FULL_TIME" | "PART_TIME" | "ADJUNCT" | "VISITING" | "EMERITUS";
+  designationLevel:
+    | "PROFESSOR"
+    | "ASSOCIATE_PROFESSOR"
+    | "ASSISTANT_PROFESSOR"
+    | "INSTRUCTOR"
+    | "LECTURER"
+    | "INSTITUTE_HEAD"
+    | "DEAN"
+    | "VICE_DEAN"
+    | "PROGRAM_DIRECTOR";
   enroll: "Yes" | "No";
   name: string;
   citation: string;
-  status: "active" | "inactive";
+  status: "ACTIVE" | "INACTIVE";
   reportsTo: string;
 }
 
 // Constants
 export const FACULTY_TYPES = [
-  "Full-time",
-  "Part-time",
-  "Adjunct",
-  "Visiting",
+  "FULL_TIME",
+  "PART_TIME",
+  "ADJUNCT",
+  "VISITING",
+  "EMERITUS",
 ] as const;
 
 export const ENROLLMENT_OPTIONS = ["Yes", "No"] as const;
 
-export const STATUS_OPTIONS = ["active", "inactive"] as const;
+export const STATUS_OPTIONS = ["ACTIVE", "INACTIVE"] as const;

@@ -22,7 +22,7 @@ export interface User {
   firstName: string;
   lastName: string;
   role: string;
-  status: "active" | "inactive";
+  status: "ACTIVE" | "INACTIVE";
   lastLogin: string;
 }
 
@@ -51,7 +51,7 @@ export interface Faculty {
   designationLevel: string;
   enroll: string;
   citation: string;
-  status: "active" | "inactive";
+  status: "ACTIVE" | "INACTIVE";
   reportsTo: string;
 }
 
@@ -63,7 +63,7 @@ export interface Course {
   units: number;
   description: string;
   prerequisites: string[];
-  status: "active" | "inactive";
+  status: "ACTIVE" | "INACTIVE";
 }
 
 // Curriculum Types
@@ -71,7 +71,7 @@ export interface Curriculum {
   id: string;
   program: string;
   effectivity: string;
-  status: "active" | "inactive";
+  status: "ACTIVE" | "INACTIVE";
 }
 
 // Program Types
@@ -80,7 +80,7 @@ export interface Program {
   office: string;
   shortName: string;
   name: string;
-  status: "active" | "inactive";
+  status: "ACTIVE" | "INACTIVE";
   focalPerson: string;
 }
 
@@ -92,7 +92,7 @@ export interface Room {
   type: string;
   building: string;
   floor: string;
-  status: "active" | "inactive";
+  status: "ACTIVE" | "INACTIVE";
 }
 
 // Schedule Types
@@ -104,7 +104,7 @@ export interface Schedule {
   time: string;
   room: string;
   instructor: string;
-  status: "active" | "inactive";
+  status: "ACTIVE" | "INACTIVE";
 }
 
 // Section Types
@@ -115,7 +115,7 @@ export interface Section {
   semester: string;
   yearLevel: string;
   name: string;
-  status: "active" | "inactive";
+  status: "ACTIVE" | "INACTIVE";
 }
 
 // Subject Types
@@ -126,5 +126,5 @@ export interface Subject {
   units: number;
   description: string;
   prerequisites: string[];
-  status: "active" | "inactive";
-} 
+  status: "ACTIVE" | "INACTIVE";
+}

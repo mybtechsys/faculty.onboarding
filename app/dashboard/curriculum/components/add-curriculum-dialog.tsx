@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useState, useEffect } from "react";
+import { Loader2 } from "lucide-react";
 import type { CurriculumFormData } from "../data/schema";
 import { usePrograms } from "@/app/dashboard/programs/hooks/use-programs";
 
@@ -45,14 +46,15 @@ interface AddCurriculumDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onAdd: (curriculum: CurriculumFormData) => void;
+  isLoading?: boolean;
 }
 
 export function AddCurriculumDialog({
   open,
   onOpenChange,
   onAdd,
+  isLoading = false,
 }: AddCurriculumDialogProps) {
-  const [isLoading, setIsLoading] = useState(false);
   const { data: programs = [] } = usePrograms();
 
   // Initialize the form
@@ -66,12 +68,17 @@ export function AddCurriculumDialog({
   });
 
   // Handle form submission
-  async function onSubmit(values: FormValues) {
-    setIsLoading(true);
+  function onSubmit(values: FormValues) {
     onAdd(values);
-    form.reset();
-    setIsLoading(false);
+    // Don't reset form here - let the parent handle it on success
   }
+
+  // Reset form when dialog closes
+  useEffect(() => {
+    if (!open) {
+      form.reset();
+    }
+  }, [open, form]);
 
   // Get current year for effectivity suggestions
   const currentYear = new Date().getFullYear();
@@ -180,7 +187,8 @@ export function AddCurriculumDialog({
                 Cancel
               </Button>
               <Button type="submit" disabled={isLoading}>
-                {isLoading ? "Adding..." : "Add Curriculum"}
+                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Add Curriculum
               </Button>
             </DialogFooter>
           </form>

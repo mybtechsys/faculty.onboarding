@@ -15,7 +15,7 @@ import {
   useDeleteUser,
   useToggleUserStatus,
 } from "./hooks/use-users";
-import type { UserData } from "./data/schema";
+import type { UserData, CreateUserRequest } from "./data/schema";
 
 export default function UsersPage() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -38,16 +38,17 @@ export default function UsersPage() {
   }, [error]);
 
   // Function to add a new user
-  const handleAddUser = async (
-    user: Omit<UserData, "id" | "createdAt" | "updatedAt">
-  ) => {
+  const handleAddUser = async (user: CreateUserRequest) => {
     try {
       await createUserMutation.mutateAsync(user);
       setIsAddDialogOpen(false);
       toast.success("User created successfully");
-    } catch (error) {
-      toast.error("Failed to create user");
+    } catch (error: any) {
+      // Show specific error message from backend
+      const errorMessage = error.message || "Failed to create user";
+      toast.error(errorMessage);
       console.error("Error creating user:", error);
+      // Don't close dialog on error so user can try again
     }
   };
 
@@ -61,21 +62,25 @@ export default function UsersPage() {
       setIsEditDialogOpen(false);
       setSelectedUser(null);
       toast.success("User updated successfully");
-    } catch (error) {
-      toast.error("Failed to update user");
+    } catch (error: any) {
+      // Show specific error message from backend
+      const errorMessage = error.message || "Failed to update user";
+      toast.error(errorMessage);
       console.error("Error updating user:", error);
     }
   };
 
   // Function to toggle user status
-  const handleToggleStatus = async (id: string) => {
-    try {
-      await toggleStatusMutation.mutateAsync(id);
-      toast.success("User status updated");
-    } catch (error) {
-      toast.error("Failed to update user status");
-      console.error("Error toggling user status:", error);
-    }
+  const handleToggleStatus = (id: string) => {
+    toggleStatusMutation.mutate(id, {
+      onSuccess: () => {
+        toast.success("User status updated successfully");
+      },
+      onError: (error: any) => {
+        const errorMessage = error.message || "Failed to update user status";
+        toast.error(errorMessage);
+      },
+    });
   };
 
   // Function to open edit dialog
@@ -89,8 +94,10 @@ export default function UsersPage() {
     try {
       await deleteUserMutation.mutateAsync(id);
       toast.success("User deleted successfully");
-    } catch (error) {
-      toast.error("Failed to delete user");
+    } catch (error: any) {
+      // Show specific error message from backend
+      const errorMessage = error.message || "Failed to delete user";
+      toast.error(errorMessage);
       console.error("Error deleting user:", error);
     }
   };
@@ -122,6 +129,7 @@ export default function UsersPage() {
         onView={handleView}
         onEdit={handleEdit}
         onToggleStatus={handleToggleStatus}
+        toggleStatusMutation={toggleStatusMutation}
         onDelete={handleDeleteUser}
         isLoading={isLoading}
       />
@@ -130,6 +138,7 @@ export default function UsersPage() {
         open={isAddDialogOpen}
         onOpenChange={setIsAddDialogOpen}
         onAdd={handleAddUser}
+        isLoading={createUserMutation.isPending}
       />
 
       {selectedUser && (
@@ -138,6 +147,7 @@ export default function UsersPage() {
           onOpenChange={setIsEditDialogOpen}
           user={selectedUser}
           onSave={handleEditUser}
+          isLoading={updateUserMutation.isPending}
         />
       )}
     </div>

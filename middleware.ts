@@ -16,7 +16,7 @@ const protectedRoutes = [
 ];
 
 // Define auth routes (accessible only when not authenticated)
-const authRoutes = ['/login', '/register', '/forgot-password'];
+const authRoutes = ['/register', '/forgot-password'];
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -30,6 +30,9 @@ export function middleware(request: NextRequest) {
   const isAuthRoute = authRoutes.some(route => 
     pathname.startsWith(route)
   );
+  
+  // Check if accessing root path
+  const isRootPath = pathname === '/';
 
   // Get access token from cookies
   const accessToken = request.cookies.get('access-token');
@@ -37,13 +40,13 @@ export function middleware(request: NextRequest) {
   // Redirect to login if accessing protected route without token
   if (isProtectedRoute && !accessToken) {
     const url = request.nextUrl.clone();
-    url.pathname = '/login';
+    url.pathname = '/';
     url.searchParams.set('from', pathname);
     return NextResponse.redirect(url);
   }
 
-  // Redirect to dashboard if accessing auth route with token
-  if (isAuthRoute && accessToken) {
+  // Redirect to dashboard if accessing auth route or root with token
+  if ((isAuthRoute || isRootPath) && accessToken) {
     const url = request.nextUrl.clone();
     url.pathname = '/dashboard';
     return NextResponse.redirect(url);

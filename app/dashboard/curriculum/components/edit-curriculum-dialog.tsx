@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useEffect } from "react";
+import { Loader2 } from "lucide-react";
 import type { CurriculumData } from "../data/schema";
 import { usePrograms } from "@/app/dashboard/programs/hooks/use-programs";
 
@@ -48,6 +49,7 @@ interface EditCurriculumDialogProps {
   onOpenChange: (open: boolean) => void;
   curriculum: CurriculumData;
   onSave: (curriculum: CurriculumData) => void;
+  isLoading?: boolean;
 }
 
 export function EditCurriculumDialog({
@@ -55,6 +57,7 @@ export function EditCurriculumDialog({
   onOpenChange,
   curriculum,
   onSave,
+  isLoading = false,
 }: EditCurriculumDialogProps) {
   const { data: programs = [] } = usePrograms();
 
@@ -212,10 +215,14 @@ export function EditCurriculumDialog({
                 type="button"
                 variant="outline"
                 onClick={() => onOpenChange(false)}
+                disabled={isLoading}
               >
                 Cancel
               </Button>
-              <Button type="submit">Save Changes</Button>
+              <Button type="submit" disabled={isLoading}>
+                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Save Changes
+              </Button>
             </DialogFooter>
           </form>
         </Form>

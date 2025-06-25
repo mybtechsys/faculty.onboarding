@@ -17,6 +17,13 @@ export function extractPaginationParams(req: NextRequest): string {
   if (sortBy) params.append('sortBy', sortBy);
   if (sortDirection) params.append('sortDirection', sortDirection);
   
+  // Extract filter parameters (all params that start with 'filter.')
+  searchParams.forEach((value, key) => {
+    if (key.startsWith('filter.')) {
+      params.append(key, value);
+    }
+  });
+  
   return params.toString();
 }
 

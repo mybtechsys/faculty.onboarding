@@ -1,7 +1,7 @@
 "use client";
 
 import { Edit, MoreHorizontal } from "lucide-react";
-import type { Schedule } from "@/app/dashboard/schedule/page";
+import type { ScheduleData } from "@/app/dashboard/schedule/data/schema";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -22,8 +22,8 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 
 interface ScheduleTableProps {
-  schedules: Schedule[];
-  onEdit: (schedule: Schedule) => void;
+  schedules: ScheduleData[];
+  onEdit: (schedule: ScheduleData) => void;
   onToggleStatus: (id: string) => void;
 }
 
@@ -56,7 +56,7 @@ export function ScheduleTable({
               </TableCell>
             </TableRow>
           ) : (
-            schedules.map(schedule => (
+            schedules.map((schedule) => (
               <TableRow key={schedule.id}>
                 <TableCell className="font-medium">{schedule.id}</TableCell>
                 <TableCell>{schedule.subject}</TableCell>

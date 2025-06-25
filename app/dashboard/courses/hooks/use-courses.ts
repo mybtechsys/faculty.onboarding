@@ -90,8 +90,14 @@ export function useCreateCourse() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error("Failed to create course:", error);
+      // Extract error message from response
+      const errorMessage = 
+        error.response?.data?.message || 
+        error.message || 
+        "Failed to create course";
+      throw new Error(errorMessage);
     },
   });
 }
@@ -112,8 +118,14 @@ export function useUpdateCourse() {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: [...QUERY_KEY, variables.id] });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error("Failed to update course:", error);
+      // Extract error message from response
+      const errorMessage = 
+        error.response?.data?.message || 
+        error.message || 
+        "Failed to update course";
+      throw new Error(errorMessage);
     },
   });
 }
@@ -129,8 +141,14 @@ export function useDeleteCourse() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error("Failed to delete course:", error);
+      // Extract error message from response
+      const errorMessage = 
+        error.response?.data?.message || 
+        error.message || 
+        "Failed to delete course";
+      throw new Error(errorMessage);
     },
   });
 }
@@ -151,8 +169,14 @@ export function useToggleCourseStatus() {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: [...QUERY_KEY, id] });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error("Failed to toggle course status:", error);
+      // Extract error message from response
+      const errorMessage = 
+        error.response?.data?.message || 
+        error.message || 
+        "Failed to toggle course status";
+      throw new Error(errorMessage);
     },
   });
 }

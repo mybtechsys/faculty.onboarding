@@ -43,9 +43,12 @@ export default function CurriculumPage() {
       await createCurriculumMutation.mutateAsync(curriculum);
       setIsAddDialogOpen(false);
       toast.success("Curriculum added successfully");
-    } catch (error) {
-      toast.error("Failed to add curriculum");
+    } catch (error: any) {
+      // Show specific error message from backend
+      const errorMessage = error.message || "Failed to add curriculum";
+      toast.error(errorMessage);
       console.error("Error adding curriculum:", error);
+      // Don't close dialog on error so user can try again
     }
   };
 
@@ -64,21 +67,25 @@ export default function CurriculumPage() {
       setIsEditDialogOpen(false);
       setSelectedCurriculum(null);
       toast.success("Curriculum updated successfully");
-    } catch (error) {
-      toast.error("Failed to update curriculum");
+    } catch (error: any) {
+      // Show specific error message from backend
+      const errorMessage = error.message || "Failed to update curriculum";
+      toast.error(errorMessage);
       console.error("Error updating curriculum:", error);
     }
   };
 
   // Function to toggle curriculum status
-  const handleToggleStatus = async (id: string) => {
-    try {
-      await toggleStatusMutation.mutateAsync(id);
-      toast.success("Curriculum status updated");
-    } catch (error) {
-      toast.error("Failed to update curriculum status");
-      console.error("Error toggling curriculum status:", error);
-    }
+  const handleToggleStatus = (id: string) => {
+    toggleStatusMutation.mutate(id, {
+      onSuccess: () => {
+        toast.success("Curriculum status updated successfully");
+      },
+      onError: (error: any) => {
+        const errorMessage = error.message || "Failed to update curriculum status";
+        toast.error(errorMessage);
+      },
+    });
   };
 
   // Function to open edit dialog
@@ -92,8 +99,10 @@ export default function CurriculumPage() {
     try {
       await deleteCurriculumMutation.mutateAsync(id);
       toast.success("Curriculum deleted successfully");
-    } catch (error) {
-      toast.error("Failed to delete curriculum");
+    } catch (error: any) {
+      // Show specific error message from backend
+      const errorMessage = error.message || "Failed to delete curriculum";
+      toast.error(errorMessage);
       console.error("Error deleting curriculum:", error);
     }
   };
@@ -117,6 +126,7 @@ export default function CurriculumPage() {
         curricula={curricula}
         onEdit={handleEdit}
         onToggleStatus={handleToggleStatus}
+        toggleStatusMutation={toggleStatusMutation}
         onDelete={handleDeleteCurriculum}
         isLoading={isLoading}
       />
@@ -125,6 +135,7 @@ export default function CurriculumPage() {
         open={isAddDialogOpen}
         onOpenChange={setIsAddDialogOpen}
         onAdd={handleAddCurriculum}
+        isLoading={createCurriculumMutation.isPending}
       />
 
       {selectedCurriculum && (
@@ -133,6 +144,7 @@ export default function CurriculumPage() {
           onOpenChange={setIsEditDialogOpen}
           curriculum={selectedCurriculum}
           onSave={handleEditCurriculum}
+          isLoading={updateCurriculumMutation.isPending}
         />
       )}
     </div>

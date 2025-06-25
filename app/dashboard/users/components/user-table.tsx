@@ -21,7 +21,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
+import { StatusSwitch } from "@/components/mappers/status-switch";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -41,12 +41,14 @@ import {
 } from "@/components/ui/alert-dialog";
 import { exportTableToCSV } from "@/lib/utils/export";
 import type { UserData } from "../data/schema";
+import { StatusLabel, EnumLabel } from "@/components/mappers";
 
 interface UserTableProps {
   users: UserData[];
   onView: (user: UserData) => void;
   onEdit: (user: UserData) => void;
   onToggleStatus: (id: string) => void;
+  toggleStatusMutation?: any;
   onDelete: (id: string) => void;
   isLoading?: boolean;
 }
@@ -56,6 +58,7 @@ export function UserTable({
   onView,
   onEdit,
   onToggleStatus,
+  toggleStatusMutation,
   onDelete,
   isLoading = false,
 }: UserTableProps) {
@@ -107,7 +110,14 @@ export function UserTable({
     {
       accessorKey: "position",
       header: "Position",
-      cell: ({ row }) => row.getValue("position") || "-",
+      cell: ({ row }) => {
+        const position = row.getValue("position") as string | undefined;
+        return position ? (
+          <EnumLabel type="userPosition" value={position} />
+        ) : (
+          "-"
+        );
+      },
     },
     {
       accessorKey: "institute",
@@ -136,18 +146,22 @@ export function UserTable({
       accessorKey: "status",
       header: "Status",
       cell: ({ row }) => {
+        const user = row.original;
         const status = row.getValue("status") as string;
-        const isActive = status === "active";
+        const statusUpper = status?.toUpperCase() || "INACTIVE";
+        const isActive = statusUpper === "ACTIVE";
         return (
-          <div className="flex items-center gap-2">
-            <Switch
-              checked={isActive}
-              onCheckedChange={() => onToggleStatus(row.original.id)}
-            />
-            <Badge variant={isActive ? "default" : "secondary"}>
-              {status.charAt(0).toUpperCase() + status.slice(1)}
-            </Badge>
-          </div>
+          <StatusSwitch
+            checked={isActive}
+            onToggle={() => onToggleStatus(user.id)}
+            mutationFn={
+              toggleStatusMutation
+                ? () => toggleStatusMutation.mutateAsync(user.id)
+                : undefined
+            }
+            id={`status-switch-${user.id}`}
+            entityName={`${user.username}`}
+          />
         );
       },
     },

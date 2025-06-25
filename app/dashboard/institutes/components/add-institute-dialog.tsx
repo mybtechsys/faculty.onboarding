@@ -3,6 +3,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { useEffect } from "react";
+import { Loader2 } from "lucide-react";
 import type { InstituteData } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
@@ -39,7 +41,7 @@ const formSchema = z.object({
     .max(10, "Short name must be at most 10 characters"),
   name: z.string().min(3, "Name must be at least 3 characters"),
   location: z.string().min(3, "Location must be at least 3 characters"),
-  status: z.enum(["active", "inactive"]),
+  status: z.enum(["ACTIVE", "INACTIVE"]),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -48,12 +50,14 @@ interface AddInstituteDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onAdd: (institute: Omit<InstituteData, "id">) => void;
+  isLoading?: boolean;
 }
 
 export function AddInstituteDialog({
   open,
   onOpenChange,
   onAdd,
+  isLoading = false,
 }: AddInstituteDialogProps) {
   // Initialize the form
   const form = useForm<FormValues>({
@@ -62,14 +66,21 @@ export function AddInstituteDialog({
       shortName: "",
       name: "",
       location: "",
-      status: "active",
+      status: "ACTIVE",
     },
   });
+
+  // Reset form when dialog closes
+  useEffect(() => {
+    if (!open) {
+      form.reset();
+    }
+  }, [open, form]);
 
   // Handle form submission
   function onSubmit(values: FormValues) {
     onAdd(values);
-    form.reset();
+    // Don't reset form here - let the parent handle it on success
   }
 
   return (
@@ -141,8 +152,8 @@ export function AddInstituteDialog({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="active">Active</SelectItem>
-                      <SelectItem value="inactive">Inactive</SelectItem>
+                      <SelectItem value="ACTIVE">Active</SelectItem>
+                      <SelectItem value="INACTIVE">Inactive</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -157,7 +168,10 @@ export function AddInstituteDialog({
               >
                 Cancel
               </Button>
-              <Button type="submit">Add Institute</Button>
+              <Button type="submit" disabled={isLoading}>
+                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Add Institute
+              </Button>
             </DialogFooter>
           </form>
         </Form>

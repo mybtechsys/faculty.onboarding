@@ -1,9 +1,14 @@
 "use client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/api";
-import type { UserData, CreateUserRequest, UpdateUserRequest, UserListResponse } from "../data/schema";
+import type {
+  UserData,
+  CreateUserRequest,
+  UpdateUserRequest,
+  UserListResponse,
+} from "../data/schema";
 
-const BASE_URL = "/api/users";
+const BASE_URL = "/users";
 const QUERY_KEY = ["users"];
 
 // Transform backend status to frontend format
@@ -32,24 +37,32 @@ export function useUsers() {
     queryFn: async () => {
       const response = await api.get<UserListResponse>(BASE_URL);
       console.log("Users API response:", response);
-      
+
       // Handle different response formats
       let usersData: any[] = [];
-      
+
       if (response.data) {
         if (Array.isArray(response.data)) {
           usersData = response.data;
         } else if (response.data.data) {
           if (Array.isArray(response.data.data)) {
             usersData = response.data.data;
-          } else if (response.data.data.content && Array.isArray(response.data.data.content)) {
+          } else if (
+            typeof response.data.data === 'object' &&
+            'content' in response.data.data &&
+            Array.isArray(response.data.data.content)
+          ) {
             usersData = response.data.data.content;
           }
-        } else if (response.data.content && Array.isArray(response.data.content)) {
+        } else if (
+          typeof response.data === 'object' &&
+          'content' in response.data &&
+          Array.isArray(response.data.content)
+        ) {
           usersData = response.data.content;
         }
       }
-      
+
       return usersData.map(transformUserData);
     },
     staleTime: 1000 * 60 * 5,
@@ -83,13 +96,28 @@ export function useCreateUser() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
     },
+    onError: (error: any) => {
+      console.error("Failed to create user:", error);
+      // Extract error message from response
+      const errorMessage = 
+        error.response?.data?.message || 
+        error.message || 
+        "Failed to create user";
+      throw new Error(errorMessage);
+    },
   });
 }
 
 export function useUpdateUser() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: UpdateUserRequest }) => {
+    mutationFn: async ({
+      id,
+      data,
+    }: {
+      id: string;
+      data: UpdateUserRequest;
+    }) => {
       const payload = {
         ...data,
         status: data.status?.toUpperCase(),
@@ -100,6 +128,15 @@ export function useUpdateUser() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+    },
+    onError: (error: any) => {
+      console.error("Failed to update user:", error);
+      // Extract error message from response
+      const errorMessage = 
+        error.response?.data?.message || 
+        error.message || 
+        "Failed to update user";
+      throw new Error(errorMessage);
     },
   });
 }
@@ -113,6 +150,15 @@ export function useDeleteUser() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
     },
+    onError: (error: any) => {
+      console.error("Failed to delete user:", error);
+      // Extract error message from response
+      const errorMessage = 
+        error.response?.data?.message || 
+        error.message || 
+        "Failed to delete user";
+      throw new Error(errorMessage);
+    },
   });
 }
 
@@ -125,6 +171,15 @@ export function useToggleUserStatus() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+    },
+    onError: (error: any) => {
+      console.error("Failed to toggle user status:", error);
+      // Extract error message from response
+      const errorMessage = 
+        error.response?.data?.message || 
+        error.message || 
+        "Failed to toggle user status";
+      throw new Error(errorMessage);
     },
   });
 }

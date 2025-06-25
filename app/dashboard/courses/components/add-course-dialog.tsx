@@ -3,8 +3,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { toast } from "sonner";
+import { Loader2 } from "lucide-react";
 import type { CourseData } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
@@ -46,14 +47,15 @@ interface AddCourseDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onAdd: (course: Omit<CourseData, "id">) => void;
+  isLoading?: boolean;
 }
 
 export function AddCourseDialog({
   open,
   onOpenChange,
   onAdd,
+  isLoading = false,
 }: AddCourseDialogProps) {
-  const [isLoading, setIsLoading] = useState(false);
 
   // Initialize the form
   const form = useForm<FormValues>({
@@ -65,18 +67,17 @@ export function AddCourseDialog({
     },
   });
 
-  // Handle form submission
-  async function onSubmit(values: FormValues) {
-    try {
-      setIsLoading(true);
-      onAdd(values);
+  // Reset form when dialog closes
+  useEffect(() => {
+    if (!open) {
       form.reset();
-      onOpenChange(false);
-    } catch (error) {
-      toast.error("Failed to add course. Please try again.");
-    } finally {
-      setIsLoading(false);
     }
+  }, [open, form]);
+
+  // Handle form submission
+  function onSubmit(values: FormValues) {
+    onAdd(values);
+    // Don't reset form here - let the parent handle it on success
   }
 
   return (
@@ -150,7 +151,8 @@ export function AddCourseDialog({
                 Cancel
               </Button>
               <Button type="submit" disabled={isLoading}>
-                {isLoading ? "Adding..." : "Add Course"}
+                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Add Course
               </Button>
             </DialogFooter>
           </form>

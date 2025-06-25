@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useEffect } from "react";
+import { Loader2 } from "lucide-react";
 import type { FacultyData } from "../data/schema";
 import {
   offices,
@@ -44,22 +45,63 @@ const formSchema = z.object({
   facultyId: z.string().min(1, "Faculty ID is required"),
   email: z.string().email("Invalid email address"),
   officePrimary: z.string().min(1, "Primary office is required"),
-  type: z.enum(["Full-time", "Part-time", "Adjunct", "Visiting"]),
-  designationLevel: z.string().min(1, "Designation level is required"),
+  type: z.enum(["FULL_TIME", "PART_TIME", "ADJUNCT", "VISITING", "EMERITUS"]),
+  designationLevel: z.enum([
+    "PROFESSOR",
+    "ASSOCIATE_PROFESSOR",
+    "ASSISTANT_PROFESSOR",
+    "INSTRUCTOR",
+    "LECTURER",
+    "INSTITUTE_HEAD",
+    "DEAN",
+    "VICE_DEAN",
+    "PROGRAM_DIRECTOR",
+  ]),
   enroll: z.enum(["Yes", "No"]),
   name: z.string().min(3, "Name must be at least 3 characters"),
   citation: z.string().min(1, "Citation is required"),
-  status: z.enum(["active", "inactive"]),
+  status: z.enum(["ACTIVE", "INACTIVE"]),
   reportsTo: z.string().min(1, "Reports to is required"),
 });
 
 type FormValues = z.infer<typeof formSchema>;
+
+// Type conversion functions
+const frontendTypeToBackend = (frontendType: string): string => {
+  const typeMap: Record<string, string> = {
+    "Full-time": "FULL_TIME",
+    "Part-time": "PART_TIME",
+    Adjunct: "ADJUNCT",
+    Visiting: "VISITING",
+  };
+  return typeMap[frontendType] || frontendType;
+};
+
+const backendTypeToFrontend = (backendType: string): string => {
+  const typeMap: Record<string, string> = {
+    FULL_TIME: "Full-time",
+    PART_TIME: "Part-time",
+    ADJUNCT: "Adjunct",
+    VISITING: "Visiting",
+    EMERITUS: "Emeritus",
+  };
+  return typeMap[backendType] || backendType;
+};
+
+const frontendStatusToBackend = (frontendStatus: string): string => {
+  return frontendStatus === "active" ? "ACTIVE" : "INACTIVE";
+};
+
+const backendStatusToFrontend = (backendStatus: string): string => {
+  return backendStatus === "ACTIVE" ? "active" : "inactive";
+};
 
 interface EditFacultyDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   faculty: FacultyData;
   onSave: (faculty: FacultyData) => void;
+  isLoading?: boolean;
 }
 
 export function EditFacultyDialog({
@@ -67,6 +109,7 @@ export function EditFacultyDialog({
   onOpenChange,
   faculty,
   onSave,
+  isLoading = false,
 }: EditFacultyDialogProps) {
   // Initialize the form
   const form = useForm<FormValues>({
@@ -105,7 +148,14 @@ export function EditFacultyDialog({
 
   // Handle form submission
   function onSubmit(values: FormValues) {
-    onSave(values);
+    // Convert form values to FacultyData format
+    const facultyData: FacultyData = {
+      ...values,
+      institutePrimary: faculty.institutePrimary, // Preserve the original institute data
+      createdAt: faculty.createdAt,
+      updatedAt: faculty.updatedAt,
+    };
+    onSave(facultyData);
   }
 
   return (
@@ -222,10 +272,11 @@ export function EditFacultyDialog({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="Full-time">Full-time</SelectItem>
-                        <SelectItem value="Part-time">Part-time</SelectItem>
-                        <SelectItem value="Adjunct">Adjunct</SelectItem>
-                        <SelectItem value="Visiting">Visiting</SelectItem>
+                        <SelectItem value="FULL_TIME">Full-time</SelectItem>
+                        <SelectItem value="PART_TIME">Part-time</SelectItem>
+                        <SelectItem value="ADJUNCT">Adjunct</SelectItem>
+                        <SelectItem value="VISITING">Visiting</SelectItem>
+                        <SelectItem value="EMERITUS">Emeritus</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -353,8 +404,8 @@ export function EditFacultyDialog({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="active">Active</SelectItem>
-                      <SelectItem value="inactive">Inactive</SelectItem>
+                      <SelectItem value="ACTIVE">Active</SelectItem>
+                      <SelectItem value="INACTIVE">Inactive</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -370,7 +421,10 @@ export function EditFacultyDialog({
               >
                 Cancel
               </Button>
-              <Button type="submit">Save Changes</Button>
+              <Button type="submit" disabled={isLoading}>
+                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Save Changes
+              </Button>
             </DialogFooter>
           </form>
         </Form>

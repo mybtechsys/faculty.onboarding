@@ -118,7 +118,7 @@ Three main stores:
 ```typescript
 export interface NewEntity extends BaseEntity {
   name: string;
-  status: "active" | "inactive";
+  status: "ACTIVE" | "INACTIVE";
 }
 ```
 

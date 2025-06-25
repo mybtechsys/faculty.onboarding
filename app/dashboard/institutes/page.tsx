@@ -20,7 +20,8 @@ import type { InstituteData } from "./data/schema";
 export default function InstitutesPage() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [selectedInstitute, setSelectedInstitute] = useState<InstituteData | null>(null);
+  const [selectedInstitute, setSelectedInstitute] =
+    useState<InstituteData | null>(null);
 
   // React Query hooks
   const { data: institutes = [], isLoading, error } = useInstitutes();
@@ -37,16 +38,19 @@ export default function InstitutesPage() {
     }
   }, [error]);
 
-
   // Function to add a new institute
   const handleAddInstitute = async (institute: Omit<InstituteData, "id">) => {
     try {
       await createInstituteMutation.mutateAsync(institute);
       setIsAddDialogOpen(false);
       toast.success("Institute added successfully");
-    } catch (error) {
-      toast.error("Failed to add institute");
+      // Form will be reset when dialog closes and reopens
+    } catch (error: any) {
+      // Show specific error message from backend
+      const errorMessage = error.message || "Failed to add institute";
+      toast.error(errorMessage);
       console.error("Error adding institute:", error);
+      // Don't close dialog on error so user can try again
     }
   };
 
@@ -60,21 +64,25 @@ export default function InstitutesPage() {
       setIsEditDialogOpen(false);
       setSelectedInstitute(null);
       toast.success("Institute updated successfully");
-    } catch (error) {
-      toast.error("Failed to update institute");
+    } catch (error: any) {
+      // Show specific error message from backend
+      const errorMessage = error.message || "Failed to update institute";
+      toast.error(errorMessage);
       console.error("Error updating institute:", error);
     }
   };
 
   // Function to toggle institute status
-  const handleToggleStatus = async (id: string) => {
-    try {
-      await toggleStatusMutation.mutateAsync(id);
-      toast.success("Institute status updated");
-    } catch (error) {
-      toast.error("Failed to update institute status");
-      console.error("Error toggling institute status:", error);
-    }
+  const handleToggleStatus = (id: string) => {
+    toggleStatusMutation.mutate(id, {
+      onSuccess: () => {
+        toast.success("Institute status updated successfully");
+      },
+      onError: (error: any) => {
+        const errorMessage = error.message || "Failed to update institute status";
+        toast.error(errorMessage);
+      },
+    });
   };
 
   // Function to open edit dialog
@@ -88,8 +96,10 @@ export default function InstitutesPage() {
     try {
       await deleteInstituteMutation.mutateAsync(id);
       toast.success("Institute deleted successfully");
-    } catch (error) {
-      toast.error("Failed to delete institute");
+    } catch (error: any) {
+      // Show specific error message from backend
+      const errorMessage = error.message || "Failed to delete institute";
+      toast.error(errorMessage);
       console.error("Error deleting institute:", error);
     }
   };
@@ -109,11 +119,11 @@ export default function InstitutesPage() {
         </Button>
       </div>
 
-
       <InstituteTable
         institutes={institutes}
         onEdit={handleEdit}
         onToggleStatus={handleToggleStatus}
+        toggleStatusMutation={toggleStatusMutation}
         onDelete={handleDeleteInstitute}
         isLoading={isLoading}
       />
@@ -122,6 +132,7 @@ export default function InstitutesPage() {
         open={isAddDialogOpen}
         onOpenChange={setIsAddDialogOpen}
         onAdd={handleAddInstitute}
+        isLoading={createInstituteMutation.isPending}
       />
 
       {selectedInstitute && (
@@ -130,6 +141,7 @@ export default function InstitutesPage() {
           onOpenChange={setIsEditDialogOpen}
           institute={selectedInstitute}
           onSave={handleEditInstitute}
+          isLoading={updateInstituteMutation.isPending}
         />
       )}
     </div>

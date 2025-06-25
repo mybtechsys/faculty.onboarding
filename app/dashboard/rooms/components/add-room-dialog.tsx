@@ -3,8 +3,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { toast } from "sonner";
+import { Loader2 } from "lucide-react";
 import type { RoomData } from "../data/schema";
 import { offices } from "@/app/dashboard/rooms/constants";
 
@@ -53,14 +54,15 @@ interface AddRoomDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onAdd: (room: Omit<RoomData, "id">) => void;
+  isLoading?: boolean;
 }
 
 export function AddRoomDialog({
   open,
   onOpenChange,
   onAdd,
+  isLoading = false,
 }: AddRoomDialogProps) {
-  const [isLoading, setIsLoading] = useState(false);
 
   // Initialize the form
   const form = useForm<FormValues>({
@@ -77,21 +79,20 @@ export function AddRoomDialog({
   });
 
   // Handle form submission
-  async function onSubmit(values: FormValues) {
-    try {
-      setIsLoading(true);
-      onAdd({
-        ...values,
-        secondaryOffice: (values.secondaryOffice ?? "") === "none" ? "" : (values.secondaryOffice ?? ""),
-      });
-      form.reset();
-      onOpenChange(false);
-    } catch (error) {
-      toast.error("Failed to add room. Please try again.");
-    } finally {
-      setIsLoading(false);
-    }
+  function onSubmit(values: FormValues) {
+    onAdd({
+      ...values,
+      secondaryOffice: (values.secondaryOffice ?? "") === "none" ? "" : (values.secondaryOffice ?? ""),
+    });
+    // Don't reset form here - let the parent handle it on success
   }
+
+  // Reset form when dialog closes
+  useEffect(() => {
+    if (!open) {
+      form.reset();
+    }
+  }, [open, form]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -273,7 +274,8 @@ export function AddRoomDialog({
                 Cancel
               </Button>
               <Button type="submit" disabled={isLoading}>
-                {isLoading ? "Adding..." : "Add Room"}
+                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Add Room
               </Button>
             </DialogFooter>
           </form>

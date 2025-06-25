@@ -8,7 +8,7 @@ export function useAuth(requireAuth = true) {
 
   useEffect(() => {
     if (requireAuth && !isLoading && !isAuthenticated) {
-      router.push('/login');
+      router.push('/');
     }
   }, [requireAuth, isLoading, isAuthenticated, router]);
 

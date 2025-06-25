@@ -1,7 +1,7 @@
 "use client";
 
 import { Edit, MoreHorizontal } from "lucide-react";
-import type { Section } from "@/app/dashboard/sections/page";
+import type { SectionData } from "@/app/dashboard/sections/data/schema";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -22,8 +22,8 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 
 interface SectionTableProps {
-  sections: Section[];
-  onEdit: (section: Section) => void;
+  sections: SectionData[];
+  onEdit: (section: SectionData) => void;
   onToggleStatus: (id: string) => void;
   onDelete: (id: string) => void;
 }
@@ -58,7 +58,7 @@ export function SectionTable({
               </TableCell>
             </TableRow>
           ) : (
-            sections.map(section => (
+            sections.map((section) => (
               <TableRow key={section.id}>
                 <TableCell className="hidden md:table-cell">
                   {section.curriculum}
@@ -69,9 +69,9 @@ export function SectionTable({
                 <TableCell>
                   <Badge
                     variant={
-                      section.semester === "First"
+                      section.semester === "FIRST_SEMESTER"
                         ? "default"
-                        : section.semester === "Second"
+                        : section.semester === "SECOND_SEMESTER"
                         ? "secondary"
                         : "outline"
                     }
@@ -86,15 +86,15 @@ export function SectionTable({
                 <TableCell>
                   <div className="flex items-center gap-2">
                     <Switch
-                      checked={section.status === "active"}
+                      checked={section.status === "ACTIVE"}
                       onCheckedChange={() => onToggleStatus(section.id)}
                     />
                     <Badge
                       variant={
-                        section.status === "active" ? "default" : "secondary"
+                        section.status === "ACTIVE" ? "default" : "secondary"
                       }
                     >
-                      {section.status === "active" ? "Active" : "Inactive"}
+                      {section.status === "ACTIVE" ? "Active" : "Inactive"}
                     </Badge>
                   </div>
                 </TableCell>
@@ -111,7 +111,10 @@ export function SectionTable({
                         <Edit className="mr-2 h-4 w-4" />
                         Edit
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => onDelete(section.id)} className="text-red-600">
+                      <DropdownMenuItem
+                        onClick={() => onDelete(section.id)}
+                        className="text-red-600"
+                      >
                         Delete
                       </DropdownMenuItem>
                     </DropdownMenuContent>

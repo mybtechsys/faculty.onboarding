@@ -13,7 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
+import { StatusSwitch } from "@/components/mappers/status-switch";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -31,6 +31,7 @@ interface CourseTableProps {
   courses: CourseData[];
   onEdit: (course: CourseData) => void;
   onToggleStatus: (id: string) => void;
+  toggleStatusMutation?: any;
   onDelete: (id: string) => void;
   isLoading?: boolean;
 }
@@ -39,6 +40,7 @@ export function CourseTable({
   courses,
   onEdit,
   onToggleStatus,
+  toggleStatusMutation,
   onDelete,
   isLoading = false,
 }: CourseTableProps) {
@@ -102,17 +104,17 @@ export function CourseTable({
       cell: ({ row }) => {
         const course = row.original;
         return (
-          <div className="flex items-center gap-2">
-            <Switch
-              checked={course.status === "active"}
-              onCheckedChange={() => onToggleStatus(course.id)}
-            />
-            <Badge
-              variant={course.status === "active" ? "default" : "secondary"}
-            >
-              {course.status === "active" ? "Active" : "Inactive"}
-            </Badge>
-          </div>
+          <StatusSwitch
+            checked={course.status === "active"}
+            onToggle={() => onToggleStatus(course.id)}
+            mutationFn={
+              toggleStatusMutation
+                ? () => toggleStatusMutation.mutateAsync(course.id)
+                : undefined
+            }
+            id={`status-switch-${course.id}`}
+            entityName={`${course.name}`}
+          />
         );
       },
       filterFn: (row, id, value) => {

@@ -1,8 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { ColumnDef } from "@tanstack/react-table";
-import { Edit, MoreHorizontal, Trash2, ArrowUpDown } from "lucide-react";
+import {
+  Edit,
+  MoreHorizontal,
+  Trash2,
+  ArrowUpDown,
+  Loader2,
+  MapPinIcon,
+} from "lucide-react";
 import type { InstituteData } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
@@ -13,7 +20,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -24,13 +30,15 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { DataTable } from "@/components/ui/data-table";
+import { StatusSwitch } from "@/components/mappers/status-switch";
+import { DataTable } from "@/components/ui/data-table/data-table";
 import { exportToCSV } from "@/lib/utils/export";
 
 interface InstituteTableProps {
   institutes: InstituteData[];
   onEdit: (institute: InstituteData) => void;
   onToggleStatus: (id: string) => void;
+  toggleStatusMutation?: any;
   onDelete: (id: string) => void;
   isLoading?: boolean;
 }
@@ -39,11 +47,13 @@ export function InstituteTable({
   institutes,
   onEdit,
   onToggleStatus,
+  toggleStatusMutation,
   onDelete,
   isLoading = false,
 }: InstituteTableProps) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [instituteToDelete, setInstituteToDelete] = useState<InstituteData | null>(null);
+  const [instituteToDelete, setInstituteToDelete] =
+    useState<InstituteData | null>(null);
 
   const handleDeleteClick = (institute: InstituteData) => {
     setInstituteToDelete(institute);
@@ -59,117 +69,139 @@ export function InstituteTable({
   };
 
   const handleExport = (data: InstituteData[]) => {
-    const exportData = data.map(({ id, createdAt, updatedAt, ...rest }) => rest);
-    exportToCSV(exportData, `institutes-export-${new Date().toISOString().split('T')[0]}`, [
-      { key: "shortName", label: "Short Name" },
-      { key: "name", label: "Name" },
-      { key: "location", label: "Location" },
-      { key: "status", label: "Status" },
-    ]);
+    const exportData = data.map(({ id, ...rest }) => rest);
+    exportToCSV(
+      exportData,
+      `institutes-export-${new Date().toISOString().split("T")[0]}`,
+      [
+        { key: "shortName", label: "Short Name" },
+        { key: "name", label: "Name" },
+        { key: "location", label: "Location" },
+        { key: "status", label: "Status" },
+      ]
+    );
   };
 
-  const columns: ColumnDef<InstituteData>[] = [
-    {
-      accessorKey: "shortName",
-      header: ({ column }) => {
-        return (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          >
-            Short Name
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        );
-      },
-    },
-    {
-      accessorKey: "name",
-      header: ({ column }) => {
-        return (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          >
-            Name
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        );
-      },
-    },
-    {
-      accessorKey: "location",
-      header: ({ column }) => {
-        return (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          >
-            Location
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        );
-      },
-    },
-    {
-      accessorKey: "status",
-      header: "Status",
-      cell: ({ row }) => {
-        const institute = row.original;
-        return (
-          <div className="flex items-center gap-2">
-            <Switch
-              checked={institute.status === "active"}
-              onCheckedChange={() => onToggleStatus(institute.id)}
-            />
-            <Badge
-              variant={institute.status === "active" ? "default" : "secondary"}
+  const columns: ColumnDef<InstituteData>[] = useMemo(
+    () => [
+      {
+        accessorKey: "shortName",
+        header: ({ column }) => {
+          return (
+            <Button
+              variant="ghost"
+              onClick={() =>
+                column.toggleSorting(column.getIsSorted() === "asc")
+              }
             >
-              {institute.status === "active" ? "Active" : "Inactive"}
-            </Badge>
-          </div>
-        );
+              Short Name
+              <ArrowUpDown className="ml-2 h-4 w-4" />
+            </Button>
+          );
+        },
       },
-      filterFn: (row, id, value) => {
-        return value.includes(row.getValue(id));
+      {
+        accessorKey: "name",
+        header: ({ column }) => {
+          return (
+            <Button
+              variant="ghost"
+              onClick={() =>
+                column.toggleSorting(column.getIsSorted() === "asc")
+              }
+            >
+              Name
+              <ArrowUpDown className="ml-2 h-4 w-4" />
+            </Button>
+          );
+        },
       },
-    },
-    {
-      id: "actions",
-      enableHiding: false,
-      cell: ({ row }) => {
-        const institute = row.original;
+      {
+        accessorKey: "location",
+        header: ({ column }) => {
+          return (
+            <Button
+              variant="ghost"
+              onClick={() =>
+                column.toggleSorting(column.getIsSorted() === "asc")
+              }
+            >
+              Location
+              <ArrowUpDown className="ml-2 h-4 w-4" />
+            </Button>
+          );
+        },
+        cell: ({ row }) => {
+          const institute = row.original;
+          return (
+            <div className="flex items-center">
+              <MapPinIcon className="size-4 text-gray-500 mr-1" />{" "}
+              {institute.location}
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: "status",
+        header: "Status",
+        cell: ({ row }) => {
+          const institute = row.original;
+          return (
+            <StatusSwitch
+              checked={institute.status === "ACTIVE"}
+              onToggle={() => onToggleStatus(institute.id)}
+              mutationFn={
+                toggleStatusMutation
+                  ? () => toggleStatusMutation.mutateAsync(institute.id)
+                  : undefined
+              }
+              id={`status-switch-${institute.id}`}
+              entityName={`${institute.name}`}
+            />
+          );
+        },
+        filterFn: (row, id, value) => {
+          return value.includes(row.getValue(id));
+        },
+      },
+      {
+        id: "actions",
+        enableHiding: false,
+        cell: ({ row }) => {
+          const institute = row.original;
 
-        return (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="h-8 w-8 p-0">
-                <span className="sr-only">Open menu</span>
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => onEdit(institute)}>
-                <Edit className="mr-2 h-4 w-4" />
-                Edit
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                className="text-destructive"
-                onClick={() => handleDeleteClick(institute)}
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Delete
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        );
+          return (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="h-8 w-8 p-0">
+                  <span className="sr-only">Open menu</span>
+                  <MoreHorizontal className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => onEdit(institute)}>
+                  <Edit className="mr-2 h-4 w-4" />
+                  Edit
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className="text-destructive"
+                  onClick={() => handleDeleteClick(institute)}
+                >
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          );
+        },
       },
-    },
-  ];
+    ],
+    [onToggleStatus, onEdit]
+  );
 
   const statusOptions = [
-    { label: "Active", value: "active" },
-    { label: "Inactive", value: "inactive" },
+    { label: "Active", value: "ACTIVE" },
+    { label: "Inactive", value: "INACTIVE" },
   ];
 
   return (

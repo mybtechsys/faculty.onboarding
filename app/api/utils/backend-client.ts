@@ -34,12 +34,13 @@ export async function createBackendClient(request: NextRequest): Promise<AxiosIn
     (response) => response,
     (error) => {
       if (error.response) {
-        // Forward the exact error from backend
-        throw {
+        // Create a proper error object that axios can understand
+        const axiosError = new Error(error.response.data?.message || error.message);
+        (axiosError as any).response = {
           status: error.response.status,
           data: error.response.data,
-          message: error.response.data?.message || error.message,
         };
+        throw axiosError;
       }
       throw error;
     }

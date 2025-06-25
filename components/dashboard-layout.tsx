@@ -5,7 +5,6 @@ import {
   Building,
   Clock,
   FileText,
-  GraduationCap,
   Home,
   Layers,
   LogOut,
@@ -15,8 +14,11 @@ import {
   UserCheck,
   Users,
   Search,
+  BarChart3,
+  GraduationCap,
 } from "lucide-react";
 import Link from "next/link";
+import { Logo } from "@/components/ui/logo";
 import { usePathname, useRouter } from "next/navigation";
 import * as React from "react";
 import { useAuthStore } from "@/lib/store";
@@ -61,7 +63,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   // Generate breadcrumb items from pathname
   const generateBreadcrumbs = () => {
     const paths = pathname.split("/").filter(Boolean);
-    const breadcrumbs = [];
+    const breadcrumbs: { label: string; href: string; isLast: boolean }[] = [];
 
     paths.forEach((path, index) => {
       const href = "/" + paths.slice(0, index + 1).join("/");
@@ -75,6 +77,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
   const mainNavigation = [
     { name: "Dashboard", href: "/dashboard", icon: Home },
+    { name: "Reports", href: "/dashboard/reports", icon: BarChart3 },
   ];
 
   const peopleManagement = [
@@ -86,6 +89,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
     { name: "Institutes", href: "/dashboard/institutes", icon: Building },
     { name: "Programs", href: "/dashboard/programs", icon: GraduationCap },
     { name: "Courses", href: "/dashboard/courses", icon: Layers },
+    { name: "Subjects", href: "/dashboard/subjects", icon: FileText },
     { name: "Sections", href: "/dashboard/sections", icon: Users },
   ];
 
@@ -106,9 +110,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
             <SidebarMenuItem>
               <SidebarMenuButton size="lg" asChild>
                 <Link href="/dashboard">
-                  <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-                    <GraduationCap className="size-4" />
-                  </div>
+                  <Logo size="sm" showText={false} />
                   <div className="grid flex-1 text-left text-sm leading-tight">
                     <span className="truncate font-semibold">
                       Faculty Portal

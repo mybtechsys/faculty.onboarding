@@ -3,6 +3,7 @@ export interface PaginationParams {
   size: number;
   sortBy?: string;
   sortDirection?: 'ASC' | 'DESC';
+  filters?: Record<string, string | string[]>;
 }
 
 export interface PaginatedResponse<T> {

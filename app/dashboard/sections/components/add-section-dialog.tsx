@@ -3,7 +3,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { useState } from "react";
+import { useEffect } from "react";
+import { Loader2 } from "lucide-react";
 import type { SectionData, Semester, YearLevel, Status } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
@@ -77,14 +78,15 @@ interface AddSectionDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onAdd: (section: Omit<SectionData, "id" | "createdAt" | "updatedAt">) => void;
+  isLoading?: boolean;
 }
 
 export function AddSectionDialog({
   open,
   onOpenChange,
   onAdd,
+  isLoading = false,
 }: AddSectionDialogProps) {
-  const [isLoading, setIsLoading] = useState(false);
 
   // Initialize the form
   const form = useForm<FormValues>({
@@ -99,12 +101,17 @@ export function AddSectionDialog({
     },
   });
 
+  // Reset form when dialog closes
+  useEffect(() => {
+    if (!open) {
+      form.reset();
+    }
+  }, [open, form]);
+
   // Handle form submission
-  async function onSubmit(values: FormValues) {
-    setIsLoading(true);
+  function onSubmit(values: FormValues) {
     onAdd(values as Omit<SectionData, "id" | "createdAt" | "updatedAt">);
-    form.reset();
-    setIsLoading(false);
+    // Don't reset form here - let the parent handle it on success
   }
 
   return (
@@ -282,7 +289,8 @@ export function AddSectionDialog({
                 Cancel
               </Button>
               <Button type="submit" disabled={isLoading}>
-                {isLoading ? "Adding..." : "Add Section"}
+                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Add Section
               </Button>
             </DialogFooter>
           </form>

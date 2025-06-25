@@ -43,9 +43,12 @@ export default function CoursesPage() {
       await createCourseMutation.mutateAsync(course);
       setIsAddDialogOpen(false);
       toast.success("Course added successfully");
-    } catch (error) {
-      toast.error("Failed to add course");
+    } catch (error: any) {
+      // Show specific error message from backend
+      const errorMessage = error.message || "Failed to add course";
+      toast.error(errorMessage);
       console.error("Error adding course:", error);
+      // Don't close dialog on error so user can try again
     }
   };
 
@@ -59,21 +62,25 @@ export default function CoursesPage() {
       setIsEditDialogOpen(false);
       setSelectedCourse(null);
       toast.success("Course updated successfully");
-    } catch (error) {
-      toast.error("Failed to update course");
+    } catch (error: any) {
+      // Show specific error message from backend
+      const errorMessage = error.message || "Failed to update course";
+      toast.error(errorMessage);
       console.error("Error updating course:", error);
     }
   };
 
   // Function to toggle course status
-  const handleToggleStatus = async (id: string) => {
-    try {
-      await toggleStatusMutation.mutateAsync(id);
-      toast.success("Course status updated");
-    } catch (error) {
-      toast.error("Failed to update course status");
-      console.error("Error toggling course status:", error);
-    }
+  const handleToggleStatus = (id: string) => {
+    toggleStatusMutation.mutate(id, {
+      onSuccess: () => {
+        toast.success("Course status updated successfully");
+      },
+      onError: (error: any) => {
+        const errorMessage = error.message || "Failed to update course status";
+        toast.error(errorMessage);
+      },
+    });
   };
 
   // Function to open edit dialog
@@ -87,8 +94,10 @@ export default function CoursesPage() {
     try {
       await deleteCourseMutation.mutateAsync(id);
       toast.success("Course deleted successfully");
-    } catch (error) {
-      toast.error("Failed to delete course");
+    } catch (error: any) {
+      // Show specific error message from backend
+      const errorMessage = error.message || "Failed to delete course";
+      toast.error(errorMessage);
       console.error("Error deleting course:", error);
     }
   };
@@ -112,6 +121,7 @@ export default function CoursesPage() {
         courses={courses}
         onEdit={handleEdit}
         onToggleStatus={handleToggleStatus}
+        toggleStatusMutation={toggleStatusMutation}
         onDelete={handleDeleteCourse}
         isLoading={isLoading}
       />
@@ -120,6 +130,7 @@ export default function CoursesPage() {
         open={isAddDialogOpen}
         onOpenChange={setIsAddDialogOpen}
         onAdd={handleAddCourse}
+        isLoading={createCourseMutation.isPending}
       />
 
       {selectedCourse && (
@@ -128,6 +139,7 @@ export default function CoursesPage() {
           onOpenChange={setIsEditDialogOpen}
           course={selectedCourse}
           onSave={handleEditCourse}
+          isLoading={updateCourseMutation.isPending}
         />
       )}
     </div>

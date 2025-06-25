@@ -1,0 +1,118 @@
+// Enum mappings from backend to frontend display values
+
+export const DayOfWeekLabels: Record<string, string> = {
+  MONDAY: "Monday",
+  TUESDAY: "Tuesday",
+  WEDNESDAY: "Wednesday",
+  THURSDAY: "Thursday",
+  FRIDAY: "Friday",
+  SATURDAY: "Saturday",
+  SUNDAY: "Sunday",
+};
+
+export const DegreeLevelLabels: Record<string, string> = {
+  DOCTORATE_DEGREE: "Doctorate Degree",
+  MASTERS_DEGREE: "Masters Degree",
+  UNDERGRADUATE_DIPLOMA: "Undergraduate Diploma",
+};
+
+export const DesignationLabels: Record<string, string> = {
+  PRESIDENT: "President",
+  VICE_PRESIDENT: "Vice President",
+  EXECUTIVE_ASSISTANT: "Executive Assistant",
+  ADMINISTRATIVE_ASSISTANT: "Administrative Assistant",
+  DEAN: "Dean",
+  PROGRAM_DIRECTOR: "Program Director",
+  SUBJECT_COORDINATOR: "Subject Coordinator",
+  PRINCIPAL: "Principal",
+  ASSISTANT_PRINCIPAL: "Assistant Principal",
+  ACCOUNTANT: "Accountant",
+  CASHIER: "Cashier",
+  REGISTRAR: "Registrar",
+  HEAD: "Head",
+  STAFF: "Staff",
+  FACULTY: "Faculty",
+  SYSTEM_ADMINISTRATOR: "System Administrator",
+  SYSTEM_ENCODER: "System Encoder",
+};
+
+export const FacultyTypeLabels: Record<string, string> = {
+  FULL_TIME: "Full-time",
+  PART_TIME: "Part-time",
+  GUEST_LECTURER: "Guest Lecturer",
+  PERMANENT: "Permanent",
+  CASUAL: "Casual",
+};
+
+export const ModalityLabels: Record<string, string> = {
+  MODULAR: "Modular",
+  ONLINE: "Online",
+  FACE_TO_FACE: "Face to Face",
+  BLENDED_FLEXIBLE: "Blended/Flexible",
+  HYBRID: "Hybrid",
+};
+
+export const RoomTypeLabels: Record<string, string> = {
+  LECTURE_HALL: "Lecture Hall",
+  LABORATORY: "Laboratory",
+  COMPUTER_LAB: "Computer Lab",
+  CONFERENCE_ROOM: "Conference Room",
+  FACULTY_ROOM: "Faculty Room",
+  ADMINISTRATIVE_ROOM: "Administrative Room",
+  LIBRARY: "Library",
+  AUDITORIUM: "Auditorium",
+};
+
+export const SemesterLabels: Record<string, string> = {
+  FIRST_SEMESTER: "First Semester",
+  SECOND_SEMESTER: "Second Semester",
+  SUMMER: "Summer",
+  INTERSESSION: "Intersession",
+};
+
+export const StatusLabels: Record<string, string> = {
+  ACTIVE: "Active",
+  INACTIVE: "Inactive",
+};
+
+export const UserPositionLabels: Record<string, string> = {
+  SYSTEM_ADMIN: "System Admin",
+  HR_MANAGER: "HR Manager",
+  INSTITUTE_HEAD: "Institute Head",
+  ACADEMIC_COORDINATOR: "Academic Coordinator",
+  REGISTRAR: "Registrar",
+  IT_SUPPORT: "IT Support",
+  DEAN: "Dean",
+  VICE_PRESIDENT: "Vice President",
+  PRESIDENT: "President",
+};
+
+export const YearLevelLabels: Record<string, string> = {
+  FIRST_YEAR: "First Year",
+  SECOND_YEAR: "Second Year",
+  THIRD_YEAR: "Third Year",
+  FOURTH_YEAR: "Fourth Year",
+  FIFTH_YEAR: "Fifth Year",
+};
+
+// Type definitions for type safety
+export type DayOfWeek = keyof typeof DayOfWeekLabels;
+export type DegreeLevel = keyof typeof DegreeLevelLabels;
+export type Designation = keyof typeof DesignationLabels;
+export type FacultyType = keyof typeof FacultyTypeLabels;
+export type Modality = keyof typeof ModalityLabels;
+export type RoomType = keyof typeof RoomTypeLabels;
+export type Semester = keyof typeof SemesterLabels;
+export type Status = keyof typeof StatusLabels;
+export type UserPosition = keyof typeof UserPositionLabels;
+export type YearLevel = keyof typeof YearLevelLabels;
+
+// Helper function to get label with fallback
+export function getEnumLabel<T extends Record<string, string>>(
+  enumLabels: T,
+  value: string | null | undefined,
+  fallback = "N/A"
+): string {
+  if (!value) return fallback;
+  return enumLabels[value] || value;
+}

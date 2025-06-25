@@ -1,0 +1,191 @@
+"use client";
+
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import type { SubjectData, SubjectFormData } from "../data/schema";
+
+// Define the form schema
+const formSchema = z.object({
+  code: z.string().min(1, "Subject code is required"),
+  name: z.string().min(1, "Subject name is required"),
+  description: z.string().optional().default(""),
+  units: z.coerce.number().min(0, "Units must be greater than or equal to 0"),
+  lec: z.coerce.number().min(0, "Lecture hours must be greater than or equal to 0"),
+  lab: z.coerce.number().min(0, "Laboratory hours must be greater than or equal to 0"),
+  prep: z.coerce.number().min(0, "Preparatory hours must be greater than or equal to 0"),
+  status: z.enum(["ACTIVE", "INACTIVE"]),
+});
+
+interface SubjectFormProps {
+  subject?: SubjectData;
+  onSubmit: (data: SubjectFormData) => void;
+}
+
+export function SubjectForm({ subject, onSubmit }: SubjectFormProps) {
+  const form = useForm<SubjectFormData>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      code: subject?.code || "",
+      name: subject?.name || "",
+      description: subject?.description || "",
+      units: subject?.units || 0,
+      lec: subject?.lec || 0,
+      lab: subject?.lab || 0,
+      prep: subject?.prep || 0,
+      status: subject?.status || "ACTIVE",
+    },
+  });
+
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        <FormField
+          control={form.control}
+          name="code"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Code</FormLabel>
+              <FormControl>
+                <Input placeholder="e.g., CS101" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="name"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Name</FormLabel>
+              <FormControl>
+                <Input placeholder="e.g., Introduction to Computer Science" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="description"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Description</FormLabel>
+              <FormControl>
+                <Textarea
+                  placeholder="Enter subject description..."
+                  className="resize-none"
+                  rows={3}
+                  {...field}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <div className="grid grid-cols-2 gap-4">
+          <FormField
+            control={form.control}
+            name="units"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>No. of Units</FormLabel>
+                <FormControl>
+                  <Input type="number" min="0" placeholder="0" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="status"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Status</FormLabel>
+                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select status" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectItem value="ACTIVE">Active</SelectItem>
+                    <SelectItem value="INACTIVE">Inactive</SelectItem>
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+
+        <div className="grid grid-cols-3 gap-4">
+          <FormField
+            control={form.control}
+            name="lec"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Lecture Hours</FormLabel>
+                <FormControl>
+                  <Input type="number" min="0" placeholder="0" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="lab"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Laboratory Hours</FormLabel>
+                <FormControl>
+                  <Input type="number" min="0" placeholder="0" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="prep"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Preparatory Hours</FormLabel>
+                <FormControl>
+                  <Input type="number" min="0" placeholder="0" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+      </form>
+    </Form>
+  );
+}

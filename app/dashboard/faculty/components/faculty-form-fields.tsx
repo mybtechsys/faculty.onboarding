@@ -5,22 +5,15 @@ import {
   SelectField,
   TextareaField,
 } from "@/components/ui/form-modal";
-
-const FACULTY_TYPES = [
-  { label: "Full-time", value: "Full-time" },
-  { label: "Part-time", value: "Part-time" },
-  { label: "Adjunct", value: "Adjunct" },
-  { label: "Visiting", value: "Visiting" },
-];
+import {
+  facultyTypeOptions,
+  statusOptions,
+  designationOptions,
+} from "@/components/mappers";
 
 const ENROLL_OPTIONS = [
   { label: "Yes", value: "Yes" },
   { label: "No", value: "No" },
-];
-
-const STATUS_OPTIONS = [
-  { label: "Active", value: "active" },
-  { label: "Inactive", value: "inactive" },
 ];
 
 interface FacultyFormFieldsProps {
@@ -56,15 +49,16 @@ export function FacultyFormFields({ form }: FacultyFormFieldsProps) {
         form={form}
         name="type"
         label="Faculty Type"
-        options={FACULTY_TYPES}
+        options={facultyTypeOptions}
         placeholder="Select faculty type"
         required
       />
-      <InputField
+      <SelectField
         form={form}
         name="designationLevel"
         label="Designation Level"
-        placeholder="Enter designation level"
+        options={designationOptions}
+        placeholder="Select designation level"
         required
       />
       <InputField
@@ -86,7 +80,7 @@ export function FacultyFormFields({ form }: FacultyFormFieldsProps) {
         form={form}
         name="status"
         label="Status"
-        options={STATUS_OPTIONS}
+        options={statusOptions}
         placeholder="Select status"
         required
       />

@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useEffect } from "react";
+import { Loader2 } from "lucide-react";
 import type { RoomData } from "../data/schema";
 import { offices } from "@/app/dashboard/rooms/constants";
 
@@ -54,6 +55,7 @@ interface EditRoomDialogProps {
   onOpenChange: (open: boolean) => void;
   room: RoomData;
   onSave: (room: RoomData) => void;
+  isLoading?: boolean;
 }
 
 export function EditRoomDialog({
@@ -61,6 +63,7 @@ export function EditRoomDialog({
   onOpenChange,
   room,
   onSave,
+  isLoading = false,
 }: EditRoomDialogProps) {
   // Initialize the form
   const form = useForm<FormValues>({
@@ -73,7 +76,10 @@ export function EditRoomDialog({
       location: room.location,
       primaryOffice: room.primaryOffice,
       secondaryOffice: room.secondaryOffice || "",
-      status: room.status,
+      status:
+        room.status === "active" || room.status === "inactive"
+          ? room.status
+          : "active",
     },
   });
 
@@ -87,16 +93,20 @@ export function EditRoomDialog({
       location: room.location,
       primaryOffice: room.primaryOffice,
       secondaryOffice: room.secondaryOffice || "",
-      status: room.status,
+      status:
+        room.status === "active" || room.status === "inactive"
+          ? room.status
+          : "active",
     });
   }, [form, room]);
 
   // Handle form submission
   function onSubmit(values: FormValues) {
     onSave({
+      ...room,
       ...values,
       secondaryOffice: values.secondaryOffice || "",
-    });
+    } as RoomData);
   }
 
   return (
@@ -285,10 +295,14 @@ export function EditRoomDialog({
                 type="button"
                 variant="outline"
                 onClick={() => onOpenChange(false)}
+                disabled={isLoading}
               >
                 Cancel
               </Button>
-              <Button type="submit">Save Changes</Button>
+              <Button type="submit" disabled={isLoading}>
+                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Save Changes
+              </Button>
             </DialogFooter>
           </form>
         </Form>

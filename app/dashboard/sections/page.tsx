@@ -43,9 +43,12 @@ export default function SectionsPage() {
       await createSectionMutation.mutateAsync(section);
       setIsAddDialogOpen(false);
       toast.success("Section added successfully");
-    } catch (error) {
-      toast.error("Failed to add section");
+    } catch (error: any) {
+      // Show specific error message from backend
+      const errorMessage = error.message || "Failed to add section";
+      toast.error(errorMessage);
       console.error("Error adding section:", error);
+      // Don't close dialog on error so user can try again
     }
   };
 
@@ -59,21 +62,25 @@ export default function SectionsPage() {
       setIsEditDialogOpen(false);
       setSelectedSection(null);
       toast.success("Section updated successfully");
-    } catch (error) {
-      toast.error("Failed to update section");
+    } catch (error: any) {
+      // Show specific error message from backend
+      const errorMessage = error.message || "Failed to update section";
+      toast.error(errorMessage);
       console.error("Error updating section:", error);
     }
   };
 
   // Function to toggle section status
-  const handleToggleStatus = async (id: string) => {
-    try {
-      await toggleStatusMutation.mutateAsync(id);
-      toast.success("Section status updated");
-    } catch (error) {
-      toast.error("Failed to update section status");
-      console.error("Error toggling section status:", error);
-    }
+  const handleToggleStatus = (id: string) => {
+    toggleStatusMutation.mutate(id, {
+      onSuccess: () => {
+        toast.success("Section status updated successfully");
+      },
+      onError: (error: any) => {
+        const errorMessage = error.message || "Failed to update section status";
+        toast.error(errorMessage);
+      },
+    });
   };
 
   // Function to open edit dialog
@@ -87,8 +94,10 @@ export default function SectionsPage() {
     try {
       await deleteSectionMutation.mutateAsync(id);
       toast.success("Section deleted successfully");
-    } catch (error) {
-      toast.error("Failed to delete section");
+    } catch (error: any) {
+      // Show specific error message from backend
+      const errorMessage = error.message || "Failed to delete section";
+      toast.error(errorMessage);
       console.error("Error deleting section:", error);
     }
   };
@@ -111,6 +120,7 @@ export default function SectionsPage() {
         sections={sections}
         onEdit={handleEdit}
         onToggleStatus={handleToggleStatus}
+        toggleStatusMutation={toggleStatusMutation}
         onDelete={handleDeleteSection}
         isLoading={isLoading}
       />
@@ -118,6 +128,7 @@ export default function SectionsPage() {
         open={isAddDialogOpen}
         onOpenChange={setIsAddDialogOpen}
         onAdd={handleAddSection}
+        isLoading={createSectionMutation.isPending}
       />
       {selectedSection && (
         <EditSectionDialog
@@ -125,6 +136,7 @@ export default function SectionsPage() {
           onOpenChange={setIsEditDialogOpen}
           section={selectedSection}
           onSave={handleEditSection}
+          isLoading={updateSectionMutation.isPending}
         />
       )}
     </div>

@@ -13,7 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
+import { StatusSwitch } from "@/components/mappers/status-switch";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -31,6 +31,7 @@ interface ScheduleTableProps {
   schedules: ScheduleData[];
   onEdit: (schedule: ScheduleData) => void;
   onToggleStatus: (id: string) => void;
+  toggleStatusMutation?: any;
   onDelete: (id: string) => void;
   isLoading?: boolean;
 }
@@ -39,6 +40,7 @@ export function ScheduleTable({
   schedules,
   onEdit,
   onToggleStatus,
+  toggleStatusMutation,
   onDelete,
   isLoading = false,
 }: ScheduleTableProps) {
@@ -161,17 +163,17 @@ export function ScheduleTable({
       cell: ({ row }) => {
         const schedule = row.original;
         return (
-          <div className="flex items-center gap-2">
-            <Switch
-              checked={schedule.status === "active"}
-              onCheckedChange={() => onToggleStatus(schedule.id)}
-            />
-            <Badge
-              variant={schedule.status === "active" ? "default" : "secondary"}
-            >
-              {schedule.status === "active" ? "Active" : "Inactive"}
-            </Badge>
-          </div>
+          <StatusSwitch
+            checked={schedule.status === "active"}
+            onToggle={() => onToggleStatus(schedule.id)}
+            mutationFn={
+              toggleStatusMutation
+                ? () => toggleStatusMutation.mutateAsync(schedule.id)
+                : undefined
+            }
+            id={`status-switch-${schedule.id}`}
+            entityName={`${schedule.subject} - ${schedule.section}`}
+          />
         );
       },
       filterFn: (row, id, value) => {

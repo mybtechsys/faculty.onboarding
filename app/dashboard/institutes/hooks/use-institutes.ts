@@ -13,28 +13,36 @@ export function useInstitutes() {
   return useQuery({
     queryKey: QUERY_KEY,
     queryFn: async () => {
-      const response = await api.get(BASE_URL);
-      const data = response.data;
-      
-      // Handle wrapped response with data.content property (Spring Boot Page)
-      if (data && data.data && Array.isArray(data.data.content)) {
-        return data.data.content;
+      try {
+        const response = await api.get(BASE_URL);
+        const data = response.data;
+        
+        // Handle wrapped response with data.content property (Spring Boot Page)
+        if (data && data.data && Array.isArray(data.data.content)) {
+          return data.data.content;
+        }
+        // Handle direct array response
+        if (Array.isArray(data)) {
+          return data;
+        }
+        // Handle wrapped response with data property
+        if (data && Array.isArray(data.data)) {
+          return data.data;
+        }
+        // Handle wrapped response with content property
+        if (data && Array.isArray(data.content)) {
+          return data.content;
+        }
+        
+        // Use setTimeout to defer console.warn to avoid state updates during render
+        setTimeout(() => {
+          console.warn("Unexpected institutes data format:", data);
+        }, 0);
+        return [];
+      } catch (error) {
+        console.error("Error fetching institutes:", error);
+        throw error;
       }
-      // Handle direct array response
-      if (Array.isArray(data)) {
-        return data;
-      }
-      // Handle wrapped response with data property
-      if (data && Array.isArray(data.data)) {
-        return data.data;
-      }
-      // Handle wrapped response with content property
-      if (data && Array.isArray(data.content)) {
-        return data.content;
-      }
-      
-      console.warn("Unexpected institutes data format:", data);
-      return [];
     },
     staleTime: 1000 * 60 * 5, // 5 minutes
     retry: 1,
@@ -69,8 +77,14 @@ export function useCreateInstitute() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error("Failed to create institute:", error);
+      // Extract error message from response
+      const errorMessage = 
+        error.response?.data?.message || 
+        error.message || 
+        "Failed to create institute";
+      throw new Error(errorMessage);
     },
   });
 }
@@ -88,8 +102,14 @@ export function useUpdateInstitute() {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: [...QUERY_KEY, variables.id] });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error("Failed to update institute:", error);
+      // Extract error message from response
+      const errorMessage = 
+        error.response?.data?.message || 
+        error.message || 
+        "Failed to update institute";
+      throw new Error(errorMessage);
     },
   });
 }
@@ -105,8 +125,14 @@ export function useDeleteInstitute() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error("Failed to delete institute:", error);
+      // Extract error message from response
+      const errorMessage = 
+        error.response?.data?.message || 
+        error.message || 
+        "Failed to delete institute";
+      throw new Error(errorMessage);
     },
   });
 }
@@ -124,8 +150,14 @@ export function useToggleInstituteStatus() {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: [...QUERY_KEY, id] });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error("Failed to toggle institute status:", error);
+      // Extract error message from response
+      const errorMessage = 
+        error.response?.data?.message || 
+        error.message || 
+        "Failed to toggle institute status";
+      throw new Error(errorMessage);
     },
   });
 }

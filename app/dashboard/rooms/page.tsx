@@ -43,9 +43,12 @@ export default function RoomsPage() {
       await createRoomMutation.mutateAsync(room);
       setIsAddDialogOpen(false);
       toast.success("Room added successfully");
-    } catch (error) {
-      toast.error("Failed to add room");
+    } catch (error: any) {
+      // Show specific error message from backend
+      const errorMessage = error.message || "Failed to add room";
+      toast.error(errorMessage);
       console.error("Error adding room:", error);
+      // Don't close dialog on error so user can try again
     }
   };
 
@@ -59,21 +62,25 @@ export default function RoomsPage() {
       setIsEditDialogOpen(false);
       setSelectedRoom(null);
       toast.success("Room updated successfully");
-    } catch (error) {
-      toast.error("Failed to update room");
+    } catch (error: any) {
+      // Show specific error message from backend
+      const errorMessage = error.message || "Failed to update room";
+      toast.error(errorMessage);
       console.error("Error updating room:", error);
     }
   };
 
   // Function to toggle room status
-  const handleToggleStatus = async (id: string) => {
-    try {
-      await toggleStatusMutation.mutateAsync(id);
-      toast.success("Room status updated");
-    } catch (error) {
-      toast.error("Failed to update room status");
-      console.error("Error toggling room status:", error);
-    }
+  const handleToggleStatus = (id: string) => {
+    toggleStatusMutation.mutate(id, {
+      onSuccess: () => {
+        toast.success("Room status updated successfully");
+      },
+      onError: (error: any) => {
+        const errorMessage = error.message || "Failed to update room status";
+        toast.error(errorMessage);
+      },
+    });
   };
 
   // Function to open edit dialog
@@ -87,8 +94,10 @@ export default function RoomsPage() {
     try {
       await deleteRoomMutation.mutateAsync(id);
       toast.success("Room deleted successfully");
-    } catch (error) {
-      toast.error("Failed to delete room");
+    } catch (error: any) {
+      // Show specific error message from backend
+      const errorMessage = error.message || "Failed to delete room";
+      toast.error(errorMessage);
       console.error("Error deleting room:", error);
     }
   };
@@ -112,6 +121,7 @@ export default function RoomsPage() {
         rooms={rooms}
         onEdit={handleEdit}
         onToggleStatus={handleToggleStatus}
+        toggleStatusMutation={toggleStatusMutation}
         onDelete={handleDeleteRoom}
         isLoading={isLoading}
       />
@@ -120,6 +130,7 @@ export default function RoomsPage() {
         open={isAddDialogOpen}
         onOpenChange={setIsAddDialogOpen}
         onAdd={handleAddRoom}
+        isLoading={createRoomMutation.isPending}
       />
 
       {selectedRoom && (
@@ -128,6 +139,7 @@ export default function RoomsPage() {
           onOpenChange={setIsEditDialogOpen}
           room={selectedRoom}
           onSave={handleEditRoom}
+          isLoading={updateRoomMutation.isPending}
         />
       )}
     </div>

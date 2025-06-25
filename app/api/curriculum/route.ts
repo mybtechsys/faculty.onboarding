@@ -6,6 +6,7 @@ import { buildPaginatedEndpoint } from "../utils/pagination-handler";
 // GET all curriculum
 export const GET = withAPIHandler(async (req: NextRequest) => {
   const endpoint = buildPaginatedEndpoint('/api/v1/curriculum', req);
+  console.log("🚀 ~ GET ~ endpoint:", endpoint)
   const { data } = await backendApi.get(req, endpoint);
   return NextResponse.json(data, { status: 200 });
 });

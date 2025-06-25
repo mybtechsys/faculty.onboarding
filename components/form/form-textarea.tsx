@@ -10,12 +10,12 @@ import {
   FormMessage,
   FormDescription,
 } from "@/components/ui/form";
-import { Textarea, TextareaProps } from "@/components/ui/textarea";
+import { Textarea } from "@/components/ui/textarea";
 
 interface FormTextareaProps<
   TFieldValues extends FieldValues = FieldValues,
   TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>
-> extends Omit<TextareaProps, "name"> {
+> extends Omit<React.ComponentProps<"textarea">, "name"> {
   control: Control<TFieldValues>;
   name: TName;
   label?: string;

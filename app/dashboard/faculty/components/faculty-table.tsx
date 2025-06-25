@@ -26,12 +26,22 @@ import {
 } from "@/components/ui/alert-dialog";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { exportToCSV } from "@/lib/utils/export";
+import {
+  FacultyTypeLabel,
+  StatusLabel,
+  DesignationLabel,
+  designationOptions,
+} from "@/components/mappers";
+import { facultyTypeOptions, statusOptions } from "@/components/mappers";
+import { Institute } from "@/lib/types/entities";
+import { InstituteData } from "@/app/dashboard/institutes/data/schema";
 
 interface FacultyTableProps {
   faculties: FacultyData[];
   onView: (faculty: FacultyData) => void;
   onEdit: (faculty: FacultyData) => void;
   onToggleStatus: (id: string) => void;
+  toggleStatusMutation?: any;
   onDelete: (id: string) => void;
   isLoading?: boolean;
 }
@@ -41,6 +51,7 @@ export function FacultyTable({
   onView,
   onEdit,
   onToggleStatus,
+  toggleStatusMutation,
   onDelete,
   isLoading = false,
 }: FacultyTableProps) {
@@ -86,20 +97,6 @@ export function FacultyTable({
 
   const columns: ColumnDef<FacultyData>[] = [
     {
-      accessorKey: "facultyId",
-      header: ({ column }) => {
-        return (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          >
-            Faculty ID
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        );
-      },
-    },
-    {
       accessorKey: "name",
       header: ({ column }) => {
         return (
@@ -122,19 +119,7 @@ export function FacultyTable({
       header: "Type",
       cell: ({ row }) => {
         const type = row.getValue("type") as string;
-        return (
-          <Badge
-            variant={
-              type === "Full-time"
-                ? "default"
-                : type === "Part-time"
-                ? "secondary"
-                : "outline"
-            }
-          >
-            {type}
-          </Badge>
-        );
+        return <FacultyTypeLabel value={type} />;
       },
       filterFn: (row, id, value) => {
         return value.includes(row.getValue(id));
@@ -143,19 +128,23 @@ export function FacultyTable({
     {
       accessorKey: "officePrimary",
       header: "Office",
+      cell: ({ row }) => {
+        const institute = row.original.institutePrimary;
+        return institute.shortName;
+      },
+      filterFn: (row, id, value) => {
+        return value.includes(row.getValue(id));
+      },
     },
     {
-      accessorKey: "designationLevel",
-      header: ({ column }) => {
-        return (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          >
-            Designation
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        );
+      accessorKey: "designation",
+      header: "Designation",
+      cell: ({ row }) => {
+        const designation = row.getValue("designation") as string;
+        return <DesignationLabel value={designation} />;
+      },
+      filterFn: (row, id, value) => {
+        return value.includes(row.getValue(id));
       },
     },
     {
@@ -166,14 +155,10 @@ export function FacultyTable({
         return (
           <div className="flex items-center gap-2">
             <Switch
-              checked={faculty.status === "active"}
+              checked={faculty.status === "ACTIVE"}
               onCheckedChange={() => onToggleStatus(faculty.id)}
             />
-            <Badge
-              variant={faculty.status === "active" ? "default" : "secondary"}
-            >
-              {faculty.status === "active" ? "Active" : "Inactive"}
-            </Badge>
+            <StatusLabel value={faculty.status} />
           </div>
         );
       },
@@ -218,18 +203,6 @@ export function FacultyTable({
     },
   ];
 
-  const facultyTypeOptions = [
-    { label: "Full-time", value: "Full-time" },
-    { label: "Part-time", value: "Part-time" },
-    { label: "Adjunct", value: "Adjunct" },
-    { label: "Visiting", value: "Visiting" },
-  ];
-
-  const statusOptions = [
-    { label: "Active", value: "active" },
-    { label: "Inactive", value: "inactive" },
-  ];
-
   return (
     <>
       <DataTable
@@ -246,6 +219,11 @@ export function FacultyTable({
             id: "status",
             title: "Status",
             options: statusOptions,
+          },
+          {
+            id: "designation",
+            title: "Designation",
+            options: designationOptions,
           },
         ]}
         onExport={handleExport}

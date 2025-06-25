@@ -1,8 +1,17 @@
 "use client";
 
+import * as React from "react";
 import { useState } from "react";
 import { ColumnDef } from "@tanstack/react-table";
-import { Edit, MoreHorizontal, Trash2, ArrowUpDown } from "lucide-react";
+import {
+  Edit,
+  MoreHorizontal,
+  Trash2,
+  ArrowUpDown,
+  Building,
+  Building2Icon,
+  Download,
+} from "lucide-react";
 import type { ProgramData } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
@@ -13,7 +22,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
-import { StatusSwitch } from "@/app/dashboard/components/status-switch";
+import { StatusSwitch } from "@/components/mappers/status-switch";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -24,23 +33,36 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { DataTable } from "@/components/ui/data-table";
+import { ProgramsDataTable } from "./programs-data-table";
 import { exportToCSV } from "@/lib/utils/export";
+import { PaginatedResponse } from "@/lib/types/pagination";
 
 interface ProgramTableProps {
-  programs: ProgramData[];
+  paginatedData: PaginatedResponse<ProgramData> | undefined;
   onEdit: (program: ProgramData) => void;
   onToggleStatus: (id: string) => void;
+  toggleStatusMutation?: any;
   onDelete: (id: string) => void;
   isLoading?: boolean;
+  onPageChange: (page: number) => void;
+  onPageSizeChange: (size: number) => void;
+  onSortChange?: (sortBy: string, sortDirection: "ASC" | "DESC") => void;
+  filters?: Record<string, string[]>;
+  onFilterChange?: (filters: Record<string, string[]>) => void;
 }
 
 export function ProgramTable({
-  programs,
+  paginatedData,
   onEdit,
   onToggleStatus,
+  toggleStatusMutation,
   onDelete,
   isLoading = false,
+  onPageChange,
+  onPageSizeChange,
+  onSortChange,
+  filters,
+  onFilterChange,
 }: ProgramTableProps) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [programToDelete, setProgramToDelete] = useState<ProgramData | null>(
@@ -60,9 +82,14 @@ export function ProgramTable({
     }
   };
 
-  const handleExport = (data: ProgramData[]) => {
-    const exportData = data.map(
-      ({ id, createdAt, updatedAt, ...rest }) => rest
+  const handleExport = () => {
+    if (!paginatedData?.content) return;
+
+    const exportData = paginatedData.content.map(
+      ({ id, createdAt, updatedAt, institute, ...rest }) => ({
+        ...rest,
+        office: institute?.shortName || "N/A",
+      })
     );
     exportToCSV(
       exportData,
@@ -78,6 +105,19 @@ export function ProgramTable({
   };
 
   const columns: ColumnDef<ProgramData>[] = [
+    {
+      accessorKey: "institute.shortName",
+      header: "Office",
+      cell: ({ row }) => {
+        const program = row.original;
+        return (
+          <div className="flex items-center gap-2">
+            <Building2Icon className="h-4 w-4" />
+            {program.institute?.shortName || "N/A"}
+          </div>
+        );
+      },
+    },
     {
       accessorKey: "shortName",
       header: ({ column }) => {
@@ -106,24 +146,7 @@ export function ProgramTable({
         );
       },
     },
-    {
-      accessorKey: "office",
-      header: ({ column }) => {
-        return (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          >
-            Office
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        );
-      },
-      cell: ({ row }) => {
-        const program = row.original;
-        return <div>{program.institute.shortName}</div>;
-      },
-    },
+
     {
       accessorKey: "focalPerson",
       header: "Focal Person",
@@ -135,14 +158,17 @@ export function ProgramTable({
         const program = row.original;
         return (
           <StatusSwitch
-            checked={program.status?.toLowerCase() === "active"}
-            onCheckedChange={() => onToggleStatus(program.id)}
+            checked={program.status?.toUpperCase() === "ACTIVE"}
+            onToggle={() => onToggleStatus(program.id)}
+            mutationFn={
+              toggleStatusMutation
+                ? () => toggleStatusMutation.mutateAsync(program.id)
+                : undefined
+            }
+            id={`status-switch-${program.id}`}
+            entityName={`${program.name}`}
           />
         );
-      },
-      filterFn: (row, id, value) => {
-        const status = row.getValue(id) as string;
-        return value.includes(status?.toLowerCase());
       },
     },
     {
@@ -183,22 +209,78 @@ export function ProgramTable({
     { label: "Inactive", value: "inactive" },
   ];
 
+  // Generate filter options from the current page data
+  const officeOptions = React.useMemo(() => {
+    if (!paginatedData?.content) return [];
+    const offices = new Set<string>();
+    paginatedData.content.forEach((program) => {
+      if (program.institute?.shortName) {
+        offices.add(program.institute.shortName);
+      }
+    });
+    return Array.from(offices)
+      .sort()
+      .map((office) => ({
+        label: office,
+        value: office,
+        icon: Building2Icon,
+      }));
+  }, [paginatedData?.content]);
+
+  const focalPersonOptions = React.useMemo(() => {
+    if (!paginatedData?.content) return [];
+    const focalPersons = new Set<string>();
+    paginatedData.content.forEach((program) => {
+      if (program.focalPerson) {
+        focalPersons.add(program.focalPerson);
+      }
+    });
+    return Array.from(focalPersons)
+      .sort()
+      .map((person) => ({
+        label: person,
+        value: person,
+      }));
+  }, [paginatedData?.content]);
+
+  const filterableColumns = [
+    {
+      id: "institute.shortName",
+      title: "Office",
+      options: officeOptions,
+    },
+    {
+      id: "focalPerson",
+      title: "Focal Person",
+      options: focalPersonOptions,
+    },
+    {
+      id: "status",
+      title: "Status",
+      options: statusOptions,
+    },
+  ];
+
   return (
     <>
-      <DataTable
-        columns={columns}
-        data={programs}
-        searchPlaceholder="Search programs by name, short name, or office..."
-        filterableColumns={[
-          {
-            id: "status",
-            title: "Status",
-            options: statusOptions,
-          },
-        ]}
-        onExport={handleExport}
-        isLoading={isLoading}
-      />
+      <div className="space-y-4">
+        <ProgramsDataTable
+          columns={columns}
+          data={paginatedData}
+          loading={isLoading}
+          onPageChange={onPageChange}
+          onPageSizeChange={onPageSizeChange}
+          onSortChange={onSortChange}
+          searchKey="name"
+          filterableColumns={filterableColumns}
+          onExport={handleExport}
+          exportDisabled={
+            !paginatedData?.content || paginatedData.content.length === 0
+          }
+          filters={filters}
+          onFilterChange={onFilterChange}
+        />
+      </div>
 
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>

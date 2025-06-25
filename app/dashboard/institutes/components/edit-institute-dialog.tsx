@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useEffect } from "react";
+import { Loader2 } from "lucide-react";
 import type { InstituteData } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
@@ -41,7 +42,7 @@ const formSchema = z.object({
     .max(10, "Short name must be at most 10 characters"),
   name: z.string().min(3, "Name must be at least 3 characters"),
   location: z.string().min(3, "Location must be at least 3 characters"),
-  status: z.enum(["active", "inactive"]),
+  status: z.enum(["ACTIVE", "INACTIVE"]),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -51,6 +52,7 @@ interface EditInstituteDialogProps {
   onOpenChange: (open: boolean) => void;
   institute: InstituteData;
   onSave: (institute: InstituteData) => void;
+  isLoading?: boolean;
 }
 
 export function EditInstituteDialog({
@@ -58,6 +60,7 @@ export function EditInstituteDialog({
   onOpenChange,
   institute,
   onSave,
+  isLoading = false,
 }: EditInstituteDialogProps) {
   // Initialize the form
   const form = useForm<FormValues>({
@@ -84,7 +87,7 @@ export function EditInstituteDialog({
 
   // Handle form submission
   function onSubmit(values: FormValues) {
-    onSave(values);
+    onSave(values as InstituteData);
   }
 
   return (
@@ -166,8 +169,8 @@ export function EditInstituteDialog({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="active">Active</SelectItem>
-                      <SelectItem value="inactive">Inactive</SelectItem>
+                      <SelectItem value="ACTIVE">Active</SelectItem>
+                      <SelectItem value="INACTIVE">Inactive</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -182,7 +185,10 @@ export function EditInstituteDialog({
               >
                 Cancel
               </Button>
-              <Button type="submit">Save Changes</Button>
+              <Button type="submit" disabled={isLoading}>
+                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Save Changes
+              </Button>
             </DialogFooter>
           </form>
         </Form>

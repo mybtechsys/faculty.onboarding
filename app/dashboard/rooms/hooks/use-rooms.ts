@@ -92,8 +92,14 @@ export function useCreateRoom() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error("Failed to create room:", error);
+      // Extract error message from response
+      const errorMessage = 
+        error.response?.data?.message || 
+        error.message || 
+        "Failed to create room";
+      throw new Error(errorMessage);
     },
   });
 }
@@ -114,8 +120,14 @@ export function useUpdateRoom() {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: [...QUERY_KEY, variables.id] });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error("Failed to update room:", error);
+      // Extract error message from response
+      const errorMessage = 
+        error.response?.data?.message || 
+        error.message || 
+        "Failed to update room";
+      throw new Error(errorMessage);
     },
   });
 }
@@ -131,8 +143,14 @@ export function useDeleteRoom() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error("Failed to delete room:", error);
+      // Extract error message from response
+      const errorMessage = 
+        error.response?.data?.message || 
+        error.message || 
+        "Failed to delete room";
+      throw new Error(errorMessage);
     },
   });
 }
@@ -153,8 +171,14 @@ export function useToggleRoomStatus() {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: [...QUERY_KEY, id] });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error("Failed to toggle room status:", error);
+      // Extract error message from response
+      const errorMessage = 
+        error.response?.data?.message || 
+        error.message || 
+        "Failed to toggle room status";
+      throw new Error(errorMessage);
     },
   });
 }

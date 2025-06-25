@@ -13,7 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
+import { StatusSwitch } from "@/components/mappers/status-switch";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -31,6 +31,7 @@ interface SectionTableProps {
   sections: SectionData[];
   onEdit: (section: SectionData) => void;
   onToggleStatus: (id: string) => void;
+  toggleStatusMutation?: any;
   onDelete: (id: string) => void;
   isLoading?: boolean;
 }
@@ -39,6 +40,7 @@ export function SectionTable({
   sections,
   onEdit,
   onToggleStatus,
+  toggleStatusMutation,
   onDelete,
   isLoading = false,
 }: SectionTableProps) {
@@ -162,17 +164,17 @@ export function SectionTable({
       cell: ({ row }) => {
         const section = row.original;
         return (
-          <div className="flex items-center gap-2">
-            <Switch
-              checked={section.status === "ACTIVE"}
-              onCheckedChange={() => onToggleStatus(section.id)}
-            />
-            <Badge
-              variant={section.status === "ACTIVE" ? "default" : "secondary"}
-            >
-              {section.status === "ACTIVE" ? "Active" : "Inactive"}
-            </Badge>
-          </div>
+          <StatusSwitch
+            checked={section.status === "ACTIVE"}
+            onToggle={() => onToggleStatus(section.id)}
+            mutationFn={
+              toggleStatusMutation
+                ? () => toggleStatusMutation.mutateAsync(section.id)
+                : undefined
+            }
+            id={`status-switch-${section.id}`}
+            entityName={`${section.name}`}
+          />
         );
       },
       filterFn: (row, id, value) => {

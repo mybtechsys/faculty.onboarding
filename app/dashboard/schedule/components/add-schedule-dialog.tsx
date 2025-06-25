@@ -3,8 +3,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { useState } from "react";
-import { toast } from "sonner";
+import { useEffect } from "react";
+import { Loader2 } from "lucide-react";
 import type { ScheduleData } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
@@ -52,14 +52,15 @@ interface AddScheduleDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onAdd: (schedule: Omit<ScheduleData, "id">) => void;
+  isLoading?: boolean;
 }
 
 export function AddScheduleDialog({
   open,
   onOpenChange,
   onAdd,
+  isLoading = false,
 }: AddScheduleDialogProps) {
-  const [isLoading, setIsLoading] = useState(false);
 
   // Initialize the form
   const form = useForm<FormValues>({
@@ -76,18 +77,17 @@ export function AddScheduleDialog({
     },
   });
 
-  // Handle form submission
-  async function onSubmit(values: FormValues) {
-    try {
-      setIsLoading(true);
-      onAdd(values);
+  // Reset form when dialog closes
+  useEffect(() => {
+    if (!open) {
       form.reset();
-      onOpenChange(false);
-    } catch (error) {
-      toast.error("Failed to add schedule. Please try again.");
-    } finally {
-      setIsLoading(false);
     }
+  }, [open, form]);
+
+  // Handle form submission
+  function onSubmit(values: FormValues) {
+    onAdd(values);
+    // Don't reset form here - let the parent handle it on success
   }
 
   return (
@@ -265,7 +265,8 @@ export function AddScheduleDialog({
                 Cancel
               </Button>
               <Button type="submit" disabled={isLoading}>
-                {isLoading ? "Adding..." : "Add Schedule"}
+                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Add Schedule
               </Button>
             </DialogFooter>
           </form>

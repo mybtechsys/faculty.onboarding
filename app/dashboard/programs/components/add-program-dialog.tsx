@@ -3,9 +3,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { toast } from "sonner";
-import type { ProgramData } from "../data/schema";
+import { Loader2 } from "lucide-react";
+import type { ProgramData, CreateProgramRequest } from "../data/schema";
+import { useInstitutes } from "../hooks/use-institutes";
+import { useProgramDirectors } from "../hooks/use-program-directors";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -35,14 +38,14 @@ import {
 
 // Define the form schema
 const formSchema = z.object({
-  office: z.string().min(3, "Office must be at least 3 characters"),
+  instituteId: z.string().min(1, "Institute is required"),
   shortName: z
     .string()
     .min(2, "Short name must be at least 2 characters")
     .max(10, "Short name must be at most 10 characters"),
   name: z.string().min(3, "Name must be at least 3 characters"),
-  status: z.enum(["active", "inactive"]),
-  focalPerson: z.string().min(3, "Focal person must be at least 3 characters"),
+  status: z.enum(["ACTIVE", "INACTIVE"]),
+  focalPerson: z.string().min(1, "Focal person is required"),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -50,40 +53,42 @@ type FormValues = z.infer<typeof formSchema>;
 interface AddProgramDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onAdd: (program: Omit<ProgramData, "id">) => void;
+  onAdd: (program: CreateProgramRequest) => void;
+  isLoading?: boolean;
 }
 
 export function AddProgramDialog({
   open,
   onOpenChange,
   onAdd,
+  isLoading = false,
 }: AddProgramDialogProps) {
-  const [isLoading, setIsLoading] = useState(false);
+  const { data: institutes, isLoading: institutesLoading } = useInstitutes();
+  const { data: programDirectors, isLoading: directorsLoading } = useProgramDirectors();
 
   // Initialize the form
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      office: "",
+      instituteId: "",
       shortName: "",
       name: "",
-      status: "active",
+      status: "ACTIVE",
       focalPerson: "",
     },
   });
 
-  // Handle form submission
-  async function onSubmit(values: FormValues) {
-    try {
-      setIsLoading(true);
-      onAdd(values);
+  // Reset form when dialog closes
+  useEffect(() => {
+    if (!open) {
       form.reset();
-      onOpenChange(false);
-    } catch (error) {
-      toast.error("Failed to add program. Please try again.");
-    } finally {
-      setIsLoading(false);
     }
+  }, [open, form]);
+
+  // Handle form submission
+  function onSubmit(values: FormValues) {
+    onAdd(values);
+    // Don't reset form here - let the parent handle it on success
   }
 
   return (
@@ -99,13 +104,28 @@ export function AddProgramDialog({
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FormField
               control={form.control}
-              name="office"
+              name="instituteId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Office</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Engineering Department" {...field} />
-                  </FormControl>
+                  <FormLabel>Office (Institute)</FormLabel>
+                  <Select
+                    onValueChange={field.onChange}
+                    value={field.value}
+                    disabled={institutesLoading}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder={institutesLoading ? "Loading institutes..." : "Select an institute"} />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {institutes?.map((institute) => (
+                        <SelectItem key={institute.id} value={institute.id}>
+                          {institute.shortName} - {institute.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <FormMessage />
                 </FormItem>
               )}
@@ -152,8 +172,8 @@ export function AddProgramDialog({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="active">Active</SelectItem>
-                      <SelectItem value="inactive">Inactive</SelectItem>
+                      <SelectItem value="ACTIVE">Active</SelectItem>
+                      <SelectItem value="INACTIVE">Inactive</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -165,10 +185,25 @@ export function AddProgramDialog({
               name="focalPerson"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Focal Person</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Dr. Alan Turing" {...field} />
-                  </FormControl>
+                  <FormLabel>Focal Person (Program Director)</FormLabel>
+                  <Select
+                    onValueChange={field.onChange}
+                    value={field.value}
+                    disabled={directorsLoading}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder={directorsLoading ? "Loading directors..." : "Select a program director"} />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {programDirectors?.map((director) => (
+                        <SelectItem key={director.id} value={director.name}>
+                          {director.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <FormMessage />
                 </FormItem>
               )}
@@ -183,7 +218,8 @@ export function AddProgramDialog({
                 Cancel
               </Button>
               <Button type="submit" disabled={isLoading}>
-                {isLoading ? "Adding..." : "Add Program"}
+                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Add Program
               </Button>
             </DialogFooter>
           </form>

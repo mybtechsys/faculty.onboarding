@@ -3,6 +3,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { useEffect } from "react";
+import { Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -56,12 +58,14 @@ interface AddUserDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onAdd: (user: CreateUserRequest) => void;
+  isLoading?: boolean;
 }
 
 export function AddUserDialog({
   open,
   onOpenChange,
   onAdd,
+  isLoading = false,
 }: AddUserDialogProps) {
   // Initialize the form
   const form = useForm<FormValues>({
@@ -81,10 +85,17 @@ export function AddUserDialog({
   });
 
   // Handle form submission
-  async function onSubmit(values: FormValues) {
+  function onSubmit(values: FormValues) {
     onAdd(values as CreateUserRequest);
-    form.reset();
+    // Don't reset form here - let the parent handle it on success
   }
+
+  // Reset form when dialog closes
+  useEffect(() => {
+    if (!open) {
+      form.reset();
+    }
+  }, [open, form]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -286,10 +297,14 @@ export function AddUserDialog({
                 type="button"
                 variant="outline"
                 onClick={() => onOpenChange(false)}
+                disabled={isLoading}
               >
                 Cancel
               </Button>
-              <Button type="submit">Add User</Button>
+              <Button type="submit" disabled={isLoading}>
+                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Add User
+              </Button>
             </DialogFooter>
           </form>
         </Form>

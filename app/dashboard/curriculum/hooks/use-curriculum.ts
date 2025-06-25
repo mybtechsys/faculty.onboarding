@@ -5,7 +5,7 @@ import { usePaginatedQuery } from "@/hooks/use-paginated-query";
 import { PaginationParams } from "@/lib/types/pagination";
 import type { CurriculumData, CurriculumFormData } from "../data/schema";
 
-const BASE_URL = "/curriculum"; // Points to Next.js API route
+const BASE_URL = "/api/curriculum"; // Points to Next.js API route
 const QUERY_KEY = ["curriculum"];
 
 export function useCurriculum() {
@@ -15,23 +15,23 @@ export function useCurriculum() {
       const response = await fetch(BASE_URL);
       if (!response.ok) throw new Error("Failed to fetch curriculum");
       const data = await response.json();
-      
+
       // Handle Spring Boot paginated response structure
       if (data && data.data && Array.isArray(data.data.content)) {
         return data.data.content.map((curriculum: any) => ({
           ...curriculum,
-          status: curriculum.status?.toLowerCase() || 'inactive'
+          status: curriculum.status?.toLowerCase() || "inactive",
         }));
       }
-      
+
       // Handle direct array response
       if (Array.isArray(data)) {
         return data.map((curriculum: any) => ({
           ...curriculum,
-          status: curriculum.status?.toLowerCase() || 'inactive'
+          status: curriculum.status?.toLowerCase() || "inactive",
         }));
       }
-      
+
       return [];
     },
     staleTime: 1000 * 60 * 5,
@@ -48,37 +48,65 @@ export function useCreateCurriculum() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...curriculumData,
-          program: { id: curriculumData.programId }
+          program: { id: curriculumData.programId },
         }),
       });
-      if (!response.ok) throw new Error("Failed to create curriculum");
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || "Failed to create curriculum");
+      }
       const result = await response.json();
       return result.data || result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+    },
+    onError: (error: any) => {
+      console.error("Failed to create curriculum:", error);
+      // Extract error message from response
+      const errorMessage =
+        error.response?.data?.message ||
+        error.message ||
+        "Failed to create curriculum";
+      throw new Error(errorMessage);
     },
   });
 }
 
 export function useUpdateCurriculum() {
   const queryClient = useQueryClient();
-  return useMutation<CurriculumData, Error, { id: string; data: CurriculumFormData }>({
+  return useMutation<
+    CurriculumData,
+    Error,
+    { id: string; data: CurriculumFormData }
+  >({
     mutationFn: async ({ id, data }) => {
       const response = await fetch(`${BASE_URL}/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...data,
-          program: { id: data.programId }
+          program: { id: data.programId },
         }),
       });
-      if (!response.ok) throw new Error("Failed to update curriculum");
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || "Failed to update curriculum");
+      }
       const result = await response.json();
       return result.data || result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+    },
+    onError: (error: any) => {
+      console.error("Failed to update curriculum:", error);
+      // Extract error message from response
+      const errorMessage =
+        error.response?.data?.message ||
+        error.message ||
+        "Failed to update curriculum";
+      throw new Error(errorMessage);
     },
   });
 }
@@ -88,10 +116,22 @@ export function useDeleteCurriculum() {
   return useMutation<void, Error, string>({
     mutationFn: async (id: string) => {
       const response = await fetch(`${BASE_URL}/${id}`, { method: "DELETE" });
-      if (!response.ok) throw new Error("Failed to delete curriculum");
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || "Failed to delete curriculum");
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+    },
+    onError: (error: any) => {
+      console.error("Failed to delete curriculum:", error);
+      // Extract error message from response
+      const errorMessage =
+        error.response?.data?.message ||
+        error.message ||
+        "Failed to delete curriculum";
+      throw new Error(errorMessage);
     },
   });
 }
@@ -103,12 +143,26 @@ export function useToggleCurriculumStatus() {
       const response = await fetch(`${BASE_URL}/${id}/toggle-status`, {
         method: "PATCH",
       });
-      if (!response.ok) throw new Error("Failed to toggle curriculum status");
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(
+          errorData.message || "Failed to toggle curriculum status"
+        );
+      }
       const result = await response.json();
       return result.data || result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+    },
+    onError: (error: any) => {
+      console.error("Failed to toggle curriculum status:", error);
+      // Extract error message from response
+      const errorMessage =
+        error.response?.data?.message ||
+        error.message ||
+        "Failed to toggle curriculum status";
+      throw new Error(errorMessage);
     },
   });
 }

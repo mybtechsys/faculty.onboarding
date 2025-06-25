@@ -29,13 +29,16 @@ interface ServerPaginatedDataTableProps<TData, TValue> {
   loading?: boolean;
   onPageChange: (page: number) => void;
   onPageSizeChange: (size: number) => void;
-  onSortChange?: (sortBy: string, sortDirection: 'ASC' | 'DESC') => void;
+  onSortChange?: (sortBy: string, sortDirection: "ASC" | "DESC") => void;
   searchKey?: string;
-  placeholder?: string;
-  facetedFilters?: {
-    column: string;
+  filterableColumns?: {
+    id: string;
     title: string;
-    options: { label: string; value: string; icon?: React.ComponentType<{ className?: string }> }[];
+    options: {
+      label: string;
+      value: string;
+      icon?: React.ComponentType<{ className?: string }>;
+    }[];
   }[];
 }
 
@@ -47,19 +50,21 @@ export function ServerPaginatedDataTable<TData, TValue>({
   onPageSizeChange,
   onSortChange,
   searchKey = "name",
-  placeholder = "Filter...",
-  facetedFilters = [],
+  filterableColumns = [],
 }: ServerPaginatedDataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
-  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
-  const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});
+  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
+    []
+  );
+  const [columnVisibility, setColumnVisibility] =
+    React.useState<VisibilityState>({});
   const [rowSelection, setRowSelection] = React.useState({});
 
   // Handle sorting changes
   React.useEffect(() => {
     if (sorting.length > 0 && onSortChange) {
       const { id, desc } = sorting[0];
-      onSortChange(id, desc ? 'DESC' : 'ASC');
+      onSortChange(id, desc ? "DESC" : "ASC");
     }
   }, [sorting, onSortChange]);
 
@@ -88,11 +93,10 @@ export function ServerPaginatedDataTable<TData, TValue>({
 
   return (
     <div className="space-y-4">
-      <DataTableToolbar 
-        table={table} 
+      <DataTableToolbar
+        table={table}
         searchKey={searchKey}
-        placeholder={placeholder}
-        facetedFilters={facetedFilters}
+        filterableColumns={filterableColumns}
       />
       <div className="rounded-md border">
         <Table>
@@ -153,7 +157,7 @@ export function ServerPaginatedDataTable<TData, TValue>({
           </TableBody>
         </Table>
       </div>
-      <DataTablePagination 
+      <DataTablePagination
         table={table}
         onPageChange={onPageChange}
         onPageSizeChange={onPageSizeChange}

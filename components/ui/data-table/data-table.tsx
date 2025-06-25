@@ -13,7 +13,7 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { ChevronDown, Download, Search, X } from "lucide-react";
+import { ChevronDown, Download, Search, X, Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -70,23 +70,84 @@ export function DataTable<TData, TValue>({
   isLoading = false,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
-  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
-  const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});
+  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
+    []
+  );
+  const [columnVisibility, setColumnVisibility] =
+    React.useState<VisibilityState>({});
   const [rowSelection, setRowSelection] = React.useState({});
   const [globalFilter, setGlobalFilter] = React.useState("");
+  const [isMounted, setIsMounted] = React.useState(false);
+
+  // Use useEffect to set mounted state
+  React.useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  // Memoize the data to prevent unnecessary re-renders
+  const memoizedData = React.useMemo(() => data || [], [data]);
+
+  // Memoize the columns to prevent unnecessary re-renders
+  const memoizedColumns = React.useMemo(() => columns, [columns]);
+
+  // Memoize the state setters to prevent re-creation on every render
+  const handleSortingChange = React.useCallback(
+    (updater: any) => {
+      if (isMounted) {
+        setSorting(updater);
+      }
+    },
+    [isMounted]
+  );
+
+  const handleColumnFiltersChange = React.useCallback(
+    (updater: any) => {
+      if (isMounted) {
+        setColumnFilters(updater);
+      }
+    },
+    [isMounted]
+  );
+
+  const handleColumnVisibilityChange = React.useCallback(
+    (updater: any) => {
+      if (isMounted) {
+        setColumnVisibility(updater);
+      }
+    },
+    [isMounted]
+  );
+
+  const handleRowSelectionChange = React.useCallback(
+    (updater: any) => {
+      if (isMounted) {
+        setRowSelection(updater);
+      }
+    },
+    [isMounted]
+  );
+
+  const handleGlobalFilterChange = React.useCallback(
+    (updater: any) => {
+      if (isMounted) {
+        setGlobalFilter(updater);
+      }
+    },
+    [isMounted]
+  );
 
   const table = useReactTable({
-    data: data || [],
-    columns,
-    onSortingChange: setSorting,
-    onColumnFiltersChange: setColumnFilters,
+    data: memoizedData,
+    columns: memoizedColumns,
+    onSortingChange: handleSortingChange,
+    onColumnFiltersChange: handleColumnFiltersChange,
     getCoreRowModel: getCoreRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
-    onColumnVisibilityChange: setColumnVisibility,
-    onRowSelectionChange: setRowSelection,
-    onGlobalFilterChange: setGlobalFilter,
+    onColumnVisibilityChange: handleColumnVisibilityChange,
+    onRowSelectionChange: handleRowSelectionChange,
+    onGlobalFilterChange: handleGlobalFilterChange,
     globalFilterFn: "includesString",
     state: {
       sorting,
@@ -102,12 +163,69 @@ export function DataTable<TData, TValue>({
     },
   });
 
-  const handleExport = () => {
-    if (onExport) {
-      const exportData = table.getFilteredRowModel().rows.map((row) => row.original);
+  const handleExport = React.useCallback(() => {
+    if (onExport && isMounted) {
+      const exportData = table
+        .getFilteredRowModel()
+        .rows.map((row) => row.original);
       onExport(exportData);
     }
-  };
+  }, [onExport, table, isMounted]);
+
+  const handleGlobalFilterInput = React.useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      if (isMounted) {
+        setGlobalFilter(event.target.value);
+      }
+    },
+    [isMounted]
+  );
+
+  const clearGlobalFilter = React.useCallback(() => {
+    if (isMounted) {
+      setGlobalFilter("");
+    }
+  }, [isMounted]);
+
+  // Don't render the table until the component is mounted
+  if (!isMounted) {
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="flex flex-1 items-center space-x-2">
+            <div className="relative w-full max-w-sm">
+              <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder={searchPlaceholder}
+                value=""
+                disabled
+                className="h-9 pl-8 pr-8"
+              />
+            </div>
+          </div>
+        </div>
+        <div className="rounded-md border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Loading...</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <TableRow>
+                <TableCell className="h-24 text-center">
+                  <div className="flex items-center justify-center">
+                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                    <span className="ml-2 text-muted-foreground">Initializing table...</span>
+                  </div>
+                </TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -118,7 +236,7 @@ export function DataTable<TData, TValue>({
             <Input
               placeholder={searchPlaceholder}
               value={globalFilter ?? ""}
-              onChange={(event) => setGlobalFilter(event.target.value)}
+              onChange={handleGlobalFilterInput}
               className="h-9 pl-8 pr-8"
             />
             {globalFilter && (
@@ -126,7 +244,7 @@ export function DataTable<TData, TValue>({
                 variant="ghost"
                 size="icon"
                 className="absolute right-0 top-0 h-9 w-9"
-                onClick={() => setGlobalFilter("")}
+                onClick={clearGlobalFilter}
               >
                 <X className="h-4 w-4" />
               </Button>
@@ -169,7 +287,9 @@ export function DataTable<TData, TValue>({
                       key={column.id}
                       className="capitalize"
                       checked={column.getIsVisible()}
-                      onCheckedChange={(value) => column.toggleVisibility(!!value)}
+                      onCheckedChange={(value) =>
+                        column.toggleVisibility(!!value)
+                      }
                     >
                       {column.id}
                     </DropdownMenuCheckboxItem>
@@ -189,7 +309,10 @@ export function DataTable<TData, TValue>({
                     <TableHead key={header.id}>
                       {header.isPlaceholder
                         ? null
-                        : flexRender(header.column.columnDef.header, header.getContext())}
+                        : flexRender(
+                            header.column.columnDef.header,
+                            header.getContext()
+                          )}
                     </TableHead>
                   );
                 })}
@@ -199,23 +322,38 @@ export function DataTable<TData, TValue>({
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={columns.length} className="h-24 text-center">
-                  Loading...
+                <TableCell
+                  colSpan={columns.length}
+                  className="h-24 text-center"
+                >
+                  <div className="flex items-center justify-center">
+                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                    <span className="ml-2 text-muted-foreground">Loading...</span>
+                  </div>
                 </TableCell>
               </TableRow>
             ) : table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map((row) => (
-                <TableRow key={row.id} data-state={row.getIsSelected() && "selected"}>
+                <TableRow
+                  key={row.id}
+                  data-state={row.getIsSelected() && "selected"}
+                >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id}>
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                      {flexRender(
+                        cell.column.columnDef.cell,
+                        cell.getContext()
+                      )}
                     </TableCell>
                   ))}
                 </TableRow>
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={columns.length} className="h-24 text-center">
+                <TableCell
+                  colSpan={columns.length}
+                  className="h-24 text-center"
+                >
                   No results.
                 </TableCell>
               </TableRow>

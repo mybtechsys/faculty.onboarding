@@ -43,9 +43,12 @@ export default function SchedulePage() {
       await createScheduleMutation.mutateAsync(schedule);
       setIsAddDialogOpen(false);
       toast.success("Schedule added successfully");
-    } catch (error) {
-      toast.error("Failed to add schedule");
+    } catch (error: any) {
+      // Show specific error message from backend
+      const errorMessage = error.message || "Failed to add schedule";
+      toast.error(errorMessage);
       console.error("Error adding schedule:", error);
+      // Don't close dialog on error so user can try again
     }
   };
 
@@ -59,21 +62,25 @@ export default function SchedulePage() {
       setIsEditDialogOpen(false);
       setSelectedSchedule(null);
       toast.success("Schedule updated successfully");
-    } catch (error) {
-      toast.error("Failed to update schedule");
+    } catch (error: any) {
+      // Show specific error message from backend
+      const errorMessage = error.message || "Failed to update schedule";
+      toast.error(errorMessage);
       console.error("Error updating schedule:", error);
     }
   };
 
   // Function to toggle schedule status
-  const handleToggleStatus = async (id: string) => {
-    try {
-      await toggleStatusMutation.mutateAsync(id);
-      toast.success("Schedule status updated");
-    } catch (error) {
-      toast.error("Failed to update schedule status");
-      console.error("Error toggling schedule status:", error);
-    }
+  const handleToggleStatus = (id: string) => {
+    toggleStatusMutation.mutate(id, {
+      onSuccess: () => {
+        toast.success("Schedule status updated successfully");
+      },
+      onError: (error: any) => {
+        const errorMessage = error.message || "Failed to update schedule status";
+        toast.error(errorMessage);
+      },
+    });
   };
 
   // Function to open edit dialog
@@ -87,8 +94,10 @@ export default function SchedulePage() {
     try {
       await deleteScheduleMutation.mutateAsync(id);
       toast.success("Schedule deleted successfully");
-    } catch (error) {
-      toast.error("Failed to delete schedule");
+    } catch (error: any) {
+      // Show specific error message from backend
+      const errorMessage = error.message || "Failed to delete schedule";
+      toast.error(errorMessage);
       console.error("Error deleting schedule:", error);
     }
   };
@@ -112,6 +121,7 @@ export default function SchedulePage() {
         schedules={schedules}
         onEdit={handleEdit}
         onToggleStatus={handleToggleStatus}
+        toggleStatusMutation={toggleStatusMutation}
         onDelete={handleDeleteSchedule}
         isLoading={isLoading}
       />
@@ -120,6 +130,7 @@ export default function SchedulePage() {
         open={isAddDialogOpen}
         onOpenChange={setIsAddDialogOpen}
         onAdd={handleAddSchedule}
+        isLoading={createScheduleMutation.isPending}
       />
 
       {selectedSchedule && (
@@ -128,6 +139,7 @@ export default function SchedulePage() {
           onOpenChange={setIsEditDialogOpen}
           schedule={selectedSchedule}
           onSave={handleEditSchedule}
+          isLoading={updateScheduleMutation.isPending}
         />
       )}
     </div>

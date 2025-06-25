@@ -3,22 +3,26 @@ import { InstituteData } from "@/app/dashboard/institutes/data/schema";
 // Program data types and interfaces matching backend DTOs
 export interface ProgramData {
   id: string;
-  office: string;
   shortName: string;
   name: string;
   status: string;
   focalPerson: string;
+  instituteId?: string;
+  institute?: InstituteData;
   createdAt?: string;
   updatedAt?: string;
-  institute: InstituteData;
 }
 
 export type CreateProgramRequest = Omit<
   ProgramData,
-  "id" | "createdAt" | "updatedAt"
->;
+  "id" | "createdAt" | "updatedAt" | "institute"
+> & {
+  instituteId: string;
+};
 
-export type UpdateProgramRequest = Omit<ProgramData, "createdAt" | "updatedAt">;
+export type UpdateProgramRequest = Omit<ProgramData, "createdAt" | "updatedAt" | "institute"> & {
+  instituteId: string;
+};
 
 export interface ProgramResponse {
   success: boolean;

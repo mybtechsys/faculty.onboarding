@@ -13,7 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
+import { StatusSwitch } from "@/components/mappers/status-switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   AlertDialog,
@@ -32,6 +32,7 @@ interface RoomTableProps {
   rooms: RoomData[];
   onEdit: (room: RoomData) => void;
   onToggleStatus: (id: string) => void;
+  toggleStatusMutation?: any;
   onDelete: (id: string) => void;
   isLoading?: boolean;
 }
@@ -40,6 +41,7 @@ export function RoomTable({
   rooms,
   onEdit,
   onToggleStatus,
+  toggleStatusMutation,
   onDelete,
   isLoading = false,
 }: RoomTableProps) {
@@ -153,17 +155,17 @@ export function RoomTable({
       cell: ({ row }) => {
         const room = row.original;
         return (
-          <div className="flex items-center gap-2">
-            <Switch
-              checked={room.status === "active"}
-              onCheckedChange={() => onToggleStatus(room.id)}
-            />
-            <Badge
-              variant={room.status === "active" ? "default" : "secondary"}
-            >
-              {room.status === "active" ? "Active" : "Inactive"}
-            </Badge>
-          </div>
+          <StatusSwitch
+            checked={room.status === "active"}
+            onToggle={() => onToggleStatus(room.id)}
+            mutationFn={
+              toggleStatusMutation
+                ? () => toggleStatusMutation.mutateAsync(room.id)
+                : undefined
+            }
+            id={`status-switch-${room.id}`}
+            entityName={`${room.name}`}
+          />
         );
       },
       filterFn: (row, id, value) => {

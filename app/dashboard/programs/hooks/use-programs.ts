@@ -4,12 +4,12 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/api";
 import { usePaginatedQuery } from "@/hooks/use-paginated-query";
 import { PaginationParams } from "@/lib/types/pagination";
-import type { 
-  ProgramData, 
-  CreateProgramRequest, 
+import type {
+  ProgramData,
+  CreateProgramRequest,
   UpdateProgramRequest,
   ProgramListResponse,
-  ProgramResponse 
+  ProgramResponse,
 } from "../data/schema";
 
 const BASE_URL = "/programs"; // Points to Next.js API route
@@ -23,7 +23,7 @@ export function usePrograms() {
       try {
         const response = await api.get(BASE_URL);
         const data = response.data;
-        
+
         // Handle wrapped response with data.content property (Spring Boot Page)
         if (data && data.data && Array.isArray(data.data.content)) {
           return data.data.content;
@@ -40,7 +40,7 @@ export function usePrograms() {
         if (data && Array.isArray(data.content)) {
           return data.content;
         }
-        
+
         console.warn("Unexpected programs data format:", data);
         return [];
       } catch (error) {
@@ -87,8 +87,14 @@ export function useCreateProgram() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error("Failed to create program:", error);
+      // Extract error message from response
+      const errorMessage =
+        error.response?.data?.message ||
+        error.message ||
+        "Failed to create program";
+      throw new Error(errorMessage);
     },
   });
 }
@@ -97,9 +103,16 @@ export function useCreateProgram() {
 export function useUpdateProgram() {
   const queryClient = useQueryClient();
 
-  return useMutation<ProgramData, Error, { id: string; data: UpdateProgramRequest }>({
+  return useMutation<
+    ProgramData,
+    Error,
+    { id: string; data: UpdateProgramRequest }
+  >({
     mutationFn: async ({ id, data }) => {
-      const response = await api.put<ProgramResponse>(`${BASE_URL}/${id}`, data);
+      const response = await api.put<ProgramResponse>(
+        `${BASE_URL}/${id}`,
+        data
+      );
       if (!response.data.data) {
         throw new Error(response.data.message || "Failed to update program");
       }
@@ -109,8 +122,14 @@ export function useUpdateProgram() {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: [...QUERY_KEY, variables.id] });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error("Failed to update program:", error);
+      // Extract error message from response
+      const errorMessage =
+        error.response?.data?.message ||
+        error.message ||
+        "Failed to update program";
+      throw new Error(errorMessage);
     },
   });
 }
@@ -126,8 +145,14 @@ export function useDeleteProgram() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error("Failed to delete program:", error);
+      // Extract error message from response
+      const errorMessage =
+        error.response?.data?.message ||
+        error.message ||
+        "Failed to delete program";
+      throw new Error(errorMessage);
     },
   });
 }
@@ -138,7 +163,9 @@ export function useToggleProgramStatus() {
 
   return useMutation<ProgramData, Error, string>({
     mutationFn: async (id) => {
-      const { data } = await api.patch<ProgramResponse>(`${BASE_URL}/${id}/toggle-status`);
+      const { data } = await api.patch<ProgramResponse>(
+        `${BASE_URL}/${id}/toggle-status`
+      );
       if (!data.data) {
         throw new Error(data.message || "Failed to toggle program status");
       }
@@ -149,14 +176,22 @@ export function useToggleProgramStatus() {
       await queryClient.cancelQueries({ queryKey: QUERY_KEY });
 
       // Snapshot the previous value
-      const previousPrograms = queryClient.getQueryData<ProgramData[]>(QUERY_KEY);
+      const previousPrograms =
+        queryClient.getQueryData<ProgramData[]>(QUERY_KEY);
 
       // Optimistically update the cache
       if (previousPrograms) {
-        queryClient.setQueryData<ProgramData[]>(QUERY_KEY, 
-          previousPrograms.map(program => 
-            program.id === id 
-              ? { ...program, status: program.status?.toLowerCase() === 'active' ? 'inactive' : 'active' }
+        queryClient.setQueryData<ProgramData[]>(
+          QUERY_KEY,
+          previousPrograms.map((program) =>
+            program.id === id
+              ? {
+                  ...program,
+                  status:
+                    program.status?.toLowerCase() === "active"
+                      ? "inactive"
+                      : "active",
+                }
               : program
           )
         );
@@ -168,27 +203,35 @@ export function useToggleProgramStatus() {
     onSuccess: (data, id) => {
       // Log the response to debug
       console.log("Toggle status response:", data);
-      
+
       // Update the cache with the actual response
       const programs = queryClient.getQueryData<ProgramData[]>(QUERY_KEY);
       if (programs) {
-        queryClient.setQueryData<ProgramData[]>(QUERY_KEY,
-          programs.map(program => 
-            program.id === id ? data : program
-          )
+        queryClient.setQueryData<ProgramData[]>(
+          QUERY_KEY,
+          programs.map((program) => (program.id === id ? data : program))
         );
       }
-      
+
       // Also invalidate to ensure consistency
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: [...QUERY_KEY, id] });
     },
-    onError: (error, id, context) => {
+    onError: (error: any, id, context) => {
       console.error("Failed to toggle program status:", error);
       // If the mutation fails, use the context returned from onMutate to roll back
       if (context?.previousPrograms) {
-        queryClient.setQueryData<ProgramData[]>(QUERY_KEY, context.previousPrograms);
+        queryClient.setQueryData<ProgramData[]>(
+          QUERY_KEY,
+          context.previousPrograms
+        );
       }
+      // Extract error message from response
+      const errorMessage =
+        error.response?.data?.message ||
+        error.message ||
+        "Failed to toggle program status";
+      throw new Error(errorMessage);
     },
   });
 }

@@ -43,6 +43,15 @@ export function useCreateSection() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
     },
+    onError: (error: any) => {
+      console.error("Failed to create section:", error);
+      // Extract error message from response
+      const errorMessage = 
+        error.response?.data?.message || 
+        error.message || 
+        "Failed to create section";
+      throw new Error(errorMessage);
+    },
   });
 }
 
@@ -56,6 +65,15 @@ export function useUpdateSection() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
     },
+    onError: (error: any) => {
+      console.error("Failed to update section:", error);
+      // Extract error message from response
+      const errorMessage = 
+        error.response?.data?.message || 
+        error.message || 
+        "Failed to update section";
+      throw new Error(errorMessage);
+    },
   });
 }
 
@@ -67,6 +85,15 @@ export function useDeleteSection() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+    },
+    onError: (error: any) => {
+      console.error("Failed to delete section:", error);
+      // Extract error message from response
+      const errorMessage = 
+        error.response?.data?.message || 
+        error.message || 
+        "Failed to delete section";
+      throw new Error(errorMessage);
     },
   });
 }
@@ -80,6 +107,15 @@ export function useToggleSectionStatus() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+    },
+    onError: (error: any) => {
+      console.error("Failed to toggle section status:", error);
+      // Extract error message from response
+      const errorMessage = 
+        error.response?.data?.message || 
+        error.message || 
+        "Failed to toggle section status";
+      throw new Error(errorMessage);
     },
   });
 }

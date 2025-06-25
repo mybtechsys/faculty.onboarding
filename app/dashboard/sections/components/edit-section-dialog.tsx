@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useEffect } from "react";
+import { Loader2 } from "lucide-react";
 import type { SectionData, Semester, YearLevel, Status } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
@@ -79,6 +80,7 @@ interface EditSectionDialogProps {
   onOpenChange: (open: boolean) => void;
   section: SectionData;
   onSave: (section: SectionData) => void;
+  isLoading?: boolean;
 }
 
 export function EditSectionDialog({
@@ -86,6 +88,7 @@ export function EditSectionDialog({
   onOpenChange,
   section,
   onSave,
+  isLoading = false,
 }: EditSectionDialogProps) {
   // Initialize the form
   const form = useForm<FormValues>({
@@ -287,10 +290,14 @@ export function EditSectionDialog({
                 type="button"
                 variant="outline"
                 onClick={() => onOpenChange(false)}
+                disabled={isLoading}
               >
                 Cancel
               </Button>
-              <Button type="submit">Save Changes</Button>
+              <Button type="submit" disabled={isLoading}>
+                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Save Changes
+              </Button>
             </DialogFooter>
           </form>
         </Form>

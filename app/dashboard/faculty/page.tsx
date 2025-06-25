@@ -50,9 +50,13 @@ export default function FacultyPage() {
       await createFacultyMutation.mutateAsync(faculty);
       setIsAddDialogOpen(false);
       toast.success("Faculty member added successfully");
-    } catch (error) {
-      toast.error("Failed to add faculty member");
+      // Form will be reset when dialog closes and reopens
+    } catch (error: any) {
+      // Show specific error message from backend
+      const errorMessage = error.message || "Failed to add faculty member";
+      toast.error(errorMessage);
       console.error("Error adding faculty:", error);
+      // Don't close dialog on error so user can try again
     }
   };
 
@@ -66,21 +70,25 @@ export default function FacultyPage() {
       setIsEditDialogOpen(false);
       setSelectedFaculty(null);
       toast.success("Faculty member updated successfully");
-    } catch (error) {
-      toast.error("Failed to update faculty member");
+    } catch (error: any) {
+      // Show specific error message from backend
+      const errorMessage = error.message || "Failed to update faculty member";
+      toast.error(errorMessage);
       console.error("Error updating faculty:", error);
     }
   };
 
   // Function to toggle faculty status
-  const handleToggleStatus = async (id: string) => {
-    try {
-      await toggleStatusMutation.mutateAsync(id);
-      toast.success("Faculty status updated");
-    } catch (error) {
-      toast.error("Failed to update faculty status");
-      console.error("Error toggling faculty status:", error);
-    }
+  const handleToggleStatus = (id: string) => {
+    toggleStatusMutation.mutate(id, {
+      onSuccess: () => {
+        toast.success("Faculty status updated successfully");
+      },
+      onError: (error: any) => {
+        const errorMessage = error.message || "Failed to update faculty status";
+        toast.error(errorMessage);
+      },
+    });
   };
 
   // Function to open edit dialog
@@ -94,8 +102,10 @@ export default function FacultyPage() {
     try {
       await deleteFacultyMutation.mutateAsync(id);
       toast.success("Faculty member deleted successfully");
-    } catch (error) {
-      toast.error("Failed to delete faculty member");
+    } catch (error: any) {
+      // Show specific error message from backend
+      const errorMessage = error.message || "Failed to delete faculty member";
+      toast.error(errorMessage);
       console.error("Error deleting faculty:", error);
     }
   };
@@ -130,6 +140,7 @@ export default function FacultyPage() {
         onView={handleView}
         onEdit={handleEdit}
         onToggleStatus={handleToggleStatus}
+        toggleStatusMutation={toggleStatusMutation}
         onDelete={handleDeleteFaculty}
         isLoading={isLoading}
       />
@@ -138,6 +149,7 @@ export default function FacultyPage() {
         open={isAddDialogOpen}
         onOpenChange={setIsAddDialogOpen}
         onAdd={handleAddFaculty}
+        isLoading={createFacultyMutation.isPending}
       />
 
       {selectedFaculty && (
@@ -146,6 +158,7 @@ export default function FacultyPage() {
           onOpenChange={setIsEditDialogOpen}
           faculty={selectedFaculty}
           onSave={handleEditFaculty}
+          isLoading={updateFacultyMutation.isPending}
         />
       )}
     </div>

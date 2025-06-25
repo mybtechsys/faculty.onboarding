@@ -15,7 +15,7 @@ export interface Faculty extends BaseEntity {
   enroll: "Yes" | "No";
   name: string;
   citation: string;
-  status: "active" | "inactive";
+  status: "ACTIVE" | "INACTIVE";
   reportsTo: string;
 }
 
@@ -28,7 +28,7 @@ export interface FacultyFormData {
   enroll: "Yes" | "No";
   name: string;
   citation: string;
-  status: "active" | "inactive";
+  status: "ACTIVE" | "INACTIVE";
   reportsTo: string;
 }
 
@@ -36,7 +36,7 @@ export interface FacultyFormData {
 export interface Institute extends BaseEntity {
   name: string;
   code: string;
-  status: "active" | "inactive";
+  status: "ACTIVE" | "INACTIVE";
   address?: string;
   description?: string;
 }
@@ -44,7 +44,7 @@ export interface Institute extends BaseEntity {
 export interface InstituteFormData {
   name: string;
   code: string;
-  status: "active" | "inactive";
+  status: "ACTIVE" | "INACTIVE";
   address?: string;
   description?: string;
 }
@@ -56,7 +56,7 @@ export interface User extends BaseEntity {
   firstName: string;
   lastName: string;
   role: string;
-  status: "active" | "inactive";
+  status: "ACTIVE" | "INACTIVE";
 }
 
 export interface UserFormData {
@@ -65,7 +65,7 @@ export interface UserFormData {
   firstName: string;
   lastName: string;
   role: string;
-  status: "active" | "inactive";
+  status: "ACTIVE" | "INACTIVE";
   password?: string;
 }
 
@@ -74,7 +74,7 @@ export interface Program extends BaseEntity {
   name: string;
   code: string;
   description?: string;
-  status: "active" | "inactive";
+  status: "ACTIVE" | "INACTIVE";
   duration?: string;
   credits?: number;
 }
@@ -83,7 +83,7 @@ export interface ProgramFormData {
   name: string;
   code: string;
   description?: string;
-  status: "active" | "inactive";
+  status: "ACTIVE" | "INACTIVE";
   duration?: string;
   credits?: number;
 }
@@ -94,7 +94,7 @@ export interface Subject extends BaseEntity {
   code: string;
   description?: string;
   credits: number;
-  status: "active" | "inactive";
+  status: "ACTIVE" | "INACTIVE";
 }
 
 export interface SubjectFormData {
@@ -102,7 +102,7 @@ export interface SubjectFormData {
   code: string;
   description?: string;
   credits: number;
-  status: "active" | "inactive";
+  status: "ACTIVE" | "INACTIVE";
 }
 
 // Room Types
@@ -111,7 +111,7 @@ export interface Room extends BaseEntity {
   building: string;
   capacity: number;
   type: string;
-  status: "active" | "inactive";
+  status: "ACTIVE" | "INACTIVE";
   facilities?: string[];
 }
 
@@ -120,7 +120,7 @@ export interface RoomFormData {
   building: string;
   capacity: number;
   type: string;
-  status: "active" | "inactive";
+  status: "ACTIVE" | "INACTIVE";
   facilities?: string[];
 }
 
@@ -132,7 +132,7 @@ export interface Schedule extends BaseEntity {
   dayOfWeek: string;
   startTime: string;
   endTime: string;
-  status: "active" | "inactive";
+  status: "ACTIVE" | "INACTIVE";
 }
 
 export interface ScheduleFormData {
@@ -142,7 +142,7 @@ export interface ScheduleFormData {
   dayOfWeek: string;
   startTime: string;
   endTime: string;
-  status: "active" | "inactive";
+  status: "ACTIVE" | "INACTIVE";
 }
 
 // Section Types
@@ -150,14 +150,14 @@ export interface Section extends BaseEntity {
   name: string;
   programId: string;
   capacity: number;
-  status: "active" | "inactive";
+  status: "ACTIVE" | "INACTIVE";
 }
 
 export interface SectionFormData {
   name: string;
   programId: string;
   capacity: number;
-  status: "active" | "inactive";
+  status: "ACTIVE" | "INACTIVE";
 }
 
 // Curriculum Types
@@ -165,7 +165,7 @@ export interface Curriculum extends BaseEntity {
   name: string;
   programId: string;
   subjectIds: string[];
-  status: "active" | "inactive";
+  status: "ACTIVE" | "INACTIVE";
   description?: string;
 }
 
@@ -173,7 +173,7 @@ export interface CurriculumFormData {
   name: string;
   programId: string;
   subjectIds: string[];
-  status: "active" | "inactive";
+  status: "ACTIVE" | "INACTIVE";
   description?: string;
 }
 
@@ -184,7 +184,7 @@ export interface Course extends BaseEntity {
   subjectId: string;
   facultyId: string;
   sectionId: string;
-  status: "active" | "inactive";
+  status: "ACTIVE" | "INACTIVE";
 }
 
 export interface CourseFormData {
@@ -193,7 +193,7 @@ export interface CourseFormData {
   subjectId: string;
   facultyId: string;
   sectionId: string;
-  status: "active" | "inactive";
+  status: "ACTIVE" | "INACTIVE";
 }
 
 // API Response Types

@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useEffect } from "react";
+import { Loader2 } from "lucide-react";
 import type { ScheduleData } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
@@ -53,6 +54,7 @@ interface EditScheduleDialogProps {
   onOpenChange: (open: boolean) => void;
   schedule: ScheduleData;
   onSave: (schedule: ScheduleData) => void;
+  isLoading?: boolean;
 }
 
 export function EditScheduleDialog({
@@ -60,6 +62,7 @@ export function EditScheduleDialog({
   onOpenChange,
   schedule,
   onSave,
+  isLoading = false,
 }: EditScheduleDialogProps) {
   // Initialize the form
   const form = useForm<FormValues>({
@@ -281,10 +284,14 @@ export function EditScheduleDialog({
                 type="button"
                 variant="outline"
                 onClick={() => onOpenChange(false)}
+                disabled={isLoading}
               >
                 Cancel
               </Button>
-              <Button type="submit">Save Changes</Button>
+              <Button type="submit" disabled={isLoading}>
+                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Save Changes
+              </Button>
             </DialogFooter>
           </form>
         </Form>

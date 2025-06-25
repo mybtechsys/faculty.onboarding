@@ -4,7 +4,7 @@ export interface InstituteData {
   shortName: string;
   name: string;
   location: string;
-  status: "active" | "inactive";
+  status: "ACTIVE" | "INACTIVE";
 }
 
 // Create institute DTO
@@ -12,7 +12,7 @@ export interface CreateInstituteData {
   shortName: string;
   name: string;
   location: string;
-  status: "active" | "inactive";
+  status: "ACTIVE" | "INACTIVE";
 }
 
 // Update institute DTO

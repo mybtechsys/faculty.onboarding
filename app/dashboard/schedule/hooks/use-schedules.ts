@@ -90,8 +90,14 @@ export function useCreateSchedule() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error("Failed to create schedule:", error);
+      // Extract error message from response
+      const errorMessage = 
+        error.response?.data?.message || 
+        error.message || 
+        "Failed to create schedule";
+      throw new Error(errorMessage);
     },
   });
 }
@@ -112,8 +118,14 @@ export function useUpdateSchedule() {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: [...QUERY_KEY, variables.id] });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error("Failed to update schedule:", error);
+      // Extract error message from response
+      const errorMessage = 
+        error.response?.data?.message || 
+        error.message || 
+        "Failed to update schedule";
+      throw new Error(errorMessage);
     },
   });
 }
@@ -129,8 +141,14 @@ export function useDeleteSchedule() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error("Failed to delete schedule:", error);
+      // Extract error message from response
+      const errorMessage = 
+        error.response?.data?.message || 
+        error.message || 
+        "Failed to delete schedule";
+      throw new Error(errorMessage);
     },
   });
 }
@@ -151,8 +169,14 @@ export function useToggleScheduleStatus() {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: [...QUERY_KEY, id] });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error("Failed to toggle schedule status:", error);
+      // Extract error message from response
+      const errorMessage = 
+        error.response?.data?.message || 
+        error.message || 
+        "Failed to toggle schedule status";
+      throw new Error(errorMessage);
     },
   });
 }

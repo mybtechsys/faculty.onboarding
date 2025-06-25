@@ -31,6 +31,17 @@ export function usePaginatedQuery<T>({
         ...(params?.sortDirection && { sortDirection: params.sortDirection }),
       });
 
+      // Add filter parameters
+      if (params?.filters) {
+        Object.entries(params.filters).forEach(([key, value]) => {
+          if (Array.isArray(value)) {
+            value.forEach(v => queryParams.append(`filter.${key}`, v));
+          } else if (value) {
+            queryParams.append(`filter.${key}`, value);
+          }
+        });
+      }
+
       const response = await api.get<ApiPaginatedResponse<T>>(`${endpoint}?${queryParams}`);
       const data = response.data;
 
