@@ -7,7 +7,7 @@ import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import type { RoomData } from "../data/schema";
-import { offices } from "@/app/dashboard/rooms/constants";
+import { useInstitutes } from "@/app/dashboard/institutes/hooks/use-institutes";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -39,13 +39,14 @@ import {
 
 // Define the form schema
 const formSchema = z.object({
-  name: z.string().min(3, "Name must be at least 3 characters"),
-  lecture: z.boolean(),
-  lab: z.boolean(),
-  location: z.string().min(3, "Location must be at least 3 characters"),
-  primaryOffice: z.string().min(1, "Primary office is required"),
-  secondaryOffice: z.string().optional(),
-  status: z.enum(["active", "inactive"]),
+  roomNumber: z.string().min(1, "Room number is required").max(50),
+  isLecture: z.boolean(),
+  isLaboratory: z.boolean(),
+  capacity: z.number().int().min(0).optional(),
+  equipment: z.string().max(1000).optional(),
+  location: z.string().max(200).optional(),
+  institutePrimaryId: z.string().optional(),
+  instituteSecondaryId: z.string().optional(),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -53,7 +54,7 @@ type FormValues = z.infer<typeof formSchema>;
 interface AddRoomDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onAdd: (room: Omit<RoomData, "id">) => void;
+  onAdd: (room: Omit<RoomData, "id" | "createdAt" | "updatedAt" | "institutePrimary" | "instituteSecondary">) => void;
   isLoading?: boolean;
 }
 
@@ -63,18 +64,20 @@ export function AddRoomDialog({
   onAdd,
   isLoading = false,
 }: AddRoomDialogProps) {
+  const { institutes } = useInstitutes();
 
   // Initialize the form
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      name: "",
-      lecture: false,
-      lab: false,
+      roomNumber: "",
+      isLecture: false,
+      isLaboratory: false,
+      capacity: undefined,
+      equipment: "",
       location: "",
-      primaryOffice: offices.length > 0 ? offices[0] : "",
-      secondaryOffice: "",
-      status: "active",
+      institutePrimaryId: "",
+      instituteSecondaryId: "",
     },
   });
 
@@ -82,7 +85,9 @@ export function AddRoomDialog({
   function onSubmit(values: FormValues) {
     onAdd({
       ...values,
-      secondaryOffice: (values.secondaryOffice ?? "") === "none" ? "" : (values.secondaryOffice ?? ""),
+      capacity: values.capacity || undefined,
+      institutePrimaryId: values.institutePrimaryId || undefined,
+      instituteSecondaryId: values.instituteSecondaryId || undefined,
     });
     // Don't reset form here - let the parent handle it on success
   }
@@ -107,12 +112,12 @@ export function AddRoomDialog({
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FormField
               control={form.control}
-              name="name"
+              name="roomNumber"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Name</FormLabel>
+                  <FormLabel>Room Number</FormLabel>
                   <FormControl>
-                    <Input placeholder="Science Hall 101" {...field} />
+                    <Input placeholder="101" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -122,7 +127,7 @@ export function AddRoomDialog({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
-                name="lecture"
+                name="isLecture"
                 render={({ field }) => (
                   <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
                     <FormControl>
@@ -143,7 +148,7 @@ export function AddRoomDialog({
 
               <FormField
                 control={form.control}
-                name="lab"
+                name="isLaboratory"
                 render={({ field }) => (
                   <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
                     <FormControl>
@@ -155,7 +160,7 @@ export function AddRoomDialog({
                     <div className="space-y-1 leading-none">
                       <FormLabel>Laboratory</FormLabel>
                       <FormDescription>
-                        This room can be used for lab sessions
+                        This room is equipped as a laboratory
                       </FormDescription>
                     </div>
                   </FormItem>
@@ -163,18 +168,62 @@ export function AddRoomDialog({
               />
             </div>
 
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="capacity"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Capacity</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        placeholder="30"
+                        {...field}
+                        onChange={(e) => field.onChange(e.target.value ? parseInt(e.target.value) : undefined)}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      Number of people the room can accommodate
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="location"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Location</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="Science Building, 1st Floor"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
             <FormField
               control={form.control}
-              name="location"
+              name="equipment"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Location</FormLabel>
+                  <FormLabel>Equipment</FormLabel>
                   <FormControl>
                     <Input
-                      placeholder="Science Building, 1st Floor"
+                      placeholder="Projector, whiteboard, lab equipment..."
                       {...field}
                     />
                   </FormControl>
+                  <FormDescription>
+                    List of available equipment in the room
+                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -183,23 +232,24 @@ export function AddRoomDialog({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
-                name="primaryOffice"
+                name="institutePrimaryId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Primary Office</FormLabel>
+                    <FormLabel>Primary Institute</FormLabel>
                     <Select
                       onValueChange={field.onChange}
                       defaultValue={field.value}
                     >
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="Select primary office" />
+                          <SelectValue placeholder="Select primary institute" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {offices.map((office) => (
-                          <SelectItem key={office} value={office}>
-                            {office}
+                        <SelectItem value="">None</SelectItem>
+                        {institutes?.map((institute) => (
+                          <SelectItem key={institute.id} value={institute.id}>
+                            {institute.name}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -211,24 +261,24 @@ export function AddRoomDialog({
 
               <FormField
                 control={form.control}
-                name="secondaryOffice"
+                name="instituteSecondaryId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Secondary Office</FormLabel>
+                    <FormLabel>Secondary Institute</FormLabel>
                     <Select
                       onValueChange={field.onChange}
-                      defaultValue={field.value ? field.value : 'none'}
+                      defaultValue={field.value}
                     >
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="Select secondary office (optional)" />
+                          <SelectValue placeholder="Select secondary institute" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="none">None</SelectItem>
-                        {offices.map((office) => (
-                          <SelectItem key={office} value={office}>
-                            {office}
+                        <SelectItem value="">None</SelectItem>
+                        {institutes?.map((institute) => (
+                          <SelectItem key={institute.id} value={institute.id}>
+                            {institute.name}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -239,30 +289,6 @@ export function AddRoomDialog({
               />
             </div>
 
-            <FormField
-              control={form.control}
-              name="status"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Status</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select status" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="active">Active</SelectItem>
-                      <SelectItem value="inactive">Inactive</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
 
             <DialogFooter>
               <Button

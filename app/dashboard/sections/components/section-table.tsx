@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { ColumnDef } from "@tanstack/react-table";
-import { Edit, MoreHorizontal, Trash2, ArrowUpDown } from "lucide-react";
+import { Edit, MoreHorizontal, Trash2, ArrowUpDown, Calendar } from "lucide-react";
 import type { SectionData, Semester, YearLevel, Status } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
@@ -44,6 +45,7 @@ export function SectionTable({
   onDelete,
   isLoading = false,
 }: SectionTableProps) {
+  const router = useRouter();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [sectionToDelete, setSectionToDelete] = useState<SectionData | null>(null);
 
@@ -196,6 +198,10 @@ export function SectionTable({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => router.push(`/dashboard/sections/${section.id}/schedule`)}>
+                <Calendar className="mr-2 h-4 w-4" />
+                View Schedule
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onEdit(section)}>
                 <Edit className="mr-2 h-4 w-4" />
                 Edit

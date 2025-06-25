@@ -6,8 +6,14 @@ import { NextRequest, NextResponse } from "next/server";
 export const GET = withAPIHandler(
   async (req: NextRequest, { params }: { params: Promise<{ id: string }> }) => {
     const { id } = await params;
-    const { data } = await backendApi.get(req, `/api/v1/faculty/${id}`);
-    return NextResponse.json(data, { status: 200 });
+    const response = await backendApi.get(req, `/api/v1/faculty/${id}`);
+    
+    // Extract the faculty data from the ApiResponse wrapper
+    if (response.data?.data) {
+      return NextResponse.json(response.data.data, { status: 200 });
+    }
+    
+    return NextResponse.json(response.data, { status: 200 });
   }
 );
 
@@ -16,12 +22,18 @@ export const PUT = withAPIHandler(
   async (req: NextRequest, { params }: { params: Promise<{ id: string }> }) => {
     const { id } = await params;
     const body = await req.json();
-    const { data } = await backendApi.put(
+    const response = await backendApi.put(
       req,
       `/api/v1/faculty/${id}`,
       body
     );
-    return NextResponse.json(data, { status: 200 });
+    
+    // Extract the faculty data from the ApiResponse wrapper
+    if (response.data?.data) {
+      return NextResponse.json(response.data.data, { status: 200 });
+    }
+    
+    return NextResponse.json(response.data, { status: 200 });
   }
 );
 

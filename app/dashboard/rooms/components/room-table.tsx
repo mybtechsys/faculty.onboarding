@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { ColumnDef } from "@tanstack/react-table";
-import { Edit, MoreHorizontal, Trash2, ArrowUpDown } from "lucide-react";
+import { Edit, MoreHorizontal, Trash2, ArrowUpDown, Calendar } from "lucide-react";
 import type { RoomData } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
@@ -45,6 +46,7 @@ export function RoomTable({
   onDelete,
   isLoading = false,
 }: RoomTableProps) {
+  const router = useRouter();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [roomToDelete, setRoomToDelete] = useState<RoomData | null>(null);
 
@@ -62,69 +64,96 @@ export function RoomTable({
   };
 
   const handleExport = (data: RoomData[]) => {
-    const exportData = data.map(({ id, createdAt, updatedAt, ...rest }) => ({
-      ...rest,
-      lecture: rest.lecture ? "Yes" : "No",
-      lab: rest.lab ? "Yes" : "No",
-    }));
-    exportToCSV(exportData, `rooms-export-${new Date().toISOString().split('T')[0]}`, [
-      { key: "name", label: "Name" },
-      { key: "lecture", label: "Lecture" },
-      { key: "lab", label: "Laboratory" },
-      { key: "location", label: "Location" },
-      { key: "primaryOffice", label: "Primary Office" },
-      { key: "secondaryOffice", label: "Secondary Office" },
-      { key: "status", label: "Status" },
-    ]);
+    const exportData = data.map(
+      ({
+        id,
+        createdAt,
+        updatedAt,
+        institutePrimary,
+        instituteSecondary,
+        ...rest
+      }) => ({
+        ...rest,
+        isLecture: rest.isLecture ? "Y" : "N",
+        isLaboratory: rest.isLaboratory ? "Y" : "N",
+        institutePrimary: institutePrimary?.name || "",
+        instituteSecondary: instituteSecondary?.name || "",
+      })
+    );
+    exportToCSV(
+      exportData,
+      `rooms-export-${new Date().toISOString().split("T")[0]}`,
+      [
+        { key: "roomNumber", label: "Room Number" },
+        { key: "isLecture", label: "Lecture" },
+        { key: "isLaboratory", label: "Laboratory" },
+        { key: "capacity", label: "Capacity" },
+        { key: "location", label: "Location" },
+        { key: "equipment", label: "Equipment" },
+        { key: "institutePrimary", label: "Primary Institute" },
+        { key: "instituteSecondary", label: "Secondary Institute" },
+      ]
+    );
   };
 
   const columns: ColumnDef<RoomData>[] = [
     {
-      accessorKey: "name",
-      header: ({ column }) => {
+      accessorKey: "roomNumber",
+      header: "Room Number",
+      cell: ({ row }) => {
         return (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          >
-            Name
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
+          <span className="font-medium">{row.getValue("roomNumber")}</span>
         );
       },
     },
     {
-      accessorKey: "lecture",
+      accessorKey: "isLecture",
       header: "Lecture",
       cell: ({ row }) => {
-        const isLecture = row.getValue("lecture") as boolean;
+        const isLecture = row.getValue("isLecture") as boolean;
         return (
           <div className="flex justify-center">
-            <Checkbox checked={isLecture} disabled />
+            {isLecture ? (
+              <Badge variant="default">Lecture</Badge>
+            ) : (
+              <Badge variant="secondary">No</Badge>
+            )}
           </div>
         );
       },
       filterFn: (row, id, value) => {
-        if (value === "lecture") return row.getValue(id) === true;
-        if (value === "no-lecture") return row.getValue(id) === false;
+        if (value === "yes") return row.getValue(id) === true;
+        if (value === "no") return row.getValue(id) === false;
         return true;
       },
     },
     {
-      accessorKey: "lab",
-      header: "Lab",
+      accessorKey: "isLaboratory",
+      header: "Laboratory",
       cell: ({ row }) => {
-        const isLab = row.getValue("lab") as boolean;
+        const isLaboratory = row.getValue("isLaboratory") as boolean;
         return (
           <div className="flex justify-center">
-            <Checkbox checked={isLab} disabled />
+            {isLaboratory ? (
+              <Badge variant="default">Laboratory</Badge>
+            ) : (
+              <Badge variant="secondary">No</Badge>
+            )}
           </div>
         );
       },
       filterFn: (row, id, value) => {
-        if (value === "lab") return row.getValue(id) === true;
-        if (value === "no-lab") return row.getValue(id) === false;
+        if (value === "yes") return row.getValue(id) === true;
+        if (value === "no") return row.getValue(id) === false;
         return true;
+      },
+    },
+    {
+      accessorKey: "capacity",
+      header: "Capacity",
+      cell: ({ row }) => {
+        const capacity = row.getValue("capacity") as number | undefined;
+        return capacity ? capacity : "-";
       },
     },
     {
@@ -142,12 +171,20 @@ export function RoomTable({
       },
     },
     {
-      accessorKey: "primaryOffice",
-      header: "Primary Office",
+      accessorKey: "institutePrimary",
+      header: "Primary Institute",
+      cell: ({ row }) => {
+        const institute = row.original.institutePrimary;
+        return institute?.name || "-";
+      },
     },
     {
-      accessorKey: "secondaryOffice",
-      header: "Secondary Office",
+      accessorKey: "instituteSecondary",
+      header: "Secondary Institute",
+      cell: ({ row }) => {
+        const institute = row.original.instituteSecondary;
+        return institute?.name || "-";
+      },
     },
     {
       accessorKey: "status",
@@ -156,7 +193,7 @@ export function RoomTable({
         const room = row.original;
         return (
           <StatusSwitch
-            checked={room.status === "active"}
+            checked={room.status === "ACTIVE"}
             onToggle={() => onToggleStatus(room.id)}
             mutationFn={
               toggleStatusMutation
@@ -164,7 +201,7 @@ export function RoomTable({
                 : undefined
             }
             id={`status-switch-${room.id}`}
-            entityName={`${room.name}`}
+            entityName={`Room ${room.roomNumber}`}
           />
         );
       },
@@ -187,6 +224,10 @@ export function RoomTable({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => router.push(`/dashboard/rooms/${room.id}/schedule`)}>
+                <Calendar className="mr-2 h-4 w-4" />
+                View Schedule
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onEdit(room)}>
                 <Edit className="mr-2 h-4 w-4" />
                 Edit
@@ -210,14 +251,14 @@ export function RoomTable({
     { label: "Inactive", value: "inactive" },
   ];
 
-  const roomTypeOptions = [
-    { label: "Lecture", value: "lecture" },
-    { label: "No Lecture", value: "no-lecture" },
+  const lectureOptions = [
+    { label: "Yes", value: "yes" },
+    { label: "No", value: "no" },
   ];
 
-  const labOptions = [
-    { label: "Lab", value: "lab" },
-    { label: "No Lab", value: "no-lab" },
+  const laboratoryOptions = [
+    { label: "Yes", value: "yes" },
+    { label: "No", value: "no" },
   ];
 
   return (
@@ -225,7 +266,7 @@ export function RoomTable({
       <DataTable
         columns={columns}
         data={rooms}
-        searchPlaceholder="Search rooms by name or location..."
+        searchPlaceholder="Search rooms by number or location..."
         filterableColumns={[
           {
             id: "status",
@@ -233,14 +274,14 @@ export function RoomTable({
             options: statusOptions,
           },
           {
-            id: "lecture",
-            title: "Type",
-            options: roomTypeOptions,
+            id: "isLecture",
+            title: "Lecture",
+            options: lectureOptions,
           },
           {
-            id: "lab",
-            title: "Lab",
-            options: labOptions,
+            id: "isLaboratory",
+            title: "Laboratory",
+            options: laboratoryOptions,
           },
         ]}
         onExport={handleExport}
@@ -253,7 +294,7 @@ export function RoomTable({
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             <AlertDialogDescription>
               This action cannot be undone. This will permanently delete the
-              room "{roomToDelete?.name}".
+              room "{roomToDelete?.roomNumber}".
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

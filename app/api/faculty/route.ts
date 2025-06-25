@@ -24,13 +24,28 @@ export const GET = withAPIHandler(async (req: NextRequest) => {
   const endpoint = queryString ? `/api/v1/faculty?${queryString}` : '/api/v1/faculty';
   
   const response = await backendApi.get(req, endpoint);
-  // The backend returns the data directly, not wrapped
-  return NextResponse.json(response.data, { status: 200 });
+  
+  // The backend returns an ApiResponse wrapper with data containing a Page object
+  // Extract the content array from the paginated response
+  if (response.data?.data?.content) {
+    // Return just the array of faculty for the current implementation
+    return NextResponse.json(response.data.data.content, { status: 200 });
+  }
+  
+  // Fallback to empty array if no content
+  return NextResponse.json([], { status: 200 });
 });
 
 // POST new faculty
 export const POST = withAPIHandler(async (req: NextRequest) => {
   const body = await req.json();
-  const { data } = await backendApi.post(req, "/api/v1/faculty", body);
-  return NextResponse.json(data, { status: 201 });
+  const response = await backendApi.post(req, "/api/v1/faculty", body);
+  
+  // Extract the faculty data from the ApiResponse wrapper
+  if (response.data?.data) {
+    return NextResponse.json(response.data.data, { status: 201 });
+  }
+  
+  // Fallback to the response if no wrapper
+  return NextResponse.json(response.data, { status: 201 });
 });

@@ -1,8 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { ColumnDef } from "@tanstack/react-table";
-import { Edit, Eye, MoreHorizontal, Trash2, ArrowUpDown } from "lucide-react";
+import {
+  Edit,
+  Eye,
+  MoreHorizontal,
+  Trash2,
+  ArrowUpDown,
+  Calendar,
+} from "lucide-react";
 import type { FacultyData } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
@@ -55,6 +63,7 @@ export function FacultyTable({
   onDelete,
   isLoading = false,
 }: FacultyTableProps) {
+  const router = useRouter();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [facultyToDelete, setFacultyToDelete] = useState<FacultyData | null>(
     null
@@ -130,17 +139,17 @@ export function FacultyTable({
       header: "Office",
       cell: ({ row }) => {
         const institute = row.original.institutePrimary;
-        return institute.shortName;
+        return institute?.shortName || row.getValue("officePrimary") || "N/A";
       },
       filterFn: (row, id, value) => {
         return value.includes(row.getValue(id));
       },
     },
     {
-      accessorKey: "designation",
+      accessorKey: "designationLevel",
       header: "Designation",
       cell: ({ row }) => {
-        const designation = row.getValue("designation") as string;
+        const designation = row.getValue("designationLevel") as string;
         return <DesignationLabel value={designation} />;
       },
       filterFn: (row, id, value) => {
@@ -184,6 +193,14 @@ export function FacultyTable({
               <DropdownMenuItem onClick={() => onView(faculty)}>
                 <Eye className="mr-2 h-4 w-4" />
                 View
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() =>
+                  router.push(`/dashboard/faculty/${faculty.id}/schedule`)
+                }
+              >
+                <Calendar className="mr-2 h-4 w-4" />
+                View Schedule
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onEdit(faculty)}>
                 <Edit className="mr-2 h-4 w-4" />

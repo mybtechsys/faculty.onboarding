@@ -107,21 +107,27 @@ export interface SubjectFormData {
 
 // Room Types
 export interface Room extends BaseEntity {
-  number: string;
-  building: string;
-  capacity: number;
-  type: string;
-  status: "ACTIVE" | "INACTIVE";
-  facilities?: string[];
+  roomNumber: string;
+  isLecture: boolean;
+  isLaboratory: boolean;
+  capacity?: number;
+  equipment?: string;
+  location?: string;
+  institutePrimaryId?: string;
+  instituteSecondaryId?: string;
+  institutePrimary?: Institute;
+  instituteSecondary?: Institute;
 }
 
 export interface RoomFormData {
-  number: string;
-  building: string;
-  capacity: number;
-  type: string;
-  status: "ACTIVE" | "INACTIVE";
-  facilities?: string[];
+  roomNumber: string;
+  isLecture: boolean;
+  isLaboratory: boolean;
+  capacity?: number;
+  equipment?: string;
+  location?: string;
+  institutePrimaryId?: string;
+  instituteSecondaryId?: string;
 }
 
 // Schedule Types
