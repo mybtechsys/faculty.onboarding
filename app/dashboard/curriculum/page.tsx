@@ -1,4 +1,4 @@
-"use client";
+"use client";              
 
 import { useState, useEffect } from "react";
 import { Plus } from "lucide-react";
@@ -16,6 +16,7 @@ import {
   useToggleCurriculumStatus,
 } from "./hooks/use-curriculum";
 import type { CurriculumData, CurriculumFormData } from "./data/schema";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 
 export default function CurriculumPage() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -107,6 +108,22 @@ export default function CurriculumPage() {
     }
   };
 
+  // Determine current and next academic year for filtering
+  const currentYear = new Date().getFullYear();
+  const currentAcademicYear = `${currentYear}-${currentYear + 1}`;
+  const nextAcademicYear = `${currentYear + 1}-${currentYear + 2}`;
+
+  // Helper to check if effectivity is new
+  const isNewCurriculum = (effectivity: string) => {
+    return (
+      effectivity === currentAcademicYear ||
+      effectivity === nextAcademicYear
+    );
+  };
+
+  const newCurricula = curricula.filter((c) => isNewCurriculum(c.effectivity));
+  const oldCurricula = curricula.filter((c) => !isNewCurriculum(c.effectivity));
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -122,14 +139,32 @@ export default function CurriculumPage() {
         </Button>
       </div>
 
-      <CurriculumTable
-        curricula={curricula}
-        onEdit={handleEdit}
-        onToggleStatus={handleToggleStatus}
-        toggleStatusMutation={toggleStatusMutation}
-        onDelete={handleDeleteCurriculum}
-        isLoading={isLoading}
-      />
+      <Tabs defaultValue="new" className="w-full">
+        <TabsList className="mb-4">
+          <TabsTrigger value="new">New Curriculum</TabsTrigger>
+          <TabsTrigger value="old">Old Curriculum</TabsTrigger>
+        </TabsList>
+        <TabsContent value="new">
+          <CurriculumTable
+            curricula={newCurricula}
+            onEdit={handleEdit}
+            onToggleStatus={handleToggleStatus}
+            toggleStatusMutation={toggleStatusMutation}
+            onDelete={handleDeleteCurriculum}
+            isLoading={isLoading}
+          />
+        </TabsContent>
+        <TabsContent value="old">
+          <CurriculumTable
+            curricula={oldCurricula}
+            onEdit={handleEdit}
+            onToggleStatus={handleToggleStatus}
+            toggleStatusMutation={toggleStatusMutation}
+            onDelete={handleDeleteCurriculum}
+            isLoading={isLoading}
+          />
+        </TabsContent>
+      </Tabs>
 
       <AddCurriculumDialog
         open={isAddDialogOpen}

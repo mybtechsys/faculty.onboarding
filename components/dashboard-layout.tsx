@@ -16,6 +16,7 @@ import {
   Search,
   BarChart3,
   GraduationCap,
+  CreditCard,
 } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/ui/logo";
@@ -83,6 +84,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   const peopleManagement = [
     { name: "Faculty", href: "/dashboard/faculty", icon: UserCheck },
     { name: "Users", href: "/dashboard/users", icon: User },
+    { name: "Credits", href: "/dashboard/credits", icon: CreditCard },
   ];
 
   const academicStructure = [
@@ -91,6 +93,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
     { name: "Courses", href: "/dashboard/courses", icon: Layers },
     { name: "Subjects", href: "/dashboard/subjects", icon: FileText },
     { name: "Sections", href: "/dashboard/sections", icon: Users },
+    { name: "Class Search", href: "/dashboard/class-search", icon: Search },
   ];
 
   const curriculumManagement = [

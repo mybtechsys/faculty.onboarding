@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { CourseTable } from "./components/course-table";
 import { AddCourseDialog } from "./components/add-course-dialog";
 import { EditCourseDialog } from "./components/edit-course-dialog";
+import { CourseSummaryDialog } from "./components/course-summary-dialog";
 import {
   useCourses,
   useCreateCourse,
@@ -21,6 +22,7 @@ export default function CoursesPage() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState<CourseData | null>(null);
+  const [isSummaryDialogOpen, setIsSummaryDialogOpen] = useState(false);
 
   // React Query hooks
   const { data: courses = [], isLoading, error } = useCourses();
@@ -111,10 +113,15 @@ export default function CoursesPage() {
             Manage your academic courses and their details.
           </p>
         </div>
-        <Button onClick={() => setIsAddDialogOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" />
-          Add Course
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="secondary" onClick={() => setIsSummaryDialogOpen(true)}>
+            Show Course Summary
+          </Button>
+          <Button onClick={() => setIsAddDialogOpen(true)}>
+            <Plus className="mr-2 h-4 w-4" />
+            Add Course
+          </Button>
+        </div>
       </div>
 
       <CourseTable
@@ -142,6 +149,8 @@ export default function CoursesPage() {
           isLoading={updateCourseMutation.isPending}
         />
       )}
+
+      <CourseSummaryDialog open={isSummaryDialogOpen} onOpenChange={setIsSummaryDialogOpen} />
     </div>
   );
 }

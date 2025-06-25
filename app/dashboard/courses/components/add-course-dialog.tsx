@@ -37,7 +37,14 @@ import {
 // Define the form schema
 const formSchema = z.object({
   name: z.string().min(3, "Name must be at least 3 characters"),
+  code: z.string().min(1, "Code is required"),
+  yearLevel: z.string().min(1, "Year Level is required"),
+  semester: z.string().min(1, "Semester is required"),
   units: z.string().min(1, "Units is required"),
+  lectureHrs: z.coerce.number().min(0, "Lecture hours required"),
+  labHrs: z.coerce.number().min(0, "Lab hours required"),
+  preparatoryHrs: z.coerce.number().min(0, "Preparatory hours required"),
+  types: z.union([z.string(), z.array(z.string())]).optional(),
   status: z.enum(["active", "inactive"]).default("active"),
 });
 
@@ -62,7 +69,14 @@ export function AddCourseDialog({
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: "",
+      code: "",
+      yearLevel: "",
+      semester: "",
       units: "",
+      lectureHrs: 0,
+      labHrs: 0,
+      preparatoryHrs: 0,
+      types: "",
       status: "active",
     },
   });
@@ -90,7 +104,8 @@ export function AddCourseDialog({
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <form onSubmit={form.handleSubmit(onSubmit)} >
+            <div className="grid grid-cols-2 gap-4">
             <FormField
               control={form.control}
               name="name"
@@ -106,12 +121,103 @@ export function AddCourseDialog({
             />
             <FormField
               control={form.control}
+              name="code"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Course Code</FormLabel>
+                  <FormControl>
+                    <Input placeholder="CS101" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="yearLevel"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Year Level</FormLabel>
+                  <FormControl>
+                    <Input placeholder="1st Year" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="semester"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Semester</FormLabel>
+                  <FormControl>
+                    <Input placeholder="1st Semester" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
               name="units"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Units</FormLabel>
                   <FormControl>
                     <Input placeholder="3" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="lectureHrs"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Lecture Hours</FormLabel>
+                  <FormControl>
+                    <Input type="number" placeholder="3" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="labHrs"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Lab Hours</FormLabel>
+                  <FormControl>
+                    <Input type="number" placeholder="2" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="preparatoryHrs"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Preparatory Hours</FormLabel>
+                  <FormControl>
+                    <Input type="number" placeholder="1" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="types"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Types</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Major, Minor" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -141,7 +247,9 @@ export function AddCourseDialog({
                 </FormItem>
               )}
             />
+            </div>
             <DialogFooter>
+              <div className="flex justify-end gap-2 pt-4">
               <Button
                 type="button"
                 variant="outline"
@@ -154,6 +262,7 @@ export function AddCourseDialog({
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Add Course
               </Button>
+              </div>
             </DialogFooter>
           </form>
         </Form>

@@ -6,6 +6,13 @@ export interface CourseData {
   status?: string;
   createdAt?: string;
   updatedAt?: string;
+  yearLevel?: string;
+  semester?: string;
+  lectureHrs?: number;
+  labHrs?: number;
+  preparatoryHrs?: number;
+  code?: string;
+  types?: string[] | string;
 }
 
 export type CreateCourseRequest = Omit<CourseData, "id" | "createdAt" | "updatedAt">;

@@ -13,7 +13,7 @@ export function useProgramDirectors() {
     queryKey: ["faculty", "program-directors"],
     queryFn: async () => {
       const response = await axios.get<ApiResponse<FacultyData[]>>("/api/faculty/program-directors");
-      return response.data.data;
+      return response.data.data ?? [];
     },
   });
 }
