@@ -238,7 +238,7 @@ export function FacultyTable({
             options: statusOptions,
           },
           {
-            id: "designation",
+            id: "designationLevel",
             title: "Designation",
             options: designationOptions,
           },

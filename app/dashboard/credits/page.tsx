@@ -5,81 +5,98 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { Heading } from "@/components/heading";
 import { Divider } from "@/components/divider";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 
 const sponsors = [
   {
-    name: "OpenAI",
+    name: "C",
     logo: "/logo.png",
-    url: "https://openai.com/",
   },
   {
-    name: "Vercel",
-    logo: "/vercel.svg",
-    url: "https://vercel.com/",
+    name: "R",
+    logo: "/logo.png",
+  },
+  {
+    name: "E",
+    logo: "/logo.png",
+  },
+  {
+    name: "D",
+    logo: "/logo.png",
+  },
+  {
+    name: "I",
+    logo: "/logo.png",
+  },
+  {
+    name: "T",
+    logo: "/logo.png",
+  },
+  {
+    name: "S",
+    logo: "/logo.png",
   },
 ];
 
 const contributors = [
   {
     name: "DR. ARCELITA J. GASPAR",
-    position: "Dean, Institute of Arts and Sciences",
-    role: "Project Sponsor",
+    position: "Dean",
+    department: "Institute of Arts and Sciences",
   },
   {
     name: "JOHN ERWIN B. DINLASAN",
-    position: "Dean, Institute of Information Technology and Innovation",
-    role: "Project Developer",
+    position: "Dean",
+    department: "Institute of Information Technology and Innovation",
   },
   {
     name: "ENGR. JOCELYN CHAN-ENRILE",
-    position: "Program Director, Institute of Information Technology and Innovation",
-    role: "Systems Expert",
+    position: "Program Director",
+    department: "Institute of Information Technology and Innovation",
   },
   {
     name: "PROF. KENNETH ROBERT A. HERNANDEZ",
-    position: "Program Director, Institute of Business and Accountancy",
-    role: "Systems Expert",
+    position: "Program Director",
+    department: "Institute of Business and Accountancy",
   },
   {
     name: "PROF. MICHAEL ANGELO M. MANAYAO",
-    position: "Program Director, Institute of Business and Accountancy",
-    role: "Systems Expert",
+    position: "Program Director",
+    department: "Institute of Business and Accountancy",
   },
   {
     name: "PROF. PHIL JAN S. PENA",
-    position: "Program Director, Institute of Hospitality and Tourism Management",
-    role: "Systems Expert",
+    position: "Program Director",
+    department: "Institute of Hospitality and Tourism Management",
   },
   {
     name: "DR. CORAZON R. CRUZ",
-    position: "Program Director, Institute of Arts and Sciences",
-    role: "Systems Expert",
+    position: "Program Director",
+    department: "Institute of Arts and Sciences",
   },
   {
     name: "PROF. JOHN ERICK F. CAUZON",
-    position: "Program Director, Institute of Education",
-    role: "Systems Expert",
+    position: "Program Director",
+    department: "Institute of Education",
   },
   {
     name: "CHRISTOPHER LLOYD O. MERCADO",
-    position: "Intern, Government Internship Program",
-    role: "System Designer",
+    position: "Intern",
+    department: "Government Internship Program",
   },
   {
     name: "REINA T. PAYONGAYONG",
-    position: "Faculty, Institute of Information Technology and Innovation",
-    role: "Consultant",
+    position: "Faculty",
+    department: "Institute of Information Technology and Innovation",
   },
   {
     name: "JADE MILGRACE E. ENRIQUEZ",
-    position: "Administrative Assistant, Institute of Information Technology and Innovation",
-    role: "System Tester",
+    position: "Administrative Assistant",
+    department: "Institute of Information Technology and Innovation",
   },
   {
     name: "PAULO RAY M. RAMOS",
-    position: "Intern, Government Internship Program",
-    role: "Encoder",
+    position: "Intern",
+    department: "Government Internship Program",
   },
 ];
 
@@ -93,14 +110,12 @@ const roleOrder: Record<string, number> = {
   "Encoder": 7,
 };
 
-function getContributorColSpan(role: string) {
-  return ["Project Sponsor", "Project Developer"].includes(role)
-    ? "col-span-3"
-    : "";
+function getContributorColSpan(person: { position: string; department: string }) {
+  return person.position === "Dean" ? "col-span-3" : "";
 }
 
 const sortedContributors = [...contributors].sort(
-  (a, b) => (roleOrder[a.role] || 99) - (roleOrder[b.role] || 99)
+  (a, b) => (roleOrder[a.department] || 99) - (roleOrder[b.department] || 99)
 );
 
 export default function CreditPage() {
@@ -115,29 +130,36 @@ export default function CreditPage() {
           priority
         />
         <div className="absolute inset-0 flex flex-col items-center justify-center z-10">
-          <Heading level={1} className="text-4xl font-bold text-white drop-shadow-lg">Credits</Heading>
-          <span className="mt-2 text-lg text-white/80">Faculty Onboarding System</span>
+          <div className="text-7xl font-bold bg-gradient-to-b from-white to-primary bg-clip-text text-transparent drop-shadow-lg">Credits</div>
         </div>
       </div>
 
-      <section>
-        <Heading level={2} className="mb-4">Sponsors</Heading>
-        <div className="flex flex-wrap gap-6 items-center">
-          {sponsors.map((sponsor) => (
+      <section className="relative">
+        {/* Sticky/fixed background logo for the entire page, perfectly centered */}
+        <div className="fixed inset-0 flex items-center justify-center pointer-events-none select-none z-0">
+          <Image
+            src="/logo.png"
+            alt="Sponsors Background Logo"
+            width={400}
+            height={400}
+            className="opacity-10 blur-sm grayscale"
+            aria-hidden="true"
+            priority={false}
+          />
+        </div>
+        <Heading level={2} className="mb-4 relative z-10">Sponsors</Heading>
+        <div className="flex flex-wrap gap-6 items-center justify-center relative z-10">
+          {sponsors.map((sponsor, idx) => (
             <a
-              key={sponsor.name}
-              href={sponsor.url}
+              key={`${sponsor.name}-${idx}`}
               target="_blank"
               rel="noopener noreferrer"
               className="flex flex-col items-center gap-2 hover:scale-105 transition-transform"
             >
-              <Image
-                src={sponsor.logo}
-                alt={sponsor.name}
-                width={64}
-                height={64}
-                className="rounded-lg bg-white p-2 shadow"
-              />
+              <div className="w-16 h-16 flex items-center justify-center bg-white rounded-lg shadow">
+                {/* If sponsor.logo is not available, show initials or fallback */}
+                <span className="text-lg font-bold text-primary">{sponsor.name[0]}</span>
+              </div>
             </a>
           ))}
         </div>
@@ -151,7 +173,7 @@ export default function CreditPage() {
           {sortedContributors.map((person) => (
             <Card
               key={person.name}
-              className={`flex flex-col items-center gap-4 p-6 ${getContributorColSpan(person.role)}`}
+              className={`flex flex-col items-center gap-4 p-6 ${getContributorColSpan(person)}`}
             >
               <Avatar className="w-16 h-16 mb-2">
                 <AvatarImage src="/logo.png" alt={person.name} />
@@ -163,7 +185,8 @@ export default function CreditPage() {
                 </AvatarFallback>
               </Avatar>
               <CardTitle className="text-lg font-semibold text-center">{person.name}</CardTitle>
-              <div className="text-sm text-muted-foreground text-center">{person.position}</div>
+              <div className="text-md text-center font-bold text-primary underline">{person.position}</div>
+              <div className="text-sm text-muted-foreground text-center">{person.department}</div>
             </Card>
           ))}
         </div>
