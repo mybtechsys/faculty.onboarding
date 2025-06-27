@@ -6,17 +6,26 @@ export interface FacultyData {
   facultyId: string;
   email: string;
   officePrimary: string;
-  type: "FULL_TIME" | "PART_TIME" | "ADJUNCT" | "VISITING" | "EMERITUS";
-  designationLevel:
-    | "PROFESSOR"
-    | "ASSOCIATE_PROFESSOR"
-    | "ASSISTANT_PROFESSOR"
-    | "INSTRUCTOR"
-    | "LECTURER"
-    | "INSTITUTE_HEAD"
-    | "DEAN"
-    | "VICE_DEAN"
-    | "PROGRAM_DIRECTOR";
+  type: "FULL_TIME" | "PART_TIME" | "GUEST_LECTURER" | "PERMANENT" | "CASUAL";
+  designation:
+    "PRESIDENT"|
+    "VICE_PRESIDENT"|
+    "EXECUTIVE_ASSISTANT"|
+    "ADMINISTRATIVE_ASSISTANT"|
+    "DEAN"|
+    "PROGRAM_DIRECTOR"|
+    "SUBJECT_COORDINATOR"|
+    "PRINCIPAL"|
+    "ASSISTANT_PRINCIPAL"|
+    "ACCOUNTANT"|
+    "CASHIER"|
+    "REGISTRAR"|
+    "HEAD"|
+    "STAFF"|
+    "FACULTY"|
+    "SYSTEM_ADMINISTRATOR"|
+    "SYSTEM_ENCODER";
+  degreeLevel: "DOCTORATE_DEGREE" | "MASTERS_DEGREE" | "UNDERGRADUATE_DIPLOMA";
   enroll: "Yes" | "No";
   name: string;
   citation: string;
@@ -52,16 +61,25 @@ export interface FacultyFormData {
   email: string;
   officePrimary: string;
   type: "FULL_TIME" | "PART_TIME" | "ADJUNCT" | "VISITING" | "EMERITUS";
-  designationLevel:
-    | "PROFESSOR"
-    | "ASSOCIATE_PROFESSOR"
-    | "ASSISTANT_PROFESSOR"
-    | "INSTRUCTOR"
-    | "LECTURER"
-    | "INSTITUTE_HEAD"
-    | "DEAN"
-    | "VICE_DEAN"
-    | "PROGRAM_DIRECTOR";
+  designation:
+    "PRESIDENT"|
+    "VICE_PRESIDENT"|
+    "EXECUTIVE_ASSISTANT"|
+    "ADMINISTRATIVE_ASSISTANT"|
+    "DEAN"|
+    "PROGRAM_DIRECTOR"|
+    "SUBJECT_COORDINATOR"|
+    "PRINCIPAL"|
+    "ASSISTANT_PRINCIPAL"|
+    "ACCOUNTANT"|
+    "CASHIER"|
+    "REGISTRAR"|
+    "HEAD"|
+    "STAFF"|
+    "FACULTY"|
+    "SYSTEM_ADMINISTRATOR"|
+    "SYSTEM_ENCODER";
+  degreeLevel: "DOCTORATE_DEGREE" | "MASTERS_DEGREE" | "UNDERGRADUATE_DIPLOMA";
   enroll: "Yes" | "No";
   name: string;
   citation: string;

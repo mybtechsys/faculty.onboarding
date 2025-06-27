@@ -43,12 +43,31 @@ const formSchema = z.object({
   facultyId: z.string().min(1, "Faculty ID is required"),
   email: z.string().email("Invalid email address"),
   officePrimary: z.string().min(1, "Primary office is required"),
-  type: z.enum(["Full-time", "Part-time", "Adjunct", "Visiting"]),
-  designationLevel: z.string().min(1, "Designation level is required"),
+  type: z.enum(["FULL_TIME", "PART_TIME", "GUEST_LECTURER","PERMANENT","CASUAL"]),
+  designation: z.enum([
+    "PRESIDENT",
+    "VICE_PRESIDENT",
+    "EXECUTIVE_ASSISTANT",
+    "ADMINISTRATIVE_ASSISTANT",
+    "DEAN",
+    "PROGRAM_DIRECTOR",
+    "SUBJECT_COORDINATOR",
+    "PRINCIPAL",
+    "ASSISTANT_PRINCIPAL",
+    "ACCOUNTANT",
+    "CASHIER",
+    "REGISTRAR",
+    "HEAD",
+    "STAFF",
+    "FACULTY",
+    "SYSTEM_ADMINISTRATOR",
+    "SYSTEM_ENCODER",
+  ]),
+  degreeLevel: z.enum(["DOCTORATE_DEGREE","MASTERS_DEGREE","UNDERGRADUATE_DIPLOMA"]),
   enroll: z.enum(["Yes", "No"]),
   name: z.string().min(3, "Name must be at least 3 characters"),
   citation: z.string().min(1, "Citation is required"),
-  status: z.enum(["active", "inactive"]),
+  status: z.enum(["ACTIVE", "INACTIVE"]),
   reportsTo: z.string().min(1, "Reports to is required"),
 });
 
@@ -75,7 +94,8 @@ export function AddFacultyDialog({
       email: "",
       officePrimary: "",
       type: "FULL_TIME",
-      designationLevel: "",
+      designation: "PRESIDENT",
+      degreeLevel:"DOCTORATE_DEGREE",
       enroll: "Yes",
       name: "",
       citation: "",
@@ -195,9 +215,9 @@ export function AddFacultyDialog({
                       <SelectContent>
                         <SelectItem value="FULL_TIME">Full-time</SelectItem>
                         <SelectItem value="PART_TIME">Part-time</SelectItem>
-                        <SelectItem value="ADJUNCT">Adjunct</SelectItem>
-                        <SelectItem value="VISITING">Visiting</SelectItem>
-                        <SelectItem value="EMERITUS">Emeritus</SelectItem>
+                        <SelectItem value="GUEST_LECTURER">Guest Lecturer</SelectItem>
+                        <SelectItem value="PERMANENT">Permanent</SelectItem>
+                        <SelectItem value="CASUAL">Casual</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -207,34 +227,70 @@ export function AddFacultyDialog({
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <FormField
+            <FormField
                 control={form.control}
-                name="designationLevel"
+                name="designation"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Designation Level</FormLabel>
+                    <FormLabel>Designation</FormLabel>
                     <Select
                       onValueChange={field.onChange}
                       defaultValue={field.value}
                     >
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="Select designation level" />
+                          <SelectValue placeholder="Select designation" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {designationLevels.map((level) => (
-                          <SelectItem key={level} value={level}>
-                            {level}
-                          </SelectItem>
-                        ))}
+                        <SelectItem value="PRESIDENT">President</SelectItem>
+                        <SelectItem value="VICE_PRESIDENT">Vice President</SelectItem>
+                        <SelectItem value="EXECUTIVE_ASSISTANT">Executive Assistant</SelectItem>
+                        <SelectItem value="ADMINISTRATIVE_ASSISTANT">Administrative Assistant</SelectItem>
+                        <SelectItem value="DEAN">Dean</SelectItem>
+                        <SelectItem value="PROGRAM_DIRECTOR">Program Director</SelectItem>
+                        <SelectItem value="SUBJECT_COORDINATOR">Subject Coordinator</SelectItem>
+                        <SelectItem value="PRINCIPAL">Principal</SelectItem>
+                        <SelectItem value="ASSISTANT_PRINCIPAL">Assistant Principal</SelectItem>
+                        <SelectItem value="ACCOUNTANT">Accountant</SelectItem>
+                        <SelectItem value="CASHIER">Cashier</SelectItem>
+                        <SelectItem value="REGISTRAR">Registrar</SelectItem>
+                        <SelectItem value="HEAD">Head</SelectItem>
+                        <SelectItem value="STAFF">Staff</SelectItem>
+                        <SelectItem value="FACULTY">Faculty</SelectItem>
+                        <SelectItem value="SYSTEM_ADMINISTRATOR">System Administrator</SelectItem>
+                        <SelectItem value="SYSTEM_ENCODER">System Encoder</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-
+              <FormField
+                control={form.control}
+                name="degreeLevel"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Degree Level</FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select degree level" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="DOCTORATE_DEGREE">Doctorate Degree</SelectItem>
+                        <SelectItem value="MASTERS_DEGREE">Master’s Degree</SelectItem>
+                        <SelectItem value="UNDERGRADUATE_DIPLOMA">Undergraduate Diploma</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
               <FormField
                 control={form.control}
                 name="enroll"

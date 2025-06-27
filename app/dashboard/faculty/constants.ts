@@ -15,18 +15,29 @@ export const offices = [
 ];
 
 // Sample designation levels
-export const designationLevels = [
-  "Professor",
-  "Associate Professor",
-  "Assistant Professor",
-  "Senior Lecturer",
-  "Lecturer",
-  "Instructor",
-  "Research Professor",
-  "Clinical Professor",
-  "Emeritus Professor",
-  "Adjunct Professor",
+export const designation = [
+    "PRESIDENT",
+    "VICE_PRESIDENT",
+    "EXECUTIVE_ASSISTANT",
+    "ADMINISTRATIVE_ASSISTANT",
+    "DEAN",
+    "PROGRAM_DIRECTOR",
+    "SUBJECT_COORDINATOR",
+    "PRINCIPAL",
+    "ASSISTANT_PRINCIPAL",
+    "ACCOUNTANT",
+    "CASHIER",
+    "REGISTRAR",
+    "HEAD",
+    "STAFF",
+    "FACULTY",
+    "SYSTEM_ADMINISTRATOR",
+    "SYSTEM_ENCODER",
 ];
+
+export const degreeLevel = [
+  "DOCTORATE_DEGREE","MASTERS_DEGREE","UNDERGRADUATE_DIPLOMA"
+]
 
 // Sample supervisors for "Reports To" field
 export const supervisors = [
