@@ -7,7 +7,6 @@ import {
   Edit,
   MoreHorizontal,
   Trash2,
-  ArrowUpDown,
   Building,
   Building2Icon,
   Download,
@@ -21,6 +20,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { SortableHeader } from "@/components/ui/data-table/sortable-header";
 import { Badge } from "@/components/ui/badge";
 import { StatusSwitch } from "@/components/mappers/status-switch";
 import {
@@ -120,31 +120,15 @@ export function ProgramTable({
     },
     {
       accessorKey: "shortName",
-      header: ({ column }) => {
-        return (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          >
-            Short Name
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        );
-      },
+      header: ({ column }) => (
+        <SortableHeader column={column}>Short Name</SortableHeader>
+      ),
     },
     {
       accessorKey: "name",
-      header: ({ column }) => {
-        return (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          >
-            Name
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        );
-      },
+      header: ({ column }) => (
+        <SortableHeader column={column}>Name</SortableHeader>
+      ),
     },
 
     {

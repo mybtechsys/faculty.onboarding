@@ -7,6 +7,7 @@ import { Edit, MoreHorizontal, Trash2, ArrowUpDown, Calendar } from "lucide-reac
 import type { RoomData } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
+import { SortableHeader } from "@/components/ui/data-table/sortable-header";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -158,17 +159,9 @@ export function RoomTable({
     },
     {
       accessorKey: "location",
-      header: ({ column }) => {
-        return (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          >
-            Location
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        );
-      },
+      header: ({ column }) => (
+        <SortableHeader column={column}>Location</SortableHeader>
+      ),
     },
     {
       accessorKey: "institutePrimary",

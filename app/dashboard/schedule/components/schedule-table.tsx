@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ColumnDef } from "@tanstack/react-table";
-import { Edit, MoreHorizontal, Trash2, ArrowUpDown, Clock } from "lucide-react";
+import { Edit, MoreHorizontal, Trash2, Clock } from "lucide-react";
 import type { ScheduleData } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { SortableHeader } from "@/components/ui/data-table/sortable-header";
 import { Badge } from "@/components/ui/badge";
 import { StatusSwitch } from "@/components/mappers/status-switch";
 import {
@@ -77,31 +78,15 @@ export function ScheduleTable({
   const columns: ColumnDef<ScheduleData>[] = [
     {
       accessorKey: "subject",
-      header: ({ column }) => {
-        return (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          >
-            Subject
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        );
-      },
+      header: ({ column }) => (
+        <SortableHeader column={column}>Subject</SortableHeader>
+      ),
     },
     {
       accessorKey: "section",
-      header: ({ column }) => {
-        return (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          >
-            Section
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        );
-      },
+      header: ({ column }) => (
+        <SortableHeader column={column}>Section</SortableHeader>
+      ),
     },
     {
       accessorKey: "days",
@@ -131,31 +116,15 @@ export function ScheduleTable({
     },
     {
       accessorKey: "room",
-      header: ({ column }) => {
-        return (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          >
-            Room
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        );
-      },
+      header: ({ column }) => (
+        <SortableHeader column={column}>Room</SortableHeader>
+      ),
     },
     {
       accessorKey: "instructor",
-      header: ({ column }) => {
-        return (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          >
-            Instructor
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        );
-      },
+      header: ({ column }) => (
+        <SortableHeader column={column}>Instructor</SortableHeader>
+      ),
     },
     {
       accessorKey: "status",

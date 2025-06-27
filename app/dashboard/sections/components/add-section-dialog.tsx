@@ -5,7 +5,8 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useEffect } from "react";
 import { Loader2 } from "lucide-react";
-import type { SectionData, Semester, YearLevel, Status } from "../data/schema";
+import type { SectionFormData, Semester, YearLevel, Status } from "../data/schema";
+import { useCurriculumList } from "../hooks/use-curriculum-list";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -32,10 +33,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Autocomplete } from "@/components/ui/autocomplete";
 
 // Define the form schema
 const formSchema = z.object({
-  curriculum: z.string().min(1, "Curriculum is required"),
+  curriculumId: z.string().min(1, "Curriculum is required"),
   academicYear: z.string()
     .min(1, "Academic year is required")
     .regex(/^\d{4}-\d{4}$/, "Academic year must be in format YYYY-YYYY"),
@@ -46,25 +48,6 @@ const formSchema = z.object({
 });
 
 type FormValues = z.infer<typeof formSchema>;
-
-// Sample curricula for dropdown
-const curricula = [
-  "Computer Science",
-  "Mathematics",
-  "Physics",
-  "Chemistry",
-  "Biology",
-  "Engineering",
-  "Business Administration",
-  "Psychology",
-  "Sociology",
-  "English",
-  "History",
-  "Political Science",
-  "Economics",
-  "Medicine",
-  "Law",
-];
 
 // Sample academic years
 const academicYears = [
@@ -77,7 +60,7 @@ const academicYears = [
 interface AddSectionDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onAdd: (section: Omit<SectionData, "id" | "createdAt" | "updatedAt">) => void;
+  onAdd: (section: SectionFormData) => void;
   isLoading?: boolean;
 }
 
@@ -87,12 +70,14 @@ export function AddSectionDialog({
   onAdd,
   isLoading = false,
 }: AddSectionDialogProps) {
+  // Fetch curriculum list
+  const { data: curriculumList, isLoading: isLoadingCurriculum } = useCurriculumList();
 
   // Initialize the form
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      curriculum: "",
+      curriculumId: "",
       academicYear: academicYears[1], // Default to current academic year
       semester: "FIRST_SEMESTER" as Semester,
       yearLevel: "FIRST_YEAR" as YearLevel,
@@ -110,7 +95,7 @@ export function AddSectionDialog({
 
   // Handle form submission
   function onSubmit(values: FormValues) {
-    onAdd(values as Omit<SectionData, "id" | "createdAt" | "updatedAt">);
+    onAdd(values as SectionFormData);
     // Don't reset form here - let the parent handle it on success
   }
 
@@ -128,27 +113,35 @@ export function AddSectionDialog({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
-                name="curriculum"
+                name="curriculumId"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Curriculum</FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select curriculum" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {curricula.map(curriculum => (
-                          <SelectItem key={curriculum} value={curriculum}>
-                            {curriculum}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <FormControl>
+                      <Autocomplete
+                        options={
+                          curriculumList?.map(curriculum => ({
+                            value: curriculum.id,
+                            label: `${curriculum.program.name} - ${curriculum.effectivity}`,
+                            program: curriculum.program.name,
+                            effectivity: curriculum.effectivity,
+                          })) || []
+                        }
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        placeholder={isLoadingCurriculum ? "Loading..." : "Search curriculum..."}
+                        searchPlaceholder="Type to search curriculum..."
+                        emptyText="No curriculum found."
+                        disabled={isLoadingCurriculum}
+                        loading={isLoadingCurriculum}
+                        renderOption={(option) => (
+                          <div className="flex flex-col">
+                            <span className="font-medium">{option.program}</span>
+                            <span className="text-sm text-muted-foreground">{option.effectivity}</span>
+                          </div>
+                        )}
+                      />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}

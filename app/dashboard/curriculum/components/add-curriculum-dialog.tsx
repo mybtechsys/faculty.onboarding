@@ -37,7 +37,7 @@ import {
 const formSchema = z.object({
   programId: z.string().min(1, "Program is required"),
   effectivity: z.string().min(1, "Effectivity is required"),
-  status: z.enum(["active", "inactive"]),
+  status: z.enum(["ACTIVE", "INACTIVE"]),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -63,7 +63,7 @@ export function AddCurriculumDialog({
     defaultValues: {
       programId: "",
       effectivity: "",
-      status: "active",
+      status: "ACTIVE",
     },
   });
 
@@ -169,8 +169,8 @@ export function AddCurriculumDialog({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="active">Active</SelectItem>
-                      <SelectItem value="inactive">Inactive</SelectItem>
+                      <SelectItem value="ACTIVE">Active</SelectItem>
+                      <SelectItem value="INACTIVE">Inactive</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />

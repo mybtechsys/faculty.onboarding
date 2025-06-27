@@ -14,6 +14,7 @@ import {
 import type { FacultyData } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
+import { SortableHeader } from "@/components/ui/data-table/sortable-header";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -107,17 +108,9 @@ export function FacultyTable({
   const columns: ColumnDef<FacultyData>[] = [
     {
       accessorKey: "name",
-      header: ({ column }) => {
-        return (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          >
-            Name
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        );
-      },
+      header: ({ column }) => (
+        <SortableHeader column={column}>Name</SortableHeader>
+      ),
     },
     {
       accessorKey: "email",
@@ -146,10 +139,10 @@ export function FacultyTable({
       },
     },
     {
-      accessorKey: "designationLevel",
+      accessorKey: "designation",
       header: "Designation",
       cell: ({ row }) => {
-        const designation = row.getValue("designationLevel") as string;
+        const designation = row.getValue("designation") as string;
         return <DesignationLabel value={designation} />;
       },
       filterFn: (row, id, value) => {
@@ -238,7 +231,7 @@ export function FacultyTable({
             options: statusOptions,
           },
           {
-            id: "designationLevel",
+            id: "designation",
             title: "Designation",
             options: designationOptions,
           },

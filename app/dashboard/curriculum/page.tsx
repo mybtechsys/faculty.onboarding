@@ -108,21 +108,32 @@ export default function CurriculumPage() {
     }
   };
 
-  // Determine current and next academic year for filtering
-  const currentYear = new Date().getFullYear();
-  const currentAcademicYear = `${currentYear}-${currentYear + 1}`;
-  const nextAcademicYear = `${currentYear + 1}-${currentYear + 2}`;
+  // Get unique effectivity years and sort them in descending order
+  const effectivityYears = Array.from(
+    new Set(curricula.map((c) => c.effectivity))
+  ).sort((a, b) => {
+    // Extract the first year from the effectivity string (e.g., "2024" from "2024-2025")
+    const yearA = parseInt(a.split('-')[0]);
+    const yearB = parseInt(b.split('-')[0]);
+    return yearB - yearA; // Descending order (newest first)
+  });
 
-  // Helper to check if effectivity is new
-  const isNewCurriculum = (effectivity: string) => {
-    return (
-      effectivity === currentAcademicYear ||
-      effectivity === nextAcademicYear
-    );
-  };
+  // Create a map of curricula grouped by effectivity
+  const curriculaByEffectivity = effectivityYears.reduce((acc, effectivity) => {
+    acc[effectivity] = curricula.filter((c) => c.effectivity === effectivity);
+    return acc;
+  }, {} as Record<string, CurriculumData[]>);
 
-  const newCurricula = curricula.filter((c) => isNewCurriculum(c.effectivity));
-  const oldCurricula = curricula.filter((c) => !isNewCurriculum(c.effectivity));
+  // Set default active tab to the most recent effectivity year if available
+  const defaultTab = effectivityYears.length > 0 ? effectivityYears[0] : "all";
+  const [activeTab, setActiveTab] = useState<string>(defaultTab);
+
+  // Update active tab when effectivity years change
+  useEffect(() => {
+    if (!effectivityYears.includes(activeTab) && activeTab !== "all") {
+      setActiveTab(defaultTab);
+    }
+  }, [effectivityYears, activeTab, defaultTab]);
 
   return (
     <div className="space-y-6">
@@ -139,14 +150,31 @@ export default function CurriculumPage() {
         </Button>
       </div>
 
-      <Tabs defaultValue="new" className="w-full">
-        <TabsList className="mb-4">
-          <TabsTrigger value="new">New Curriculum</TabsTrigger>
-          <TabsTrigger value="old">Old Curriculum</TabsTrigger>
+      <Tabs 
+        value={activeTab} 
+        onValueChange={setActiveTab}
+        className="w-full"
+      >
+        <TabsList className="mb-4 flex-wrap h-auto">
+          <TabsTrigger value="all" className="flex items-center gap-2">
+            All
+            <span className="ml-1 rounded-full bg-muted px-2 py-0.5 text-xs font-medium">
+              {curricula.length}
+            </span>
+          </TabsTrigger>
+          {effectivityYears.map((year) => (
+            <TabsTrigger key={year} value={year} className="flex items-center gap-2">
+              {year}
+              <span className="ml-1 rounded-full bg-muted px-2 py-0.5 text-xs font-medium">
+                {curriculaByEffectivity[year]?.length || 0}
+              </span>
+            </TabsTrigger>
+          ))}
         </TabsList>
-        <TabsContent value="new">
+        
+        <TabsContent value="all">
           <CurriculumTable
-            curricula={newCurricula}
+            curricula={curricula}
             onEdit={handleEdit}
             onToggleStatus={handleToggleStatus}
             toggleStatusMutation={toggleStatusMutation}
@@ -154,16 +182,19 @@ export default function CurriculumPage() {
             isLoading={isLoading}
           />
         </TabsContent>
-        <TabsContent value="old">
-          <CurriculumTable
-            curricula={oldCurricula}
-            onEdit={handleEdit}
-            onToggleStatus={handleToggleStatus}
-            toggleStatusMutation={toggleStatusMutation}
-            onDelete={handleDeleteCurriculum}
-            isLoading={isLoading}
-          />
-        </TabsContent>
+        
+        {effectivityYears.map((year) => (
+          <TabsContent key={year} value={year}>
+            <CurriculumTable
+              curricula={curriculaByEffectivity[year] || []}
+              onEdit={handleEdit}
+              onToggleStatus={handleToggleStatus}
+              toggleStatusMutation={toggleStatusMutation}
+              onDelete={handleDeleteCurriculum}
+              isLoading={isLoading}
+            />
+          </TabsContent>
+        ))}
       </Tabs>
 
       <AddCurriculumDialog

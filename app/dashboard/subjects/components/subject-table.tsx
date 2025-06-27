@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ColumnDef } from "@tanstack/react-table";
-import { Edit, MoreHorizontal, Trash2, ArrowUpDown } from "lucide-react";
+import { Edit, MoreHorizontal, Trash2 } from "lucide-react";
 import type { SubjectData } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { SortableHeader } from "@/components/ui/data-table/sortable-header";
 import { Badge } from "@/components/ui/badge";
 import { StatusSwitch } from "@/components/mappers/status-switch";
 import {
@@ -83,34 +84,18 @@ export function SubjectTable({
   const columns: ColumnDef<SubjectData>[] = [
     {
       accessorKey: "code",
-      header: ({ column }) => {
-        return (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          >
-            Code
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        );
-      },
+      header: ({ column }) => (
+        <SortableHeader column={column}>Code</SortableHeader>
+      ),
       cell: ({ row }) => (
         <span className="font-medium">{row.getValue("code")}</span>
       ),
     },
     {
       accessorKey: "name",
-      header: ({ column }) => {
-        return (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          >
-            Name
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        );
-      },
+      header: ({ column }) => (
+        <SortableHeader column={column}>Name</SortableHeader>
+      ),
       cell: ({ row }) => (
         <div>
           <div className="font-medium">{row.getValue("name")}</div>

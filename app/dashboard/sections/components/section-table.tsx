@@ -7,6 +7,7 @@ import { Edit, MoreHorizontal, Trash2, ArrowUpDown, Calendar } from "lucide-reac
 import type { SectionData, Semester, YearLevel, Status } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
+import { SortableHeader } from "@/components/ui/data-table/sortable-header";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -63,7 +64,12 @@ export function SectionTable({
   };
 
   const handleExport = (data: SectionData[]) => {
-    const exportData = data.map(({ id, createdAt, updatedAt, ...rest }) => rest);
+    const exportData = data.map(({ id, createdAt, updatedAt, curriculum, ...rest }) => ({
+      ...rest,
+      curriculum: curriculum && typeof curriculum === 'object' 
+        ? `${curriculum.program.name} - ${curriculum.effectivity}` 
+        : curriculum
+    }));
     exportToCSV(exportData, `sections-export-${new Date().toISOString().split('T')[0]}`, [
       { key: "name", label: "Section Name" },
       { key: "curriculum", label: "Curriculum" },
@@ -77,45 +83,28 @@ export function SectionTable({
   const columns: ColumnDef<SectionData>[] = [
     {
       accessorKey: "name",
-      header: ({ column }) => {
-        return (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          >
-            Section Name
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        );
-      },
+      header: ({ column }) => (
+        <SortableHeader column={column}>Section Name</SortableHeader>
+      ),
     },
     {
       accessorKey: "curriculum",
-      header: ({ column }) => {
-        return (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          >
-            Curriculum
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        );
+      header: ({ column }) => (
+        <SortableHeader column={column}>Curriculum</SortableHeader>
+      ),
+      cell: ({ row }) => {
+        const curriculum = row.original.curriculum;
+        if (curriculum && typeof curriculum === 'object') {
+          return `${curriculum.program.name} - ${curriculum.effectivity}`;
+        }
+        return curriculum || '-';
       },
     },
     {
       accessorKey: "academicYear",
-      header: ({ column }) => {
-        return (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          >
-            Academic Year
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        );
-      },
+      header: ({ column }) => (
+        <SortableHeader column={column}>Academic Year</SortableHeader>
+      ),
     },
     {
       accessorKey: "semester",
@@ -137,17 +126,9 @@ export function SectionTable({
     },
     {
       accessorKey: "yearLevel",
-      header: ({ column }) => {
-        return (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          >
-            Year Level
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        );
-      },
+      header: ({ column }) => (
+        <SortableHeader column={column}>Year Level</SortableHeader>
+      ),
       cell: ({ row }) => {
         const yearLevel = row.getValue("yearLevel") as YearLevel;
         const displayText = {

@@ -5,7 +5,14 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useEffect } from "react";
 import { Loader2 } from "lucide-react";
-import type { SectionData, Semester, YearLevel, Status } from "../data/schema";
+import type {
+  SectionData,
+  SectionFormData,
+  Semester,
+  YearLevel,
+  Status,
+} from "../data/schema";
+import { useCurriculumList } from "../hooks/use-curriculum-list";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -32,54 +39,43 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Autocomplete } from "@/components/ui/autocomplete";
 
 // Define the form schema
 const formSchema = z.object({
   id: z.string(),
-  curriculum: z.string().min(1, "Curriculum is required"),
-  academicYear: z.string()
+  curriculumId: z.string().min(1, "Curriculum is required"),
+  academicYear: z
+    .string()
     .min(1, "Academic year is required")
     .regex(/^\d{4}-\d{4}$/, "Academic year must be in format YYYY-YYYY"),
-  semester: z.enum(["FIRST_SEMESTER", "SECOND_SEMESTER", "SUMMER", "INTERSESSION"]),
-  yearLevel: z.enum(["FIRST_YEAR", "SECOND_YEAR", "THIRD_YEAR", "FOURTH_YEAR", "FIFTH_YEAR"]),
+  semester: z.enum([
+    "FIRST_SEMESTER",
+    "SECOND_SEMESTER",
+    "SUMMER",
+    "INTERSESSION",
+  ]),
+  yearLevel: z.enum([
+    "FIRST_YEAR",
+    "SECOND_YEAR",
+    "THIRD_YEAR",
+    "FOURTH_YEAR",
+    "FIFTH_YEAR",
+  ]),
   name: z.string().min(2, "Name must be at least 2 characters"),
   status: z.enum(["ACTIVE", "INACTIVE"]),
 });
 
 type FormValues = z.infer<typeof formSchema>;
 
-// Sample curricula for dropdown
-const curricula = [
-  "Computer Science",
-  "Mathematics",
-  "Physics",
-  "Chemistry",
-  "Biology",
-  "Engineering",
-  "Business Administration",
-  "Psychology",
-  "Sociology",
-  "English",
-  "History",
-  "Political Science",
-  "Economics",
-  "Medicine",
-  "Law",
-];
-
 // Sample academic years
-const academicYears = [
-  "2022-2023",
-  "2023-2024",
-  "2024-2025",
-  "2025-2026",
-];
+const academicYears = ["2022-2023", "2023-2024", "2024-2025", "2025-2026"];
 
 interface EditSectionDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   section: SectionData;
-  onSave: (section: SectionData) => void;
+  onSave: (data: SectionFormData & { id: string }) => void;
   isLoading?: boolean;
 }
 
@@ -90,12 +86,16 @@ export function EditSectionDialog({
   onSave,
   isLoading = false,
 }: EditSectionDialogProps) {
+  // Fetch curriculum list
+  const { data: curriculumList, isLoading: isLoadingCurriculum } =
+    useCurriculumList();
+
   // Initialize the form
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       id: section.id,
-      curriculum: section.curriculum,
+      curriculumId: section.curriculumId || section.curriculum?.id || "",
       academicYear: section.academicYear,
       semester: section.semester,
       yearLevel: section.yearLevel,
@@ -108,7 +108,7 @@ export function EditSectionDialog({
   useEffect(() => {
     form.reset({
       id: section.id,
-      curriculum: section.curriculum,
+      curriculumId: section.curriculumId || section.curriculum?.id || "",
       academicYear: section.academicYear,
       semester: section.semester,
       yearLevel: section.yearLevel,
@@ -119,7 +119,7 @@ export function EditSectionDialog({
 
   // Handle form submission
   function onSubmit(values: FormValues) {
-    onSave(values as SectionData);
+    onSave(values as SectionFormData & { id: string });
   }
 
   return (
@@ -135,27 +135,41 @@ export function EditSectionDialog({
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FormField
               control={form.control}
-              name="curriculum"
+              name="curriculumId"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Curriculum</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select curriculum" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {curricula.map(curriculum => (
-                        <SelectItem key={curriculum} value={curriculum}>
-                          {curriculum}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <FormControl>
+                    <Autocomplete
+                      options={
+                        curriculumList?.map((curriculum) => ({
+                          value: curriculum.id,
+                          label: `${curriculum.program.name} - ${curriculum.effectivity}`,
+                          program: curriculum.program.name,
+                          effectivity: curriculum.effectivity,
+                        })) || []
+                      }
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      placeholder={
+                        isLoadingCurriculum
+                          ? "Loading..."
+                          : "Search curriculum..."
+                      }
+                      searchPlaceholder="Type to search curriculum..."
+                      emptyText="No curriculum found."
+                      disabled={isLoadingCurriculum}
+                      loading={isLoadingCurriculum}
+                      renderOption={(option) => (
+                        <div className="flex flex-col">
+                          <span className="font-medium">{option.program}</span>
+                          <span className="text-sm text-muted-foreground">
+                            {option.effectivity}
+                          </span>
+                        </div>
+                      )}
+                    />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
@@ -177,7 +191,7 @@ export function EditSectionDialog({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {academicYears.map(year => (
+                      {academicYears.map((year) => (
                         <SelectItem key={year} value={year}>
                           {year}
                         </SelectItem>
@@ -206,10 +220,16 @@ export function EditSectionDialog({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="FIRST_SEMESTER">First Semester</SelectItem>
-                        <SelectItem value="SECOND_SEMESTER">Second Semester</SelectItem>
+                        <SelectItem value="FIRST_SEMESTER">
+                          First Semester
+                        </SelectItem>
+                        <SelectItem value="SECOND_SEMESTER">
+                          Second Semester
+                        </SelectItem>
                         <SelectItem value="SUMMER">Summer</SelectItem>
-                        <SelectItem value="INTERSESSION">Intersession</SelectItem>
+                        <SelectItem value="INTERSESSION">
+                          Intersession
+                        </SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />

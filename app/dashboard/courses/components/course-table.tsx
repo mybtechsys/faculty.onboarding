@@ -6,6 +6,7 @@ import { Edit, MoreHorizontal, Trash2, ArrowUpDown } from "lucide-react";
 import type { CourseData } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
+import { SortableHeader } from "@/components/ui/data-table/sortable-header";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -61,68 +62,72 @@ export function CourseTable({
   };
 
   const handleExport = (data: CourseData[]) => {
-    const exportData = data.map(({ id, createdAt, updatedAt, ...rest }) => rest);
-    exportToCSV(exportData, `courses-export-${new Date().toISOString().split('T')[0]}`, [
-      { key: "yearLevel", label: "Year Level" },
-      { key: "semester", label: "Semester" },
-      { key: "code", label: "Code" },
-      { key: "name", label: "Title" },
-      { key: "lectureHrs", label: "Lec" },
-      { key: "labHrs", label: "Lab" },
-      { key: "preparatoryHrs", label: "Prep" },
-      { key: "types", label: "Types" },
-      { key: "units", label: "Units" },
-      { key: "status", label: "Status" },
-    ]);
+    const exportData = data.map(
+      ({ id, createdAt, updatedAt, ...rest }) => rest
+    );
+    exportToCSV(
+      exportData,
+      `courses-export-${new Date().toISOString().split("T")[0]}`,
+      [
+        { key: "yearLevel", label: "Year Level" },
+        { key: "semester", label: "Semester" },
+        { key: "code", label: "Code" },
+        { key: "name", label: "Title" },
+        { key: "lectureHrs", label: "Lec" },
+        { key: "labHrs", label: "Lab" },
+        { key: "preparatoryHrs", label: "Prep" },
+        { key: "types", label: "Types" },
+        { key: "units", label: "Units" },
+        { key: "status", label: "Status" },
+      ]
+    );
   };
 
   const columns: ColumnDef<CourseData>[] = [
     {
       accessorKey: "yearLevel",
       header: ({ column }) => (
-        <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>Year Level<ArrowUpDown className="ml-2 h-4 w-4" /></Button>
+        <SortableHeader column={column}>Year Level</SortableHeader>
       ),
     },
     {
       accessorKey: "semester",
       header: ({ column }) => (
-        <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>Semester</Button>
+        <SortableHeader column={column}>Semester</SortableHeader>
       ),
     },
     {
       accessorKey: "code",
       header: ({ column }) => (
-        <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>Code</Button>
+        <SortableHeader column={column}>Code</SortableHeader>
       ),
     },
     {
       accessorKey: "name",
       header: ({ column }) => (
-        <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>Title</Button>
+        <SortableHeader column={column}>Title</SortableHeader>
       ),
     },
     {
-      accessorKey: "lectureHrs",
+      accessorKey: "lec",
+      header: "Lecture",
+    },
+    {
+      accessorKey: "lab",
       header: ({ column }) => (
-        <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>Lec</Button>
+        <SortableHeader column={column}>Lab</SortableHeader>
       ),
     },
     {
-      accessorKey: "labHrs",
+      accessorKey: "prep",
       header: ({ column }) => (
-        <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>Lab</Button>
-      ),
-    },
-    {
-      accessorKey: "preparatoryHrs",
-      header: ({ column }) => (
-        <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>Prep</Button>
+        <SortableHeader column={column}>Prep</SortableHeader>
       ),
     },
     {
       accessorKey: "types",
       header: ({ column }) => (
-        <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>Types</Button>
+        <SortableHeader column={column}>Types</SortableHeader>
       ),
       cell: ({ row }) => {
         const types = row.original.types;
@@ -132,7 +137,7 @@ export function CourseTable({
     {
       accessorKey: "units",
       header: ({ column }) => (
-        <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>Units<ArrowUpDown className="ml-2 h-4 w-4" /></Button>
+        <SortableHeader column={column}>Units</SortableHeader>
       ),
     },
     {

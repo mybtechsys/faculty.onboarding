@@ -16,6 +16,7 @@ import {
 import { ChevronDown, Download, Search, X, Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -216,7 +217,9 @@ export function DataTable<TData, TValue>({
                 <TableCell className="h-24 text-center">
                   <div className="flex items-center justify-center">
                     <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-                    <span className="ml-2 text-muted-foreground">Initializing table...</span>
+                    <span className="ml-2 text-muted-foreground">
+                      Initializing table...
+                    </span>
                   </div>
                 </TableCell>
               </TableRow>
@@ -303,10 +306,13 @@ export function DataTable<TData, TValue>({
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id}>
+              <TableRow key={headerGroup.id} className="border-b">
                 {headerGroup.headers.map((header) => {
                   return (
-                    <TableHead key={header.id}>
+                    <TableHead
+                      key={header.id}
+                      className="relative transition-colors"
+                    >
                       {header.isPlaceholder
                         ? null
                         : flexRender(
@@ -328,7 +334,9 @@ export function DataTable<TData, TValue>({
                 >
                   <div className="flex items-center justify-center">
                     <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-                    <span className="ml-2 text-muted-foreground">Loading...</span>
+                    <span className="ml-2 text-muted-foreground">
+                      Loading...
+                    </span>
                   </div>
                 </TableCell>
               </TableRow>
