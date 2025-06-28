@@ -39,7 +39,7 @@ const formSchema = z.object({
   id: z.string(),
   programId: z.string().min(1, "Program is required"),
   effectivity: z.string().min(1, "Effectivity is required"),
-  status: z.enum(["active", "inactive"]),
+  status: z.enum(["ACTIVE", "INACTIVE"]),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -68,7 +68,7 @@ export function EditCurriculumDialog({
       id: curriculum.id,
       programId: curriculum.program.id,
       effectivity: curriculum.effectivity,
-      status: curriculum.status,
+      status: curriculum.status?.toLowerCase() as "ACTIVE" | "INACTIVE" || "ACTIVE",
     },
   });
 
@@ -78,7 +78,7 @@ export function EditCurriculumDialog({
       id: curriculum.id,
       programId: curriculum.program.id,
       effectivity: curriculum.effectivity,
-      status: curriculum.status,
+      status: curriculum.status?.toLowerCase() as "ACTIVE" | "INACTIVE" || "ACTIVE",
     });
   }, [form, curriculum]);
 
@@ -202,8 +202,8 @@ export function EditCurriculumDialog({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="active">Active</SelectItem>
-                      <SelectItem value="inactive">Inactive</SelectItem>
+                      <SelectItem value="ACTIVE">Active</SelectItem>
+                      <SelectItem value="INACTIVE">Inactive</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />

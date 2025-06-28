@@ -59,6 +59,14 @@ interface DataTableProps<TData, TValue> {
   }[];
   onExport?: (data: TData[]) => void;
   isLoading?: boolean;
+  pagination?: {
+    currentPage: number;
+    totalPages: number;
+    totalElements: number;
+    pageSize: number;
+    onPageChange: (page: number) => void;
+    onPageSizeChange: (size: number) => void;
+  };
 }
 
 export function DataTable<TData, TValue>({
@@ -69,6 +77,7 @@ export function DataTable<TData, TValue>({
   filterableColumns = [],
   onExport,
   isLoading = false,
+  pagination,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
@@ -143,7 +152,7 @@ export function DataTable<TData, TValue>({
     onSortingChange: handleSortingChange,
     onColumnFiltersChange: handleColumnFiltersChange,
     getCoreRowModel: getCoreRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
+    getPaginationRowModel: pagination ? undefined : getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     onColumnVisibilityChange: handleColumnVisibilityChange,
@@ -158,10 +167,15 @@ export function DataTable<TData, TValue>({
       globalFilter,
     },
     initialState: {
-      pagination: {
+      pagination: pagination ? {
+        pageIndex: pagination.currentPage,
+        pageSize: pagination.pageSize,
+      } : {
         pageSize: 10,
       },
     },
+    manualPagination: !!pagination,
+    pageCount: pagination ? pagination.totalPages : undefined,
   });
 
   const handleExport = React.useCallback(() => {
@@ -369,7 +383,15 @@ export function DataTable<TData, TValue>({
           </TableBody>
         </Table>
       </div>
-      <DataTablePagination table={table} />
+      <DataTablePagination 
+        table={table} 
+        onPageChange={pagination?.onPageChange}
+        onPageSizeChange={pagination?.onPageSizeChange}
+        currentPage={pagination?.currentPage}
+        totalPages={pagination?.totalPages}
+        totalElements={pagination?.totalElements}
+        pageSize={pagination?.pageSize}
+      />
     </div>
   );
 }

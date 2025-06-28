@@ -35,6 +35,14 @@ interface SubjectTableProps {
   toggleStatusMutation?: any;
   onDelete: (id: string) => void;
   isLoading?: boolean;
+  pagination?: {
+    currentPage: number;
+    totalPages: number;
+    totalElements: number;
+    pageSize: number;
+    onPageChange: (page: number) => void;
+    onPageSizeChange: (size: number) => void;
+  };
 }
 
 export function SubjectTable({
@@ -44,6 +52,7 @@ export function SubjectTable({
   toggleStatusMutation,
   onDelete,
   isLoading = false,
+  pagination,
 }: SubjectTableProps) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [subjectToDelete, setSubjectToDelete] = useState<SubjectData | null>(null);
@@ -201,6 +210,7 @@ export function SubjectTable({
         ]}
         onExport={handleExport}
         isLoading={isLoading}
+        pagination={pagination}
       />
 
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
