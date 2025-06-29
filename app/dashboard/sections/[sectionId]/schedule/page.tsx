@@ -2,28 +2,22 @@
 
 import React from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
 import { SchedulePageLayout } from '@/components/schedule/schedule-page-layout';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { AlertCircle } from 'lucide-react';
-import axios from 'axios';
-import { ScheduleView } from '@/lib/types/schedule';
+import { useScheduleView } from '@/hooks/use-schedule-view';
 
 export default function SectionSchedulePage() {
   const params = useParams();
   const searchParams = useSearchParams();
   const sectionId = params.sectionId as string;
-  const semester = searchParams.get('semester');
+  const semester = searchParams.get('semester') || undefined;
 
-  const { data, isLoading, error } = useQuery<ScheduleView>({
-    queryKey: ['section-schedule', sectionId, semester],
-    queryFn: async () => {
-      const response = await axios.get(`/api/schedules/view/section/${sectionId}`, {
-        params: semester ? { semester } : {},
-      });
-      return response.data.data;
-    },
+  const { data, isLoading, error } = useScheduleView({
+    entityType: 'section',
+    entityId: sectionId,
+    semester,
   });
 
   if (isLoading) {
