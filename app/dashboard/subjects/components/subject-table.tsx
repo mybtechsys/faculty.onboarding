@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { ColumnDef } from "@tanstack/react-table";
-import { Edit, MoreHorizontal, Trash2 } from "lucide-react";
+import { Edit, MoreHorizontal, Trash2, Calendar } from "lucide-react";
+import { useRouter } from "next/navigation";
 import type { SubjectData } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
@@ -54,6 +55,7 @@ export function SubjectTable({
   isLoading = false,
   pagination,
 }: SubjectTableProps) {
+  const router = useRouter();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [subjectToDelete, setSubjectToDelete] = useState<SubjectData | null>(null);
 
@@ -91,6 +93,23 @@ export function SubjectTable({
   };
 
   const columns: ColumnDef<SubjectData>[] = [
+    {
+      id: "schedule",
+      header: "Schedule",
+      cell: ({ row }) => {
+        const subject = row.original;
+        return (
+          <Button
+            variant="default"
+            size="sm"
+            onClick={() => router.push(`/dashboard/subjects/${subject.id}/schedule`)}
+          >
+            <Calendar className="h-4 w-4 mr-1" />
+            View
+          </Button>
+        );
+      },
+    },
     {
       accessorKey: "code",
       header: ({ column }) => (
@@ -172,6 +191,14 @@ export function SubjectTable({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                onClick={() =>
+                  router.push(`/dashboard/subjects/${subject.id}/schedule`)
+                }
+              >
+                <Calendar className="mr-2 h-4 w-4" />
+                View Schedule
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onEdit(subject)}>
                 <Edit className="mr-2 h-4 w-4" />
                 Edit

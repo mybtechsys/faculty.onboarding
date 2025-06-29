@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Plus } from "lucide-react";
+import { Plus, Calendar } from "lucide-react";
 import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { RoomTable } from "./components/room-table";
@@ -21,6 +22,7 @@ export default function RoomsPage() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedRoom, setSelectedRoom] = useState<RoomData | null>(null);
+  const router = useRouter();
 
   // React Query hooks
   const { data: rooms = [], isLoading, error } = useRooms();
@@ -111,10 +113,19 @@ export default function RoomsPage() {
             Manage your facility rooms and their details.
           </p>
         </div>
-        <Button onClick={() => setIsAddDialogOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" />
-          Add Room
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button 
+            variant="outline"
+            onClick={() => router.push('/dashboard/rooms/401/schedule')}
+          >
+            <Calendar className="mr-2 h-4 w-4" />
+            View Schedule
+          </Button>
+          <Button onClick={() => setIsAddDialogOpen(true)}>
+            <Plus className="mr-2 h-4 w-4" />
+            Add Room
+          </Button>
+        </div>
       </div>
 
       <RoomTable

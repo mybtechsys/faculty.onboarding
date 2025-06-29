@@ -38,8 +38,6 @@ import {
 const formSchema = z.object({
   name: z.string().min(3, "Name must be at least 3 characters"),
   code: z.string().min(1, "Code is required"),
-  yearLevel: z.string().min(1, "Year Level is required"),
-  semester: z.string().min(1, "Semester is required"),
   units: z.string().min(1, "Units is required"),
   lectureHrs: z.coerce.number().min(0, "Lecture hours required"),
   labHrs: z.coerce.number().min(0, "Lab hours required"),
@@ -70,8 +68,6 @@ export function AddCourseDialog({
     defaultValues: {
       name: "",
       code: "",
-      yearLevel: "",
-      semester: "",
       units: "",
       lectureHrs: 0,
       labHrs: 0,
@@ -127,32 +123,6 @@ export function AddCourseDialog({
                   <FormLabel>Course Code</FormLabel>
                   <FormControl>
                     <Input placeholder="CS101" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="yearLevel"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Year Level</FormLabel>
-                  <FormControl>
-                    <Input placeholder="1st Year" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="semester"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Semester</FormLabel>
-                  <FormControl>
-                    <Input placeholder="1st Semester" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

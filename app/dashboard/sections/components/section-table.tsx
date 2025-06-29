@@ -120,6 +120,23 @@ export function SectionTable({
 
   const columns: ColumnDef<SectionData>[] = [
     {
+      id: "schedule",
+      header: "Schedule",
+      cell: ({ row }) => {
+        const section = row.original;
+        return (
+          <Button
+            variant="default"
+            size="sm"
+            onClick={() => router.push(`/dashboard/sections/${section.id}/schedule`)}
+          >
+            <Calendar className="h-4 w-4 mr-1" />
+            View
+          </Button>
+        );
+      },
+    },
+    {
       accessorKey: "name",
       header: ({ column }) => (
         <SortableHeader column={column}>Section Name</SortableHeader>

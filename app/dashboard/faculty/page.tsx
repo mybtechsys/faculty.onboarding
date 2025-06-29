@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Plus } from "lucide-react";
+import { Plus, Calendar } from "lucide-react";
 import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { FacultyTable } from "./components/faculty-table";
@@ -23,6 +24,7 @@ export default function FacultyPage() {
   const [selectedFaculty, setSelectedFaculty] = useState<FacultyData | null>(
     null
   );
+  const router = useRouter();
 
   // React Query hooks
   const { data: faculties = [], isLoading, error } = useFaculties();
@@ -129,10 +131,19 @@ export default function FacultyPage() {
             Manage faculty members and their information
           </p>
         </div>
-        <Button onClick={() => setIsAddDialogOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" />
-          Add Faculty
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button 
+            variant="outline"
+            onClick={() => router.push('/dashboard/faculty/1/schedule')}
+          >
+            <Calendar className="mr-2 h-4 w-4" />
+            View Schedule
+          </Button>
+          <Button onClick={() => setIsAddDialogOpen(true)}>
+            <Plus className="mr-2 h-4 w-4" />
+            Add Faculty
+          </Button>
+        </div>
       </div>
 
       <FacultyTable

@@ -6,8 +6,6 @@ export interface CourseData {
   status?: string;
   createdAt?: string;
   updatedAt?: string;
-  yearLevel?: string;
-  semester?: string;
   lectureHrs?: number;
   labHrs?: number;
   preparatoryHrs?: number;
