@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { ColumnDef } from "@tanstack/react-table";
 import { Edit, MoreHorizontal, Trash2, ArrowUpDown, Calendar } from "lucide-react";
 import type { SectionData, Semester, YearLevel, Status } from "../data/schema";
+import { PaginatedResponse } from "@/lib/types/pagination";
+import { useCurriculumList } from "../hooks/use-curriculum-list";
 
 import { Button } from "@/components/ui/button";
 import { SortableHeader } from "@/components/ui/data-table/sortable-header";
@@ -26,29 +28,47 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { DataTable } from "@/components/ui/data-table/data-table";
+import { ServerPaginatedDataTable } from "@/components/ui/data-table/server-paginated-data-table";
 import { exportToCSV } from "@/lib/utils/export";
 
 interface SectionTableProps {
-  sections: SectionData[];
+  paginatedData?: PaginatedResponse<SectionData>;
   onEdit: (section: SectionData) => void;
   onToggleStatus: (id: string) => void;
   toggleStatusMutation?: any;
   onDelete: (id: string) => void;
   isLoading?: boolean;
+  onPageChange: (page: number) => void;
+  onPageSizeChange: (size: number) => void;
+  onSortChange?: (sortBy: string, sortDirection: "ASC" | "DESC") => void;
+  filters?: Record<string, string[]>;
+  onFilterChange?: (filters: Record<string, string[]>) => void;
 }
 
 export function SectionTable({
-  sections,
+  paginatedData,
   onEdit,
   onToggleStatus,
   toggleStatusMutation,
   onDelete,
   isLoading = false,
+  onPageChange,
+  onPageSizeChange,
+  onSortChange,
+  filters,
+  onFilterChange,
 }: SectionTableProps) {
   const router = useRouter();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [sectionToDelete, setSectionToDelete] = useState<SectionData | null>(null);
+
+  // Fetch curriculum list for mapping IDs to names
+  const { data: curriculumList = [] } = useCurriculumList();
+
+  // Create a mapping from curriculum ID to curriculum details
+  const curriculumMap = new Map(
+    curriculumList.map(curriculum => [curriculum.id, curriculum])
+  );
 
   const handleDeleteClick = (section: SectionData) => {
     setSectionToDelete(section);
@@ -80,7 +100,42 @@ export function SectionTable({
     ]);
   };
 
+  // Helper function to get curriculum display name
+  const getCurriculumDisplayName = (curriculum: any) => {
+    if (curriculum && typeof curriculum === 'object') {
+      return curriculum.program.name;
+    }
+    
+    // If curriculum is an ID string, look it up in the curriculum map
+    if (typeof curriculum === 'string') {
+      const curriculumData = curriculumMap.get(curriculum);
+      if (curriculumData) {
+        return curriculumData.program.name;
+      }
+      return curriculum; // Return the ID if not found
+    }
+    
+    return curriculum || '-';
+  };
+
   const columns: ColumnDef<SectionData>[] = [
+    {
+      id: "schedule",
+      header: "Schedule",
+      cell: ({ row }) => {
+        const section = row.original;
+        return (
+          <Button
+            variant="default"
+            size="sm"
+            onClick={() => router.push(`/dashboard/sections/${section.id}/schedule`)}
+          >
+            <Calendar className="h-4 w-4 mr-1" />
+            View
+          </Button>
+        );
+      },
+    },
     {
       accessorKey: "name",
       header: ({ column }) => (
@@ -94,10 +149,7 @@ export function SectionTable({
       ),
       cell: ({ row }) => {
         const curriculum = row.original.curriculum;
-        if (curriculum && typeof curriculum === 'object') {
-          return `${curriculum.program.name} - ${curriculum.effectivity}`;
-        }
-        return curriculum || '-';
+        return getCurriculumDisplayName(curriculum);
       },
     },
     {
@@ -223,10 +275,14 @@ export function SectionTable({
 
   return (
     <>
-      <DataTable
+      <ServerPaginatedDataTable
         columns={columns}
-        data={sections}
-        searchPlaceholder="Search sections by name, curriculum, or academic year..."
+        data={paginatedData}
+        loading={isLoading}
+        onPageChange={onPageChange}
+        onPageSizeChange={onPageSizeChange}
+        onSortChange={onSortChange}
+        searchKey="name"
         filterableColumns={[
           {
             id: "status",
@@ -244,8 +300,6 @@ export function SectionTable({
             options: yearLevelOptions,
           },
         ]}
-        onExport={handleExport}
-        isLoading={isLoading}
       />
 
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
@@ -254,7 +308,7 @@ export function SectionTable({
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             <AlertDialogDescription>
               This action cannot be undone. This will permanently delete the
-              section "{sectionToDelete?.name}" for {sectionToDelete?.curriculum}.
+              section "{sectionToDelete?.name}" for {sectionToDelete && getCurriculumDisplayName(sectionToDelete.curriculum)}.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

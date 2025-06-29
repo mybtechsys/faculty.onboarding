@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { ColumnDef } from "@tanstack/react-table";
-import { Edit, MoreHorizontal, Trash2, ArrowUpDown } from "lucide-react";
+import { Edit, MoreHorizontal, Trash2, ArrowUpDown, Calendar } from "lucide-react";
 import type { CourseData } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
@@ -45,6 +46,7 @@ export function CourseTable({
   onDelete,
   isLoading = false,
 }: CourseTableProps) {
+  const router = useRouter();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [courseToDelete, setCourseToDelete] = useState<CourseData | null>(null);
 
@@ -69,8 +71,6 @@ export function CourseTable({
       exportData,
       `courses-export-${new Date().toISOString().split("T")[0]}`,
       [
-        { key: "yearLevel", label: "Year Level" },
-        { key: "semester", label: "Semester" },
         { key: "code", label: "Code" },
         { key: "name", label: "Title" },
         { key: "lectureHrs", label: "Lec" },
@@ -85,16 +85,21 @@ export function CourseTable({
 
   const columns: ColumnDef<CourseData>[] = [
     {
-      accessorKey: "yearLevel",
-      header: ({ column }) => (
-        <SortableHeader column={column}>Year Level</SortableHeader>
-      ),
-    },
-    {
-      accessorKey: "semester",
-      header: ({ column }) => (
-        <SortableHeader column={column}>Semester</SortableHeader>
-      ),
+      id: "schedule",
+      header: "Schedule",
+      cell: ({ row }) => {
+        const course = row.original;
+        return (
+          <Button
+            variant="default"
+            size="sm"
+            onClick={() => router.push(`/dashboard/courses/${course.code}/schedule`)}
+          >
+            <Calendar className="h-4 w-4 mr-1" />
+            View
+          </Button>
+        );
+      },
     },
     {
       accessorKey: "code",
@@ -178,6 +183,10 @@ export function CourseTable({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => router.push(`/dashboard/courses/${course.code}/schedule`)}>
+                <Calendar className="mr-2 h-4 w-4" />
+                View Schedule
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onEdit(course)}>
                 <Edit className="mr-2 h-4 w-4" />
                 Edit

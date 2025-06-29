@@ -8,8 +8,9 @@ import { Loader2 } from "lucide-react";
 import type { FacultyData } from "../data/schema";
 import {
   offices,
-  designationLevels,
   supervisors,
+  designation,
+  degreeLevel
 } from "@/app/dashboard/faculty/constants";
 
 import { Button } from "@/components/ui/button";
@@ -45,18 +46,27 @@ const formSchema = z.object({
   facultyId: z.string().min(1, "Faculty ID is required"),
   email: z.string().email("Invalid email address"),
   officePrimary: z.string().min(1, "Primary office is required"),
-  type: z.enum(["FULL_TIME", "PART_TIME", "ADJUNCT", "VISITING", "EMERITUS"]),
-  designationLevel: z.enum([
-    "PROFESSOR",
-    "ASSOCIATE_PROFESSOR",
-    "ASSISTANT_PROFESSOR",
-    "INSTRUCTOR",
-    "LECTURER",
-    "INSTITUTE_HEAD",
+  type: z.enum(["FULL_TIME", "PART_TIME", "GUEST_LECTURER","PERMANENT","CASUAL"]),
+  designation: z.enum([
+    "PRESIDENT",
+    "VICE_PRESIDENT",
+    "EXECUTIVE_ASSISTANT",
+    "ADMINISTRATIVE_ASSISTANT",
     "DEAN",
-    "VICE_DEAN",
     "PROGRAM_DIRECTOR",
+    "SUBJECT_COORDINATOR",
+    "PRINCIPAL",
+    "ASSISTANT_PRINCIPAL",
+    "ACCOUNTANT",
+    "CASHIER",
+    "REGISTRAR",
+    "HEAD",
+    "STAFF",
+    "FACULTY",
+    "SYSTEM_ADMINISTRATOR",
+    "SYSTEM_ENCODER",
   ]),
+  degreeLevel: z.enum(["DOCTORATE_DEGREE","MASTERS_DEGREE","UNDERGRADUATE_DIPLOMA"]),
   enroll: z.enum(["Yes", "No"]),
   name: z.string().min(3, "Name must be at least 3 characters"),
   citation: z.string().min(1, "Citation is required"),
@@ -71,8 +81,9 @@ const frontendTypeToBackend = (frontendType: string): string => {
   const typeMap: Record<string, string> = {
     "Full-time": "FULL_TIME",
     "Part-time": "PART_TIME",
-    Adjunct: "ADJUNCT",
-    Visiting: "VISITING",
+    "Guest-Lecturer": "GUEST_LECTURER",
+    "Permanent": "PERMANENT",
+    "Casual": "CASUAL"
   };
   return typeMap[frontendType] || frontendType;
 };
@@ -81,9 +92,9 @@ const backendTypeToFrontend = (backendType: string): string => {
   const typeMap: Record<string, string> = {
     FULL_TIME: "Full-time",
     PART_TIME: "Part-time",
-    ADJUNCT: "Adjunct",
-    VISITING: "Visiting",
-    EMERITUS: "Emeritus",
+    GUEST_LECTURER: "Guest-Lecturer",
+    PERMANENT: "Permanent",
+    CASUAL: "Casual",
   };
   return typeMap[backendType] || backendType;
 };
@@ -120,7 +131,8 @@ export function EditFacultyDialog({
       email: faculty.email,
       officePrimary: faculty.officePrimary,
       type: faculty.type,
-      designationLevel: faculty.designationLevel,
+      designation: faculty.designation,
+      degreeLevel: faculty.degreeLevel,
       enroll: faculty.enroll,
       name: faculty.name,
       citation: faculty.citation,
@@ -137,7 +149,8 @@ export function EditFacultyDialog({
       email: faculty.email,
       officePrimary: faculty.officePrimary,
       type: faculty.type,
-      designationLevel: faculty.designationLevel,
+      designation: faculty.designation,
+      degreeLevel: faculty.degreeLevel,
       enroll: faculty.enroll,
       name: faculty.name,
       citation: faculty.citation,
@@ -274,9 +287,9 @@ export function EditFacultyDialog({
                       <SelectContent>
                         <SelectItem value="FULL_TIME">Full-time</SelectItem>
                         <SelectItem value="PART_TIME">Part-time</SelectItem>
-                        <SelectItem value="ADJUNCT">Adjunct</SelectItem>
-                        <SelectItem value="VISITING">Visiting</SelectItem>
-                        <SelectItem value="EMERITUS">Emeritus</SelectItem>
+                        <SelectItem value="GUEST_LECTURER">Guest Lecturer</SelectItem>
+                        <SelectItem value="PERMANENT">Permanent</SelectItem>
+                        <SelectItem value="CASUAL">Casual</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -288,10 +301,10 @@ export function EditFacultyDialog({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
-                name="designationLevel"
+                name="designation"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Designation Level</FormLabel>
+                    <FormLabel>Designation</FormLabel>
                     <Select
                       onValueChange={field.onChange}
                       defaultValue={field.value}
@@ -302,7 +315,7 @@ export function EditFacultyDialog({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {designationLevels.map((level) => (
+                        {designation.map((level) => (
                           <SelectItem key={level} value={level}>
                             {level}
                           </SelectItem>
@@ -313,6 +326,35 @@ export function EditFacultyDialog({
                   </FormItem>
                 )}
               />
+
+              <FormField
+                control={form.control}
+                name="degreeLevel"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Degree Level</FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select degree level" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {degreeLevel.map((level) => (
+                          <SelectItem key={level} value={level}>
+                            {level}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+          
 
               <FormField
                 control={form.control}

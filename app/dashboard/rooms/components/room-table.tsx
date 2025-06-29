@@ -99,6 +99,23 @@ export function RoomTable({
 
   const columns: ColumnDef<RoomData>[] = [
     {
+      id: "schedule",
+      header: "Schedule",
+      cell: ({ row }) => {
+        const room = row.original;
+        return (
+          <Button
+            variant="default"
+            size="sm"
+            onClick={() => router.push(`/dashboard/rooms/${room.id}/schedule`)}
+          >
+            <Calendar className="h-4 w-4 mr-1" />
+            View
+          </Button>
+        );
+      },
+    },
+    {
       accessorKey: "roomNumber",
       header: "Room Number",
       cell: ({ row }) => {

@@ -38,8 +38,6 @@ const formSchema = z.object({
   id: z.string(),
   name: z.string().min(3, "Name must be at least 3 characters"),
   code: z.string().min(1, "Code is required"),
-  yearLevel: z.string().min(1, "Year Level is required"),
-  semester: z.string().min(1, "Semester is required"),
   units: z.string().min(1, "Units is required"),
   lectureHrs: z.coerce.number().min(0, "Lecture hours required"),
   labHrs: z.coerce.number().min(0, "Lab hours required"),
@@ -72,8 +70,6 @@ export function EditCourseDialog({
       id: course.id,
       name: course.name,
       code: course.code || "",
-      yearLevel: course.yearLevel || "",
-      semester: course.semester || "",
       units: course.units,
       lectureHrs: course.lectureHrs ?? 0,
       labHrs: course.labHrs ?? 0,
@@ -89,8 +85,6 @@ export function EditCourseDialog({
       id: course.id,
       name: course.name,
       code: course.code || "",
-      yearLevel: course.yearLevel || "",
-      semester: course.semester || "",
       units: course.units,
       lectureHrs: course.lectureHrs ?? 0,
       labHrs: course.labHrs ?? 0,
@@ -148,32 +142,6 @@ export function EditCourseDialog({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Course Code</FormLabel>
-                  <FormControl>
-                    <Input {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="yearLevel"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Year Level</FormLabel>
-                  <FormControl>
-                    <Input {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="semester"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Semester</FormLabel>
                   <FormControl>
                     <Input {...field} />
                   </FormControl>

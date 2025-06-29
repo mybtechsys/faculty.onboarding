@@ -78,7 +78,7 @@ export function AddProgramDialog({
     },
   });
 
-  // Reset form when dialog closes
+  // Reset form when dialog closes1
   useEffect(() => {
     if (!open) {
       form.reset();
@@ -198,7 +198,7 @@ export function AddProgramDialog({
                     </FormControl>
                     <SelectContent>
                       {programDirectors?.map((director) => (
-                        <SelectItem key={director.id} value={director.name}>
+                        <SelectItem key={director.id} value={director.id}>
                           {director.name}
                         </SelectItem>
                       ))}

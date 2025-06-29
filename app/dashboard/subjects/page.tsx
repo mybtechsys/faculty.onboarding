@@ -7,16 +7,33 @@ import { toast } from 'sonner';
 import { SubjectTable } from './components/subject-table';
 import { AddSubjectDialog } from './components/add-subject-dialog';
 import { EditSubjectDialog } from './components/edit-subject-dialog';
-import { useSubjects, useCreateSubject, useUpdateSubject, useDeleteSubject, useToggleSubjectStatus } from './hooks/use-subjects';
+import { useSubjectsPaginated, useCreateSubject, useUpdateSubject, useDeleteSubject, useToggleSubjectStatus } from './hooks/use-subjects';
 import type { SubjectData, CreateSubjectRequest, UpdateSubjectRequest } from './data/schema';
+import type { PaginationParams } from '@/lib/types/pagination';
 
 export default function SubjectsPage() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedSubject, setSelectedSubject] = useState<SubjectData | null>(null);
+  
+  // Pagination state
+  const [paginationParams, setPaginationParams] = useState<PaginationParams>({
+    page: 0,
+    size: 10,
+  });
 
   // Queries and mutations
-  const { data: subjects = [], isLoading } = useSubjects();
+  const { 
+    data: paginatedData, 
+    isLoading,
+    refetch 
+  } = useSubjectsPaginated(paginationParams);
+  
+  const subjects = paginatedData?.content || [];
+  const totalElements = paginatedData?.totalElements || 0;
+  const totalPages = paginatedData?.totalPages || 0;
+  const currentPage = paginatedData?.number || 0;
+  
   const createMutation = useCreateSubject();
   const updateMutation = useUpdateSubject();
   const deleteMutation = useDeleteSubject();
@@ -27,6 +44,7 @@ export default function SubjectsPage() {
       await createMutation.mutateAsync(data);
       setIsAddDialogOpen(false);
       toast.success('Subject created successfully');
+      refetch(); // Refresh the data after creating
     } catch (error: any) {
       toast.error(error.message || 'Failed to create subject');
     }
@@ -45,6 +63,7 @@ export default function SubjectsPage() {
       setIsEditDialogOpen(false);
       setSelectedSubject(null);
       toast.success('Subject updated successfully');
+      refetch(); // Refresh the data after updating
     } catch (error: any) {
       toast.error(error.message || 'Failed to update subject');
     }
@@ -54,6 +73,7 @@ export default function SubjectsPage() {
     try {
       await toggleStatusMutation.mutateAsync(id);
       toast.success('Subject status updated successfully');
+      refetch(); // Refresh the data after status change
     } catch (error: any) {
       toast.error(error.message || 'Failed to update subject status');
     }
@@ -63,9 +83,18 @@ export default function SubjectsPage() {
     try {
       await deleteMutation.mutateAsync(id);
       toast.success('Subject deleted successfully');
+      refetch(); // Refresh the data after deleting
     } catch (error: any) {
       toast.error(error.message || 'Failed to delete subject');
     }
+  };
+
+  const handlePageChange = (page: number) => {
+    setPaginationParams(prev => ({ ...prev, page }));
+  };
+
+  const handlePageSizeChange = (size: number) => {
+    setPaginationParams(prev => ({ ...prev, page: 0, size })); // Reset to first page when changing page size
   };
 
   return (
@@ -90,6 +119,14 @@ export default function SubjectsPage() {
         toggleStatusMutation={toggleStatusMutation}
         onDelete={handleDelete}
         isLoading={isLoading}
+        pagination={{
+          currentPage,
+          totalPages,
+          totalElements,
+          pageSize: paginationParams.size,
+          onPageChange: handlePageChange,
+          onPageSizeChange: handlePageSizeChange,
+        }}
       />
 
       <AddSubjectDialog

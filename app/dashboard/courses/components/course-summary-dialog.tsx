@@ -24,8 +24,6 @@ export function CourseSummaryDialog({ open, onOpenChange, course }: CourseSummar
     name: "Introduction to Programming",
     units: "3",
     status: "active",
-    yearLevel: "1st Year",
-    semester: "1st Semester",
     lectureHrs: 3,
     labHrs: 2,
     preparatoryHrs: 1,
@@ -51,9 +49,7 @@ export function CourseSummaryDialog({ open, onOpenChange, course }: CourseSummar
 
           {/* Main Details Table */}
           <div className="px-6 py-4">
-            <div className="grid grid-cols-8 gap-4 text-xs font-semibold text-muted-foreground border-b pb-2">
-              <div>Year Level</div>
-              <div>Semester</div>
+            <div className="grid grid-cols-6 gap-4 text-xs font-semibold text-muted-foreground border-b pb-2">
               <div>Code</div>
               <div>Title</div>
               <div>Lecture Hrs</div>
@@ -61,9 +57,7 @@ export function CourseSummaryDialog({ open, onOpenChange, course }: CourseSummar
               <div>Preparatory Hrs</div>
               <div>Types</div>
             </div>
-            <div className="grid grid-cols-8 gap-4 text-base font-medium py-3 items-center">
-              <div>{displayCourse.yearLevel}</div>
-              <div>{displayCourse.semester}</div>
+            <div className="grid grid-cols-6 gap-4 text-base font-medium py-3 items-center">
               <div>{displayCourse.code}</div>
               <div>{displayCourse.name}</div>
               <div>{displayCourse.lectureHrs}</div>

@@ -9,21 +9,37 @@ import { SectionTable } from "./components/section-table";
 import { AddSectionDialog } from "./components/add-section-dialog";
 import { EditSectionDialog } from "./components/edit-section-dialog";
 import {
-  useSections,
+  useSectionsPaginated,
   useCreateSection,
   useUpdateSection,
   useDeleteSection,
   useToggleSectionStatus,
 } from "./hooks/use-sections";
 import type { SectionData } from "./data/schema";
+import { PaginatedResponse } from "@/lib/types/pagination";
 
 export default function SectionsPage() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedSection, setSelectedSection] = useState<SectionData | null>(null);
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(10);
+  const [sortBy, setSortBy] = useState<string>("name");
+  const [sortDirection, setSortDirection] = useState<"ASC" | "DESC">("ASC");
+  const [filters, setFilters] = useState<Record<string, string[]>>({});
 
-  // React Query hooks
-  const { data: sections = [], isLoading, error } = useSections();
+  // React Query hooks - using paginated version
+  const {
+    data: paginatedData,
+    isLoading,
+    error,
+  } = useSectionsPaginated({
+    page,
+    size: pageSize,
+    sortBy,
+    sortDirection,
+    filters,
+  });
   const createSectionMutation = useCreateSection();
   const updateSectionMutation = useUpdateSection();
   const deleteSectionMutation = useDeleteSection();
@@ -102,6 +118,12 @@ export default function SectionsPage() {
     }
   };
 
+  // Handle filter changes
+  const handleFilterChange = (newFilters: Record<string, string[]>) => {
+    setFilters(newFilters);
+    setPage(0); // Reset to first page when filters change
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -117,12 +139,25 @@ export default function SectionsPage() {
         </Button>
       </div>
       <SectionTable
-        sections={sections}
+        paginatedData={
+          paginatedData as PaginatedResponse<SectionData> | undefined
+        }
         onEdit={handleEdit}
         onToggleStatus={handleToggleStatus}
         toggleStatusMutation={toggleStatusMutation}
         onDelete={handleDeleteSection}
         isLoading={isLoading}
+        onPageChange={(newPage) => setPage(newPage)}
+        onPageSizeChange={(newSize) => {
+          setPageSize(newSize);
+          setPage(0); // Reset to first page when page size changes
+        }}
+        onSortChange={(newSortBy, newSortDirection) => {
+          setSortBy(newSortBy);
+          setSortDirection(newSortDirection);
+        }}
+        filters={filters}
+        onFilterChange={handleFilterChange}
       />
       <AddSectionDialog
         open={isAddDialogOpen}

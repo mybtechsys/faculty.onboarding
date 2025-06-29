@@ -9,7 +9,6 @@ import {
   Layers,
   LogOut,
   MapPin,
-  Settings,
   User,
   UserCheck,
   Users,
@@ -251,14 +250,6 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton asChild tooltip="Settings">
-                <Link href="/dashboard/settings">
-                  <Settings />
-                  <span>Settings</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
               <LogoutButton
                 variant="ghost"
                 className="w-full justify-start"
@@ -318,14 +309,6 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
               </div>
             )}
 
-            {/* Settings Icon */}
-            <Link
-              href="/dashboard/settings"
-              className="flex size-9 items-center justify-center rounded-md border border-input bg-background hover:bg-accent hover:text-accent-foreground"
-            >
-              <Settings className="h-4 w-4" />
-              <span className="sr-only">Settings</span>
-            </Link>
           </div>
 
           {/* Second layer: Breadcrumb */}

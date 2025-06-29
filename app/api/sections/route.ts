@@ -13,6 +13,16 @@ export const GET = withAPIHandler(async (req: NextRequest) => {
 // POST new section
 export const POST = withAPIHandler(async (req: NextRequest) => {
   const body = await req.json();
-  const { data } = await backendApi.post(req, "/api/v1/sections", body);
+  
+  // Transform curriculumId to curriculum for backend compatibility
+  const transformedBody = {
+    ...body,
+    curriculum: body.curriculumId,
+  };
+  
+  // Remove curriculumId as it's not expected by backend
+  delete transformedBody.curriculumId;
+  
+  const { data } = await backendApi.post(req, "/api/v1/sections", transformedBody);
   return NextResponse.json(data, { status: 201 });
 });

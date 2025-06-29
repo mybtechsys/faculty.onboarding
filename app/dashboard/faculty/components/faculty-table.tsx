@@ -107,6 +107,23 @@ export function FacultyTable({
 
   const columns: ColumnDef<FacultyData>[] = [
     {
+      id: "schedule",
+      header: "Schedule",
+      cell: ({ row }) => {
+        const faculty = row.original;
+        return (
+          <Button
+            variant="default"
+            size="sm"
+            onClick={() => router.push(`/dashboard/faculty/${faculty.id}/schedule`)}
+          >
+            <Calendar className="h-4 w-4 mr-1" />
+            View
+          </Button>
+        );
+      },
+    },
+    {
       accessorKey: "name",
       header: ({ column }) => (
         <SortableHeader column={column}>Name</SortableHeader>

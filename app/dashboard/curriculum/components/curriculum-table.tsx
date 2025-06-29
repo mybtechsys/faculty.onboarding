@@ -35,6 +35,14 @@ interface CurriculumTableProps {
   toggleStatusMutation?: any;
   onDelete: (id: string) => void;
   isLoading?: boolean;
+  pagination?: {
+    currentPage: number;
+    totalPages: number;
+    totalElements: number;
+    pageSize: number;
+    onPageChange: (page: number) => void;
+    onPageSizeChange: (size: number) => void;
+  };
 }
 
 export function CurriculumTable({
@@ -44,6 +52,7 @@ export function CurriculumTable({
   toggleStatusMutation,
   onDelete,
   isLoading = false,
+  pagination,
 }: CurriculumTableProps) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [curriculumToDelete, setCurriculumToDelete] = useState<CurriculumData | null>(null);
@@ -180,6 +189,7 @@ export function CurriculumTable({
         ]}
         onExport={handleExport}
         isLoading={isLoading}
+        pagination={pagination}
       />
 
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

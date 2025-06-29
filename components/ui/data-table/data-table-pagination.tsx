@@ -19,32 +19,54 @@ interface DataTablePaginationProps<TData> {
   table: Table<TData>;
   onPageChange?: (page: number) => void;
   onPageSizeChange?: (size: number) => void;
+  currentPage?: number;
+  totalPages?: number;
+  totalElements?: number;
+  pageSize?: number;
 }
 
 export function DataTablePagination<TData>({
   table,
   onPageChange,
   onPageSizeChange,
+  currentPage,
+  totalPages,
+  totalElements,
+  pageSize,
 }: DataTablePaginationProps<TData>) {
+  // Use server-side pagination values if provided, otherwise use client-side values
+  const isServerSide = !!currentPage && !!totalPages && !!totalElements && !!pageSize;
+  
+  const currentPageValue = isServerSide ? currentPage : table.getState().pagination.pageIndex;
+  const totalPagesValue = isServerSide ? totalPages : Math.max(1, table.getPageCount());
+  const totalElementsValue = isServerSide ? totalElements : table.getFilteredRowModel().rows.length;
+  const pageSizeValue = isServerSide ? pageSize : table.getState().pagination.pageSize;
+  const canPreviousPage = isServerSide ? currentPage > 0 : table.getCanPreviousPage();
+  const canNextPage = isServerSide ? currentPage < totalPages - 1 : table.getCanNextPage();
+
   return (
     <div className="flex items-center justify-between px-2">
       <div className="flex-1 text-sm text-muted-foreground">
         {table.getFilteredSelectedRowModel()?.rows?.length || 0} of{" "}
-        {table.getFilteredRowModel()?.rows?.length || 0} row(s) selected.
+        {totalElementsValue} row(s) selected.
       </div>
       <div className="flex items-center space-x-6 lg:space-x-8">
         <div className="flex items-center space-x-2">
           <p className="text-sm font-medium">Rows per page</p>
           <Select
-            value={`${table.getState().pagination.pageSize}`}
+            value={`${pageSizeValue}`}
             onValueChange={(value) => {
               const newSize = Number(value);
-              table.setPageSize(newSize);
-              onPageSizeChange?.(newSize);
+              if (isServerSide) {
+                onPageSizeChange?.(newSize);
+              } else {
+                table.setPageSize(newSize);
+                onPageSizeChange?.(newSize);
+              }
             }}
           >
             <SelectTrigger className="h-8 w-[70px]">
-              <SelectValue placeholder={table.getState().pagination.pageSize} />
+              <SelectValue placeholder={pageSizeValue} />
             </SelectTrigger>
             <SelectContent side="top">
               {[10, 20, 30, 40, 50].map((pageSize) => (
@@ -56,18 +78,22 @@ export function DataTablePagination<TData>({
           </Select>
         </div>
         <div className="flex w-[100px] items-center justify-center text-sm font-medium">
-          Page {table.getState().pagination.pageIndex + 1} of{" "}
-          {Math.max(1, table.getPageCount())}
+          Page {currentPageValue + 1} of{" "}
+          {totalPagesValue}
         </div>
         <div className="flex items-center space-x-2">
           <Button
             variant="outline"
             className="hidden h-8 w-8 p-0 lg:flex"
             onClick={() => {
-              table.setPageIndex(0);
-              onPageChange?.(0);
+              if (isServerSide) {
+                onPageChange?.(0);
+              } else {
+                table.setPageIndex(0);
+                onPageChange?.(0);
+              }
             }}
-            disabled={!table.getCanPreviousPage()}
+            disabled={!canPreviousPage}
           >
             <span className="sr-only">Go to first page</span>
             <ChevronsLeft className="h-4 w-4" />
@@ -76,10 +102,14 @@ export function DataTablePagination<TData>({
             variant="outline"
             className="h-8 w-8 p-0"
             onClick={() => {
-              table.previousPage();
-              onPageChange?.(table.getState().pagination.pageIndex - 1);
+              if (isServerSide) {
+                onPageChange?.(currentPage - 1);
+              } else {
+                table.previousPage();
+                onPageChange?.(table.getState().pagination.pageIndex - 1);
+              }
             }}
-            disabled={!table.getCanPreviousPage()}
+            disabled={!canPreviousPage}
           >
             <span className="sr-only">Go to previous page</span>
             <ChevronLeft className="h-4 w-4" />
@@ -88,10 +118,14 @@ export function DataTablePagination<TData>({
             variant="outline"
             className="h-8 w-8 p-0"
             onClick={() => {
-              table.nextPage();
-              onPageChange?.(table.getState().pagination.pageIndex + 1);
+              if (isServerSide) {
+                onPageChange?.(currentPage + 1);
+              } else {
+                table.nextPage();
+                onPageChange?.(table.getState().pagination.pageIndex + 1);
+              }
             }}
-            disabled={!table.getCanNextPage()}
+            disabled={!canNextPage}
           >
             <span className="sr-only">Go to next page</span>
             <ChevronRight className="h-4 w-4" />
@@ -100,11 +134,15 @@ export function DataTablePagination<TData>({
             variant="outline"
             className="hidden h-8 w-8 p-0 lg:flex"
             onClick={() => {
-              const lastPage = table.getPageCount() - 1;
-              table.setPageIndex(lastPage);
-              onPageChange?.(lastPage);
+              if (isServerSide) {
+                onPageChange?.(totalPages - 1);
+              } else {
+                const lastPage = table.getPageCount() - 1;
+                table.setPageIndex(lastPage);
+                onPageChange?.(lastPage);
+              }
             }}
-            disabled={!table.getCanNextPage()}
+            disabled={!canNextPage}
           >
             <span className="sr-only">Go to last page</span>
             <ChevronsRight className="h-4 w-4" />

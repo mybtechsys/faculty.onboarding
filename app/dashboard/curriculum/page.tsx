@@ -3,13 +3,14 @@
 import { useState, useEffect } from "react";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
+import { PaginationParams } from "@/lib/types/pagination";
 
 import { Button } from "@/components/ui/button";
 import { CurriculumTable } from "./components/curriculum-table";
 import { AddCurriculumDialog } from "./components/add-curriculum-dialog";
 import { EditCurriculumDialog } from "./components/edit-curriculum-dialog";
 import {
-  useCurriculum,
+  useCurriculumPaginated,
   useCreateCurriculum,
   useUpdateCurriculum,
   useDeleteCurriculum,
@@ -22,9 +23,15 @@ export default function CurriculumPage() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedCurriculum, setSelectedCurriculum] = useState<CurriculumData | null>(null);
+  const [paginationParams, setPaginationParams] = useState<PaginationParams>({
+    page: 0,
+    size: 10,
+    sortBy: "program.name",
+    sortDirection: "ASC",
+  });
 
   // React Query hooks
-  const { data: curricula = [], isLoading, error } = useCurriculum();
+  const { data: paginatedData, isLoading, error } = useCurriculumPaginated(paginationParams);
   const createCurriculumMutation = useCreateCurriculum();
   const updateCurriculumMutation = useUpdateCurriculum();
   const deleteCurriculumMutation = useDeleteCurriculum();
@@ -37,6 +44,15 @@ export default function CurriculumPage() {
       console.error("Error fetching curricula:", error);
     }
   }, [error]);
+
+  // Pagination handlers
+  const handlePageChange = (page: number) => {
+    setPaginationParams(prev => ({ ...prev, page }));
+  };
+
+  const handlePageSizeChange = (size: number) => {
+    setPaginationParams(prev => ({ ...prev, size, page: 0 }));
+  };
 
   // Function to add a new curriculum
   const handleAddCurriculum = async (curriculum: CurriculumFormData) => {
@@ -108,9 +124,12 @@ export default function CurriculumPage() {
     }
   };
 
+  // Get curricula from paginated data
+  const curricula = (paginatedData?.content || []) as CurriculumData[];
+
   // Get unique effectivity years and sort them in descending order
   const effectivityYears = Array.from(
-    new Set(curricula.map((c) => c.effectivity))
+    new Set(curricula.map((c: CurriculumData) => c.effectivity))
   ).sort((a, b) => {
     // Extract the first year from the effectivity string (e.g., "2024" from "2024-2025")
     const yearA = parseInt(a.split('-')[0]);
@@ -120,7 +139,7 @@ export default function CurriculumPage() {
 
   // Create a map of curricula grouped by effectivity
   const curriculaByEffectivity = effectivityYears.reduce((acc, effectivity) => {
-    acc[effectivity] = curricula.filter((c) => c.effectivity === effectivity);
+    acc[effectivity] = curricula.filter((c: CurriculumData) => c.effectivity === effectivity);
     return acc;
   }, {} as Record<string, CurriculumData[]>);
 
@@ -159,7 +178,7 @@ export default function CurriculumPage() {
           <TabsTrigger value="all" className="flex items-center gap-2">
             All
             <span className="ml-1 rounded-full bg-muted px-2 py-0.5 text-xs font-medium">
-              {curricula.length}
+              {paginatedData?.totalElements || curricula.length}
             </span>
           </TabsTrigger>
           {effectivityYears.map((year) => (
@@ -180,6 +199,14 @@ export default function CurriculumPage() {
             toggleStatusMutation={toggleStatusMutation}
             onDelete={handleDeleteCurriculum}
             isLoading={isLoading}
+            pagination={paginatedData ? {
+              currentPage: paginatedData.number,
+              totalPages: paginatedData.totalPages,
+              totalElements: paginatedData.totalElements,
+              pageSize: paginatedData.size,
+              onPageChange: handlePageChange,
+              onPageSizeChange: handlePageSizeChange,
+            } : undefined}
           />
         </TabsContent>
         

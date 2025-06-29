@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Plus } from "lucide-react";
+import { Plus, Calendar } from "lucide-react";
 import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { CourseTable } from "./components/course-table";
@@ -23,6 +24,7 @@ export default function CoursesPage() {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState<CourseData | null>(null);
   const [isSummaryDialogOpen, setIsSummaryDialogOpen] = useState(false);
+  const router = useRouter();
 
   // React Query hooks
   const { data: courses = [], isLoading, error } = useCourses();
@@ -114,6 +116,13 @@ export default function CoursesPage() {
           </p>
         </div>
         <div className="flex gap-2">
+          <Button 
+            variant="outline"
+            onClick={() => router.push('/dashboard/courses/CS101/schedule')}
+          >
+            <Calendar className="mr-2 h-4 w-4" />
+            View Schedule
+          </Button>
           <Button variant="secondary" onClick={() => setIsSummaryDialogOpen(true)}>
             Show Course Summary
           </Button>

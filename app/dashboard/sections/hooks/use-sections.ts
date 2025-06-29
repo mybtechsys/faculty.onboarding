@@ -127,4 +127,18 @@ export function useSectionsPaginated(params?: PaginationParams) {
     queryKey: QUERY_KEY,
     params,
   });
+}
+
+// Get section by ID
+export function useSection(id: string) {
+  return useQuery<SectionData>({
+    queryKey: [...QUERY_KEY, id],
+    queryFn: async () => {
+      const response = await api.get(`${BASE_URL}/${id}`);
+      return response.data?.data || response.data;
+    },
+    enabled: !!id,
+    staleTime: 1000 * 60 * 5,
+    retry: 1,
+  });
 } 
