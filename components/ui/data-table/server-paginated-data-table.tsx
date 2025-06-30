@@ -10,6 +10,7 @@ import {
   getCoreRowModel,
   useReactTable,
 } from "@tanstack/react-table";
+import { Search } from "lucide-react";
 
 import {
   Table,
@@ -19,8 +20,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Input } from "@/components/ui/input";
 import { DataTablePagination } from "./data-table-pagination";
-import { DataTableToolbar } from "./data-table-toolbar";
+import { DataTableViewOptions } from "./data-table-view-options";
+import { DataTableFacetedFilter } from "./data-table-faceted-filter";
 import { PaginatedResponse } from "@/lib/types/pagination";
 
 interface ServerPaginatedDataTableProps<TData, TValue> {
@@ -39,7 +42,12 @@ interface ServerPaginatedDataTableProps<TData, TValue> {
       value: string;
       icon?: React.ComponentType<{ className?: string }>;
     }[];
+    selectedValues?: string[];
   }[];
+  filters?: Record<string, string[]>;
+  onFilterChange?: (filters: Record<string, string[]>) => void;
+  searchQuery?: string;
+  onSearchChange?: (query: string) => void;
 }
 
 export function ServerPaginatedDataTable<TData, TValue>({
@@ -51,6 +59,10 @@ export function ServerPaginatedDataTable<TData, TValue>({
   onSortChange,
   searchKey = "name",
   filterableColumns = [],
+  filters = {},
+  onFilterChange,
+  searchQuery = "",
+  onSearchChange,
 }: ServerPaginatedDataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
@@ -93,11 +105,39 @@ export function ServerPaginatedDataTable<TData, TValue>({
 
   return (
     <div className="space-y-4">
-      <DataTableToolbar
-        table={table}
-        searchKey={searchKey}
-        filterableColumns={filterableColumns}
-      />
+      <div className="flex items-center justify-between">
+        <div className="flex flex-1 items-center space-x-2">
+          {onSearchChange && (
+            <div className="relative">
+              <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder={`Search ${searchKey}...`}
+                value={searchQuery}
+                onChange={(event) => onSearchChange(event.target.value)}
+                className="h-8 w-[150px] lg:w-[250px] pl-8"
+              />
+            </div>
+          )}
+          {filterableColumns.map((column) => (
+            <DataTableFacetedFilter
+              key={column.id}
+              column={table.getColumn(column.id)}
+              title={column.title}
+              options={column.options}
+              selectedValues={column.selectedValues}
+              onSelectionChange={(values) => {
+                if (onFilterChange) {
+                  onFilterChange({
+                    ...filters,
+                    [column.id]: values,
+                  });
+                }
+              }}
+            />
+          ))}
+        </div>
+        <DataTableViewOptions table={table} />
+      </div>
       <div className="rounded-md border">
         <Table>
           <TableHeader>
@@ -161,6 +201,10 @@ export function ServerPaginatedDataTable<TData, TValue>({
         table={table}
         onPageChange={onPageChange}
         onPageSizeChange={onPageSizeChange}
+        currentPage={data?.number}
+        totalPages={data?.totalPages}
+        totalElements={data?.totalElements}
+        pageSize={data?.size}
       />
     </div>
   );

@@ -22,7 +22,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -40,8 +39,10 @@ import {
   StatusLabel,
   DesignationLabel,
   designationOptions,
+  StatusSwitch,
+  facultyTypeOptions,
+  statusOptions,
 } from "@/components/mappers";
-import { facultyTypeOptions, statusOptions } from "@/components/mappers";
 import { Institute } from "@/lib/types/entities";
 import { InstituteData } from "@/app/dashboard/institutes/data/schema";
 
@@ -143,6 +144,7 @@ export function FacultyTable({
       filterFn: (row, id, value) => {
         return value.includes(row.getValue(id));
       },
+      enableColumnFilter: true,
     },
     {
       accessorKey: "officePrimary",
@@ -152,7 +154,9 @@ export function FacultyTable({
         return institute?.shortName || row.getValue("officePrimary") || "N/A";
       },
       filterFn: (row, id, value) => {
-        return value.includes(row.getValue(id));
+        const institute = row.original.institutePrimary;
+        const officeValue = institute?.shortName || row.getValue(id) || "";
+        return value.includes(officeValue);
       },
     },
     {
@@ -165,6 +169,7 @@ export function FacultyTable({
       filterFn: (row, id, value) => {
         return value.includes(row.getValue(id));
       },
+      enableColumnFilter: true,
     },
     {
       accessorKey: "status",
@@ -172,18 +177,18 @@ export function FacultyTable({
       cell: ({ row }) => {
         const faculty = row.original;
         return (
-          <div className="flex items-center gap-2">
-            <Switch
-              checked={faculty.status === "ACTIVE"}
-              onCheckedChange={() => onToggleStatus(faculty.id)}
-            />
-            <StatusLabel value={faculty.status} />
-          </div>
+          <StatusSwitch
+            checked={faculty.status === "ACTIVE"}
+            onToggle={() => onToggleStatus(faculty.id)}
+            mutationFn={toggleStatusMutation ? () => toggleStatusMutation.mutateAsync(faculty.id) : undefined}
+            entityName="Faculty"
+          />
         );
       },
       filterFn: (row, id, value) => {
         return value.includes(row.getValue(id));
       },
+      enableColumnFilter: true,
     },
     {
       id: "actions",
@@ -243,13 +248,13 @@ export function FacultyTable({
             options: facultyTypeOptions,
           },
           {
-            id: "status",
+            id: "status", 
             title: "Status",
             options: statusOptions,
           },
           {
             id: "designation",
-            title: "Designation",
+            title: "Designation", 
             options: designationOptions,
           },
         ]}

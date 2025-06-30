@@ -35,7 +35,7 @@ export function DataTablePagination<TData>({
   pageSize,
 }: DataTablePaginationProps<TData>) {
   // Use server-side pagination values if provided, otherwise use client-side values
-  const isServerSide = !!currentPage && !!totalPages && !!totalElements && !!pageSize;
+  const isServerSide = currentPage !== undefined && totalPages !== undefined && totalElements !== undefined && pageSize !== undefined;
   
   const currentPageValue = isServerSide ? currentPage : table.getState().pagination.pageIndex;
   const totalPagesValue = isServerSide ? totalPages : Math.max(1, table.getPageCount());
@@ -106,7 +106,7 @@ export function DataTablePagination<TData>({
                 onPageChange?.(currentPage - 1);
               } else {
                 table.previousPage();
-                onPageChange?.(table.getState().pagination.pageIndex - 1);
+                onPageChange?.(table.getState().pagination.pageIndex);
               }
             }}
             disabled={!canPreviousPage}
@@ -122,7 +122,7 @@ export function DataTablePagination<TData>({
                 onPageChange?.(currentPage + 1);
               } else {
                 table.nextPage();
-                onPageChange?.(table.getState().pagination.pageIndex + 1);
+                onPageChange?.(table.getState().pagination.pageIndex);
               }
             }}
             disabled={!canNextPage}

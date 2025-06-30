@@ -47,6 +47,7 @@ const formSchema = z.object({
   location: z.string().max(200).optional(),
   institutePrimaryId: z.string().optional(),
   instituteSecondaryId: z.string().optional(),
+  status: z.enum(["ACTIVE", "INACTIVE"]).default("ACTIVE"),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -79,8 +80,9 @@ export function EditRoomDialog({
       capacity: room.capacity,
       equipment: room.equipment || "",
       location: room.location || "",
-      institutePrimaryId: room.institutePrimaryId || "",
-      instituteSecondaryId: room.instituteSecondaryId || "",
+      institutePrimaryId: room.institutePrimaryId || "none",
+      instituteSecondaryId: room.instituteSecondaryId || "none",
+      status: room.status || "ACTIVE",
     },
   });
 
@@ -94,8 +96,9 @@ export function EditRoomDialog({
       capacity: room.capacity,
       equipment: room.equipment || "",
       location: room.location || "",
-      institutePrimaryId: room.institutePrimaryId || "",
-      instituteSecondaryId: room.instituteSecondaryId || "",
+      institutePrimaryId: room.institutePrimaryId || "none",
+      instituteSecondaryId: room.instituteSecondaryId || "none",
+      status: room.status || "ACTIVE",
     });
   }, [form, room]);
 
@@ -105,8 +108,8 @@ export function EditRoomDialog({
       ...room,
       ...values,
       capacity: values.capacity || undefined,
-      institutePrimaryId: values.institutePrimaryId || undefined,
-      instituteSecondaryId: values.instituteSecondaryId || undefined,
+      institutePrimaryId: values.institutePrimaryId === "none" ? undefined : values.institutePrimaryId,
+      instituteSecondaryId: values.instituteSecondaryId === "none" ? undefined : values.instituteSecondaryId,
     } as RoomData);
   }
 
@@ -222,12 +225,22 @@ export function EditRoomDialog({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Location</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="Science Building, 1st Floor"
-                        {...field}
-                      />
-                    </FormControl>
+                    <Select
+                      onValueChange={field.onChange}
+                      value={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select location" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="Main Campus">Main Campus</SelectItem>
+                        <SelectItem value="Pagala Campus">Pagala Campus</SelectItem>
+                        <SelectItem value="Baliwag Cross And Flame">Baliwag Cross And Flame</SelectItem>
+                        <SelectItem value="Google Workplace">Google Workplace</SelectItem>
+                      </SelectContent>
+                    </Select>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -271,7 +284,7 @@ export function EditRoomDialog({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="">None</SelectItem>
+                        <SelectItem value="none">None</SelectItem>
                         {institutes?.map((institute) => (
                           <SelectItem key={institute.id} value={institute.id}>
                             {institute.name}
@@ -300,7 +313,7 @@ export function EditRoomDialog({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="">None</SelectItem>
+                        <SelectItem value="none">None</SelectItem>
                         {institutes?.map((institute) => (
                           <SelectItem key={institute.id} value={institute.id}>
                             {institute.name}
@@ -313,6 +326,31 @@ export function EditRoomDialog({
                 )}
               />
             </div>
+
+            <FormField
+              control={form.control}
+              name="status"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Status</FormLabel>
+                  <Select
+                    onValueChange={field.onChange}
+                    value={field.value}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select status" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="ACTIVE">Active</SelectItem>
+                      <SelectItem value="INACTIVE">Inactive</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
             <DialogFooter>
               <Button

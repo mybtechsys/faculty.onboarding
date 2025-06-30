@@ -22,7 +22,7 @@ export function usePaginatedQuery<T>({
   staleTime = 1000 * 60 * 5, // 5 minutes
 }: UsePaginatedQueryOptions<T>) {
   return useQuery<PaginatedResponse<T>>({
-    queryKey: [...queryKey, params],
+    queryKey: [...queryKey, JSON.stringify(params)],
     queryFn: async () => {
       const queryParams = new URLSearchParams({
         page: params?.page?.toString() || '0',
@@ -33,14 +33,21 @@ export function usePaginatedQuery<T>({
 
       // Add filter parameters
       if (params?.filters) {
+        console.log('Adding filters to query:', params.filters);
         Object.entries(params.filters).forEach(([key, value]) => {
-          if (Array.isArray(value)) {
-            value.forEach(v => queryParams.append(`filter.${key}`, v));
-          } else if (value) {
+          if (Array.isArray(value) && value.length > 0) {
+            value.forEach(v => {
+              queryParams.append(`filter.${key}`, v);
+              console.log(`Added filter: filter.${key}=${v}`);
+            });
+          } else if (value && !Array.isArray(value)) {
             queryParams.append(`filter.${key}`, value);
+            console.log(`Added filter: filter.${key}=${value}`);
           }
         });
       }
+      
+      console.log('Final query URL:', `${endpoint}?${queryParams}`);
 
       const response = await api.get<ApiPaginatedResponse<T>>(`${endpoint}?${queryParams}`);
       const data = response.data;
@@ -71,7 +78,7 @@ export function usePaginatedQuery<T>({
       };
     },
     enabled,
-    staleTime,
+    staleTime: 0, // Always fetch fresh data for immediate filter updates
     retry: 1,
     refetchOnWindowFocus: false,
   });

@@ -3,7 +3,7 @@
 import type React from "react";
 
 import { useState, useEffect } from "react";
-import { Loader2, Mail, MapPin, Phone, Github, Linkedin, Twitter } from "lucide-react";
+import { Loader2, Mail, MapPin, Phone, Github, Linkedin, Twitter, LogOut } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/form";
 import { useProfile, useUpdateProfile, useChangePassword } from "./hooks/use-profile";
 import { profileFormSchema, changePasswordSchema, type ProfileFormData, type ChangePasswordFormData } from "./data/schema";
+import { LogoutButton } from "@/features/auth/components";
 
 export default function ProfilePage() {
   const { data: profile, isLoading: isLoadingProfile } = useProfile();
@@ -128,23 +129,32 @@ export default function ProfilePage() {
 
         <TabsContent value="overview" className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            <Card className="md:col-span-2">
-              <CardHeader>
-                <div className="flex items-center gap-4">
-                  <img
-                    src={profile.avatarUrl || "/placeholder.svg?height=80&width=80"}
-                    alt="Profile"
-                    className="rounded-full border-4 border-background"
-                    height={80}
-                    width={80}
-                  />
-                  <div>
-                    <CardTitle>{`${profile.firstName} ${profile.lastName}`}</CardTitle>
-                    <CardDescription>{profile.position || "No position set"}</CardDescription>
-                    <CardDescription>{profile.institute || "No institute set"}</CardDescription>
+            <Card className="md:col-span-2 overflow-hidden">
+              <div className="bg-gradient-to-br from-primary/20 via-primary/10 to-background p-6">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-4">
+                    <img
+                      src={profile.avatarUrl || "/placeholder.svg?height=80&width=80"}
+                      alt="Profile"
+                      className="rounded-full border-4 border-background shadow-lg"
+                      height={80}
+                      width={80}
+                    />
+                    <div>
+                      <h2 className="text-2xl font-bold">{`${profile.firstName} ${profile.lastName}`}</h2>
+                      <p className="text-muted-foreground">{profile.position || "No position set"}</p>
+                      <p className="text-sm text-muted-foreground">{profile.institute || "No institute set"}</p>
+                    </div>
                   </div>
+                  <LogoutButton
+                    variant="outline"
+                    size="sm"
+                    showIcon={true}
+                    showText={true}
+                    className="bg-background/80 backdrop-blur"
+                  />
                 </div>
-              </CardHeader>
+              </div>
               <CardContent className="space-y-4">
                 {profile.bio && (
                   <>

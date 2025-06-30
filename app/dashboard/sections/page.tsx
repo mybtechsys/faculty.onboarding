@@ -21,25 +21,44 @@ import { PaginatedResponse } from "@/lib/types/pagination";
 export default function SectionsPage() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [selectedSection, setSelectedSection] = useState<SectionData | null>(null);
+  const [selectedSection, setSelectedSection] = useState<SectionData | null>(
+    null
+  );
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(10);
   const [sortBy, setSortBy] = useState<string>("name");
   const [sortDirection, setSortDirection] = useState<"ASC" | "DESC">("ASC");
   const [filters, setFilters] = useState<Record<string, string[]>>({});
+  const [searchQuery, setSearchQuery] = useState<string>("");
 
   // React Query hooks - using paginated version
   const {
     data: paginatedData,
     isLoading,
     error,
+    refetch,
   } = useSectionsPaginated({
     page,
     size: pageSize,
     sortBy,
     sortDirection,
-    filters,
+    filters: {
+      ...filters,
+      ...(searchQuery && { search: searchQuery }),
+    },
   });
+  
+  // Force refetch when filters change
+  useEffect(() => {
+    console.log('Filters changed, triggering refetch:', filters);
+    refetch();
+  }, [filters, refetch]);
+  
+  // Force refetch when search query changes
+  useEffect(() => {
+    console.log('Search query changed, triggering refetch:', searchQuery);
+    refetch();
+  }, [searchQuery, refetch]);
   const createSectionMutation = useCreateSection();
   const updateSectionMutation = useUpdateSection();
   const deleteSectionMutation = useDeleteSection();
@@ -54,7 +73,9 @@ export default function SectionsPage() {
   }, [error]);
 
   // Function to add a new section
-  const handleAddSection = async (section: Omit<SectionData, "id" | "createdAt" | "updatedAt">) => {
+  const handleAddSection = async (
+    section: Omit<SectionData, "id" | "createdAt" | "updatedAt">
+  ) => {
     try {
       await createSectionMutation.mutateAsync(section);
       setIsAddDialogOpen(false);
@@ -71,9 +92,12 @@ export default function SectionsPage() {
   // Function to edit a section
   const handleEditSection = async (updatedSection: SectionData) => {
     try {
+      // Transform the data to match backend expectations
+      const { curriculum, ...sectionData } = updatedSection;
+      
       await updateSectionMutation.mutateAsync({
         id: updatedSection.id,
-        data: updatedSection,
+        data: sectionData,
       });
       setIsEditDialogOpen(false);
       setSelectedSection(null);
@@ -120,6 +144,7 @@ export default function SectionsPage() {
 
   // Handle filter changes
   const handleFilterChange = (newFilters: Record<string, string[]>) => {
+    console.log('Filter change triggered:', newFilters);
     setFilters(newFilters);
     setPage(0); // Reset to first page when filters change
   };
@@ -158,6 +183,11 @@ export default function SectionsPage() {
         }}
         filters={filters}
         onFilterChange={handleFilterChange}
+        searchQuery={searchQuery}
+        onSearchChange={(query) => {
+          setSearchQuery(query);
+          setPage(0); // Reset to first page when search changes
+        }}
       />
       <AddSectionDialog
         open={isAddDialogOpen}

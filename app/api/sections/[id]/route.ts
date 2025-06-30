@@ -17,16 +17,11 @@ export const PUT = withAPIHandler(
     const { id } = await context?.params || {};
     const body = await req.json();
     
-    // Transform curriculumId to curriculum for backend compatibility
-    const transformedBody = {
-      ...body,
-      curriculum: body.curriculumId,
-    };
+    // Backend expects curriculumId, not curriculum object
+    // Remove any curriculum object if it exists and ensure curriculumId is present
+    const { curriculum, ...cleanBody } = body;
     
-    // Remove curriculumId as it's not expected by backend
-    delete transformedBody.curriculumId;
-    
-    const { data } = await backendApi.put(req, `/api/v1/sections/${id}`, transformedBody);
+    const { data } = await backendApi.put(req, `/api/v1/sections/${id}`, cleanBody);
     return NextResponse.json(data, { status: 200 });
   }
 );

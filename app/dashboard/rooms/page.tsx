@@ -74,15 +74,8 @@ export default function RoomsPage() {
 
   // Function to toggle room status
   const handleToggleStatus = (id: string) => {
-    toggleStatusMutation.mutate(id, {
-      onSuccess: () => {
-        toast.success("Room status updated successfully");
-      },
-      onError: (error: any) => {
-        const errorMessage = error.message || "Failed to update room status";
-        toast.error(errorMessage);
-      },
-    });
+    // StatusSwitch component handles the mutation and toasts
+    toggleStatusMutation.mutate(id);
   };
 
   // Function to open edit dialog
@@ -114,13 +107,6 @@ export default function RoomsPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button 
-            variant="outline"
-            onClick={() => router.push('/dashboard/rooms/401/schedule')}
-          >
-            <Calendar className="mr-2 h-4 w-4" />
-            View Schedule
-          </Button>
           <Button onClick={() => setIsAddDialogOpen(true)}>
             <Plus className="mr-2 h-4 w-4" />
             Add Room

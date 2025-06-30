@@ -1,6 +1,7 @@
 import { ScheduleViewItem } from '@/lib/types/schedule';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
+import { format24to12Hour } from './time-format';
 
 export function exportScheduleToCSV(
   schedules: ScheduleViewItem[],
@@ -23,8 +24,8 @@ export function exportScheduleToCSV(
 
   const rows = schedules.map(schedule => [
     schedule.day,
-    schedule.startTime,
-    schedule.endTime,
+    format24to12Hour(schedule.startTime),
+    format24to12Hour(schedule.endTime),
     schedule.courseCode,
     schedule.courseName,
     schedule.section || '',
@@ -202,7 +203,7 @@ export function generatePrintableSchedule(
           ${sortedSchedules.map(schedule => `
             <tr>
               <td>${schedule.day}</td>
-              <td>${schedule.startTime} - ${schedule.endTime}</td>
+              <td>${format24to12Hour(schedule.startTime)} - ${format24to12Hour(schedule.endTime)}</td>
               <td>${schedule.courseCode} - ${schedule.courseName}</td>
               <td>${schedule.section || '-'}</td>
               <td>${schedule.room || '-'}</td>

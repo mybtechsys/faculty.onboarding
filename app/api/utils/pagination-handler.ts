@@ -24,6 +24,12 @@ export function extractPaginationParams(req: NextRequest): string {
     }
   });
   
+  // Add search parameter if it exists
+  const search = searchParams.get('filter.search');
+  if (search) {
+    params.append('search', search);
+  }
+  
   return params.toString();
 }
 

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DataTableViewOptions } from "@/components/ui/data-table/data-table-view-options";
 import { ServerFacetedFilter } from "./server-faceted-filter";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface ProgramTableToolbarProps<TData> {
   table: Table<TData>;
@@ -24,6 +25,7 @@ interface ProgramTableToolbarProps<TData> {
   exportDisabled?: boolean;
   filters?: Record<string, string[]>;
   onFilterChange?: (filters: Record<string, string[]>) => void;
+  isLoading?: boolean;
 }
 
 export function ProgramTableToolbar<TData>({
@@ -34,6 +36,7 @@ export function ProgramTableToolbar<TData>({
   exportDisabled = false,
   filters = {},
   onFilterChange,
+  isLoading = false,
 }: ProgramTableToolbarProps<TData>) {
   const isFiltered = Object.keys(filters).length > 0;
 
@@ -52,26 +55,35 @@ export function ProgramTableToolbar<TData>({
             className="h-8 w-[150px] lg:w-[250px]"
           />
         )}
-        {filterableColumns.map((column) => (
-          <ServerFacetedFilter
-            key={column.id}
-            id={column.id}
-            title={column.title}
-            options={column.options}
-            selectedValues={filters[column.id] || []}
-            onSelectionChange={(values) => {
-              if (onFilterChange) {
-                const newFilters = { ...filters };
-                if (values.length === 0) {
-                  delete newFilters[column.id];
-                } else {
-                  newFilters[column.id] = values;
+        {isLoading ? (
+          // Show skeleton loaders for filters while loading
+          <>
+            <Skeleton className="h-8 w-[100px]" />
+            <Skeleton className="h-8 w-[120px]" />
+            <Skeleton className="h-8 w-[90px]" />
+          </>
+        ) : (
+          filterableColumns.map((column) => (
+            <ServerFacetedFilter
+              key={column.id}
+              id={column.id}
+              title={column.title}
+              options={column.options}
+              selectedValues={filters[column.id] || []}
+              onSelectionChange={(values) => {
+                if (onFilterChange) {
+                  const newFilters = { ...filters };
+                  if (values.length === 0) {
+                    delete newFilters[column.id];
+                  } else {
+                    newFilters[column.id] = values;
+                  }
+                  onFilterChange(newFilters);
                 }
-                onFilterChange(newFilters);
-              }
-            }}
-          />
-        ))}
+              }}
+            />
+          ))
+        )}
         {isFiltered && (
           <Button
             variant="ghost"

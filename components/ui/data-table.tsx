@@ -48,6 +48,7 @@ interface DataTableProps<TData, TValue> {
   onAdd?: () => void;
   addLabel?: string;
   title?: string;
+  initialFilters?: ColumnFiltersState;
 }
 
 export function DataTable<TData, TValue>({
@@ -58,10 +59,11 @@ export function DataTable<TData, TValue>({
   onAdd,
   addLabel = "Add New",
   title,
+  initialFilters,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
-    []
+    initialFilters || []
   );
   const [columnVisibility, setColumnVisibility] =
     React.useState<VisibilityState>({});

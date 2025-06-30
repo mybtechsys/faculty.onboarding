@@ -22,6 +22,7 @@ import {
 import { DataTablePagination } from "@/components/ui/data-table/data-table-pagination";
 import { PaginatedResponse } from "@/lib/types/pagination";
 import { ProgramTableToolbar } from "./program-table-toolbar";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface ProgramsDataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
@@ -110,6 +111,7 @@ export function ProgramsDataTable<TData, TValue>({
         exportDisabled={exportDisabled}
         filters={filters}
         onFilterChange={onFilterChange}
+        isLoading={loading}
       />
       <div className="rounded-md border">
         <Table>
@@ -133,14 +135,16 @@ export function ProgramsDataTable<TData, TValue>({
           </TableHeader>
           <TableBody>
             {loading ? (
-              <TableRow>
-                <TableCell
-                  colSpan={columns.length}
-                  className="h-24 text-center"
-                >
-                  Loading...
-                </TableCell>
-              </TableRow>
+              // Show skeleton rows while loading
+              Array.from({ length: 5 }).map((_, index) => (
+                <TableRow key={index}>
+                  {columns.map((_, cellIndex) => (
+                    <TableCell key={cellIndex}>
+                      <Skeleton className="h-8 w-full" />
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
             ) : table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map((row) => (
                 <TableRow
@@ -170,11 +174,21 @@ export function ProgramsDataTable<TData, TValue>({
           </TableBody>
         </Table>
       </div>
-      <DataTablePagination
-        table={table}
-        onPageChange={onPageChange}
-        onPageSizeChange={onPageSizeChange}
-      />
+      {loading ? (
+        <div className="flex items-center justify-between px-2 py-4">
+          <Skeleton className="h-8 w-[200px]" />
+          <div className="flex items-center space-x-2">
+            <Skeleton className="h-8 w-[100px]" />
+            <Skeleton className="h-8 w-[70px]" />
+          </div>
+        </div>
+      ) : (
+        <DataTablePagination
+          table={table}
+          onPageChange={onPageChange}
+          onPageSizeChange={onPageSizeChange}
+        />
+      )}
     </div>
   );
 }

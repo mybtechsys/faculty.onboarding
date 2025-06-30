@@ -28,7 +28,7 @@ export function useRooms() {
         if (data && data.data && Array.isArray(data.data.content)) {
           return data.data.content.map((room: any) => ({
             ...room,
-            status: room.status?.toLowerCase() || 'inactive',
+            status: room.status || 'INACTIVE',
             lecture: room.lecture || false,
             lab: room.lab || false
           }));

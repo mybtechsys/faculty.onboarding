@@ -17,7 +17,7 @@ import {
   useToggleCurriculumStatus,
 } from "./hooks/use-curriculum";
 import type { CurriculumData, CurriculumFormData } from "./data/schema";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function CurriculumPage() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -127,33 +127,6 @@ export default function CurriculumPage() {
   // Get curricula from paginated data
   const curricula = (paginatedData?.content || []) as CurriculumData[];
 
-  // Get unique effectivity years and sort them in descending order
-  const effectivityYears = Array.from(
-    new Set(curricula.map((c: CurriculumData) => c.effectivity))
-  ).sort((a, b) => {
-    // Extract the first year from the effectivity string (e.g., "2024" from "2024-2025")
-    const yearA = parseInt(a.split('-')[0]);
-    const yearB = parseInt(b.split('-')[0]);
-    return yearB - yearA; // Descending order (newest first)
-  });
-
-  // Create a map of curricula grouped by effectivity
-  const curriculaByEffectivity = effectivityYears.reduce((acc, effectivity) => {
-    acc[effectivity] = curricula.filter((c: CurriculumData) => c.effectivity === effectivity);
-    return acc;
-  }, {} as Record<string, CurriculumData[]>);
-
-  // Set default active tab to the most recent effectivity year if available
-  const defaultTab = effectivityYears.length > 0 ? effectivityYears[0] : "all";
-  const [activeTab, setActiveTab] = useState<string>(defaultTab);
-
-  // Update active tab when effectivity years change
-  useEffect(() => {
-    if (!effectivityYears.includes(activeTab) && activeTab !== "all") {
-      setActiveTab(defaultTab);
-    }
-  }, [effectivityYears, activeTab, defaultTab]);
-
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -169,29 +142,14 @@ export default function CurriculumPage() {
         </Button>
       </div>
 
-      <Tabs 
-        value={activeTab} 
-        onValueChange={setActiveTab}
-        className="w-full"
-      >
-        <TabsList className="mb-4 flex-wrap h-auto">
-          <TabsTrigger value="all" className="flex items-center gap-2">
-            All
-            <span className="ml-1 rounded-full bg-muted px-2 py-0.5 text-xs font-medium">
-              {paginatedData?.totalElements || curricula.length}
-            </span>
-          </TabsTrigger>
-          {effectivityYears.map((year) => (
-            <TabsTrigger key={year} value={year} className="flex items-center gap-2">
-              {year}
-              <span className="ml-1 rounded-full bg-muted px-2 py-0.5 text-xs font-medium">
-                {curriculaByEffectivity[year]?.length || 0}
-              </span>
-            </TabsTrigger>
-          ))}
-        </TabsList>
-        
-        <TabsContent value="all">
+      <Card>
+        <CardHeader>
+          <CardTitle>Curricula Management</CardTitle>
+          <CardDescription>
+            View and manage academic curricula. Use the filters to find specific curricula by status or effectivity year.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
           <CurriculumTable
             curricula={curricula}
             onEdit={handleEdit}
@@ -208,21 +166,8 @@ export default function CurriculumPage() {
               onPageSizeChange: handlePageSizeChange,
             } : undefined}
           />
-        </TabsContent>
-        
-        {effectivityYears.map((year) => (
-          <TabsContent key={year} value={year}>
-            <CurriculumTable
-              curricula={curriculaByEffectivity[year] || []}
-              onEdit={handleEdit}
-              onToggleStatus={handleToggleStatus}
-              toggleStatusMutation={toggleStatusMutation}
-              onDelete={handleDeleteCurriculum}
-              isLoading={isLoading}
-            />
-          </TabsContent>
-        ))}
-      </Tabs>
+        </CardContent>
+      </Card>
 
       <AddCurriculumDialog
         open={isAddDialogOpen}

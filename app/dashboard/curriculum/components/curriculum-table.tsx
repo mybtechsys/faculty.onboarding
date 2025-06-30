@@ -13,7 +13,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SortableHeader } from "@/components/ui/data-table/sortable-header";
-import { Badge } from "@/components/ui/badge";
 import { StatusSwitch } from "@/components/mappers/status-switch";
 import {
   AlertDialog,
@@ -57,11 +56,29 @@ export function CurriculumTable({
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [curriculumToDelete, setCurriculumToDelete] = useState<CurriculumData | null>(null);
 
-  // Extract unique effectivity values for filter
+  // Calculate current academic year
+  const getCurrentAcademicYear = () => {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = now.getMonth();
+    // Academic year typically starts in August/September
+    if (month >= 7) { // August or later
+      return `${year}-${year + 1}`;
+    } else {
+      return `${year - 1}-${year}`;
+    }
+  };
+
+  // Extract unique effectivity values for filter and sort them by year (newest first)
   const effectivityOptions = Array.from(
     new Set(curricula.map(curriculum => curriculum.effectivity))
   )
-    .sort()
+    .sort((a, b) => {
+      // Extract the first year from the effectivity string (e.g., "2024" from "2024-2025")
+      const yearA = parseInt(a.split('-')[0]);
+      const yearB = parseInt(b.split('-')[0]);
+      return yearB - yearA; // Descending order (newest first)
+    })
     .map(effectivity => ({
       label: effectivity,
       value: effectivity,
@@ -190,6 +207,12 @@ export function CurriculumTable({
         onExport={handleExport}
         isLoading={isLoading}
         pagination={pagination}
+        initialFilters={curricula.length > 0 && effectivityOptions.some(opt => opt.value === getCurrentAcademicYear()) ? [
+          {
+            id: "effectivity",
+            value: [getCurrentAcademicYear()]
+          }
+        ] : undefined}
       />
 
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

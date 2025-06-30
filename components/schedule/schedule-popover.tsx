@@ -19,6 +19,7 @@ import {
   Trash2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { formatTimeRange } from '@/lib/utils/time-format';
 
 export interface ScheduleDetails {
   id: string;
@@ -97,7 +98,7 @@ export function SchedulePopover({
               <div>
                 <div className="font-medium">{schedule.day}</div>
                 <div className="text-gray-600">
-                  {schedule.startTime} - {schedule.endTime}
+                  {formatTimeRange(schedule.startTime, schedule.endTime)}
                 </div>
               </div>
             </div>

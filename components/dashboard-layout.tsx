@@ -16,6 +16,7 @@ import {
   BarChart3,
   GraduationCap,
   CreditCard,
+  Settings,
 } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/ui/logo";
@@ -50,6 +51,15 @@ import {
   SidebarRail,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -83,19 +93,17 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   const peopleManagement = [
     { name: "Faculty", href: "/dashboard/faculty", icon: UserCheck },
     { name: "Users", href: "/dashboard/users", icon: User },
-    { name: "Credits", href: "/dashboard/credits", icon: CreditCard },
   ];
 
   const academicStructure = [
-    { name: "Institutes", href: "/dashboard/institutes", icon: Building },
-    { name: "Programs", href: "/dashboard/programs", icon: GraduationCap },
     { name: "Courses", href: "/dashboard/courses", icon: Layers },
     { name: "Subjects", href: "/dashboard/subjects", icon: FileText },
     { name: "Sections", href: "/dashboard/sections", icon: Users },
-    { name: "Class Search", href: "/dashboard/class-search", icon: Search },
   ];
 
   const curriculumManagement = [
+    { name: "Institutes", href: "/dashboard/institutes", icon: Building },
+    { name: "Programs", href: "/dashboard/programs", icon: GraduationCap },
     { name: "Curriculum", href: "/dashboard/curriculum", icon: BookOpen },
   ];
 
@@ -192,7 +200,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           </SidebarGroup>
 
           <SidebarGroup>
-            <SidebarGroupLabel>Curriculum Management</SidebarGroupLabel>
+            <SidebarGroupLabel>Academic Programs</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
                 {curriculumManagement.map((item) => (
@@ -240,29 +248,111 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
             <SidebarMenuItem>
               <SidebarMenuButton
                 asChild
-                tooltip="Profile"
-                isActive={pathname === "/dashboard/profile"}
+                tooltip="Credits"
+                isActive={pathname === "/dashboard/credits"}
               >
-                <Link href="/dashboard/profile">
-                  <User />
-                  <span>Profile</span>
+                <Link href="/dashboard/credits">
+                  <CreditCard />
+                  <span>Credits</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <LogoutButton
-                variant="ghost"
-                className="w-full justify-start"
-                showIcon={true}
-                showText={true}
-              />
+              <SidebarMenuButton
+                asChild
+                tooltip="Settings"
+                isActive={pathname === "/dashboard/settings"}
+              >
+                <Link href="/dashboard/settings">
+                  <Settings />
+                  <span>Settings</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <SidebarMenuButton
+                    size="lg"
+                    className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                  >
+                    <Avatar className="h-8 w-8 rounded-lg">
+                      <AvatarImage
+                        src={profile?.avatarUrl || undefined}
+                        alt={user?.username || "User"}
+                      />
+                      <AvatarFallback className="rounded-lg">
+                        {profile?.firstName?.[0]?.toUpperCase() ||
+                          user?.firstName?.[0]?.toUpperCase() ||
+                          user?.username?.[0]?.toUpperCase() ||
+                          "U"}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="grid flex-1 text-left text-sm leading-tight">
+                      <span className="truncate font-semibold">
+                        {profile?.firstName && profile?.lastName
+                          ? `${profile.firstName} ${profile.lastName}`
+                          : user?.firstName && user?.lastName
+                          ? `${user.firstName} ${user.lastName}`
+                          : user?.username}
+                      </span>
+                      <span className="truncate text-xs text-muted-foreground">
+                        {user?.email}
+                      </span>
+                    </div>
+                  </SidebarMenuButton>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  className="w-[--radix-dropdown-menu-trigger-width] min-w-56 rounded-lg"
+                  side="bottom"
+                  align="end"
+                  sideOffset={4}
+                >
+                  <DropdownMenuLabel className="font-normal">
+                    <div className="flex flex-col space-y-1">
+                      <p className="text-sm font-medium leading-none">
+                        {profile?.firstName && profile?.lastName
+                          ? `${profile.firstName} ${profile.lastName}`
+                          : user?.firstName && user?.lastName
+                          ? `${user.firstName} ${user.lastName}`
+                          : user?.username}
+                      </p>
+                      <p className="text-xs leading-none text-muted-foreground">
+                        {user?.email}
+                      </p>
+                    </div>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <Link href="/dashboard/profile">
+                      <User className="mr-2 h-4 w-4" />
+                      Profile
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/dashboard/settings">
+                      <Settings className="mr-2 h-4 w-4" />
+                      Settings
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem className="p-0">
+                    <LogoutButton
+                      variant="ghost"
+                      className="w-full justify-start h-auto px-2 py-1.5 text-destructive hover:text-destructive hover:bg-destructive/10"
+                      showIcon={true}
+                      showText={true}
+                    />
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarFooter>
         <SidebarRail />
       </Sidebar>
       <SidebarInset>
-        <header className="sticky top-0 z-10 bg-background">
+        <header className="sticky top-0 z-40 bg-background">
           {/* First layer: User info, search, and settings */}
           <div className="flex h-16 items-center border-b px-4 gap-4">
             <SidebarTrigger className="-ml-1" />
@@ -282,33 +372,27 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
             {/* User Info */}
             {user && (
-              <div className="flex items-center gap-3 min-w-0 ml-auto">
-                <div className="flex aspect-square size-8 items-center justify-center rounded-full bg-primary text-primary-foreground flex-shrink-0">
-                  {profile?.firstName?.[0]?.toUpperCase() ||
-                    user.firstName?.[0]?.toUpperCase() ||
-                    user.username?.[0]?.toUpperCase() ||
-                    "U"}
-                </div>
-                <div className="grid text-left text-sm leading-tight min-w-0">
-                  <span className="truncate font-semibold">
-                    {profile?.firstName && profile?.lastName
-                      ? `${profile.firstName} ${profile.lastName}`
-                      : user.firstName && user.lastName
-                      ? `${user.firstName} ${user.lastName}`
-                      : user.username}
-                  </span>
-                  <span className="truncate text-xs text-muted-foreground">
-                    {profile?.position && profile?.institute
-                      ? `${profile.position} • ${profile.institute}`
-                      : profile?.position ||
-                        profile?.institute ||
-                        user.role ||
-                        "Member"}
-                  </span>
-                </div>
+              <div className="flex items-center gap-4 ml-auto text-sm text-muted-foreground">
+                {profile?.position && (
+                  <div className="flex items-center gap-1.5">
+                    <UserCheck className="h-4 w-4" />
+                    <span className="truncate max-w-[150px]">{profile.position}</span>
+                  </div>
+                )}
+                {profile?.institute && (
+                  <div className="flex items-center gap-1.5">
+                    <Building className="h-4 w-4" />
+                    <span className="truncate max-w-[150px]">{profile.institute}</span>
+                  </div>
+                )}
+                {!profile?.position && !profile?.institute && (
+                  <div className="flex items-center gap-1.5">
+                    <User className="h-4 w-4" />
+                    <span>{user.role || "Member"}</span>
+                  </div>
+                )}
               </div>
             )}
-
           </div>
 
           {/* Second layer: Breadcrumb */}

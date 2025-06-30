@@ -9,6 +9,8 @@ import {
   StatusLabels,
   UserPositionLabels,
   YearLevelLabels,
+  ScheduleStatusLabels,
+  SetTypeLabels,
   getEnumLabel,
 } from "@/lib/constants/enums";
 
@@ -54,6 +56,14 @@ export function mapYearLevel(value: string | null | undefined): string {
   return getEnumLabel(YearLevelLabels, value);
 }
 
+export function mapScheduleStatus(value: string | null | undefined): string {
+  return getEnumLabel(ScheduleStatusLabels, value);
+}
+
+export function mapSetType(value: string | null | undefined): string {
+  return getEnumLabel(SetTypeLabels, value);
+}
+
 // Generic mapper function that accepts the enum type
 export type EnumType = 
   | "dayOfWeek"
@@ -65,7 +75,9 @@ export type EnumType =
   | "semester"
   | "status"
   | "userPosition"
-  | "yearLevel";
+  | "yearLevel"
+  | "scheduleStatus"
+  | "setType";
 
 export function mapEnumValue(type: EnumType, value: string | null | undefined): string {
   switch (type) {
@@ -89,6 +101,10 @@ export function mapEnumValue(type: EnumType, value: string | null | undefined): 
       return mapUserPosition(value);
     case "yearLevel":
       return mapYearLevel(value);
+    case "scheduleStatus":
+      return mapScheduleStatus(value);
+    case "setType":
+      return mapSetType(value);
     default:
       return value || "N/A";
   }
@@ -113,3 +129,5 @@ export const semesterOptions = getEnumOptions(SemesterLabels);
 export const statusOptions = getEnumOptions(StatusLabels);
 export const userPositionOptions = getEnumOptions(UserPositionLabels);
 export const yearLevelOptions = getEnumOptions(YearLevelLabels);
+export const scheduleStatusOptions = getEnumOptions(ScheduleStatusLabels);
+export const setTypeOptions = getEnumOptions(SetTypeLabels);

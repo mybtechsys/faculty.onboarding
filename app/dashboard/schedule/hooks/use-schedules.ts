@@ -15,33 +15,73 @@ import type {
 const BASE_URL = "/schedule"; // Points to Next.js API route
 const QUERY_KEY = ["schedules"];
 
-// Get all schedules
-export function useSchedules() {
+// Get all schedules with optional filters
+export function useSchedules(filters?: Record<string, any>) {
   return useQuery<ScheduleData[]>({
-    queryKey: QUERY_KEY,
+    queryKey: [...QUERY_KEY, filters],
     queryFn: async () => {
       try {
-        const response = await api.get(BASE_URL);
+        // Build query params from filters
+        const params = new URLSearchParams();
+        if (filters) {
+          Object.entries(filters).forEach(([key, value]) => {
+            if (value !== undefined && value !== null && value !== '') {
+              params.append(key, value.toString());
+            }
+          });
+        }
+        
+        // TEMPORARY: Try without filters first to see if we get any data
+        const urlWithoutFilters = BASE_URL;
+        const urlWithFilters = params.toString() ? `${BASE_URL}?${params}` : BASE_URL;
+        
+        console.log("Trying both URLs:", { urlWithoutFilters, urlWithFilters });
+        
+        const url = urlWithFilters;
+        const response = await api.get(url);
         const data = response.data;
+        
+        // Debug logging
+        console.log("API Response URL:", url);
+        console.log("API Response Structure:", {
+          hasData: !!data,
+          hasDataData: !!(data && data.data),
+          hasDataContent: !!(data && data.data && data.data.content),
+          isDataArray: Array.isArray(data),
+          isDataDataArray: Array.isArray(data?.data),
+          fullResponse: data
+        });
         
         // Handle wrapped response with data.content property (Spring Boot Page)
         if (data && data.data && Array.isArray(data.data.content)) {
-          return data.data.content.map((schedule: any) => ({
+          const schedules = data.data.content.map((schedule: any) => ({
             ...schedule,
-            status: schedule.status?.toLowerCase() || 'inactive'
+            // Map the backend field names to frontend schema
+            scheduleStatus: schedule.scheduleStatus || schedule.status
           }));
+          console.log("Processed schedules (paginated):", schedules);
+          return schedules;
         }
         // Handle direct array response
         if (Array.isArray(data)) {
-          return data;
+          return data.map((schedule: any) => ({
+            ...schedule,
+            scheduleStatus: schedule.scheduleStatus || schedule.status
+          }));
         }
         // Handle wrapped response with data property
         if (data && Array.isArray(data.data)) {
-          return data.data;
+          return data.data.map((schedule: any) => ({
+            ...schedule,
+            scheduleStatus: schedule.scheduleStatus || schedule.status
+          }));
         }
         // Handle wrapped response with content property
         if (data && Array.isArray(data.content)) {
-          return data.content;
+          return data.content.map((schedule: any) => ({
+            ...schedule,
+            scheduleStatus: schedule.scheduleStatus || schedule.status
+          }));
         }
         
         console.warn("Unexpected schedules data format:", data);
@@ -54,6 +94,29 @@ export function useSchedules() {
     staleTime: 1000 * 60 * 5, // 5 minutes
     retry: 1,
     refetchOnWindowFocus: false,
+  });
+}
+
+// Simple test hook without filters for debugging
+export function useSchedulesSimple() {
+  return useQuery<ScheduleData[]>({
+    queryKey: ["schedules", "simple"],
+    queryFn: async () => {
+      console.log("Simple fetch - no filters");
+      const response = await api.get(BASE_URL);
+      console.log("Simple fetch response:", response.data);
+      
+      const data = response.data;
+      if (data && data.data && Array.isArray(data.data.content)) {
+        return data.data.content;
+      }
+      if (data && Array.isArray(data.data)) {
+        return data.data;
+      }
+      return [];
+    },
+    staleTime: 0, // No caching for debugging
+    retry: 1,
   });
 }
 

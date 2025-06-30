@@ -9,6 +9,8 @@ import {
   flexRender,
   getCoreRowModel,
   getFilteredRowModel,
+  getFacetedRowModel,
+  getFacetedUniqueValues,
   getPaginationRowModel,
   getSortedRowModel,
   useReactTable,
@@ -67,6 +69,7 @@ interface DataTableProps<TData, TValue> {
     onPageChange: (page: number) => void;
     onPageSizeChange: (size: number) => void;
   };
+  initialFilters?: ColumnFiltersState;
 }
 
 export function DataTable<TData, TValue>({
@@ -78,10 +81,11 @@ export function DataTable<TData, TValue>({
   onExport,
   isLoading = false,
   pagination,
+  initialFilters,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
-    []
+    initialFilters || []
   );
   const [columnVisibility, setColumnVisibility] =
     React.useState<VisibilityState>({});
@@ -155,10 +159,14 @@ export function DataTable<TData, TValue>({
     getPaginationRowModel: pagination ? undefined : getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
+    getFacetedRowModel: getFacetedRowModel(),
+    getFacetedUniqueValues: getFacetedUniqueValues(),
     onColumnVisibilityChange: handleColumnVisibilityChange,
     onRowSelectionChange: handleRowSelectionChange,
     onGlobalFilterChange: handleGlobalFilterChange,
     globalFilterFn: "includesString",
+    enableColumnFilters: true,
+    enableFilters: true,
     state: {
       sorting,
       columnFilters,

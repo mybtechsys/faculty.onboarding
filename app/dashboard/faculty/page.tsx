@@ -82,15 +82,8 @@ export default function FacultyPage() {
 
   // Function to toggle faculty status
   const handleToggleStatus = (id: string) => {
-    toggleStatusMutation.mutate(id, {
-      onSuccess: () => {
-        toast.success("Faculty status updated successfully");
-      },
-      onError: (error: any) => {
-        const errorMessage = error.message || "Failed to update faculty status";
-        toast.error(errorMessage);
-      },
-    });
+    // StatusSwitch component handles the mutation and toasts
+    toggleStatusMutation.mutate(id);
   };
 
   // Function to open edit dialog

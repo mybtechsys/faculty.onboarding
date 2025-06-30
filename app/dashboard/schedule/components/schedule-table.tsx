@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ColumnDef } from "@tanstack/react-table";
-import { Edit, MoreHorizontal, Trash2, Clock } from "lucide-react";
+import { Edit, MoreHorizontal, Trash2, Clock, Calendar, MapPin, User } from "lucide-react";
 import type { ScheduleData } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { SortableHeader } from "@/components/ui/data-table/sortable-header";
 import { Badge } from "@/components/ui/badge";
-import { StatusSwitch } from "@/components/mappers/status-switch";
+import { EnumLabel } from "@/components/mappers/EnumLabel";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,12 +27,17 @@ import {
 } from "@/components/ui/alert-dialog";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { exportToCSV } from "@/lib/utils/export";
+import { 
+  mapDayOfWeek, 
+  mapModality, 
+  mapScheduleStatus, 
+  mapSemester,
+  mapSetType 
+} from "@/components/mappers/enum-mappers";
 
 interface ScheduleTableProps {
   schedules: ScheduleData[];
   onEdit: (schedule: ScheduleData) => void;
-  onToggleStatus: (id: string) => void;
-  toggleStatusMutation?: any;
   onDelete: (id: string) => void;
   isLoading?: boolean;
 }
@@ -40,8 +45,6 @@ interface ScheduleTableProps {
 export function ScheduleTable({
   schedules,
   onEdit,
-  onToggleStatus,
-  toggleStatusMutation,
   onDelete,
   isLoading = false,
 }: ScheduleTableProps) {
@@ -62,91 +65,191 @@ export function ScheduleTable({
   };
 
   const handleExport = (data: ScheduleData[]) => {
-    const exportData = data.map(({ id, createdAt, updatedAt, ...rest }) => rest);
+    const exportData = data.map(({ id, createdAt, updatedAt, ...rest }) => ({
+      ...rest,
+      day: mapDayOfWeek(rest.day),
+      modality: mapModality(rest.modality),
+      semester: mapSemester(rest.semester),
+      scheduleStatus: mapScheduleStatus(rest.scheduleStatus),
+      setType: mapSetType(rest.setType),
+    }));
     exportToCSV(exportData, `schedules-export-${new Date().toISOString().split('T')[0]}`, [
-      { key: "subject", label: "Subject" },
-      { key: "section", label: "Section" },
-      { key: "days", label: "Days" },
-      { key: "timeStart", label: "Start Time" },
-      { key: "timeEnd", label: "End Time" },
-      { key: "room", label: "Room" },
-      { key: "instructor", label: "Instructor" },
-      { key: "status", label: "Status" },
+      { key: "code", label: "Code" },
+      { key: "academicYear", label: "Academic Year" },
+      { key: "semester", label: "Semester" },
+      { key: "facultyName", label: "Faculty" },
+      { key: "roomName", label: "Room" },
+      { key: "day", label: "Day" },
+      { key: "timeFrom", label: "Start Time" },
+      { key: "timeTo", label: "End Time" },
+      { key: "modality", label: "Modality" },
+      { key: "setType", label: "Set" },
+      { key: "scheduleStatus", label: "Status" },
+      { key: "assignedTo", label: "Assigned To" },
     ]);
   };
 
   const columns: ColumnDef<ScheduleData>[] = [
     {
-      accessorKey: "subject",
+      accessorKey: "code",
       header: ({ column }) => (
-        <SortableHeader column={column}>Subject</SortableHeader>
+        <SortableHeader column={column}>Code</SortableHeader>
       ),
-    },
-    {
-      accessorKey: "section",
-      header: ({ column }) => (
-        <SortableHeader column={column}>Section</SortableHeader>
-      ),
-    },
-    {
-      accessorKey: "days",
-      header: "Days",
       cell: ({ row }) => {
-        const days = row.getValue("days") as string;
+        const code = row.getValue("code") as string;
         return (
-          <Badge variant="outline">
-            {days}
-          </Badge>
+          <div className="font-medium">{code}</div>
         );
       },
     },
     {
-      accessorKey: "timeStart",
-      header: "Time",
+      id: "academicInfo",
+      header: "Academic Info",
       cell: ({ row }) => {
-        const timeStart = row.getValue("timeStart") as string;
-        const timeEnd = row.original.timeEnd;
+        const schedule = row.original;
         return (
-          <div className="flex items-center gap-1">
-            <Clock className="h-3 w-3 text-muted-foreground" />
-            <span className="text-sm">{timeStart} - {timeEnd}</span>
+          <div className="space-y-1">
+            <div className="text-sm font-medium">{schedule.academicYear}</div>
+            <Badge variant="secondary" className="text-xs">
+              <EnumLabel type="semester" value={schedule.semester} />
+            </Badge>
           </div>
         );
       },
     },
     {
-      accessorKey: "room",
-      header: ({ column }) => (
-        <SortableHeader column={column}>Room</SortableHeader>
-      ),
-    },
-    {
-      accessorKey: "instructor",
-      header: ({ column }) => (
-        <SortableHeader column={column}>Instructor</SortableHeader>
-      ),
-    },
-    {
-      accessorKey: "status",
-      header: "Status",
+      id: "scheduleTime",
+      header: "Schedule",
       cell: ({ row }) => {
         const schedule = row.original;
         return (
-          <StatusSwitch
-            checked={schedule.status === "active"}
-            onToggle={() => onToggleStatus(schedule.id)}
-            mutationFn={
-              toggleStatusMutation
-                ? () => toggleStatusMutation.mutateAsync(schedule.id)
-                : undefined
-            }
-            id={`status-switch-${schedule.id}`}
-            entityName={`${schedule.subject} - ${schedule.section}`}
-          />
+          <div className="space-y-1">
+            <div className="flex items-center gap-1 text-sm">
+              <Calendar className="h-3 w-3 text-muted-foreground" />
+              <EnumLabel type="dayOfWeek" value={schedule.day} />
+              {schedule.setType !== "NA" && (
+                <Badge variant="outline" className="ml-1 text-xs">
+                  <EnumLabel type="setType" value={schedule.setType} />
+                </Badge>
+              )}
+            </div>
+            <div className="flex items-center gap-1 text-sm text-muted-foreground">
+              <Clock className="h-3 w-3" />
+              {schedule.timeFrom} - {schedule.timeTo}
+            </div>
+          </div>
+        );
+      },
+    },
+    {
+      accessorKey: "facultyName",
+      header: ({ column }) => (
+        <SortableHeader column={column}>Faculty</SortableHeader>
+      ),
+      cell: ({ row }) => {
+        const facultyName = row.getValue("facultyName") as string;
+        return facultyName ? (
+          <div className="flex items-center gap-1">
+            <User className="h-3 w-3 text-muted-foreground" />
+            <span className="text-sm">{facultyName}</span>
+          </div>
+        ) : (
+          <span className="text-sm text-muted-foreground">Unassigned</span>
+        );
+      },
+    },
+    {
+      accessorKey: "roomName",
+      header: ({ column }) => (
+        <SortableHeader column={column}>Room</SortableHeader>
+      ),
+      cell: ({ row }) => {
+        const roomName = row.getValue("roomName") as string;
+        return roomName ? (
+          <div className="flex items-center gap-1">
+            <MapPin className="h-3 w-3 text-muted-foreground" />
+            <span className="text-sm">{roomName}</span>
+          </div>
+        ) : (
+          <span className="text-sm text-muted-foreground">No room</span>
+        );
+      },
+    },
+    {
+      accessorKey: "modality",
+      header: "Modality",
+      cell: ({ row }) => {
+        const modality = row.getValue("modality") as string;
+        return (
+          <Badge variant="outline">
+            <EnumLabel type="modality" value={modality} />
+          </Badge>
         );
       },
       filterFn: (row, id, value) => {
         return value.includes(row.getValue(id));
+      },
+    },
+    {
+      id: "courseInfo",
+      header: "Course",
+      cell: ({ row }) => {
+        const schedule = row.original;
+        return (
+          <div className="space-y-1">
+            {schedule.courseName ? (
+              <>
+                <div className="text-sm font-medium">{schedule.courseName}</div>
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  {schedule.units && <span>{schedule.units} units</span>}
+                  {(schedule.lec || schedule.lab || schedule.prep) && (
+                    <span className="flex gap-1">
+                      {schedule.lec > 0 && <span>L:{schedule.lec}</span>}
+                      {schedule.lab > 0 && <span>Lab:{schedule.lab}</span>}
+                      {schedule.prep > 0 && <span>P:{schedule.prep}</span>}
+                    </span>
+                  )}
+                </div>
+              </>
+            ) : (
+              <span className="text-sm text-muted-foreground">No course assigned</span>
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      accessorKey: "scheduleStatus",
+      header: "Status",
+      cell: ({ row }) => {
+        const status = row.getValue("scheduleStatus") as string;
+        const variant = 
+          status === "CREATED" ? "default" :
+          status === "FINAL" ? "success" :
+          status === "CANCELLED" ? "destructive" :
+          status === "FORWARDED" ? "secondary" :
+          "outline";
+        
+        return (
+          <Badge variant={variant}>
+            <EnumLabel type="scheduleStatus" value={status} />
+          </Badge>
+        );
+      },
+      filterFn: (row, id, value) => {
+        return value.includes(row.getValue(id));
+      },
+    },
+    {
+      accessorKey: "assignedTo",
+      header: ({ column }) => (
+        <SortableHeader column={column}>Assigned To</SortableHeader>
+      ),
+      cell: ({ row }) => {
+        const assignedTo = row.getValue("assignedTo") as string;
+        return (
+          <span className="text-sm font-medium">{assignedTo}</span>
+        );
       },
     },
     {
@@ -182,9 +285,27 @@ export function ScheduleTable({
     },
   ];
 
+  const modalityOptions = [
+    { label: "Modular", value: "MODULAR" },
+    { label: "Online", value: "ONLINE" },
+    { label: "Face to Face", value: "FACE_TO_FACE" },
+    { label: "Blended/Flexible", value: "BLENDED_FLEXIBLE" },
+    { label: "Hybrid", value: "HYBRID" },
+  ];
+
   const statusOptions = [
-    { label: "Active", value: "active" },
-    { label: "Inactive", value: "inactive" },
+    { label: "Created", value: "CREATED" },
+    { label: "Cancelled", value: "CANCELLED" },
+    { label: "Forwarded", value: "FORWARDED" },
+    { label: "Dissolved", value: "DISSOLVED" },
+    { label: "Final", value: "FINAL" },
+  ];
+
+  const semesterOptions = [
+    { label: "First Semester", value: "FIRST_SEMESTER" },
+    { label: "Second Semester", value: "SECOND_SEMESTER" },
+    { label: "Summer", value: "SUMMER" },
+    { label: "Intersession", value: "INTERSESSION" },
   ];
 
   return (
@@ -192,12 +313,22 @@ export function ScheduleTable({
       <DataTable
         columns={columns}
         data={schedules}
-        searchPlaceholder="Search schedules by subject, section, room, or instructor..."
+        searchPlaceholder="Search schedules by code, faculty, room, or assigned to..."
         filterableColumns={[
           {
-            id: "status",
+            id: "modality",
+            title: "Modality",
+            options: modalityOptions,
+          },
+          {
+            id: "scheduleStatus",
             title: "Status",
             options: statusOptions,
+          },
+          {
+            id: "semester",
+            title: "Semester",
+            options: semesterOptions,
           },
         ]}
         onExport={handleExport}
@@ -210,7 +341,7 @@ export function ScheduleTable({
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             <AlertDialogDescription>
               This action cannot be undone. This will permanently delete the
-              schedule for "{scheduleToDelete?.subject}" in section "{scheduleToDelete?.section}".
+              schedule with code "{scheduleToDelete?.code}".
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

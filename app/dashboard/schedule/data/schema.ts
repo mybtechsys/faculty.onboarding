@@ -1,14 +1,31 @@
 // Schedule data types and interfaces matching backend DTOs
 export interface ScheduleData {
   id: string;
-  subject: string;
-  section: string;
-  days: string;
-  timeStart: string;
-  timeEnd: string;
-  room: string;
-  instructor: string;
-  status: string;
+  code: string;
+  units?: number;
+  lec?: number;
+  lab?: number;
+  prep?: number;
+  modality: string;
+  setType: string;
+  facultyId?: string;
+  facultyName?: string;
+  roomId?: string;
+  roomName?: string;
+  studentGroup?: string;
+  deliveryMode?: string;
+  semester: string;
+  day: string;
+  timeFrom: string;
+  timeTo: string;
+  tag?: string;
+  scheduleStatus: string;
+  sectionId?: string;
+  courseId: string;
+  courseName?: string;
+  curriculumId: string;
+  academicYear: string;
+  assignedTo: string;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -29,15 +46,36 @@ export interface ScheduleListResponse {
   data?: ScheduleData[];
 }
 
-// Constants
-export const STATUS_OPTIONS = ["active", "inactive"] as const;
+// For select options that need id and name
+export interface SelectOption {
+  id: string;
+  name: string;
+}
 
-export const DAYS_OPTIONS = [
-  { value: "Mon", label: "Monday" },
-  { value: "Tue", label: "Tuesday" },
-  { value: "Wed", label: "Wednesday" },
-  { value: "Thu", label: "Thursday" },
-  { value: "Fri", label: "Friday" },
-  { value: "Sat", label: "Saturday" },
-  { value: "Sun", label: "Sunday" },
-] as const;
+// Extended interfaces for related entities
+export interface CurriculumOption extends SelectOption {
+  programId?: string;
+  yearLevel?: string;
+}
+
+export interface CourseOption extends SelectOption {
+  code?: string;
+  yearLevel?: string;
+  semester?: string;
+}
+
+export interface FacultyOption extends SelectOption {
+  employeeId?: string;
+  type?: string;
+}
+
+export interface RoomOption extends SelectOption {
+  roomNumber?: string;
+  capacity?: number;
+  type?: string;
+}
+
+export interface SectionOption extends SelectOption {
+  programId?: string;
+  yearLevel?: string;
+}

@@ -95,6 +95,20 @@ export const YearLevelLabels: Record<string, string> = {
   FIFTH_YEAR: "Fifth Year",
 };
 
+export const ScheduleStatusLabels: Record<string, string> = {
+  CREATED: "Created",
+  CANCELLED: "Cancelled",
+  FORWARDED: "Forwarded",
+  DISSOLVED: "Dissolved",
+  FINAL: "Final",
+};
+
+export const SetTypeLabels: Record<string, string> = {
+  NA: "N/A",
+  SET_A: "Set A",
+  SET_B: "Set B",
+};
+
 // Type definitions for type safety
 export type DayOfWeek = keyof typeof DayOfWeekLabels;
 export type DegreeLevel = keyof typeof DegreeLevelLabels;
@@ -106,6 +120,8 @@ export type Semester = keyof typeof SemesterLabels;
 export type Status = keyof typeof StatusLabels;
 export type UserPosition = keyof typeof UserPositionLabels;
 export type YearLevel = keyof typeof YearLevelLabels;
+export type ScheduleStatus = keyof typeof ScheduleStatusLabels;
+export type SetType = keyof typeof SetTypeLabels;
 
 // Helper function to get label with fallback
 export function getEnumLabel<T extends Record<string, string>>(

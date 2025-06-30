@@ -5,131 +5,24 @@ import { useParams, useSearchParams } from "next/navigation";
 import { SchedulePageLayout } from "@/components/schedule/schedule-page-layout";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle, FileText } from "lucide-react";
-import axios from "axios";
-import { ScheduleView } from "@/lib/types/schedule";
+import { AlertCircle } from "lucide-react";
+import { useScheduleView } from "@/hooks/use-schedule-view";
 import { useSection } from "../../hooks/use-sections";
-import { Button } from "@/components/ui/button";
 import { generateSectionSchedulePDF } from "@/lib/utils/section-schedule-pdf";
-
-const mockScheduleData: ScheduleView = {
-  entityId: "BSCS-2A",
-  entityType: "SECTION",
-  entityName: "BSCS 2A - Second Year",
-  semester: "Fall 2024",
-  schedules: [
-    {
-      id: "1",
-      day: "Monday",
-      timeSlot: "07:00 - 10:00",
-      startTime: "07:00",
-      endTime: "10:00",
-      courseCode: "CS201",
-      courseName: "Data Structures",
-      section: "BSCS 2A",
-      room: "Room 302",
-      faculty: "Dr. John Smith",
-      deliveryMode: "In Person",
-      enrolledStudents: 35,
-      capacity: 40,
-    },
-    {
-      id: "2",
-      day: "Monday",
-      timeSlot: "13:00 - 16:00",
-      startTime: "13:00",
-      endTime: "16:00",
-      courseCode: "CS202",
-      courseName: "Database Systems",
-      section: "BSCS 2A",
-      room: "Lab 3",
-      faculty: "Prof. Sarah Johnson",
-      deliveryMode: "Lab",
-      enrolledStudents: 35,
-      capacity: 40,
-    },
-    {
-      id: "3",
-      day: "Tuesday",
-      timeSlot: "09:00 - 12:00",
-      startTime: "09:00",
-      endTime: "12:00",
-      courseCode: "MATH201",
-      courseName: "Discrete Mathematics",
-      section: "BSCS 2A",
-      room: "Room 401",
-      faculty: "Dr. Michael Chen",
-      deliveryMode: "In Person",
-      enrolledStudents: 35,
-      capacity: 40,
-    },
-    {
-      id: "4",
-      day: "Wednesday",
-      timeSlot: "07:00 - 10:00",
-      startTime: "07:00",
-      endTime: "10:00",
-      courseCode: "CS203",
-      courseName: "Object-Oriented Programming",
-      section: "BSCS 2A",
-      room: "Lab 2",
-      faculty: "Dr. Lisa Anderson",
-      deliveryMode: "Lab",
-      enrolledStudents: 35,
-      capacity: 40,
-    },
-    {
-      id: "5",
-      day: "Thursday",
-      timeSlot: "10:00 - 13:00",
-      startTime: "10:00",
-      endTime: "13:00",
-      courseCode: "CS201",
-      courseName: "Data Structures",
-      section: "BSCS 2A",
-      room: "Lab 4",
-      faculty: "Dr. John Smith",
-      deliveryMode: "Lab",
-      enrolledStudents: 35,
-      capacity: 40,
-    },
-    {
-      id: "6",
-      day: "Friday",
-      timeSlot: "08:00 - 11:00",
-      startTime: "08:00",
-      endTime: "11:00",
-      courseCode: "GE201",
-      courseName: "Ethics and Society",
-      section: "BSCS 2A",
-      room: "Room 205",
-      faculty: "Prof. Emily Davis",
-      deliveryMode: "In Person",
-      enrolledStudents: 35,
-      capacity: 40,
-    },
-  ],
-  metadata: {
-    totalClasses: 6,
-    totalHours: 18,
-    department: "Computer Science",
-  },
-};
 
 export default function SectionSchedulePage() {
   const params = useParams();
   const searchParams = useSearchParams();
   const sectionId = params.sectionId as string;
-  const semester = searchParams.get("semester");
+  const semester = searchParams.get("semester") || undefined;
 
   // Fetch section details
   const { data: sectionData } = useSection(sectionId);
 
-  const { data, isLoading, error } = useQuery<ScheduleView>({
-    queryKey: ["section-schedule", sectionId, semester],
-    queryFn: async () => {
-      return mockScheduleData;
-    },
+  const { data, isLoading, error } = useScheduleView({
+    entityType: "section",
+    entityId: sectionId,
+    semester,
   });
 
   const handlePrintSchedule = () => {

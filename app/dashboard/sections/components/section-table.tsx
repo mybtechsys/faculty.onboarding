@@ -3,7 +3,13 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ColumnDef } from "@tanstack/react-table";
-import { Edit, MoreHorizontal, Trash2, ArrowUpDown, Calendar } from "lucide-react";
+import {
+  Edit,
+  MoreHorizontal,
+  Trash2,
+  ArrowUpDown,
+  Calendar,
+} from "lucide-react";
 import type { SectionData, Semester, YearLevel, Status } from "../data/schema";
 import { PaginatedResponse } from "@/lib/types/pagination";
 import { useCurriculumList } from "../hooks/use-curriculum-list";
@@ -30,6 +36,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { ServerPaginatedDataTable } from "@/components/ui/data-table/server-paginated-data-table";
 import { exportToCSV } from "@/lib/utils/export";
+import React from "react";
 
 interface SectionTableProps {
   paginatedData?: PaginatedResponse<SectionData>;
@@ -43,6 +50,8 @@ interface SectionTableProps {
   onSortChange?: (sortBy: string, sortDirection: "ASC" | "DESC") => void;
   filters?: Record<string, string[]>;
   onFilterChange?: (filters: Record<string, string[]>) => void;
+  searchQuery?: string;
+  onSearchChange?: (query: string) => void;
 }
 
 export function SectionTable({
@@ -57,17 +66,21 @@ export function SectionTable({
   onSortChange,
   filters,
   onFilterChange,
+  searchQuery,
+  onSearchChange,
 }: SectionTableProps) {
   const router = useRouter();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [sectionToDelete, setSectionToDelete] = useState<SectionData | null>(null);
+  const [sectionToDelete, setSectionToDelete] = useState<SectionData | null>(
+    null
+  );
 
   // Fetch curriculum list for mapping IDs to names
   const { data: curriculumList = [] } = useCurriculumList();
 
   // Create a mapping from curriculum ID to curriculum details
   const curriculumMap = new Map(
-    curriculumList.map(curriculum => [curriculum.id, curriculum])
+    curriculumList.map((curriculum) => [curriculum.id, curriculum])
   );
 
   const handleDeleteClick = (section: SectionData) => {
@@ -84,38 +97,45 @@ export function SectionTable({
   };
 
   const handleExport = (data: SectionData[]) => {
-    const exportData = data.map(({ id, createdAt, updatedAt, curriculum, ...rest }) => ({
-      ...rest,
-      curriculum: curriculum && typeof curriculum === 'object' 
-        ? `${curriculum.program.name} - ${curriculum.effectivity}` 
-        : curriculum
-    }));
-    exportToCSV(exportData, `sections-export-${new Date().toISOString().split('T')[0]}`, [
-      { key: "name", label: "Section Name" },
-      { key: "curriculum", label: "Curriculum" },
-      { key: "academicYear", label: "Academic Year" },
-      { key: "semester", label: "Semester" },
-      { key: "yearLevel", label: "Year Level" },
-      { key: "status", label: "Status" },
-    ]);
+    const exportData = data.map(
+      ({ id, createdAt, updatedAt, curriculum, ...rest }) => ({
+        ...rest,
+        curriculum:
+          curriculum && typeof curriculum === "object"
+            ? `${curriculum.program.name} - ${curriculum.effectivity}`
+            : curriculum,
+      })
+    );
+    exportToCSV(
+      exportData,
+      `sections-export-${new Date().toISOString().split("T")[0]}`,
+      [
+        { key: "name", label: "Section Name" },
+        { key: "curriculum", label: "Curriculum" },
+        { key: "academicYear", label: "Academic Year" },
+        { key: "semester", label: "Semester" },
+        { key: "yearLevel", label: "Year Level" },
+        { key: "status", label: "Status" },
+      ]
+    );
   };
 
   // Helper function to get curriculum display name
   const getCurriculumDisplayName = (curriculum: any) => {
-    if (curriculum && typeof curriculum === 'object') {
+    if (curriculum && typeof curriculum === "object") {
       return curriculum.program.name;
     }
-    
+
     // If curriculum is an ID string, look it up in the curriculum map
-    if (typeof curriculum === 'string') {
+    if (typeof curriculum === "string") {
       const curriculumData = curriculumMap.get(curriculum);
       if (curriculumData) {
         return curriculumData.program.name;
       }
       return curriculum; // Return the ID if not found
     }
-    
-    return curriculum || '-';
+
+    return curriculum || "-";
   };
 
   const columns: ColumnDef<SectionData>[] = [
@@ -128,7 +148,9 @@ export function SectionTable({
           <Button
             variant="default"
             size="sm"
-            onClick={() => router.push(`/dashboard/sections/${section.id}/schedule`)}
+            onClick={() =>
+              router.push(`/dashboard/sections/${section.id}/schedule`)
+            }
           >
             <Calendar className="h-4 w-4 mr-1" />
             View
@@ -163,17 +185,14 @@ export function SectionTable({
       header: "Semester",
       cell: ({ row }) => {
         const semester = row.getValue("semester") as Semester;
-        const displayText = {
-          "FIRST_SEMESTER": "First Semester",
-          "SECOND_SEMESTER": "Second Semester",
-          "SUMMER": "Summer",
-          "INTERSESSION": "Intersession"
-        }[semester] || semester;
-        return (
-          <Badge variant="outline">
-            {displayText}
-          </Badge>
-        );
+        const displayText =
+          {
+            FIRST_SEMESTER: "First Semester",
+            SECOND_SEMESTER: "Second Semester",
+            SUMMER: "Summer",
+            INTERSESSION: "Intersession",
+          }[semester] || semester;
+        return <Badge variant="outline">{displayText}</Badge>;
       },
     },
     {
@@ -183,13 +202,14 @@ export function SectionTable({
       ),
       cell: ({ row }) => {
         const yearLevel = row.getValue("yearLevel") as YearLevel;
-        const displayText = {
-          "FIRST_YEAR": "First Year",
-          "SECOND_YEAR": "Second Year",
-          "THIRD_YEAR": "Third Year",
-          "FOURTH_YEAR": "Fourth Year",
-          "FIFTH_YEAR": "Fifth Year"
-        }[yearLevel] || yearLevel;
+        const displayText =
+          {
+            FIRST_YEAR: "First Year",
+            SECOND_YEAR: "Second Year",
+            THIRD_YEAR: "Third Year",
+            FOURTH_YEAR: "Fourth Year",
+            FIFTH_YEAR: "Fifth Year",
+          }[yearLevel] || yearLevel;
         return displayText;
       },
     },
@@ -231,7 +251,11 @@ export function SectionTable({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => router.push(`/dashboard/sections/${section.id}/schedule`)}>
+              <DropdownMenuItem
+                onClick={() =>
+                  router.push(`/dashboard/sections/${section.id}/schedule`)
+                }
+              >
                 <Calendar className="mr-2 h-4 w-4" />
                 View Schedule
               </DropdownMenuItem>
@@ -273,6 +297,22 @@ export function SectionTable({
     { label: "Fifth Year", value: "FIFTH_YEAR" },
   ];
 
+  // Get unique academic years from the data
+  const academicYearOptions = React.useMemo(() => {
+    if (!paginatedData?.content) return [];
+    const years = new Set(
+      paginatedData.content
+        .map((section) => section.academicYear)
+        .filter(Boolean)
+    );
+    return Array.from(years)
+      .sort()
+      .map((year) => ({
+        label: year,
+        value: year,
+      }));
+  }, [paginatedData?.content]);
+
   return (
     <>
       <ServerPaginatedDataTable
@@ -283,21 +323,34 @@ export function SectionTable({
         onPageSizeChange={onPageSizeChange}
         onSortChange={onSortChange}
         searchKey="name"
+        searchQuery={searchQuery}
+        onSearchChange={onSearchChange}
+        filters={filters}
+        onFilterChange={onFilterChange}
         filterableColumns={[
           {
             id: "status",
             title: "Status",
             options: statusOptions,
+            selectedValues: filters?.status || [],
+          },
+          {
+            id: "academicYear",
+            title: "Academic Year",
+            options: academicYearOptions,
+            selectedValues: filters?.academicYear || [],
           },
           {
             id: "semester",
             title: "Semester",
             options: semesterOptions,
+            selectedValues: filters?.semester || [],
           },
           {
             id: "yearLevel",
             title: "Year Level",
             options: yearLevelOptions,
+            selectedValues: filters?.yearLevel || [],
           },
         ]}
       />
@@ -308,7 +361,10 @@ export function SectionTable({
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             <AlertDialogDescription>
               This action cannot be undone. This will permanently delete the
-              section "{sectionToDelete?.name}" for {sectionToDelete && getCurriculumDisplayName(sectionToDelete.curriculum)}.
+              section "{sectionToDelete?.name}" for{" "}
+              {sectionToDelete &&
+                getCurriculumDisplayName(sectionToDelete.curriculum)}
+              .
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

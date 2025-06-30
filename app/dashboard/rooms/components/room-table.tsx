@@ -3,7 +3,13 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ColumnDef } from "@tanstack/react-table";
-import { Edit, MoreHorizontal, Trash2, ArrowUpDown, Calendar } from "lucide-react";
+import {
+  Edit,
+  MoreHorizontal,
+  Trash2,
+  ArrowUpDown,
+  Calendar,
+} from "lucide-react";
 import type { RoomData } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
@@ -75,10 +81,15 @@ export function RoomTable({
         ...rest
       }) => ({
         ...rest,
-        isLecture: rest.isLecture ? "Y" : "N",
-        isLaboratory: rest.isLaboratory ? "Y" : "N",
-        institutePrimary: institutePrimary?.name || "",
-        instituteSecondary: instituteSecondary?.name || "",
+        isLecture: rest.isLecture ? "Yes" : "No",
+        isLaboratory: rest.isLaboratory ? "Yes" : "No",
+        institutes:
+          [
+            institutePrimary ? `Primary: ${institutePrimary.shortName || institutePrimary.name}` : "",
+            instituteSecondary ? `Secondary: ${instituteSecondary.shortName || instituteSecondary.name}` : "",
+          ]
+            .filter(Boolean)
+            .join(" | ") || "-",
       })
     );
     exportToCSV(
@@ -91,8 +102,7 @@ export function RoomTable({
         { key: "capacity", label: "Capacity" },
         { key: "location", label: "Location" },
         { key: "equipment", label: "Equipment" },
-        { key: "institutePrimary", label: "Primary Institute" },
-        { key: "instituteSecondary", label: "Secondary Institute" },
+        { key: "institutes", label: "Institutes" },
       ]
     );
   };
@@ -132,17 +142,15 @@ export function RoomTable({
         return (
           <div className="flex justify-center">
             {isLecture ? (
-              <Badge variant="default">Lecture</Badge>
+              <Badge variant="secondary">Yes</Badge>
             ) : (
-              <Badge variant="secondary">No</Badge>
+              <Badge variant="outline">No</Badge>
             )}
           </div>
         );
       },
       filterFn: (row, id, value) => {
-        if (value === "yes") return row.getValue(id) === true;
-        if (value === "no") return row.getValue(id) === false;
-        return true;
+        return value.includes(row.getValue(id) ? "true" : "false");
       },
     },
     {
@@ -153,17 +161,15 @@ export function RoomTable({
         return (
           <div className="flex justify-center">
             {isLaboratory ? (
-              <Badge variant="default">Laboratory</Badge>
+              <Badge variant="secondary">Yes</Badge>
             ) : (
-              <Badge variant="secondary">No</Badge>
+              <Badge variant="outline">No</Badge>
             )}
           </div>
         );
       },
       filterFn: (row, id, value) => {
-        if (value === "yes") return row.getValue(id) === true;
-        if (value === "no") return row.getValue(id) === false;
-        return true;
+        return value.includes(row.getValue(id) ? "true" : "false");
       },
     },
     {
@@ -181,19 +187,32 @@ export function RoomTable({
       ),
     },
     {
-      accessorKey: "institutePrimary",
-      header: "Primary Institute",
+      id: "institutes",
+      header: "Institutes",
       cell: ({ row }) => {
-        const institute = row.original.institutePrimary;
-        return institute?.name || "-";
-      },
-    },
-    {
-      accessorKey: "instituteSecondary",
-      header: "Secondary Institute",
-      cell: ({ row }) => {
-        const institute = row.original.instituteSecondary;
-        return institute?.name || "-";
+        const primary = row.original.institutePrimary;
+        const secondary = row.original.instituteSecondary;
+
+        if (!primary && !secondary) return "-";
+
+        return (
+          <div className="flex flex-col gap-1">
+            {primary && (
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground">Primary:</span>
+                <span className="text-sm">{primary.shortName}</span>
+              </div>
+            )}
+            {secondary && (
+              <div className="flex items-center gap-2 border-t pt-1">
+                <span className="text-xs text-muted-foreground">
+                  Secondary:
+                </span>
+                <span className="text-sm">{secondary.shortName}</span>
+              </div>
+            )}
+          </div>
+        );
       },
     },
     {
@@ -234,7 +253,11 @@ export function RoomTable({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => router.push(`/dashboard/rooms/${room.id}/schedule`)}>
+              <DropdownMenuItem
+                onClick={() =>
+                  router.push(`/dashboard/rooms/${room.id}/schedule`)
+                }
+              >
                 <Calendar className="mr-2 h-4 w-4" />
                 View Schedule
               </DropdownMenuItem>
@@ -257,18 +280,18 @@ export function RoomTable({
   ];
 
   const statusOptions = [
-    { label: "Active", value: "active" },
-    { label: "Inactive", value: "inactive" },
+    { label: "Active", value: "ACTIVE" },
+    { label: "Inactive", value: "INACTIVE" },
   ];
 
   const lectureOptions = [
-    { label: "Yes", value: "yes" },
-    { label: "No", value: "no" },
+    { label: "Yes", value: "true" },
+    { label: "No", value: "false" },
   ];
 
   const laboratoryOptions = [
-    { label: "Yes", value: "yes" },
-    { label: "No", value: "no" },
+    { label: "Yes", value: "true" },
+    { label: "No", value: "false" },
   ];
 
   return (

@@ -72,15 +72,8 @@ export default function UsersPage() {
 
   // Function to toggle user status
   const handleToggleStatus = (id: string) => {
-    toggleStatusMutation.mutate(id, {
-      onSuccess: () => {
-        toast.success("User status updated successfully");
-      },
-      onError: (error: any) => {
-        const errorMessage = error.message || "Failed to update user status";
-        toast.error(errorMessage);
-      },
-    });
+    // StatusSwitch component handles the mutation and toasts
+    toggleStatusMutation.mutate(id);
   };
 
   // Function to open edit dialog
