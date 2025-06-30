@@ -3,7 +3,7 @@ export interface CourseData {
   id: string;
   name: string;
   units: string;
-  status?: string;
+  status: "ACTIVE" | "INACTIVE";
   createdAt?: string;
   updatedAt?: string;
   lectureHrs?: number;
@@ -30,4 +30,4 @@ export interface CourseListResponse {
 }
 
 // Constants
-export const STATUS_OPTIONS = ["active", "inactive"] as const;
+export const STATUS_OPTIONS = ["ACTIVE", "INACTIVE"] as const;

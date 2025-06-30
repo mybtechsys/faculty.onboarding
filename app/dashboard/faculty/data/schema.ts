@@ -60,7 +60,7 @@ export interface FacultyFormData {
   facultyId: string;
   email: string;
   officePrimary: string;
-  type: "FULL_TIME" | "PART_TIME" | "ADJUNCT" | "VISITING" | "EMERITUS";
+  type: "FULL_TIME" | "PART_TIME" | "GUEST_LECTURER" | "PERMANENT" | "CASUAL";
   designation:
     "PRESIDENT"|
     "VICE_PRESIDENT"|
@@ -91,9 +91,9 @@ export interface FacultyFormData {
 export const FACULTY_TYPES = [
   "FULL_TIME",
   "PART_TIME",
-  "ADJUNCT",
-  "VISITING",
-  "EMERITUS",
+  "GUEST_LECTURER",
+  "PERMANENT",
+  "CASUAL",
 ] as const;
 
 export const ENROLLMENT_OPTIONS = ["Yes", "No"] as const;

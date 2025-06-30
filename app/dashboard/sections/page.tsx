@@ -77,6 +77,7 @@ export default function SectionsPage() {
     section: Omit<SectionData, "id" | "createdAt" | "updatedAt">
   ) => {
     try {
+      console.log('Add Section Payload:', section);
       await createSectionMutation.mutateAsync(section);
       setIsAddDialogOpen(false);
       toast.success("Section added successfully");

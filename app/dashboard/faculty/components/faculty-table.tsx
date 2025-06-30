@@ -97,7 +97,7 @@ export function FacultyTable({
         { key: "email", label: "Email" },
         { key: "type", label: "Type" },
         { key: "officePrimary", label: "Office" },
-        { key: "designationLevel", label: "Designation" },
+        { key: "designation", label: "Designation" },
         { key: "enroll", label: "Enrollment" },
         { key: "citation", label: "Citation" },
         { key: "reportsTo", label: "Reports To" },

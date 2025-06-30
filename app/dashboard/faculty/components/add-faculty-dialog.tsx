@@ -7,7 +7,6 @@ import { Loader2 } from "lucide-react";
 import type { CreateFacultyRequest } from "../data/schema";
 import {
   offices,
-  designationLevels,
   supervisors,
 } from "@/app/dashboard/faculty/constants";
 
@@ -43,7 +42,7 @@ const formSchema = z.object({
   facultyId: z.string().min(1, "Faculty ID is required"),
   email: z.string().email("Invalid email address"),
   officePrimary: z.string().min(1, "Primary office is required"),
-  type: z.enum(["FULL_TIME", "PART_TIME", "GUEST_LECTURER","PERMANENT","CASUAL"]),
+  type: z.enum(["FULL_TIME", "PART_TIME", "GUEST_LECTURER", "PERMANENT", "CASUAL"]),
   designation: z.enum([
     "PRESIDENT",
     "VICE_PRESIDENT",
@@ -266,6 +265,7 @@ export function AddFacultyDialog({
                   </FormItem>
                 )}
               />
+              
               <FormField
                 control={form.control}
                 name="degreeLevel"
@@ -283,7 +283,7 @@ export function AddFacultyDialog({
                       </FormControl>
                       <SelectContent>
                         <SelectItem value="DOCTORATE_DEGREE">Doctorate Degree</SelectItem>
-                        <SelectItem value="MASTERS_DEGREE">Master’s Degree</SelectItem>
+                        <SelectItem value="MASTERS_DEGREE">Master's Degree</SelectItem>
                         <SelectItem value="UNDERGRADUATE_DIPLOMA">Undergraduate Diploma</SelectItem>
                       </SelectContent>
                     </Select>

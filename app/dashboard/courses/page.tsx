@@ -147,7 +147,7 @@ export default function CoursesPage() {
         onOpenChange={setIsAddDialogOpen}
         onAdd={handleAddCourse}
         isLoading={createCourseMutation.isPending}
-      />
+      /> 
 
       {selectedCourse && (
         <EditCourseDialog

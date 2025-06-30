@@ -124,10 +124,11 @@ export function useFacultiesPaginated(params?: PaginationParams) {
 // Helper function to map backend type to frontend type
 function mapBackendTypeToFrontend(backendType: string): string {
   const typeMap: Record<string, string> = {
-    Regular: "Full-time",
-    "Part-time": "Part-time",
-    Adjunct: "Adjunct",
-    Visiting: "Visiting",
+    FULL_TIME: "Full-time",
+    PART_TIME: "Part-time",
+    GUEST_LECTURER: "Guest Lecturer",
+    PERMANENT: "Permanent",
+    CASUAL: "Casual",
   };
   return typeMap[backendType] || backendType;
 }
@@ -135,10 +136,11 @@ function mapBackendTypeToFrontend(backendType: string): string {
 // Helper function to map frontend type to backend type
 function mapFrontendTypeToBackend(frontendType: string): string {
   const typeMap: Record<string, string> = {
-    "Full-time": "Regular",
-    "Part-time": "Part-time",
-    Adjunct: "Adjunct",
-    Visiting: "Visiting",
+    FULL_TIME: "Full-time",
+    PART_TIME: "Part-time",
+    GUEST_LECTURER: "Guest Lecturer",
+    PERMANENT: "Permanent",
+    CASUAL: "Casual",
   };
   return typeMap[frontendType] || frontendType;
 }

@@ -43,7 +43,7 @@ const formSchema = z.object({
   labHrs: z.coerce.number().min(0, "Lab hours required"),
   preparatoryHrs: z.coerce.number().min(0, "Preparatory hours required"),
   types: z.union([z.string(), z.array(z.string())]).optional(),
-  status: z.enum(["active", "inactive"]),
+  status: z.enum(["ACTIVE", "INACTIVE"]),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -75,7 +75,7 @@ export function EditCourseDialog({
       labHrs: course.labHrs ?? 0,
       preparatoryHrs: course.preparatoryHrs ?? 0,
       types: course.types || "",
-      status: (course.status || "active") as "active" | "inactive",
+      status: (course.status || "ACTIVE") as "ACTIVE" | "INACTIVE",
     },
   });
 
@@ -90,7 +90,7 @@ export function EditCourseDialog({
       labHrs: course.labHrs ?? 0,
       preparatoryHrs: course.preparatoryHrs ?? 0,
       types: course.types || "",
-      status: (course.status || "active") as "active" | "inactive",
+      status: (course.status || "ACTIVE") as "ACTIVE" | "INACTIVE",
     });
   }, [form, course]);
 
@@ -230,8 +230,8 @@ export function EditCourseDialog({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="active">Active</SelectItem>
-                      <SelectItem value="inactive">Inactive</SelectItem>
+                      <SelectItem value="ACTIVE">Active</SelectItem>
+                      <SelectItem value="INACTIVE">Inactive</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />

@@ -43,7 +43,7 @@ const formSchema = z.object({
   labHrs: z.coerce.number().min(0, "Lab hours required"),
   preparatoryHrs: z.coerce.number().min(0, "Preparatory hours required"),
   types: z.union([z.string(), z.array(z.string())]).optional(),
-  status: z.enum(["active", "inactive"]).default("active"),
+  status: z.enum(["ACTIVE", "INACTIVE"]).default("ACTIVE"),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -73,7 +73,7 @@ export function AddCourseDialog({
       labHrs: 0,
       preparatoryHrs: 0,
       types: "",
-      status: "active",
+      status: "ACTIVE",
     },
   });
 
@@ -209,8 +209,8 @@ export function AddCourseDialog({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="active">Active</SelectItem>
-                      <SelectItem value="inactive">Inactive</SelectItem>
+                      <SelectItem value="ACTIVE">Active</SelectItem>
+                      <SelectItem value="INACTIVE">Inactive</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
