@@ -27,6 +27,7 @@ interface AuthState {
   logout: () => Promise<void>;
   checkAuth: () => Promise<void>;
   clearError: () => void;
+  clearLoadingAfterLogin: () => void;
 }
 
 interface RegisterData {
@@ -59,6 +60,13 @@ export const useAuthStore = create<AuthState>()(
 
         clearError: () => set({ error: null }),
 
+        clearLoadingAfterLogin: () => {
+          const state = get();
+          if (state.isAuthenticated) {
+            set({ isLoading: false });
+          }
+        },
+
         login: async (email, password) => {
           set({ isLoading: true, error: null });
           try {
@@ -86,7 +94,8 @@ export const useAuthStore = create<AuthState>()(
             set({
               user: data.data.user,
               isAuthenticated: true,
-              isLoading: false,
+              // Keep loading true during redirect
+              isLoading: true,
               error: null,
             });
           } catch (error) {

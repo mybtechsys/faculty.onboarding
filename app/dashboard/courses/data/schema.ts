@@ -6,14 +6,20 @@ export interface CourseData {
   status: "ACTIVE" | "INACTIVE";
   createdAt?: string;
   updatedAt?: string;
-  lectureHrs?: number;
-  labHrs?: number;
-  preparatoryHrs?: number;
+  lec?: number;
+  lab?: number;
+  prep?: number;
   code?: string;
-  types?: string[] | string;
+  description?: string;
+  type?: string;
+  yearLevel?: string;
+  semester?: string;
 }
 
-export type CreateCourseRequest = Omit<CourseData, "id" | "createdAt" | "updatedAt">;
+export type CreateCourseRequest = Omit<
+  CourseData,
+  "id" | "createdAt" | "updatedAt"
+>;
 
 export type UpdateCourseRequest = Omit<CourseData, "createdAt" | "updatedAt">;
 
@@ -31,3 +37,18 @@ export interface CourseListResponse {
 
 // Constants
 export const STATUS_OPTIONS = ["ACTIVE", "INACTIVE"] as const;
+
+export const COURSE_TYPES = [
+  "Common Courses",
+  "Professional Courses",
+  "Professional Electives",
+  "GenED – Language and Humanities",
+  "GenED – Mathematics, Natural Sciences and Technology",
+  "GenED – Social Sciences and Communications",
+  "Physical Education",
+  "National Service Training Program",
+  "Additional Requirements",
+  "Practicum",
+  "Thesis",
+  "Preparatory Review",
+] as const;

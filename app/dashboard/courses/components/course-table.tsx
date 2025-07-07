@@ -3,7 +3,13 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ColumnDef } from "@tanstack/react-table";
-import { Edit, MoreHorizontal, Trash2, ArrowUpDown, Calendar } from "lucide-react";
+import {
+  Edit,
+  MoreHorizontal,
+  Trash2,
+  ArrowUpDown,
+  Calendar,
+} from "lucide-react";
 import type { CourseData } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
@@ -17,6 +23,11 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { StatusSwitch } from "@/components/mappers/status-switch";
 import {
+  YearLevelLabels,
+  SemesterLabels,
+  getEnumLabel,
+} from "@/lib/constants/enums";
+import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -28,6 +39,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { exportToCSV } from "@/lib/utils/export";
+import type { PaginationState, SortingState } from "@tanstack/react-table";
 
 interface CourseTableProps {
   courses: CourseData[];
@@ -36,6 +48,10 @@ interface CourseTableProps {
   toggleStatusMutation?: any;
   onDelete: (id: string) => void;
   isLoading?: boolean;
+  pagination?: PaginationState;
+  sorting?: SortingState;
+  onPaginationChange?: (pagination: PaginationState) => void;
+  onSortingChange?: (sorting: SortingState) => void;
 }
 
 export function CourseTable({
@@ -45,6 +61,10 @@ export function CourseTable({
   toggleStatusMutation,
   onDelete,
   isLoading = false,
+  pagination,
+  sorting,
+  onPaginationChange,
+  onSortingChange,
 }: CourseTableProps) {
   const router = useRouter();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -73,34 +93,19 @@ export function CourseTable({
       [
         { key: "code", label: "Code" },
         { key: "name", label: "Title" },
-        { key: "lectureHrs", label: "Lec" },
-        { key: "labHrs", label: "Lab" },
-        { key: "preparatoryHrs", label: "Prep" },
-        { key: "types", label: "Types" },
+        { key: "lec", label: "Lec" },
+        { key: "lab", label: "Lab" },
+        { key: "prep", label: "Prep" },
         { key: "units", label: "Units" },
+        { key: "type", label: "Type" },
+        { key: "yearLevel", label: "Year Level" },
+        { key: "semester", label: "Semester" },
         { key: "status", label: "Status" },
       ]
     );
   };
 
   const columns: ColumnDef<CourseData>[] = [
-    {
-      id: "schedule",
-      header: "Schedule",
-      cell: ({ row }) => {
-        const course = row.original;
-        return (
-          <Button
-            variant="default"
-            size="sm"
-            onClick={() => router.push(`/dashboard/courses/${course.code}/schedule`)}
-          >
-            <Calendar className="h-4 w-4 mr-1" />
-            View
-          </Button>
-        );
-      },
-    },
     {
       accessorKey: "code",
       header: ({ column }) => (
@@ -116,28 +121,21 @@ export function CourseTable({
     {
       accessorKey: "lec",
       header: "Lecture",
+      cell: ({ row }) => row.original.lec || 0,
     },
     {
       accessorKey: "lab",
       header: ({ column }) => (
         <SortableHeader column={column}>Lab</SortableHeader>
       ),
+      cell: ({ row }) => row.original.lab || 0,
     },
     {
       accessorKey: "prep",
       header: ({ column }) => (
         <SortableHeader column={column}>Prep</SortableHeader>
       ),
-    },
-    {
-      accessorKey: "types",
-      header: ({ column }) => (
-        <SortableHeader column={column}>Types</SortableHeader>
-      ),
-      cell: ({ row }) => {
-        const types = row.original.types;
-        return Array.isArray(types) ? types.join(", ") : types || "";
-      },
+      cell: ({ row }) => row.original.prep || 0,
     },
     {
       accessorKey: "units",
@@ -146,13 +144,49 @@ export function CourseTable({
       ),
     },
     {
+      accessorKey: "type",
+      header: ({ column }) => (
+        <SortableHeader column={column}>Type</SortableHeader>
+      ),
+      cell: ({ row }) => {
+        const type = row.original.type;
+        return type || "-";
+      },
+    },
+    {
+      accessorKey: "yearLevel",
+      header: ({ column }) => (
+        <SortableHeader column={column}>Year Level</SortableHeader>
+      ),
+      cell: ({ row }) => {
+        const yearLevel = row.original.yearLevel;
+        return yearLevel ? getEnumLabel(YearLevelLabels, yearLevel) : "-";
+      },
+      filterFn: (row, id, value) => {
+        return value.includes(row.getValue(id));
+      },
+    },
+    {
+      accessorKey: "semester",
+      header: ({ column }) => (
+        <SortableHeader column={column}>Semester</SortableHeader>
+      ),
+      cell: ({ row }) => {
+        const semester = row.original.semester;
+        return semester ? getEnumLabel(SemesterLabels, semester) : "-";
+      },
+      filterFn: (row, id, value) => {
+        return value.includes(row.getValue(id));
+      },
+    },
+    {
       accessorKey: "status",
       header: "Status",
       cell: ({ row }) => {
         const course = row.original;
         return (
           <StatusSwitch
-            checked={course.status === "active"}
+            checked={course.status === "ACTIVE"}
             onToggle={() => onToggleStatus(course.id)}
             mutationFn={
               toggleStatusMutation
@@ -183,7 +217,11 @@ export function CourseTable({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => router.push(`/dashboard/courses/${course.code}/schedule`)}>
+              <DropdownMenuItem
+                onClick={() =>
+                  router.push(`/dashboard/courses/${course.code}/schedule`)
+                }
+              >
                 <Calendar className="mr-2 h-4 w-4" />
                 View Schedule
               </DropdownMenuItem>
@@ -206,9 +244,19 @@ export function CourseTable({
   ];
 
   const statusOptions = [
-    { label: "Active", value: "active" },
-    { label: "Inactive", value: "inactive" },
+    { label: "Active", value: "ACTIVE" },
+    { label: "Inactive", value: "INACTIVE" },
   ];
+
+  const yearLevelOptions = Object.entries(YearLevelLabels).map(([value, label]) => ({
+    label,
+    value,
+  }));
+
+  const semesterOptions = Object.entries(SemesterLabels).map(([value, label]) => ({
+    label,
+    value,
+  }));
 
   return (
     <>
@@ -222,9 +270,23 @@ export function CourseTable({
             title: "Status",
             options: statusOptions,
           },
+          {
+            id: "yearLevel",
+            title: "Year Level",
+            options: yearLevelOptions,
+          },
+          {
+            id: "semester",
+            title: "Semester",
+            options: semesterOptions,
+          },
         ]}
         onExport={handleExport}
         isLoading={isLoading}
+        pagination={pagination}
+        sorting={sorting}
+        onPaginationChange={onPaginationChange}
+        onSortingChange={onSortingChange}
       />
 
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

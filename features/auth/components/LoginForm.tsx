@@ -31,7 +31,7 @@ type LoginFormValues = z.infer<typeof loginFormSchema>;
 
 export function LoginForm() {
   const router = useRouter();
-  const { login, isLoading, error, clearError } = useAuthStore();
+  const { login, isLoading, error, clearError, clearLoadingAfterLogin } = useAuthStore();
   const [showPassword, setShowPassword] = useState(false);
 
   const form = useForm<LoginFormValues>({
@@ -65,7 +65,13 @@ export function LoginForm() {
     // Check if login was successful by checking the auth state
     const { isAuthenticated } = useAuthStore.getState();
     if (isAuthenticated) {
+      // Keep showing loading state while redirecting
       router.push("/dashboard");
+      
+      // Clear loading state after a delay to allow for smooth transition
+      setTimeout(() => {
+        clearLoadingAfterLogin();
+      }, 1000); // 1 second delay for smooth UX
     }
   };
 

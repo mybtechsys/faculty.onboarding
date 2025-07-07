@@ -170,8 +170,8 @@ export function InstituteTable({
   );
 
   const statusOptions = [
-    { label: "Active", value: "ACTIVE" },
-    { label: "Inactive", value: "INACTIVE" },
+    { label: "Active", value: "active" },
+    { label: "Inactive", value: "inactive" },
   ];
 
   return (

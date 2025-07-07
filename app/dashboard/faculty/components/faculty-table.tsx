@@ -32,6 +32,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { exportToCSV } from "@/lib/utils/export";
 import {
@@ -92,13 +93,11 @@ export function FacultyTable({
       exportData,
       `faculty-export-${new Date().toISOString().split("T")[0]}`,
       [
-        { key: "facultyId", label: "Faculty ID" },
         { key: "name", label: "Name" },
         { key: "email", label: "Email" },
         { key: "type", label: "Type" },
-        { key: "officePrimary", label: "Office" },
         { key: "designation", label: "Designation" },
-        { key: "enroll", label: "Enrollment" },
+        { key: "degreeLevel", label: "Degree Level" },
         { key: "citation", label: "Citation" },
         { key: "reportsTo", label: "Reports To" },
         { key: "status", label: "Status" },
@@ -108,31 +107,29 @@ export function FacultyTable({
 
   const columns: ColumnDef<FacultyData>[] = [
     {
-      id: "schedule",
-      header: "Schedule",
-      cell: ({ row }) => {
-        const faculty = row.original;
-        return (
-          <Button
-            variant="default"
-            size="sm"
-            onClick={() => router.push(`/dashboard/faculty/${faculty.id}/schedule`)}
-          >
-            <Calendar className="h-4 w-4 mr-1" />
-            View
-          </Button>
-        );
-      },
-    },
-    {
       accessorKey: "name",
       header: ({ column }) => (
-        <SortableHeader column={column}>Name</SortableHeader>
+        <SortableHeader column={column}>Faculty Member</SortableHeader>
       ),
-    },
-    {
-      accessorKey: "email",
-      header: "Email",
+      cell: ({ row }) => {
+        const faculty = row.original;
+        const nameParts = faculty.name.split(" ");
+        const firstInitial = nameParts[0]?.[0]?.toUpperCase() || "";
+        const lastInitial = nameParts[nameParts.length - 1]?.[0]?.toUpperCase() || "";
+        const initials = firstInitial + lastInitial;
+
+        return (
+          <div className="flex items-center gap-3">
+            <Avatar className="h-8 w-8">
+              <AvatarFallback className="text-xs">{initials}</AvatarFallback>
+            </Avatar>
+            <div className="flex flex-col">
+              <span className="font-medium">{faculty.name}</span>
+              <span className="text-sm text-muted-foreground">{faculty.email}</span>
+            </div>
+          </div>
+        );
+      },
     },
     {
       accessorKey: "type",
@@ -147,15 +144,15 @@ export function FacultyTable({
       enableColumnFilter: true,
     },
     {
-      accessorKey: "officePrimary",
+      accessorKey: "institutePrimary",
       header: "Office",
       cell: ({ row }) => {
         const institute = row.original.institutePrimary;
-        return institute?.shortName || row.getValue("officePrimary") || "N/A";
+        return institute?.shortName || "N/A";
       },
       filterFn: (row, id, value) => {
         const institute = row.original.institutePrimary;
-        const officeValue = institute?.shortName || row.getValue(id) || "";
+        const officeValue = institute?.shortName || "";
         return value.includes(officeValue);
       },
     },
@@ -170,6 +167,14 @@ export function FacultyTable({
         return value.includes(row.getValue(id));
       },
       enableColumnFilter: true,
+    },
+    {
+      accessorKey: "reportsTo",
+      header: "Reports To",
+      cell: ({ row }) => {
+        const reportsTo = row.getValue("reportsTo") as string;
+        return reportsTo || "N/A";
+      },
     },
     {
       accessorKey: "status",
@@ -205,10 +210,6 @@ export function FacultyTable({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => onView(faculty)}>
-                <Eye className="mr-2 h-4 w-4" />
-                View
-              </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() =>
                   router.push(`/dashboard/faculty/${faculty.id}/schedule`)
@@ -216,6 +217,10 @@ export function FacultyTable({
               >
                 <Calendar className="mr-2 h-4 w-4" />
                 View Schedule
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onView(faculty)}>
+                <Eye className="mr-2 h-4 w-4" />
+                View Details
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onEdit(faculty)}>
                 <Edit className="mr-2 h-4 w-4" />
@@ -240,7 +245,7 @@ export function FacultyTable({
       <DataTable
         columns={columns}
         data={faculties}
-        searchPlaceholder="Search faculty by name, email, or ID..."
+        searchPlaceholder="Search faculty by name or email..."
         filterableColumns={[
           {
             id: "type",

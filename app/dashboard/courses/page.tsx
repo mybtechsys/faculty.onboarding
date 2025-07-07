@@ -11,7 +11,7 @@ import { AddCourseDialog } from "./components/add-course-dialog";
 import { EditCourseDialog } from "./components/edit-course-dialog";
 import { CourseSummaryDialog } from "./components/course-summary-dialog";
 import {
-  useCourses,
+  useCoursesPaginated,
   useCreateCourse,
   useUpdateCourse,
   useDeleteCourse,
@@ -27,7 +27,15 @@ export default function CoursesPage() {
   const router = useRouter();
 
   // React Query hooks
-  const { data: courses = [], isLoading, error } = useCourses();
+  const { 
+    data: courses = [], 
+    isLoading, 
+    error,
+    pagination,
+    sorting,
+    handlePaginationChange,
+    handleSortingChange 
+  } = useCoursesPaginated();
   const createCourseMutation = useCreateCourse();
   const updateCourseMutation = useUpdateCourse();
   const deleteCourseMutation = useDeleteCourse();
@@ -76,15 +84,7 @@ export default function CoursesPage() {
 
   // Function to toggle course status
   const handleToggleStatus = (id: string) => {
-    toggleStatusMutation.mutate(id, {
-      onSuccess: () => {
-        toast.success("Course status updated successfully");
-      },
-      onError: (error: any) => {
-        const errorMessage = error.message || "Failed to update course status";
-        toast.error(errorMessage);
-      },
-    });
+    toggleStatusMutation.mutate(id);
   };
 
   // Function to open edit dialog
@@ -116,14 +116,17 @@ export default function CoursesPage() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button 
+          <Button
             variant="outline"
-            onClick={() => router.push('/dashboard/courses/CS101/schedule')}
+            onClick={() => router.push("/dashboard/courses/CS101/schedule")}
           >
             <Calendar className="mr-2 h-4 w-4" />
             View Schedule
           </Button>
-          <Button variant="secondary" onClick={() => setIsSummaryDialogOpen(true)}>
+          <Button
+            variant="secondary"
+            onClick={() => setIsSummaryDialogOpen(true)}
+          >
             Show Course Summary
           </Button>
           <Button onClick={() => setIsAddDialogOpen(true)}>
@@ -140,6 +143,10 @@ export default function CoursesPage() {
         toggleStatusMutation={toggleStatusMutation}
         onDelete={handleDeleteCourse}
         isLoading={isLoading}
+        pagination={pagination}
+        sorting={sorting}
+        onPaginationChange={handlePaginationChange}
+        onSortingChange={handleSortingChange}
       />
 
       <AddCourseDialog
@@ -147,7 +154,7 @@ export default function CoursesPage() {
         onOpenChange={setIsAddDialogOpen}
         onAdd={handleAddCourse}
         isLoading={createCourseMutation.isPending}
-      /> 
+      />
 
       {selectedCourse && (
         <EditCourseDialog
@@ -159,7 +166,10 @@ export default function CoursesPage() {
         />
       )}
 
-      <CourseSummaryDialog open={isSummaryDialogOpen} onOpenChange={setIsSummaryDialogOpen} />
+      <CourseSummaryDialog
+        open={isSummaryDialogOpen}
+        onOpenChange={setIsSummaryDialogOpen}
+      />
     </div>
   );
 }

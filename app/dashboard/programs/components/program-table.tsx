@@ -98,7 +98,7 @@ export function ProgramTable({
         { key: "shortName", label: "Short Name" },
         { key: "name", label: "Name" },
         { key: "office", label: "Office" },
-        { key: "focalPerson", label: "Focal Person" },
+        { key: "focalPerson", label: "Program Director" },
         { key: "status", label: "Status" },
       ]
     );
@@ -133,7 +133,11 @@ export function ProgramTable({
 
     {
       accessorKey: "focalPerson",
-      header: "Focal Person",
+      header: "Program Director",
+      cell: ({ row }) => {
+        const focalPerson = row.getValue("focalPerson") as string;
+        return focalPerson || "-";
+      },
     },
     {
       accessorKey: "status",
@@ -235,7 +239,7 @@ export function ProgramTable({
     },
     {
       id: "focalPerson",
-      title: "Focal Person",
+      title: "Program Director",
       options: focalPersonOptions,
     },
     {

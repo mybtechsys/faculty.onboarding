@@ -16,7 +16,7 @@ import {
   useDeleteFaculty,
   useToggleFacultyStatus,
 } from "./hooks/use-faculty";
-import type { FacultyData } from "./data/schema";
+import type { FacultyData, CreateFacultyRequest } from "./data/schema";
 
 export default function FacultyPage() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -46,7 +46,7 @@ export default function FacultyPage() {
 
   // Function to add a new faculty
   const handleAddFaculty = async (
-    faculty: Omit<FacultyData, "id" | "createdAt" | "updatedAt">
+    faculty: CreateFacultyRequest
   ) => {
     try {
       await createFacultyMutation.mutateAsync(faculty);

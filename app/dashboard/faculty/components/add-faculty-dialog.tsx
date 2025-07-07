@@ -5,10 +5,9 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Loader2 } from "lucide-react";
 import type { CreateFacultyRequest } from "../data/schema";
-import {
-  offices,
-  supervisors,
-} from "@/app/dashboard/faculty/constants";
+import { useInstitutes } from "@/app/dashboard/institutes/hooks/use-institutes";
+import type { InstituteData } from "@/app/dashboard/institutes/data/schema";
+import { useProgramDirectors } from "../hooks";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -39,10 +38,15 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 // Define the form schema
 const formSchema = z.object({
-  facultyId: z.string().min(1, "Faculty ID is required"),
   email: z.string().email("Invalid email address"),
-  officePrimary: z.string().min(1, "Primary office is required"),
-  type: z.enum(["FULL_TIME", "PART_TIME", "GUEST_LECTURER", "PERMANENT", "CASUAL"]),
+  institutePrimaryId: z.string().min(1, "Primary institute is required"),
+  type: z.enum([
+    "FULL_TIME",
+    "PART_TIME",
+    "GUEST_LECTURER",
+    "PERMANENT",
+    "CASUAL",
+  ]),
   designation: z.enum([
     "PRESIDENT",
     "VICE_PRESIDENT",
@@ -62,8 +66,11 @@ const formSchema = z.object({
     "SYSTEM_ADMINISTRATOR",
     "SYSTEM_ENCODER",
   ]),
-  degreeLevel: z.enum(["DOCTORATE_DEGREE","MASTERS_DEGREE","UNDERGRADUATE_DIPLOMA"]),
-  enroll: z.enum(["Yes", "No"]),
+  degreeLevel: z.enum([
+    "DOCTORATE_DEGREE",
+    "MASTERS_DEGREE",
+    "UNDERGRADUATE_DIPLOMA",
+  ]),
   name: z.string().min(3, "Name must be at least 3 characters"),
   citation: z.string().min(1, "Citation is required"),
   status: z.enum(["ACTIVE", "INACTIVE"]),
@@ -85,17 +92,23 @@ export function AddFacultyDialog({
   onAdd,
   isLoading = false,
 }: AddFacultyDialogProps) {
+  // Fetch institutes data
+  const { data: institutes = [], isLoading: isLoadingInstitutes } =
+    useInstitutes();
+
+  // Fetch program directors for "Reports To" field
+  const { data: programDirectors = [], isLoading: isLoadingProgramDirectors } =
+    useProgramDirectors();
+
   // Initialize the form
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      facultyId: "",
       email: "",
-      officePrimary: "",
+      institutePrimaryId: "",
       type: "FULL_TIME",
       designation: "PRESIDENT",
-      degreeLevel:"DOCTORATE_DEGREE",
-      enroll: "Yes",
+      degreeLevel: "DOCTORATE_DEGREE",
       name: "",
       citation: "",
       status: "ACTIVE",
@@ -134,46 +147,30 @@ export function AddFacultyDialog({
               )}
             />
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="facultyId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Faculty ID</FormLabel>
-                    <FormControl>
-                      <Input placeholder="FAC-001" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Email</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="alan.turing@university.edu"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Email</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="alan.turing@university.edu"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
-                name="officePrimary"
+                name="institutePrimaryId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Primary Office</FormLabel>
+                    <FormLabel>Primary Institute</FormLabel>
                     <Select
                       onValueChange={field.onChange}
                       defaultValue={field.value}
@@ -184,11 +181,22 @@ export function AddFacultyDialog({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {offices.map((office) => (
-                          <SelectItem key={office} value={office}>
-                            {office}
+                        {isLoadingInstitutes ? (
+                          <SelectItem value="loading" disabled>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin inline" />
+                            Loading institutes...
                           </SelectItem>
-                        ))}
+                        ) : institutes.length > 0 ? (
+                          (institutes as InstituteData[]).map((institute) => (
+                            <SelectItem key={institute.id} value={institute.id}>
+                              {institute.shortName} - {institute.name}
+                            </SelectItem>
+                          ))
+                        ) : (
+                          <SelectItem value="no-institutes" disabled>
+                            No institutes available
+                          </SelectItem>
+                        )}
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -214,7 +222,9 @@ export function AddFacultyDialog({
                       <SelectContent>
                         <SelectItem value="FULL_TIME">Full-time</SelectItem>
                         <SelectItem value="PART_TIME">Part-time</SelectItem>
-                        <SelectItem value="GUEST_LECTURER">Guest Lecturer</SelectItem>
+                        <SelectItem value="GUEST_LECTURER">
+                          Guest Lecturer
+                        </SelectItem>
                         <SelectItem value="PERMANENT">Permanent</SelectItem>
                         <SelectItem value="CASUAL">Casual</SelectItem>
                       </SelectContent>
@@ -226,7 +236,7 @@ export function AddFacultyDialog({
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <FormField
+              <FormField
                 control={form.control}
                 name="designation"
                 render={({ field }) => (
@@ -243,29 +253,45 @@ export function AddFacultyDialog({
                       </FormControl>
                       <SelectContent>
                         <SelectItem value="PRESIDENT">President</SelectItem>
-                        <SelectItem value="VICE_PRESIDENT">Vice President</SelectItem>
-                        <SelectItem value="EXECUTIVE_ASSISTANT">Executive Assistant</SelectItem>
-                        <SelectItem value="ADMINISTRATIVE_ASSISTANT">Administrative Assistant</SelectItem>
+                        <SelectItem value="VICE_PRESIDENT">
+                          Vice President
+                        </SelectItem>
+                        <SelectItem value="EXECUTIVE_ASSISTANT">
+                          Executive Assistant
+                        </SelectItem>
+                        <SelectItem value="ADMINISTRATIVE_ASSISTANT">
+                          Administrative Assistant
+                        </SelectItem>
                         <SelectItem value="DEAN">Dean</SelectItem>
-                        <SelectItem value="PROGRAM_DIRECTOR">Program Director</SelectItem>
-                        <SelectItem value="SUBJECT_COORDINATOR">Subject Coordinator</SelectItem>
+                        <SelectItem value="PROGRAM_DIRECTOR">
+                          Program Director
+                        </SelectItem>
+                        <SelectItem value="SUBJECT_COORDINATOR">
+                          Subject Coordinator
+                        </SelectItem>
                         <SelectItem value="PRINCIPAL">Principal</SelectItem>
-                        <SelectItem value="ASSISTANT_PRINCIPAL">Assistant Principal</SelectItem>
+                        <SelectItem value="ASSISTANT_PRINCIPAL">
+                          Assistant Principal
+                        </SelectItem>
                         <SelectItem value="ACCOUNTANT">Accountant</SelectItem>
                         <SelectItem value="CASHIER">Cashier</SelectItem>
                         <SelectItem value="REGISTRAR">Registrar</SelectItem>
                         <SelectItem value="HEAD">Head</SelectItem>
                         <SelectItem value="STAFF">Staff</SelectItem>
                         <SelectItem value="FACULTY">Faculty</SelectItem>
-                        <SelectItem value="SYSTEM_ADMINISTRATOR">System Administrator</SelectItem>
-                        <SelectItem value="SYSTEM_ENCODER">System Encoder</SelectItem>
+                        <SelectItem value="SYSTEM_ADMINISTRATOR">
+                          System Administrator
+                        </SelectItem>
+                        <SelectItem value="SYSTEM_ENCODER">
+                          System Encoder
+                        </SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-              
+
               <FormField
                 control={form.control}
                 name="degreeLevel"
@@ -282,41 +308,17 @@ export function AddFacultyDialog({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="DOCTORATE_DEGREE">Doctorate Degree</SelectItem>
-                        <SelectItem value="MASTERS_DEGREE">Master's Degree</SelectItem>
-                        <SelectItem value="UNDERGRADUATE_DIPLOMA">Undergraduate Diploma</SelectItem>
+                        <SelectItem value="DOCTORATE_DEGREE">
+                          Doctorate Degree
+                        </SelectItem>
+                        <SelectItem value="MASTERS_DEGREE">
+                          Master's Degree
+                        </SelectItem>
+                        <SelectItem value="UNDERGRADUATE_DIPLOMA">
+                          Undergraduate Diploma
+                        </SelectItem>
                       </SelectContent>
                     </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="enroll"
-                render={({ field }) => (
-                  <FormItem className="space-y-3">
-                    <FormLabel>Enrollment Status</FormLabel>
-                    <FormControl>
-                      <RadioGroup
-                        onValueChange={field.onChange}
-                        defaultValue={field.value}
-                        className="flex flex-row space-x-4"
-                      >
-                        <FormItem className="flex items-center space-x-2 space-y-0">
-                          <FormControl>
-                            <RadioGroupItem value="Yes" />
-                          </FormControl>
-                          <FormLabel className="font-normal">Yes</FormLabel>
-                        </FormItem>
-                        <FormItem className="flex items-center space-x-2 space-y-0">
-                          <FormControl>
-                            <RadioGroupItem value="No" />
-                          </FormControl>
-                          <FormLabel className="font-normal">No</FormLabel>
-                        </FormItem>
-                      </RadioGroup>
-                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -353,11 +355,22 @@ export function AddFacultyDialog({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {supervisors.map((supervisor) => (
-                        <SelectItem key={supervisor} value={supervisor}>
-                          {supervisor}
+                      {isLoadingProgramDirectors ? (
+                        <SelectItem value="loading" disabled>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin inline" />
+                          Loading program directors...
                         </SelectItem>
-                      ))}
+                      ) : programDirectors.length > 0 ? (
+                        programDirectors.map((director) => (
+                          <SelectItem key={director.id} value={director.name}>
+                            {director.name}
+                          </SelectItem>
+                        ))
+                      ) : (
+                        <SelectItem value="no-directors" disabled>
+                          No program directors available
+                        </SelectItem>
+                      )}
                     </SelectContent>
                   </Select>
                   <FormMessage />

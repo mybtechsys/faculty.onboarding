@@ -6,12 +6,9 @@ import { z } from "zod";
 import { useEffect } from "react";
 import { Loader2 } from "lucide-react";
 import type { FacultyData } from "../data/schema";
-import {
-  offices,
-  supervisors,
-  designation,
-  degreeLevel
-} from "@/app/dashboard/faculty/constants";
+import { useProgramDirectors } from "../hooks";
+import { useInstitutes } from "@/app/dashboard/institutes/hooks/use-institutes";
+import type { InstituteData } from "@/app/dashboard/institutes/data/schema";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -43,9 +40,8 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 // Define the form schema
 const formSchema = z.object({
   id: z.string(),
-  facultyId: z.string().min(1, "Faculty ID is required"),
   email: z.string().email("Invalid email address"),
-  officePrimary: z.string().min(1, "Primary office is required"),
+  institutePrimaryId: z.string().min(1, "Primary institute is required"),
   type: z.enum(["FULL_TIME", "PART_TIME", "GUEST_LECTURER","PERMANENT","CASUAL"]),
   designation: z.enum([
     "PRESIDENT",
@@ -67,7 +63,6 @@ const formSchema = z.object({
     "SYSTEM_ENCODER",
   ]),
   degreeLevel: z.enum(["DOCTORATE_DEGREE","MASTERS_DEGREE","UNDERGRADUATE_DIPLOMA"]),
-  enroll: z.enum(["Yes", "No"]),
   name: z.string().min(3, "Name must be at least 3 characters"),
   citation: z.string().min(1, "Citation is required"),
   status: z.enum(["ACTIVE", "INACTIVE"]),
@@ -122,18 +117,22 @@ export function EditFacultyDialog({
   onSave,
   isLoading = false,
 }: EditFacultyDialogProps) {
+  // Fetch institutes data
+  const { data: institutes = [], isLoading: isLoadingInstitutes } = useInstitutes();
+  
+  // Fetch program directors for "Reports To" field
+  const { data: programDirectors = [], isLoading: isLoadingProgramDirectors } = useProgramDirectors();
+  
   // Initialize the form
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       id: faculty.id,
-      facultyId: faculty.facultyId,
       email: faculty.email,
-      officePrimary: faculty.officePrimary,
+      institutePrimaryId: faculty.institutePrimary?.id || "",
       type: faculty.type,
       designation: faculty.designation,
       degreeLevel: faculty.degreeLevel,
-      enroll: faculty.enroll,
       name: faculty.name,
       citation: faculty.citation,
       status: faculty.status,
@@ -145,13 +144,11 @@ export function EditFacultyDialog({
   useEffect(() => {
     form.reset({
       id: faculty.id,
-      facultyId: faculty.facultyId,
       email: faculty.email,
-      officePrimary: faculty.officePrimary,
+      institutePrimaryId: faculty.institutePrimary?.id || "",
       type: faculty.type,
       designation: faculty.designation,
       degreeLevel: faculty.degreeLevel,
-      enroll: faculty.enroll,
       name: faculty.name,
       citation: faculty.citation,
       status: faculty.status,
@@ -162,13 +159,18 @@ export function EditFacultyDialog({
   // Handle form submission
   function onSubmit(values: FormValues) {
     // Convert form values to FacultyData format
-    const facultyData: FacultyData = {
-      ...values,
-      institutePrimary: faculty.institutePrimary, // Preserve the original institute data
+    const { institutePrimaryId, ...restValues } = values;
+    
+    // Send the update request with institutePrimaryId
+    const updateData = {
+      ...restValues,
+      institutePrimaryId: institutePrimaryId,
+      institutePrimary: faculty.institutePrimary, // Keep for backward compatibility
       createdAt: faculty.createdAt,
       updatedAt: faculty.updatedAt,
     };
-    onSave(facultyData);
+    
+    onSave(updateData as any);
   }
 
   return (
@@ -184,20 +186,6 @@ export function EditFacultyDialog({
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FormField
               control={form.control}
-              name="id"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>ID</FormLabel>
-                  <FormControl>
-                    <Input {...field} disabled />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
               name="name"
               render={({ field }) => (
                 <FormItem>
@@ -210,58 +198,53 @@ export function EditFacultyDialog({
               )}
             />
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="facultyId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Faculty ID</FormLabel>
-                    <FormControl>
-                      <Input {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Email</FormLabel>
-                    <FormControl>
-                      <Input {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Email</FormLabel>
+                  <FormControl>
+                    <Input {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
-                name="officePrimary"
+                name="institutePrimaryId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Primary Office</FormLabel>
+                    <FormLabel>Primary Institute</FormLabel>
                     <Select
                       onValueChange={field.onChange}
                       defaultValue={field.value}
                     >
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="Select primary office" />
+                          <SelectValue placeholder="Select primary institute" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {offices.map((office) => (
-                          <SelectItem key={office} value={office}>
-                            {office}
+                        {isLoadingInstitutes ? (
+                          <SelectItem value="loading" disabled>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin inline" />
+                            Loading institutes...
                           </SelectItem>
-                        ))}
+                        ) : institutes.length > 0 ? (
+                          (institutes as InstituteData[]).map((institute) => (
+                            <SelectItem key={institute.id} value={institute.id}>
+                              {institute.shortName} - {institute.name}
+                            </SelectItem>
+                          ))
+                        ) : (
+                          <SelectItem value="no-institutes" disabled>
+                            No institutes available
+                          </SelectItem>
+                        )}
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -315,11 +298,39 @@ export function EditFacultyDialog({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {designation.map((level) => (
-                          <SelectItem key={level} value={level}>
-                            {level}
-                          </SelectItem>
-                        ))}
+                        <SelectItem value="PRESIDENT">President</SelectItem>
+                        <SelectItem value="VICE_PRESIDENT">
+                          Vice President
+                        </SelectItem>
+                        <SelectItem value="EXECUTIVE_ASSISTANT">
+                          Executive Assistant
+                        </SelectItem>
+                        <SelectItem value="ADMINISTRATIVE_ASSISTANT">
+                          Administrative Assistant
+                        </SelectItem>
+                        <SelectItem value="DEAN">Dean</SelectItem>
+                        <SelectItem value="PROGRAM_DIRECTOR">
+                          Program Director
+                        </SelectItem>
+                        <SelectItem value="SUBJECT_COORDINATOR">
+                          Subject Coordinator
+                        </SelectItem>
+                        <SelectItem value="PRINCIPAL">Principal</SelectItem>
+                        <SelectItem value="ASSISTANT_PRINCIPAL">
+                          Assistant Principal
+                        </SelectItem>
+                        <SelectItem value="ACCOUNTANT">Accountant</SelectItem>
+                        <SelectItem value="CASHIER">Cashier</SelectItem>
+                        <SelectItem value="REGISTRAR">Registrar</SelectItem>
+                        <SelectItem value="HEAD">Head</SelectItem>
+                        <SelectItem value="STAFF">Staff</SelectItem>
+                        <SelectItem value="FACULTY">Faculty</SelectItem>
+                        <SelectItem value="SYSTEM_ADMINISTRATOR">
+                          System Administrator
+                        </SelectItem>
+                        <SelectItem value="SYSTEM_ENCODER">
+                          System Encoder
+                        </SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -343,45 +354,17 @@ export function EditFacultyDialog({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {degreeLevel.map((level) => (
-                          <SelectItem key={level} value={level}>
-                            {level}
-                          </SelectItem>
-                        ))}
+                        <SelectItem value="DOCTORATE_DEGREE">
+                          Doctorate Degree
+                        </SelectItem>
+                        <SelectItem value="MASTERS_DEGREE">
+                          Master's Degree
+                        </SelectItem>
+                        <SelectItem value="UNDERGRADUATE_DIPLOMA">
+                          Undergraduate Diploma
+                        </SelectItem>
                       </SelectContent>
                     </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-          
-
-              <FormField
-                control={form.control}
-                name="enroll"
-                render={({ field }) => (
-                  <FormItem className="space-y-3">
-                    <FormLabel>Enrollment Status</FormLabel>
-                    <FormControl>
-                      <RadioGroup
-                        onValueChange={field.onChange}
-                        defaultValue={field.value}
-                        className="flex flex-row space-x-4"
-                      >
-                        <FormItem className="flex items-center space-x-2 space-y-0">
-                          <FormControl>
-                            <RadioGroupItem value="Yes" />
-                          </FormControl>
-                          <FormLabel className="font-normal">Yes</FormLabel>
-                        </FormItem>
-                        <FormItem className="flex items-center space-x-2 space-y-0">
-                          <FormControl>
-                            <RadioGroupItem value="No" />
-                          </FormControl>
-                          <FormLabel className="font-normal">No</FormLabel>
-                        </FormItem>
-                      </RadioGroup>
-                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -418,11 +401,22 @@ export function EditFacultyDialog({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {supervisors.map((supervisor) => (
-                        <SelectItem key={supervisor} value={supervisor}>
-                          {supervisor}
+                      {isLoadingProgramDirectors ? (
+                        <SelectItem value="loading" disabled>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin inline" />
+                          Loading program directors...
                         </SelectItem>
-                      ))}
+                      ) : programDirectors.length > 0 ? (
+                        programDirectors.map((director) => (
+                          <SelectItem key={director.id} value={director.name}>
+                            {director.name} - {director.officePrimary}
+                          </SelectItem>
+                        ))
+                      ) : (
+                        <SelectItem value="no-directors" disabled>
+                          No program directors available
+                        </SelectItem>
+                      )}
                     </SelectContent>
                   </Select>
                   <FormMessage />

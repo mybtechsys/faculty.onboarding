@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/api";
 import { usePaginatedQuery } from "@/hooks/use-paginated-query";
 import { PaginationParams } from "@/lib/types/pagination";
+import { toast } from "sonner";
 import type { 
   CourseData, 
   CreateCourseRequest, 
@@ -28,7 +29,7 @@ export function useCourses() {
         if (data && data.data && Array.isArray(data.data.content)) {
           return data.data.content.map((course: any) => ({
             ...course,
-            status: course.status?.toLowerCase() || 'inactive'
+            status: course.status || 'INACTIVE'
           }));
         }
         // Handle direct array response
@@ -165,18 +166,13 @@ export function useToggleCourseStatus() {
       }
       return data.data;
     },
-    onSuccess: (_, id) => {
+    onSuccess: (data, id) => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: [...QUERY_KEY, id] });
+      toast.success("Course status updated successfully");
     },
-    onError: (error: any) => {
-      console.error("Failed to toggle course status:", error);
-      // Extract error message from response
-      const errorMessage = 
-        error.response?.data?.message || 
-        error.message || 
-        "Failed to toggle course status";
-      throw new Error(errorMessage);
+    onError: (error: Error) => {
+      toast.error(error.message || "Failed to update course status");
     },
   });
 }

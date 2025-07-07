@@ -20,5 +20,5 @@ export interface UpdateInstituteData {
   shortName?: string;
   name?: string;
   location?: string;
-  status?: "active" | "inactive";
+  status?: "ACTIVE" | "INACTIVE";
 }

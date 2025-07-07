@@ -7,4 +7,5 @@ export {
   useDeleteFaculty,
   useToggleFacultyStatus,
   useFacultiesPaginated,
+  useProgramDirectors,
 } from "./use-faculty";

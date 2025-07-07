@@ -3,9 +3,7 @@ import { InstituteData } from "@/app/dashboard/institutes/data/schema";
 // Faculty data types and interfaces matching backend DTOs
 export interface FacultyData {
   id: string;
-  facultyId: string;
   email: string;
-  officePrimary: string;
   type: "FULL_TIME" | "PART_TIME" | "GUEST_LECTURER" | "PERMANENT" | "CASUAL";
   designation:
     "PRESIDENT"|
@@ -26,20 +24,23 @@ export interface FacultyData {
     "SYSTEM_ADMINISTRATOR"|
     "SYSTEM_ENCODER";
   degreeLevel: "DOCTORATE_DEGREE" | "MASTERS_DEGREE" | "UNDERGRADUATE_DIPLOMA";
-  enroll: "Yes" | "No";
   name: string;
   citation: string;
   status: "ACTIVE" | "INACTIVE";
   reportsTo: string;
   createdAt?: string;
   updatedAt?: string;
-  institutePrimary: InstituteData;
+  institutePrimary?: InstituteData;
+  instituteTagged?: InstituteData;
 }
 
 export type CreateFacultyRequest = Omit<
   FacultyData,
-  "id" | "createdAt" | "updatedAt"
->;
+  "id" | "createdAt" | "updatedAt" | "institutePrimary" | "instituteTagged"
+> & {
+  institutePrimaryId: string;
+  instituteTaggedId?: string;
+};
 
 export type UpdateFacultyRequest = Omit<FacultyData, "createdAt" | "updatedAt">;
 

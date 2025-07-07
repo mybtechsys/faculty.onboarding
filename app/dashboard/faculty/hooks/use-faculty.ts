@@ -39,7 +39,7 @@ export function useCreateFaculty() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (data: Omit<FacultyData, "id">) =>
+    mutationFn: (data: CreateFacultyRequest) =>
       apiClient.post<FacultyData>(`/${FACULTY_ENDPOINT}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [FACULTY_ENDPOINT] });
@@ -143,6 +143,15 @@ function mapFrontendTypeToBackend(frontendType: string): string {
     CASUAL: "Casual",
   };
   return typeMap[frontendType] || frontendType;
+}
+
+// Get program directors
+export function useProgramDirectors() {
+  return useQuery({
+    queryKey: [FACULTY_ENDPOINT, "program-directors"],
+    queryFn: () => apiClient.get<FacultyData[]>(`/${FACULTY_ENDPOINT}/program-directors`),
+    staleTime: 5 * 60 * 1000,
+  });
 }
 
 // Export useFaculties as an alias for useFaculty to match component expectations
