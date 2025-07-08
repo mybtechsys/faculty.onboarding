@@ -1,31 +1,22 @@
 // Schedule data types and interfaces matching backend DTOs
 export interface ScheduleData {
   id: string;
-  code: string;
-  units?: number;
-  lec?: number;
-  lab?: number;
-  prep?: number;
   modality: string;
   setType: string;
   facultyId?: string;
   facultyName?: string;
   roomId?: string;
   roomName?: string;
-  studentGroup?: string;
-  deliveryMode?: string;
   semester: string;
   day: string;
   timeFrom: string;
   timeTo: string;
-  tag?: string;
   scheduleStatus: string;
   sectionId?: string;
   courseId: string;
   courseName?: string;
   curriculumId: string;
   academicYear: string;
-  assignedTo: string;
   createdAt?: string;
   updatedAt?: string;
 }

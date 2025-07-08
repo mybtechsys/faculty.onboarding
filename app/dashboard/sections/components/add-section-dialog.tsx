@@ -41,7 +41,7 @@ const formSchema = z.object({
   academicYear: z.string()
     .min(1, "Academic year is required")
     .regex(/^\d{4}-\d{4}$/, "Academic year must be in format YYYY-YYYY"),
-  semester: z.enum(["FIRST_SEMESTER", "SECOND_SEMESTER", "SUMMER", "INTERSESSION"]),
+  semester: z.enum(["FIRST_SEMESTER", "SECOND_SEMESTER", "SUMMER"]),
   yearLevel: z.enum(["FIRST_YEAR", "SECOND_YEAR", "THIRD_YEAR", "FOURTH_YEAR", "FIFTH_YEAR"]),
   name: z.string().min(2, "Name must be at least 2 characters"),
   status: z.enum(["ACTIVE", "INACTIVE"]),
@@ -196,7 +196,6 @@ export function AddSectionDialog({
                         <SelectItem value="FIRST_SEMESTER">First Semester</SelectItem>
                         <SelectItem value="SECOND_SEMESTER">Second Semester</SelectItem>
                         <SelectItem value="SUMMER">Summer</SelectItem>
-                        <SelectItem value="INTERSESSION">Intersession</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />

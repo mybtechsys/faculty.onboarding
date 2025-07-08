@@ -49,6 +49,8 @@ import {
   useRooms, 
   useSections 
 } from "../hooks/use-schedule-options";
+import { useAcademicYears } from "../hooks/use-academic-years";
+import { TIME_OPTIONS } from "@/lib/constants/time-slots";
 
 // Define the form schema
 const formSchema = z.object({
@@ -57,8 +59,6 @@ const formSchema = z.object({
   academicYear: z.string().min(1, "Academic year is required"),
   semester: z.string().min(1, "Semester is required"),
   courseId: z.string().min(1, "Course is required"),
-  code: z.string().min(1, "Code is required"),
-  assignedTo: z.string().min(1, "Assigned to is required"),
   facultyId: z.string().optional(),
   sectionId: z.string().optional(),
   day: z.string().min(1, "Day is required"),
@@ -67,13 +67,6 @@ const formSchema = z.object({
   modality: z.string().min(1, "Modality is required"),
   setType: z.string().min(1, "Set type is required"),
   roomId: z.string().optional(),
-  units: z.coerce.number().optional(),
-  lec: z.coerce.number().optional(),
-  lab: z.coerce.number().optional(),
-  prep: z.coerce.number().optional(),
-  studentGroup: z.string().optional(),
-  deliveryMode: z.string().optional(),
-  tag: z.string().optional(),
   scheduleStatus: z.string().min(1, "Schedule status is required"),
 });
 
@@ -96,14 +89,7 @@ export function EditScheduleDialog({
 }: EditScheduleDialogProps) {
   const [selectedCurriculumId, setSelectedCurriculumId] = useState<string>("");
   
-  // Fetch data for dropdowns
-  const { data: curriculums = [], isLoading: curriculumsLoading } = useCurriculums();
-  const { data: courses = [], isLoading: coursesLoading } = useCourses(selectedCurriculumId);
-  const { data: faculty = [], isLoading: facultyLoading } = useFaculty();
-  const { data: rooms = [], isLoading: roomsLoading } = useRooms();
-  const { data: sections = [], isLoading: sectionsLoading } = useSections();
-
-  // Initialize the form
+  // Initialize the form first
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -112,8 +98,6 @@ export function EditScheduleDialog({
       academicYear: "",
       semester: "",
       courseId: "",
-      code: "",
-      assignedTo: "",
       facultyId: "",
       sectionId: "",
       day: "",
@@ -122,16 +106,20 @@ export function EditScheduleDialog({
       modality: "",
       setType: "",
       roomId: "",
-      units: 0,
-      lec: 0,
-      lab: 0,
-      prep: 0,
-      studentGroup: "",
-      deliveryMode: "",
-      tag: "",
       scheduleStatus: "",
     },
   });
+
+  // Fetch data for dropdowns
+  const { data: curriculums = [], isLoading: curriculumsLoading } = useCurriculums();
+  const { data: courses = [], isLoading: coursesLoading } = useCourses(selectedCurriculumId);
+  const { data: faculty = [], isLoading: facultyLoading } = useFaculty();
+  const { data: rooms = [], isLoading: roomsLoading } = useRooms();
+  const { data: sections = [], isLoading: sectionsLoading } = useSections(
+    form.watch("academicYear"),
+    form.watch("semester")
+  );
+  const { data: academicYears = [], isLoading: academicYearsLoading } = useAcademicYears();
 
   // Update form when schedule changes
   useEffect(() => {
@@ -142,8 +130,6 @@ export function EditScheduleDialog({
         academicYear: schedule.academicYear,
         semester: schedule.semester,
         courseId: schedule.courseId,
-        code: schedule.code,
-        assignedTo: schedule.assignedTo,
         facultyId: schedule.facultyId || "",
         sectionId: schedule.sectionId || "",
         day: schedule.day,
@@ -152,13 +138,6 @@ export function EditScheduleDialog({
         modality: schedule.modality,
         setType: schedule.setType,
         roomId: schedule.roomId || "",
-        units: schedule.units || 0,
-        lec: schedule.lec || 0,
-        lab: schedule.lab || 0,
-        prep: schedule.prep || 0,
-        studentGroup: schedule.studentGroup || "",
-        deliveryMode: schedule.deliveryMode || "",
-        tag: schedule.tag || "",
         scheduleStatus: schedule.scheduleStatus,
       });
       setSelectedCurriculumId(schedule.curriculumId);
@@ -195,7 +174,8 @@ export function EditScheduleDialog({
   const curriculumOptions: SearchableSelectOption[] = curriculums.map(c => ({
     value: c.id,
     label: c.name,
-    description: c.yearLevel,
+    description: c.effectivity,
+    badge: c.yearLevel,
   }));
 
   const courseOptions: SearchableSelectOption[] = courses.map(c => ({
@@ -261,9 +241,20 @@ export function EditScheduleDialog({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Academic Year</FormLabel>
-                      <FormControl>
-                        <Input placeholder="2024" {...field} />
-                      </FormControl>
+                      <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select academic year" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {academicYears.map((year) => (
+                            <SelectItem key={year} value={year}>
+                              {year}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -325,93 +316,6 @@ export function EditScheduleDialog({
                 )}
               />
 
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="code"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Code</FormLabel>
-                      <FormControl>
-                        <Input placeholder="CS101" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="assignedTo"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Assigned To (Institute)</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Enter institute code" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              <div className="grid grid-cols-4 gap-4">
-                <FormField
-                  control={form.control}
-                  name="units"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Units</FormLabel>
-                      <FormControl>
-                        <Input type="number" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="lec"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Lec</FormLabel>
-                      <FormControl>
-                        <Input type="number" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="lab"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Lab</FormLabel>
-                      <FormControl>
-                        <Input type="number" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="prep"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Prep</FormLabel>
-                      <FormControl>
-                        <Input type="number" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
             </div>
 
             <Separator />
@@ -525,10 +429,21 @@ export function EditScheduleDialog({
                   name="timeFrom"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Start Time</FormLabel>
-                      <FormControl>
-                        <Input type="time" {...field} />
-                      </FormControl>
+                      <FormLabel>Time From</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select start time" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {TIME_OPTIONS.map((time) => (
+                            <SelectItem key={time.value} value={time.value}>
+                              {time.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -539,10 +454,21 @@ export function EditScheduleDialog({
                   name="timeTo"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>End Time</FormLabel>
-                      <FormControl>
-                        <Input type="time" {...field} />
-                      </FormControl>
+                      <FormLabel>Time To</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select end time" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {TIME_OPTIONS.map((time) => (
+                            <SelectItem key={time.value} value={time.value}>
+                              {time.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -594,57 +520,6 @@ export function EditScheduleDialog({
                         ))}
                       </SelectContent>
                     </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <Separator />
-
-            {/* Additional Information */}
-            <div className="space-y-4">
-              <h3 className="text-sm font-medium">Additional Information</h3>
-
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="studentGroup"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Student Group</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Group A" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="deliveryMode"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Delivery Mode</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Synchronous" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              <FormField
-                control={form.control}
-                name="tag"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Tag</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Optional tag" {...field} />
-                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}

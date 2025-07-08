@@ -1,4 +1,4 @@
-export type Semester = "FIRST_SEMESTER" | "SECOND_SEMESTER" | "SUMMER" | "INTERSESSION";
+export type Semester = "FIRST_SEMESTER" | "SECOND_SEMESTER" | "SUMMER";
 export type YearLevel = "FIRST_YEAR" | "SECOND_YEAR" | "THIRD_YEAR" | "FOURTH_YEAR" | "FIFTH_YEAR";
 export type Status = "ACTIVE" | "INACTIVE";
 

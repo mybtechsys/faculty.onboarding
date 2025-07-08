@@ -227,9 +227,6 @@ export function EditSectionDialog({
                           Second Semester
                         </SelectItem>
                         <SelectItem value="SUMMER">Summer</SelectItem>
-                        <SelectItem value="INTERSESSION">
-                          Intersession
-                        </SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />

@@ -255,17 +255,31 @@ export function useRooms() {
   });
 }
 
-export function useSections() {
+export function useSections(academicYear?: string, semester?: string) {
   return useQuery({
-    queryKey: ["sections"],
+    queryKey: ["sections", academicYear, semester],
     queryFn: async () => {
-      const { data } = await api.get("/sections?size=100");
+      const params = new URLSearchParams();
+      params.append("size", "100");
+      
+      if (academicYear) {
+        params.append("academicYear", academicYear);
+      }
+      if (semester) {
+        params.append("semester", semester);
+      }
+      
+      const endpoint = `/sections?${params.toString()}`;
+      const { data } = await api.get(endpoint);
+      
       // Handle paginated response
       if (data && data.data && Array.isArray(data.data.content)) {
         return data.data.content.map((section: any) => ({
           id: section.id,
           name: section.name,
-          code: section.code,
+          academicYear: section.academicYear,
+          semester: section.semester,
+          yearLevel: section.yearLevel,
         }));
       }
       // Handle direct array response
@@ -273,8 +287,202 @@ export function useSections() {
         return data.data.map((section: any) => ({
           id: section.id,
           name: section.name,
-          code: section.code,
+          academicYear: section.academicYear,
+          semester: section.semester,
+          yearLevel: section.yearLevel,
         }));
+      }
+      return [];
+    },
+    enabled: !!(academicYear && semester), // Only fetch when both are provided
+    staleTime: 1000 * 60 * 10,
+  });
+}
+
+// New hook specifically for schedule forms that gets full curriculum data with nested relationships
+export function useCurriculumsForSchedule() {
+  return useQuery({
+    queryKey: ["curriculums-schedule-full"],
+    queryFn: async () => {
+      const { data } = await api.get("/curriculum?size=100");
+      
+      // Handle paginated response
+      if (data && data.data && Array.isArray(data.data.content)) {
+        return data.data.content.map((curriculum: any) => ({
+          id: curriculum.id,
+          name: curriculum.name || `Curriculum ${curriculum.id}`,
+          effectivity: curriculum.effectivity,
+          yearLevel: curriculum.yearLevel,
+          program: {
+            id: curriculum.program?.id,
+            name: curriculum.program?.name,
+            shortName: curriculum.program?.shortName,
+            institute: {
+              id: curriculum.program?.institute?.id,
+              name: curriculum.program?.institute?.name,
+              shortName: curriculum.program?.institute?.shortName,
+            }
+          }
+        }));
+      }
+      // Handle direct array response
+      if (data && Array.isArray(data.data)) {
+        return data.data.map((curriculum: any) => ({
+          id: curriculum.id,
+          name: curriculum.name || `Curriculum ${curriculum.id}`,
+          effectivity: curriculum.effectivity,
+          yearLevel: curriculum.yearLevel,
+          program: {
+            id: curriculum.program?.id,
+            name: curriculum.program?.name,
+            shortName: curriculum.program?.shortName,
+            institute: {
+              id: curriculum.program?.institute?.id,
+              name: curriculum.program?.institute?.name,
+              shortName: curriculum.program?.institute?.shortName,
+            }
+          }
+        }));
+      }
+      return [];
+    },
+    staleTime: 1000 * 60 * 10,
+  });
+}
+
+// New hook for courses filtered by curriculum and semester
+export function useCoursesForSchedule(curriculumId?: string, semester?: string) {
+  return useQuery({
+    queryKey: ["courses-schedule", curriculumId, semester],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      params.append("size", "100");
+      
+      // Note: We need to get the program_id from the curriculum first
+      // For now, let's fetch all courses and filter client-side
+      if (semester) {
+        params.append("semester", semester);
+      }
+      
+      const endpoint = `/courses?${params.toString()}`;
+      console.log('Fetching courses from:', endpoint);
+      const { data } = await api.get(endpoint);
+      
+      console.log('Raw courses API response:', data);
+      
+      // Handle paginated response
+      if (data && data.data && Array.isArray(data.data.content)) {
+        const allCourses = data.data.content;
+        console.log('All courses from API:', allCourses);
+        
+        // Filter by semester first
+        const filteredCourses = allCourses.filter((course: any) => {
+          const matchesSemester = !semester || course.semester === semester;
+          console.log(`Course ${course.name} - semester: ${course.semester}, matches: ${matchesSemester}`);
+          return matchesSemester;
+        });
+        
+        console.log('Filtered courses:', filteredCourses);
+        
+        return filteredCourses.map((course: any) => ({
+          id: course.id,
+          name: course.name,
+          code: course.code,
+          units: course.units,
+          lec: course.lec,
+          lab: course.lab,
+          prep: course.prep,
+          semester: course.semester,
+          yearLevel: course.yearLevel || course.yearlevel, // Handle both field names
+          programId: course.program_id,
+        }));
+      }
+      // Handle direct array response
+      if (data && Array.isArray(data.data)) {
+        const allCourses = data.data;
+        console.log('All courses from API (direct):', allCourses);
+        
+        const filteredCourses = allCourses.filter((course: any) => {
+          const matchesSemester = !semester || course.semester === semester;
+          return matchesSemester;
+        });
+        
+        return filteredCourses.map((course: any) => ({
+          id: course.id,
+          name: course.name,
+          code: course.code,
+          units: course.units,
+          lec: course.lec,
+          lab: course.lab,
+          prep: course.prep,
+          semester: course.semester,
+          yearLevel: course.yearLevel || course.yearlevel,
+          programId: course.program_id,
+        }));
+      }
+      return [];
+    },
+    enabled: !!(semester), // Only need semester to be selected
+    staleTime: 1000 * 60 * 10,
+  });
+}
+
+// New hook for faculty that gets all faculty without pagination
+export function useFacultyForSchedule() {
+  return useQuery({
+    queryKey: ["faculty-schedule-all"],
+    queryFn: async () => {
+      const { data } = await api.get("/faculty?size=1000"); // Large size to get all
+      
+      console.log('Raw faculty API response:', data);
+      
+      // Handle paginated response
+      if (data && data.data && Array.isArray(data.data.content)) {
+        const allFaculty = data.data.content;
+        console.log('All faculty from API:', allFaculty);
+        
+        return allFaculty.map((faculty: any) => {
+          console.log('Processing faculty member:', faculty);
+          
+          // Handle different possible field names
+          const firstName = faculty.firstName || faculty.first_name || faculty.fname || '';
+          const lastName = faculty.lastName || faculty.last_name || faculty.lname || '';
+          const fullName = faculty.name || `${firstName} ${lastName}`.trim() || `Faculty ${faculty.id}`;
+          
+          return {
+            id: faculty.id,
+            name: fullName,
+            employeeId: faculty.employeeId || faculty.employee_id || faculty.empId || '',
+            accountType: faculty.accountType || faculty.account_type || faculty.type || '',
+            type: faculty.type || faculty.accountType || faculty.account_type || '',
+            firstName: firstName,
+            lastName: lastName,
+          };
+        });
+      }
+      // Handle direct array response
+      if (data && Array.isArray(data.data)) {
+        const allFaculty = data.data;
+        console.log('All faculty from API (direct):', allFaculty);
+        
+        return allFaculty.map((faculty: any) => {
+          console.log('Processing faculty member (direct):', faculty);
+          
+          // Handle different possible field names
+          const firstName = faculty.firstName || faculty.first_name || faculty.fname || '';
+          const lastName = faculty.lastName || faculty.last_name || faculty.lname || '';
+          const fullName = faculty.name || `${firstName} ${lastName}`.trim() || `Faculty ${faculty.id}`;
+          
+          return {
+            id: faculty.id,
+            name: fullName,
+            employeeId: faculty.employeeId || faculty.employee_id || faculty.empId || '',
+            accountType: faculty.accountType || faculty.account_type || faculty.type || '',
+            type: faculty.type || faculty.accountType || faculty.account_type || '',
+            firstName: firstName,
+            lastName: lastName,
+          };
+        });
       }
       return [];
     },

@@ -67,7 +67,6 @@ export const SemesterLabels: Record<string, string> = {
   FIRST_SEMESTER: "First Semester",
   SECOND_SEMESTER: "Second Semester",
   SUMMER: "Summer",
-  INTERSESSION: "Intersession",
 };
 
 export const StatusLabels: Record<string, string> = {
