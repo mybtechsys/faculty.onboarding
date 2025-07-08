@@ -14,6 +14,7 @@ export interface CourseData {
   type?: string;
   yearLevel?: string;
   semester?: string;
+  curriculumId?: string; // For forms and backend relation
 }
 
 export type CreateCourseRequest = Omit<

@@ -52,6 +52,7 @@ interface CourseTableProps {
   sorting?: SortingState;
   onPaginationChange?: (pagination: PaginationState) => void;
   onSortingChange?: (sorting: SortingState) => void;
+  onViewSummary: (course: CourseData) => void;
 }
 
 export function CourseTable({
@@ -65,6 +66,7 @@ export function CourseTable({
   sorting,
   onPaginationChange,
   onSortingChange,
+  onViewSummary,
 }: CourseTableProps) {
   const router = useRouter();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -228,6 +230,10 @@ export function CourseTable({
               <DropdownMenuItem onClick={() => onEdit(course)}>
                 <Edit className="mr-2 h-4 w-4" />
                 Edit
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onViewSummary(course)}>
+                <MoreHorizontal className="mr-2 h-4 w-4" />
+                View Summary
               </DropdownMenuItem>
               <DropdownMenuItem
                 className="text-destructive"

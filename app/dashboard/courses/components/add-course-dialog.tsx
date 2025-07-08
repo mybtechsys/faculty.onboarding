@@ -9,6 +9,9 @@ import { Loader2 } from "lucide-react";
 import type { CourseData } from "../data/schema";
 import { COURSE_TYPES } from "../data/schema";
 import { YearLevelLabels, SemesterLabels } from "@/lib/constants/enums";
+import { useCurriculumList } from "@/app/dashboard/sections/hooks/use-curriculum-list";
+import { useSubjects } from "@/app/dashboard/subjects/hooks/use-subjects";
+import { Autocomplete } from "@/components/ui/autocomplete";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -39,13 +42,8 @@ import { Textarea } from "@/components/ui/textarea";
 
 // Define the form schema
 const formSchema = z.object({
-  code: z.string().min(1, "Code is required").max(50, "Code must not exceed 50 characters"),
-  name: z.string().min(3, "Name must be at least 3 characters").max(200, "Name must not exceed 200 characters"),
-  description: z.string().max(1000, "Description must not exceed 1000 characters").optional(),
-  units: z.coerce.string().min(1, "Units is required"),
-  lec: z.coerce.number().min(0, "Lecture hours must be a positive number"),
-  lab: z.coerce.number().min(0, "Lab hours must be a positive number"),
-  prep: z.coerce.number().min(0, "Prep hours must be a positive number"),
+  curriculumId: z.string().min(1, "Curriculum is required"),
+  subjectId: z.string().min(1, "Subject is required"),
   type: z.string().min(1, "Course type is required"),
   yearLevel: z.string().optional(),
   semester: z.string().optional(),
@@ -68,17 +66,15 @@ export function AddCourseDialog({
   isLoading = false,
 }: AddCourseDialogProps) {
 
+  const { data: curriculumList = [], isLoading: isLoadingCurriculum } = useCurriculumList();
+  const { data: subjects = [], isLoading: isLoadingSubjects } = useSubjects();
+
   // Initialize the form
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      code: "",
-      name: "",
-      description: "",
-      units: "",
-      lec: 0,
-      lab: 0,
-      prep: 0,
+      curriculumId: "",
+      subjectId: "",
       type: "",
       yearLevel: "",
       semester: "",
@@ -95,7 +91,8 @@ export function AddCourseDialog({
 
   // Handle form submission
   function onSubmit(values: FormValues) {
-    onAdd(values);
+    // Provide required fields for CourseData
+    onAdd({ ...values, name: "", units: "" });
   }
 
   return (
@@ -109,64 +106,37 @@ export function AddCourseDialog({
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            {/* Basic Information Section */}
+            {/* Curriculum Selection Section */}
             <div className="space-y-4">
-              <h3 className="text-sm font-medium text-muted-foreground">Basic Information</h3>
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="code"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Course Code</FormLabel>
-                      <FormControl>
-                        <Input placeholder="CS101" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="units"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Units</FormLabel>
-                      <FormControl>
-                        <Input placeholder="3" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-              
               <FormField
                 control={form.control}
-                name="name"
+                name="curriculumId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Course Name</FormLabel>
+                    <FormLabel>Curriculum</FormLabel>
                     <FormControl>
-                      <Input placeholder="Introduction to Computer Science" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="description"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Description (Optional)</FormLabel>
-                    <FormControl>
-                      <Textarea 
-                        placeholder="Enter course description..." 
-                        className="resize-none" 
-                        rows={3}
-                        {...field} 
+                      <Autocomplete
+                        options={
+                          curriculumList?.map(curriculum => ({
+                            value: curriculum.id,
+                            label: `${curriculum.program.name} - ${curriculum.effectivity}`,
+                            program: curriculum.program.name,
+                            effectivity: curriculum.effectivity,
+                          })) || []
+                        }
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        placeholder={isLoadingCurriculum ? "Loading..." : "Search curriculum..."}
+                        searchPlaceholder="Type to search curriculum..."
+                        emptyText="No curriculum found."
+                        disabled={isLoadingCurriculum}
+                        loading={isLoadingCurriculum}
+                        renderOption={(option) => (
+                          <div className="flex flex-col">
+                            <span className="font-medium">{option.program}</span>
+                            <span className="text-sm text-muted-foreground">{option.effectivity}</span>
+                          </div>
+                        )}
                       />
                     </FormControl>
                     <FormMessage />
@@ -175,55 +145,43 @@ export function AddCourseDialog({
               />
             </div>
 
-            {/* Hours Distribution Section */}
-            <div className="space-y-4">
-              <h3 className="text-sm font-medium text-muted-foreground">Hours Distribution</h3>
-              <div className="grid grid-cols-3 gap-4">
-                <FormField
-                  control={form.control}
-                  name="lec"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Lecture Hours</FormLabel>
-                      <FormControl>
-                        <Input type="number" placeholder="3" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="lab"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Lab Hours</FormLabel>
-                      <FormControl>
-                        <Input type="number" placeholder="2" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="prep"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Prep Hours</FormLabel>
-                      <FormControl>
-                        <Input type="number" placeholder="1" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-            </div>
-
             {/* Course Details Section */}
             <div className="space-y-4">
-              <h3 className="text-sm font-medium text-muted-foreground">Course Details</h3>
+              {/* Subject Selection field */}
+              <FormField
+                control={form.control}
+                name="subjectId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Subject</FormLabel>
+                    <FormControl>
+                      <Autocomplete
+                        options={
+                          subjects?.map(subject => ({
+                            value: subject.id,
+                            label: `${subject.code} - ${subject.name}`,
+                            code: subject.code,
+                            name: subject.name,
+                          })) || []
+                        }
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        placeholder={isLoadingSubjects ? "Loading..." : "Search subject..."}
+                        searchPlaceholder="Type to search subject..."
+                        emptyText="No subject found."
+                        disabled={isLoadingSubjects}
+                        loading={isLoadingSubjects}
+                        renderOption={(option) => (
+                          <div className="flex flex-col">
+                            <span className="font-medium">{option.label}</span>
+                          </div>
+                        )}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
               <div className="grid grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
@@ -277,7 +235,6 @@ export function AddCourseDialog({
                   )}
                 />
               </div>
-
               <div className="grid grid-cols-2 gap-4">
                 <FormField
                   control={form.control}

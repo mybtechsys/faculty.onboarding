@@ -28,18 +28,19 @@ export default function CoursesPage() {
 
   // React Query hooks
   const { 
-    data: courses = [], 
+    data: paginatedData, 
     isLoading, 
-    error,
-    pagination,
-    sorting,
-    handlePaginationChange,
-    handleSortingChange 
+    error
   } = useCoursesPaginated();
   const createCourseMutation = useCreateCourse();
   const updateCourseMutation = useUpdateCourse();
   const deleteCourseMutation = useDeleteCourse();
   const toggleStatusMutation = useToggleCourseStatus();
+
+  // Extract courses array from paginatedData
+  const courses: CourseData[] = Array.isArray(paginatedData?.content)
+    ? paginatedData.content as CourseData[]
+    : [];
 
   // Handle error
   useEffect(() => {
@@ -123,12 +124,7 @@ export default function CoursesPage() {
             <Calendar className="mr-2 h-4 w-4" />
             View Schedule
           </Button>
-          <Button
-            variant="secondary"
-            onClick={() => setIsSummaryDialogOpen(true)}
-          >
-            Show Course Summary
-          </Button>
+         
           <Button onClick={() => setIsAddDialogOpen(true)}>
             <Plus className="mr-2 h-4 w-4" />
             Add Course
@@ -143,10 +139,10 @@ export default function CoursesPage() {
         toggleStatusMutation={toggleStatusMutation}
         onDelete={handleDeleteCourse}
         isLoading={isLoading}
-        pagination={pagination}
-        sorting={sorting}
-        onPaginationChange={handlePaginationChange}
-        onSortingChange={handleSortingChange}
+        onViewSummary={(course) => {
+          setSelectedCourse(course);
+          setIsSummaryDialogOpen(true);
+        }}
       />
 
       <AddCourseDialog
@@ -169,6 +165,7 @@ export default function CoursesPage() {
       <CourseSummaryDialog
         open={isSummaryDialogOpen}
         onOpenChange={setIsSummaryDialogOpen}
+        course={selectedCourse || undefined}
       />
     </div>
   );
