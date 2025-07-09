@@ -9,13 +9,14 @@ import { InstituteTable } from "./components/institute-table";
 import { AddInstituteDialog } from "./components/add-institute-dialog";
 import { EditInstituteDialog } from "./components/edit-institute-dialog";
 import {
-  useInstitutes,
+  useInstitutesPaginated,
   useCreateInstitute,
   useUpdateInstitute,
   useDeleteInstitute,
   useToggleInstituteStatus,
 } from "./hooks/use-institutes";
 import type { InstituteData } from "./data/schema";
+import { PaginationParams } from "@/lib/types/pagination";
 
 export default function InstitutesPage() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -23,12 +24,38 @@ export default function InstitutesPage() {
   const [selectedInstitute, setSelectedInstitute] =
     useState<InstituteData | null>(null);
 
-  // React Query hooks
-  const { data: institutes = [], isLoading, error } = useInstitutes();
+  // Pagination state
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(10);
+  const [sortBy, setSortBy] = useState<string>("name");
+  const [sortDirection, setSortDirection] = useState<"ASC" | "DESC">("ASC");
+  const [filters, setFilters] = useState<Record<string, string[]>>({});
+  const [searchQuery, setSearchQuery] = useState<string>("");
+
+  // React Query hooks - using paginated version
+  const {
+    data: paginatedData,
+    isLoading,
+    error,
+  } = useInstitutesPaginated({
+    page,
+    size: pageSize,
+    sortBy,
+    sortDirection,
+    filters: {
+      ...filters,
+      ...(searchQuery && { search: searchQuery }),
+    },
+  });
   const createInstituteMutation = useCreateInstitute();
   const updateInstituteMutation = useUpdateInstitute();
   const deleteInstituteMutation = useDeleteInstitute();
   const toggleStatusMutation = useToggleInstituteStatus();
+
+  // Extract institutes array from paginatedData
+  const institutes: InstituteData[] = Array.isArray(paginatedData?.content)
+    ? paginatedData.content as InstituteData[]
+    : [];
 
   // Handle error
   useEffect(() => {
@@ -37,6 +64,31 @@ export default function InstitutesPage() {
       console.error("Error fetching institutes:", error);
     }
   }, [error]);
+
+  // Pagination handlers
+  const handlePageChange = (page: number) => {
+    setPage(page);
+  };
+
+  const handlePageSizeChange = (size: number) => {
+    setPageSize(size);
+    setPage(0); // Reset to first page when changing page size
+  };
+
+  const handleSortChange = (sortBy: string, sortDirection: "ASC" | "DESC") => {
+    setSortBy(sortBy);
+    setSortDirection(sortDirection);
+  };
+
+  const handleFilterChange = (filters: Record<string, string[]>) => {
+    setFilters(filters);
+    setPage(0); // Reset to first page when filtering
+  };
+
+  const handleSearchChange = (query: string) => {
+    setSearchQuery(query);
+    setPage(0); // Reset to first page when searching
+  };
 
   // Function to add a new institute
   const handleAddInstitute = async (institute: Omit<InstituteData, "id">) => {
@@ -120,12 +172,19 @@ export default function InstitutesPage() {
       </div>
 
       <InstituteTable
-        institutes={institutes}
+        data={paginatedData}
+        loading={isLoading}
+        onPageChange={handlePageChange}
+        onPageSizeChange={handlePageSizeChange}
+        onSortChange={handleSortChange}
+        onFilterChange={handleFilterChange}
+        onSearchChange={handleSearchChange}
+        filters={filters}
+        searchQuery={searchQuery}
         onEdit={handleEdit}
         onToggleStatus={handleToggleStatus}
         toggleStatusMutation={toggleStatusMutation}
         onDelete={handleDeleteInstitute}
-        isLoading={isLoading}
       />
 
       <AddInstituteDialog

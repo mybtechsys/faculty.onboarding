@@ -8,10 +8,10 @@ export const GET = withAPIHandler(async (req: NextRequest) => {
     "/api/v1/faculty/program-directors"
   );
   
-  // Extract the faculty data from the ApiResponse wrapper
-  if (response.data?.data) {
-    return NextResponse.json(response.data.data, { status: 200 });
-  }
-  
-  return NextResponse.json(response.data, { status: 200 });
+  // Return the data directly in ApiResponse format for consistency
+  return NextResponse.json({
+    success: true,
+    data: response.data?.data || response.data || [],
+    message: "Program directors retrieved successfully"
+  }, { status: 200 });
 });

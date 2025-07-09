@@ -55,7 +55,7 @@ type FormValues = z.infer<typeof formSchema>;
 interface AddCourseDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onAdd: (course: Omit<CourseData, "id">) => void;
+  onAdd: (course: FormValues) => void;
   isLoading?: boolean;
 }
 
@@ -91,8 +91,7 @@ export function AddCourseDialog({
 
   // Handle form submission
   function onSubmit(values: FormValues) {
-    // Provide required fields for CourseData
-    onAdd({ ...values, name: "", units: "" });
+    onAdd(values);
   }
 
   return (

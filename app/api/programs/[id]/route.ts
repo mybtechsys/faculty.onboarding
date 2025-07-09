@@ -1,68 +1,58 @@
-import { NextResponse } from "next/server";
-import type { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { withAPIHandler } from "@/lib/utils/withAPIHandler";
+import { backendApi } from "../../utils/backend-client";
 
-// Mock database - import from parent route
-const programs = [
-  {
-    id: "PROG001",
-    office: "College of Engineering",
-    shortName: "BSCS",
-    name: "Bachelor of Science in Computer Science",
-    status: "active",
-    focalPerson: "Dr. John Smith",
-  },
-  {
-    id: "PROG002",
-    office: "College of Business",
-    shortName: "MBA",
-    name: "Master of Business Administration",
-    status: "active",
-    focalPerson: "Dr. Jane Doe",
-  },
-];
-
-// GET /api/programs/[id]
-export async function GET(
-  request: NextRequest,
-  props: { params: Promise<{ id: string }> }
-) {
-  const params = await props.params;
-  const program = programs.find((p) => p.id === params.id);
-  if (!program) {
-    return NextResponse.json({ error: "Program not found" }, { status: 404 });
+export const GET = withAPIHandler(
+  async (req: NextRequest, context) => {
+    const params = await context?.params;
+    const id = params?.id;
+    
+    if (!id) {
+      return NextResponse.json({ error: "Program ID is required" }, { status: 400 });
+    }
+    
+    const response = await backendApi.get(req, `/api/v1/programs/${id}`);
+    
+    // Extract the program data from the ApiResponse wrapper
+    if (response.data?.data) {
+      return NextResponse.json(response.data.data, { status: 200 });
+    }
+    
+    return NextResponse.json(response.data, { status: 200 });
   }
-  return NextResponse.json(program);
-}
+);
 
-// PUT /api/programs/[id]
-export async function PUT(
-  request: NextRequest,
-  props: { params: Promise<{ id: string }> }
-) {
-  const params = await props.params;
-  const body = await request.json();
-  const programIndex = programs.findIndex((p) => p.id === params.id);
-
-  if (programIndex === -1) {
-    return NextResponse.json({ error: "Program not found" }, { status: 404 });
+export const PUT = withAPIHandler(
+  async (req: NextRequest, context) => {
+    const params = await context?.params;
+    const id = params?.id;
+    
+    if (!id) {
+      return NextResponse.json({ error: "Program ID is required" }, { status: 400 });
+    }
+    
+    const body = await req.json();
+    const response = await backendApi.put(req, `/api/v1/programs/${id}`, body);
+    
+    // Extract the program data from the ApiResponse wrapper
+    if (response.data?.data) {
+      return NextResponse.json(response.data.data, { status: 200 });
+    }
+    
+    return NextResponse.json(response.data, { status: 200 });
   }
+);
 
-  programs[programIndex] = { ...programs[programIndex], ...body };
-  return NextResponse.json(programs[programIndex]);
-}
-
-// DELETE /api/programs/[id]
-export async function DELETE(
-  request: NextRequest,
-  props: { params: Promise<{ id: string }> }
-) {
-  const params = await props.params;
-  const programIndex = programs.findIndex((p) => p.id === params.id);
-
-  if (programIndex === -1) {
-    return NextResponse.json({ error: "Program not found" }, { status: 404 });
+export const DELETE = withAPIHandler(
+  async (req: NextRequest, context) => {
+    const params = await context?.params;
+    const id = params?.id;
+    
+    if (!id) {
+      return NextResponse.json({ error: "Program ID is required" }, { status: 400 });
+    }
+    
+    await backendApi.delete(req, `/api/v1/programs/${id}`);
+    return NextResponse.json({ success: true }, { status: 200 });
   }
-
-  programs.splice(programIndex, 1);
-  return NextResponse.json({ message: "Program deleted successfully" });
-}
+);

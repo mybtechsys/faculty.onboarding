@@ -1,6 +1,9 @@
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { usePaginatedQuery } from "@/hooks/use-paginated-query";
+import { PaginationParams } from "@/lib/types/pagination";
+import { InstituteData } from "../data/schema";
 import api from "@/lib/api"; // Using the existing api client
 
 const BASE_URL = "/institutes"; // Points to Next.js API route
@@ -130,5 +133,14 @@ export function useToggleInstituteStatus() {
     onError: (error) => {
       console.error("Failed to toggle institute status:", error);
     },
+  });
+}
+
+// Get paginated institutes
+export function useInstitutesPaginated(params?: PaginationParams) {
+  return usePaginatedQuery<InstituteData>({
+    endpoint: BASE_URL,
+    queryKey: QUERY_KEY,
+    params,
   });
 }

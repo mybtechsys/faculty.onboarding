@@ -1,8 +1,8 @@
 // Course data types and interfaces matching backend DTOs
 export interface CourseData {
   id: string;
-  name: string;
-  units: string;
+  name?: string;
+  units?: string;
   status: "ACTIVE" | "INACTIVE";
   createdAt?: string;
   updatedAt?: string;
@@ -15,6 +15,7 @@ export interface CourseData {
   yearLevel?: string;
   semester?: string;
   curriculumId?: string; // For forms and backend relation
+  subjectId?: string; // For forms and backend relation
 }
 
 export type CreateCourseRequest = Omit<

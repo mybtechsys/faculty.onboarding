@@ -109,14 +109,17 @@ export function useUpdateProgram() {
     { id: string; data: UpdateProgramRequest }
   >({
     mutationFn: async ({ id, data }) => {
-      const response = await api.put<ProgramResponse>(
-        `${BASE_URL}/${id}`,
-        data
-      );
-      if (!response.data.data) {
-        throw new Error(response.data.message || "Failed to update program");
+      const response = await api.put(`${BASE_URL}/${id}`, data);
+      
+      // Handle different response structures
+      // The backend API might return data directly or wrapped in a data property
+      const programData = response.data?.data || response.data;
+      
+      if (!programData) {
+        throw new Error("Invalid response from server");
       }
-      return response.data.data;
+      
+      return programData;
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
@@ -161,7 +164,7 @@ export function useDeleteProgram() {
 export function useToggleProgramStatus() {
   const queryClient = useQueryClient();
 
-  return useMutation<ProgramData, Error, string>({
+  return useMutation<ProgramData, Error, string, { previousPrograms?: ProgramData[] }>({
     mutationFn: async (id) => {
       const { data } = await api.patch<ProgramResponse>(
         `${BASE_URL}/${id}/toggle-status`
