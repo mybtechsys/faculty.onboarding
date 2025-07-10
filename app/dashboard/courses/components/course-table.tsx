@@ -39,8 +39,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { exportToCSV } from "@/lib/utils/export";
-import type { PaginationState, SortingState } from "@tanstack/react-table";
-
 interface CourseTableProps {
   courses: CourseData[];
   onEdit: (course: CourseData) => void;
@@ -48,10 +46,14 @@ interface CourseTableProps {
   toggleStatusMutation?: any;
   onDelete: (id: string) => void;
   isLoading?: boolean;
-  pagination?: PaginationState;
-  sorting?: SortingState;
-  onPaginationChange?: (pagination: PaginationState) => void;
-  onSortingChange?: (sorting: SortingState) => void;
+  pagination?: {
+    currentPage: number;
+    totalPages: number;
+    totalElements: number;
+    pageSize: number;
+    onPageChange: (page: number) => void;
+    onPageSizeChange: (size: number) => void;
+  };
   onViewSummary: (course: CourseData) => void;
 }
 
@@ -63,9 +65,6 @@ export function CourseTable({
   onDelete,
   isLoading = false,
   pagination,
-  sorting,
-  onPaginationChange,
-  onSortingChange,
   onViewSummary,
 }: CourseTableProps) {
   const router = useRouter();
@@ -290,9 +289,6 @@ export function CourseTable({
         onExport={handleExport}
         isLoading={isLoading}
         pagination={pagination}
-        sorting={sorting}
-        onPaginationChange={onPaginationChange}
-        onSortingChange={onSortingChange}
       />
 
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
