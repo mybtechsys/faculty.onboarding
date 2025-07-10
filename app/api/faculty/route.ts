@@ -25,15 +25,8 @@ export const GET = withAPIHandler(async (req: NextRequest) => {
   
   const response = await backendApi.get(req, endpoint);
   
-  // The backend returns an ApiResponse wrapper with data containing a Page object
-  // Extract the content array from the paginated response
-  if (response.data?.data?.content) {
-    // Return just the array of faculty for the current implementation
-    return NextResponse.json(response.data.data.content, { status: 200 });
-  }
-  
-  // Fallback to empty array if no content
-  return NextResponse.json([], { status: 200 });
+  // Return the full response structure that the hook expects
+  return NextResponse.json(response.data, { status: 200 });
 });
 
 // POST new faculty

@@ -17,6 +17,11 @@ export interface ScheduleData {
   courseName?: string;
   curriculumId: string;
   academicYear: string;
+  assignedTo: string;
+  units?: number;
+  lec?: number;
+  lab?: number;
+  prep?: number;
   createdAt?: string;
   updatedAt?: string;
 }

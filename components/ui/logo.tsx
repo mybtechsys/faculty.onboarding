@@ -32,7 +32,6 @@ export function Logo({
         width={width}
         height={height}
         className="object-contain"
-        priority
       />
       {showText && (
         <span className={cn('font-semibold', text, textClassName)}>

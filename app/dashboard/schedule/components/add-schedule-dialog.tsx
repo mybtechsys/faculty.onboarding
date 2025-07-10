@@ -4,7 +4,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, CheckCircle, AlertCircle } from "lucide-react";
+import { toast } from "sonner";
 import type {
   CreateScheduleRequest,
   CurriculumOption,
@@ -63,6 +64,8 @@ import {
   useSections,
 } from "../hooks/use-schedule-options";
 import { useAcademicYears } from "../hooks/use-academic-years";
+import { useInstitutes } from "@/app/dashboard/institutes/hooks/use-institutes";
+import type { InstituteData } from "@/app/dashboard/institutes/data/schema";
 import { TIME_OPTIONS } from "@/lib/constants/time-slots";
 
 // Local type definitions for the data returned by hooks
@@ -122,15 +125,29 @@ const formSchema = z.object({
   academicYear: z.string().min(1, "Academic year is required"),
   semester: z.string().min(1, "Semester is required"),
   courseId: z.string().min(1, "Course is required"),
-  facultyId: z.string().optional(),
-  sectionId: z.string().optional(),
+  facultyId: z.string().optional().or(z.literal("")),
+  sectionId: z.string().optional().or(z.literal("")),
   day: z.string().min(1, "Day is required"),
   timeFrom: z.string().min(1, "Start time is required"),
   timeTo: z.string().min(1, "End time is required"),
   modality: z.string().min(1, "Modality is required"),
   setType: z.string().min(1, "Set type is required"),
-  roomId: z.string().optional(),
-  scheduleStatus: z.string().default("CREATED"),
+  roomId: z.string().optional().or(z.literal("")),
+  scheduleStatus: z.string().min(1, "Status is required"),
+  assignedTo: z.string().min(1, "Assigned to is required"),
+  units: z.coerce.number().optional(),
+  lec: z.coerce.number().optional(),
+  lab: z.coerce.number().optional(),
+  prep: z.coerce.number().optional(),
+}).refine((data) => {
+  // Custom validation to ensure time ranges are valid
+  if (data.timeFrom && data.timeTo) {
+    return data.timeFrom < data.timeTo;
+  }
+  return true;
+}, {
+  message: "End time must be after start time",
+  path: ["timeTo"],
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -138,7 +155,7 @@ type FormValues = z.infer<typeof formSchema>;
 interface AddScheduleDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onAdd: (schedule: CreateScheduleRequest) => void;
+  onAdd: (schedule: CreateScheduleRequest) => Promise<void> | void;
   isLoading?: boolean;
 }
 
@@ -149,10 +166,16 @@ export function AddScheduleDialog({
   isLoading = false,
 }: AddScheduleDialogProps) {
   const [selectedCurriculumId, setSelectedCurriculumId] = useState<string>("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitStatus, setSubmitStatus] = useState<{
+    type: 'success' | 'error' | null;
+    message: string;
+  }>({ type: null, message: '' });
 
   // Initialize the form first
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
+    mode: "onChange", // Enable real-time validation
     defaultValues: {
       curriculumId: "",
       academicYear: "",
@@ -167,6 +190,11 @@ export function AddScheduleDialog({
       setType: "NA",
       roomId: "",
       scheduleStatus: "CREATED",
+      assignedTo: "",
+      units: undefined,
+      lec: undefined,
+      lab: undefined,
+      prep: undefined,
     },
   });
 
@@ -191,6 +219,27 @@ export function AddScheduleDialog({
   );
   const { data: academicYears = [], isLoading: academicYearsLoading } =
     useAcademicYears();
+  const { data: institutes = [], isLoading: institutesLoading } = useInstitutes();
+
+  // Debug logging for faculty
+  useEffect(() => {
+    if (faculty) {
+      console.log("Faculty data in component:", faculty);
+    }
+    if (facultyLoading) {
+      console.log("Faculty loading...");
+    }
+  }, [faculty, facultyLoading]);
+
+  // Debug logging for sections
+  useEffect(() => {
+    if (sections) {
+      console.log("Sections data in component:", sections);
+    }
+    if (sectionsLoading) {
+      console.log("Sections loading...");
+    }
+  }, [sections, sectionsLoading]);
 
   // Watch curriculum and semester changes
   useEffect(() => {
@@ -202,35 +251,108 @@ export function AddScheduleDialog({
       if (name === "semester") {
         form.setValue("courseId", ""); // Reset course when semester changes
       }
+      if (name === "courseId" && value.courseId) {
+        // Auto-populate course units when course is selected
+        const selectedCourse = (courses as CourseData[]).find(c => c.id === value.courseId);
+        if (selectedCourse) {
+          if (selectedCourse.units !== undefined) form.setValue("units", selectedCourse.units);
+          if (selectedCourse.lec !== undefined) form.setValue("lec", selectedCourse.lec);
+          if (selectedCourse.lab !== undefined) form.setValue("lab", selectedCourse.lab);
+          if (selectedCourse.prep !== undefined) form.setValue("prep", selectedCourse.prep);
+        }
+      }
     });
     return () => subscription.unsubscribe();
-  }, [form]);
+  }, [form, courses]);
 
   // Reset form when dialog closes
   useEffect(() => {
     if (!open) {
       form.reset();
       setSelectedCurriculumId("");
+      setSubmitStatus({ type: null, message: '' });
+      setIsSubmitting(false);
     }
   }, [open, form]);
 
   // Handle form submission
-  function onSubmit(values: FormValues) {
-    // Find the names for display
-    const selectedFaculty = (faculty as FacultyData[]).find(
-      (f) => f.id === values.facultyId
-    );
-    const selectedRoom = (rooms as RoomData[]).find(
-      (r) => r.id === values.roomId
-    );
+  async function onSubmit(values: FormValues) {
+    console.log("Form submission started with values:", values);
+    console.log("Form validation state:", {
+      isValid: form.formState.isValid,
+      errors: form.formState.errors,
+      isDirty: form.formState.isDirty
+    });
+    
+    setSubmitStatus({ type: null, message: '' });
+    setIsSubmitting(true);
+    
+    try {
+      // Clean up optional fields - convert empty strings to undefined
+      const cleanedValues = {
+        ...values,
+        facultyId: values.facultyId === "" ? undefined : values.facultyId,
+        sectionId: values.sectionId === "" ? undefined : values.sectionId,
+        roomId: values.roomId === "" ? undefined : values.roomId,
+      };
+      
+      console.log("Cleaned values:", cleanedValues);
+      
+      // Find the names for display
+      const selectedFaculty = (faculty as FacultyData[]).find(
+        (f) => f.id === cleanedValues.facultyId
+      );
+      const selectedRoom = (rooms as RoomData[]).find(
+        (r) => r.id === cleanedValues.roomId
+      );
+      const selectedCourse = (courses as CourseData[]).find(
+        (c) => c.id === cleanedValues.courseId
+      );
 
-    const scheduleData: CreateScheduleRequest = {
-      ...values,
-      facultyName: selectedFaculty?.name || "",
-      roomName: selectedRoom?.name || "",
-    };
+      console.log("Selected entities:", {
+        faculty: selectedFaculty,
+        room: selectedRoom,
+        course: selectedCourse
+      });
 
-    onAdd(scheduleData);
+      const scheduleData: CreateScheduleRequest = {
+        ...cleanedValues,
+        facultyName: selectedFaculty?.name || "",
+        roomName: selectedRoom?.name || "",
+        courseName: selectedCourse?.name || "",
+        units: selectedCourse?.units || cleanedValues.units,
+        lec: selectedCourse?.lec || cleanedValues.lec,
+        lab: selectedCourse?.lab || cleanedValues.lab,
+        prep: selectedCourse?.prep || cleanedValues.prep,
+      };
+
+      console.log("Final schedule data being sent:", scheduleData);
+
+      // Call the parent's onAdd function
+      await onAdd(scheduleData);
+      setSubmitStatus({ 
+        type: 'success', 
+        message: 'Schedule created successfully!' 
+      });
+      toast.success("Schedule created successfully!");
+      
+      // Close dialog after a short delay to show success message
+      setTimeout(() => {
+        onOpenChange(false);
+      }, 1500);
+      
+    } catch (error: any) {
+      console.error("Form submission error:", error);
+      const errorMessage = error.message || "Failed to create schedule";
+      
+      setSubmitStatus({ 
+        type: 'error', 
+        message: errorMessage 
+      });
+      toast.error(errorMessage);
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   // Convert options for searchable select
@@ -238,18 +360,7 @@ export function AddScheduleDialog({
     curriculums as CurriculumData[]
   ).map((c) => {
     const instituteShort = c.program?.institute?.shortName;
-    const programName = c.program?.name;
-    const effectivity = c.effectivity;
-    
-    // Debug logging
-    console.log('Curriculum data:', {
-      id: c.id,
-      name: c.name,
-      effectivity,
-      program: c.program,
-      instituteShort,
-      programName
-    });
+    const programName = c.program?.shortName;
     
     // Build label with proper spacing and fallbacks
     let label = "";
@@ -270,62 +381,23 @@ export function AddScheduleDialog({
     };
   });
 
-  // Debug the courses array first
-  console.log('Raw courses array:', courses);
-  console.log('Courses array length:', courses.length);
-  console.log('Courses array type:', typeof courses);
-  
   const courseOptions: SearchableSelectOption[] = (
     courses as CourseData[]
-  ).map((c) => {
-    // Debug logging for courses
-    console.log('Processing course:', {
-      id: c.id,
-      name: c.name,
-      code: c.code,
-      yearLevel: c.yearLevel,
-      semester: c.semester,
-      programId: c.programId
-    });
-    
-    return {
-      value: c.id,
-      label: c.name,
-      description: c.code,
-      badge: c.yearLevel,
-    };
-  });
-  
-  console.log('Final courseOptions:', courseOptions);
-  console.log('CourseOptions length:', courseOptions.length);
+  ).map((c) => ({
+    value: c.id,
+    label: c.name,
+    description: c.code,
+    badge: c.yearLevel,
+  }));
 
-  // Debug the faculty array first
-  console.log('Raw faculty array:', faculty);
-  console.log('Faculty array length:', faculty.length);
-  console.log('Faculty array type:', typeof faculty);
-  
   const facultyOptions: SearchableSelectOption[] = (
     faculty as FacultyData[]
-  ).map((f) => {
-    // Debug logging for faculty
-    console.log('Processing faculty:', {
-      id: f.id,
-      name: f.name,
-      employeeId: f.employeeId,
-      type: f.type,
-      accountType: f.accountType
-    });
-    
-    return {
-      value: f.id,
-      label: f.name,
-      description: f.employeeId,
-      badge: f.type,
-    };
-  });
-  
-  console.log('Final facultyOptions:', facultyOptions);
-  console.log('FacultyOptions length:', facultyOptions.length);
+  ).map((f) => ({
+    value: f.id,
+    label: f.name,
+    description: f.employeeId,
+    badge: f.type,
+  }));
 
   const roomOptions: SearchableSelectOption[] = (rooms as RoomData[]).map(
     (r) => ({
@@ -347,6 +419,22 @@ export function AddScheduleDialog({
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            {/* Status Alert */}
+            {submitStatus.type && (
+              <div className={`flex items-center gap-2 p-4 rounded-md ${
+                submitStatus.type === 'success' 
+                  ? 'bg-green-50 text-green-800 border border-green-200' 
+                  : 'bg-red-50 text-red-800 border border-red-200'
+              }`}>
+                {submitStatus.type === 'success' ? (
+                  <CheckCircle className="h-5 w-5" />
+                ) : (
+                  <AlertCircle className="h-5 w-5" />
+                )}
+                <span className="font-medium">{submitStatus.message}</span>
+              </div>
+            )}
+
             {/* Top Level Selection */}
             <div className="space-y-4">
               <h3 className="text-sm font-medium">Academic Information</h3>
@@ -443,22 +531,16 @@ export function AddScheduleDialog({
                   <FormItem>
                     <FormLabel>Course</FormLabel>
                     <FormControl>
-                      {/* Temporary fallback to regular Select for debugging */}
-                      <Select onValueChange={field.onChange} value={field.value}>
-                        <SelectTrigger>
-                          <SelectValue placeholder={coursesLoading ? "Loading courses..." : "Select course..."} />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {courseOptions.map((course) => (
-                            <SelectItem key={course.value} value={course.value}>
-                              {course.label} {course.description && `(${course.description})`}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <SearchableSelect
+                        options={courseOptions}
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        placeholder={coursesLoading ? "Loading courses..." : "Select course..."}
+                        disabled={coursesLoading}
+                      />
                     </FormControl>
                     <FormDescription>
-                      Select semester first to load courses
+                      Select curriculum and semester first to load courses
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
@@ -466,8 +548,8 @@ export function AddScheduleDialog({
               />
             </div>
 
-            {/* Only show Schedule Details if curriculum is selected, semester is selected, and courses are available */}
-            {selectedCurriculumId && form.watch("semester") && courses.length > 0 && (
+            {/* Show Schedule Details - always show some fields, conditionally show others */}
+            {(
               <>
                 <Separator />
 
@@ -482,22 +564,44 @@ export function AddScheduleDialog({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Faculty</FormLabel>
-                      <FormControl>
-                        {/* Temporary fallback to regular Select for debugging */}
-                        <Select onValueChange={field.onChange} value={field.value}>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value}
+                        disabled={facultyLoading}
+                      >
+                        <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder={facultyLoading ? "Loading faculty..." : "Select faculty..."} />
+                            <SelectValue 
+                              placeholder={
+                                facultyLoading 
+                                  ? "Loading faculty..." 
+                                  : faculty && faculty.length === 0
+                                  ? "No faculty available"
+                                  : "Select a faculty member"
+                              } 
+                            />
                           </SelectTrigger>
-                          <SelectContent>
-                            {facultyOptions.map((faculty) => (
-                              <SelectItem key={faculty.value} value={faculty.value}>
-                                {faculty.label} {faculty.description && `(${faculty.description})`}
+                        </FormControl>
+                        <SelectContent>
+                          {faculty && faculty.length > 0 ? (
+                            (faculty as FacultyData[]).map((f) => (
+                              <SelectItem key={f.id} value={f.id}>
+                                {f.name}
                               </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </FormControl>
+                            ))
+                          ) : (
+                            <SelectItem key="no-faculty" value="no-faculty" disabled>
+                              {facultyLoading ? "Loading..." : "No faculty found"}
+                            </SelectItem>
+                          )}
+                        </SelectContent>
+                      </Select>
                       <FormMessage />
+                      {facultyLoading && (
+                        <p className="text-sm text-gray-500 mt-1">
+                          Loading faculty members...
+                        </p>
+                      )}
                     </FormItem>
                   )}
                 />
@@ -511,21 +615,41 @@ export function AddScheduleDialog({
                       <Select
                         onValueChange={field.onChange}
                         value={field.value}
+                        disabled={sectionsLoading}
                       >
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder="Select section" />
+                            <SelectValue 
+                              placeholder={
+                                sectionsLoading 
+                                  ? "Loading sections..." 
+                                  : sections && sections.length === 0
+                                  ? "No sections available"
+                                  : "Select a section"
+                              } 
+                            />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {(sections as SectionData[]).map((section) => (
-                            <SelectItem key={section.id} value={section.id}>
-                              {section.name}
+                          {sections && sections.length > 0 ? (
+                            (sections as SectionData[]).map((section) => (
+                              <SelectItem key={section.id} value={section.id}>
+                                {section.name}
+                              </SelectItem>
+                            ))
+                          ) : (
+                            <SelectItem key="no-sections" value="no-sections" disabled>
+                              {sectionsLoading ? "Loading..." : "No sections found"}
                             </SelectItem>
-                          ))}
+                          )}
                         </SelectContent>
                       </Select>
                       <FormMessage />
+                      {sectionsLoading && (
+                        <p className="text-sm text-gray-500 mt-1">
+                          Loading sections...
+                        </p>
+                      )}
                     </FormItem>
                   )}
                 />
@@ -700,6 +824,45 @@ export function AddScheduleDialog({
                 )}
               />
 
+                <FormField
+                control={form.control}
+                name="assignedTo"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Assigned To</FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      value={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select institute" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {institutesLoading ? (
+                          <SelectItem value="loading" disabled>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin inline" />
+                            Loading institutes...
+                          </SelectItem>
+                        ) : institutes.length > 0 ? (
+                          (institutes as InstituteData[]).map((institute) => (
+                            <SelectItem key={institute.id} value={institute.shortName}>
+                              {institute.shortName} - {institute.name}
+                            </SelectItem>
+                          ))
+                        ) : (
+                          <SelectItem value="no-institutes" disabled>
+                            No institutes available
+                          </SelectItem>
+                        )}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
               <FormField
                 control={form.control}
                 name="scheduleStatus"
@@ -724,8 +887,22 @@ export function AddScheduleDialog({
                   </FormItem>
                 )}
               />
-                </div>
+                                </div>
               </>
+            )}
+
+            {/* Form Validation Errors Debug */}
+            {Object.keys(form.formState.errors).length > 0 && (
+              <div className="p-4 bg-red-50 border border-red-200 rounded-md">
+                <h4 className="text-sm font-medium text-red-800 mb-2">Form Validation Errors:</h4>
+                <ul className="text-sm text-red-700 space-y-1">
+                  {Object.entries(form.formState.errors).map(([field, error]) => (
+                    <li key={field}>
+                      <strong>{field}:</strong> {error?.message}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
 
             <DialogFooter>
@@ -733,13 +910,16 @@ export function AddScheduleDialog({
                 type="button"
                 variant="outline"
                 onClick={() => onOpenChange(false)}
-                disabled={isLoading}
+                disabled={isLoading || isSubmitting}
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={isLoading}>
-                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Add Schedule
+              <Button 
+                type="submit" 
+                disabled={isLoading || isSubmitting || !form.formState.isValid}
+              >
+                {(isLoading || isSubmitting) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {isSubmitting ? "Creating..." : "Add Schedule"}
               </Button>
             </DialogFooter>
           </form>

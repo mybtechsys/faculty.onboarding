@@ -38,9 +38,10 @@ export interface ScheduleFilterValues {
 export function ScheduleFilters({ onFilterChange, isLoading }: ScheduleFiltersProps) {
   const currentYear = new Date().getFullYear();
   const [filters, setFilters] = useState<ScheduleFilterValues>({
-    academicYear: currentYear.toString(),
-    semester: getCurrentSemester(),
-    status: "CREATED",
+    // Start with no filters to see all available data
+    // academicYear: currentYear.toString(),
+    // semester: getCurrentSemester(),
+    // status: "CREATED",
   });
 
   // Auto-detect current semester based on month
@@ -59,7 +60,7 @@ export function ScheduleFilters({ onFilterChange, isLoading }: ScheduleFiltersPr
 
   useEffect(() => {
     onFilterChange(filters);
-  }, [filters]);
+  }, [filters, onFilterChange]);
 
   const handleFilterChange = (key: keyof ScheduleFilterValues, value: string) => {
     setFilters(prev => ({
@@ -70,9 +71,10 @@ export function ScheduleFilters({ onFilterChange, isLoading }: ScheduleFiltersPr
 
   const handleReset = () => {
     const defaultFilters = {
-      academicYear: currentYear.toString(),
-      semester: getCurrentSemester(),
-      status: "CREATED",
+      // Reset to show all schedules initially
+      // academicYear: currentYear.toString(),
+      // semester: getCurrentSemester(),
+      // status: "CREATED",
     };
     setFilters(defaultFilters);
   };
@@ -117,14 +119,15 @@ export function ScheduleFilters({ onFilterChange, isLoading }: ScheduleFiltersPr
               Academic Year
             </label>
             <Select
-              value={filters.academicYear}
+              value={filters.academicYear || "all"}
               onValueChange={(value) => handleFilterChange("academicYear", value)}
               disabled={isLoading}
             >
               <SelectTrigger className="h-9 text-sm">
-                <SelectValue placeholder="Select year" />
+                <SelectValue placeholder="All years" />
               </SelectTrigger>
               <SelectContent>
+                <SelectItem value="all">All Years</SelectItem>
                 {academicYearOptions.map((option) => (
                   <SelectItem key={option.value} value={option.value}>
                     {option.label}
@@ -139,12 +142,12 @@ export function ScheduleFilters({ onFilterChange, isLoading }: ScheduleFiltersPr
               Semester
             </label>
             <Select
-              value={filters.semester}
+              value={filters.semester || "all"}
               onValueChange={(value) => handleFilterChange("semester", value)}
               disabled={isLoading}
             >
               <SelectTrigger className="h-9 text-sm">
-                <SelectValue placeholder="Select semester" />
+                <SelectValue placeholder="All semesters" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Semesters</SelectItem>
@@ -247,7 +250,7 @@ export function ScheduleFilters({ onFilterChange, isLoading }: ScheduleFiltersPr
 
         <div className="flex items-center gap-2 text-xs text-muted-foreground mt-3">
           <Filter className="h-3 w-3" />
-          <span>Schedules are automatically filtered by current academic period</span>
+          <span>Apply filters to narrow down schedule results. All schedules shown by default.</span>
         </div>
       </CardContent>
     </Card>

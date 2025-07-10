@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { Plus, Download } from "lucide-react";
 import { toast } from "sonner";
 
@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { ScheduleTable } from "./components/schedule-table";
 import { AddScheduleDialog } from "./components/add-schedule-dialog";
 import { EditScheduleDialog } from "./components/edit-schedule-dialog";
-import { ScheduleFilters, ScheduleFilterValues } from "./components/schedule-filters";
+import { ScheduleFilters, type ScheduleFilterValues } from "./components/schedule-filters";
 import {
   useSchedules,
   useSchedulesSimple,
@@ -40,9 +40,10 @@ export default function SchedulePage() {
   };
 
   const [filters, setFilters] = useState<ScheduleFilterValues>({
-    academicYear: currentYear.toString(),
-    semester: getCurrentSemester(),
-    status: "CREATED",
+    // Start with less restrictive filters to see if any data exists
+    // academicYear: currentYear.toString(),
+    // semester: getCurrentSemester(),
+    // status: "CREATED",
   });
 
   // React Query hooks with filters
@@ -54,17 +55,21 @@ export default function SchedulePage() {
   const deleteScheduleMutation = useDeleteSchedule();
 
   // Debug logging
-  console.log("Schedule Page Data:", {
+  console.log("=== SCHEDULE PAGE DEBUG ===");
+  console.log("Applied Filters:", filters);
+  console.log("Filtered Results:", {
     schedulesLength: schedules.length,
-    schedulesTmpLength: schedulesTmp.length,
     isLoading,
-    isLoadingTmp,
-    error,
-    errorTmp,
-    filters,
-    sampleSchedule: schedules[0],
-    sampleScheduleTmp: schedulesTmp[0]
+    error: error?.message,
+    firstSchedule: schedules[0]
   });
+  console.log("Simple Query (no filters):", {
+    schedulesTmpLength: schedulesTmp.length,
+    isLoadingTmp,
+    errorTmp: errorTmp?.message,
+    firstScheduleTmp: schedulesTmp[0]
+  });
+  console.log("============================");
 
   // Calculate summary statistics
   const summary = useMemo(() => {
@@ -90,16 +95,47 @@ export default function SchedulePage() {
     }
   }, [error]);
 
+  // Stable filter change handler to prevent infinite re-renders
+  const handleFilterChange = useCallback((newFilters: ScheduleFilterValues) => {
+    setFilters(newFilters);
+  }, []);
+
   // Function to add a new schedule
   const handleAddSchedule = async (schedule: Omit<ScheduleData, "id">) => {
+    console.log("=== SCHEDULE SUBMISSION STARTED ===");
+    console.log("handleAddSchedule called with:", schedule);
+    console.log("Schedule data type check:", {
+      curriculumId: typeof schedule.curriculumId,
+      academicYear: typeof schedule.academicYear,
+      facultyId: typeof schedule.facultyId,
+      roomId: typeof schedule.roomId,
+      units: typeof schedule.units,
+      lec: typeof schedule.lec,
+      lab: typeof schedule.lab,
+      prep: typeof schedule.prep,
+    });
+    
     try {
-      await createScheduleMutation.mutateAsync(schedule);
+      console.log("Calling createScheduleMutation.mutateAsync...");
+      const result = await createScheduleMutation.mutateAsync(schedule);
+      console.log("Mutation completed successfully:", result);
+      
       setIsAddDialogOpen(false);
       toast.success("Schedule added successfully");
+      console.log("Success toast should have been shown");
     } catch (error: any) {
+      console.log("Mutation failed:", error);
+      console.log("Error details:", {
+        message: error.message,
+        response: error.response?.data,
+        status: error.response?.status,
+        stack: error.stack
+      });
+      
       const errorMessage = error.message || "Failed to add schedule";
       toast.error(errorMessage);
       console.error("Error adding schedule:", error);
+      console.log("Error toast should have been shown:", errorMessage);
     }
   };
 
@@ -150,7 +186,6 @@ export default function SchedulePage() {
     }));
     
     exportToCSV(exportData, `schedules-${filters.academicYear}-${filters.semester || 'all'}`, [
-      { key: "code", label: "Code" },
       { key: "academicYear", label: "Academic Year" },
       { key: "semester", label: "Semester" },
       { key: "facultyName", label: "Faculty" },
@@ -193,7 +228,7 @@ export default function SchedulePage() {
       </div>
 
       {/* Filters */}
-      <ScheduleFilters onFilterChange={setFilters} isLoading={isLoading} />
+      <ScheduleFilters onFilterChange={handleFilterChange} isLoading={isLoading} />
 
       {/* Summary Section */}
       {!isLoading && schedules.length > 0 && (
@@ -229,7 +264,21 @@ export default function SchedulePage() {
         </div>
       ) : schedules.length === 0 ? (
         <div className="text-center p-8">
-          <p className="text-muted-foreground mb-4">No schedules found for the current filters.</p>
+          <p className="text-muted-foreground mb-2">
+            {Object.keys(filters).filter(key => filters[key as keyof ScheduleFilterValues]).length > 0
+              ? "No schedules found matching the current filters."
+              : "No schedules found in the system."}
+          </p>
+          <p className="text-sm text-muted-foreground mb-4">
+            {Object.keys(filters).filter(key => filters[key as keyof ScheduleFilterValues]).length > 0
+              ? "Try adjusting your filters or reset them to see all schedules."
+              : ""}
+          </p>
+          {schedulesTmp.length > 0 && (
+            <p className="text-sm text-amber-600 mb-4">
+              Debug: Found {schedulesTmp.length} schedules without filters. Check filter compatibility.
+            </p>
+          )}
           <Button onClick={() => setIsAddDialogOpen(true)}>
             <Plus className="mr-2 h-4 w-4" />
             Create First Schedule

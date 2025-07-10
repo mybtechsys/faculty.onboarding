@@ -144,23 +144,49 @@ export function useCreateSchedule() {
 
   return useMutation<ScheduleData, Error, CreateScheduleRequest>({
     mutationFn: async (newSchedule) => {
-      const { data } = await api.post<ScheduleResponse>(BASE_URL, newSchedule);
-      if (!data.data) {
-        throw new Error(data.message || "Failed to create schedule");
+      console.log("Creating schedule with data:", newSchedule);
+      
+      try {
+        const response = await api.post<ScheduleResponse>(BASE_URL, newSchedule);
+        console.log("Create schedule response:", response);
+        
+        const data = response.data;
+        console.log("Response data:", data);
+        
+        // Handle different response structures
+        if (data?.data) {
+          console.log("Schedule created successfully:", data.data);
+          return data.data;
+        }
+        
+        // If response doesn't have expected structure, still check if it's successful
+        if (response.status === 201 && data) {
+          console.log("Schedule created with direct response:", data);
+          return data as unknown as ScheduleData;
+        }
+        
+        throw new Error(data?.message || "Failed to create schedule - invalid response");
+      } catch (error: any) {
+        console.error("Create schedule error:", error);
+        console.error("Error response:", error.response);
+        
+        // Extract detailed error information
+        const errorMessage = 
+          error.response?.data?.message || 
+          error.response?.data?.error || 
+          error.message || 
+          "Failed to create schedule";
+          
+        console.error("Throwing error:", errorMessage);
+        throw new Error(errorMessage);
       }
-      return data.data;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      console.log("Create schedule mutation success:", data);
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
     },
     onError: (error: any) => {
-      console.error("Failed to create schedule:", error);
-      // Extract error message from response
-      const errorMessage = 
-        error.response?.data?.message || 
-        error.message || 
-        "Failed to create schedule";
-      throw new Error(errorMessage);
+      console.error("Create schedule mutation error:", error);
     },
   });
 }

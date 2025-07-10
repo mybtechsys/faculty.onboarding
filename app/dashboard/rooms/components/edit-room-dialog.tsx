@@ -7,6 +7,7 @@ import { useEffect } from "react";
 import { Loader2 } from "lucide-react";
 import type { RoomData } from "../data/schema";
 import { useInstitutes } from "@/app/dashboard/institutes/hooks/use-institutes";
+import type { InstituteData } from "@/app/dashboard/institutes/data/schema";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -47,7 +48,7 @@ const formSchema = z.object({
   location: z.string().max(200).optional(),
   institutePrimaryId: z.string().optional(),
   instituteSecondaryId: z.string().optional(),
-  status: z.enum(["ACTIVE", "INACTIVE"]).default("ACTIVE"),
+  status: z.enum(["ACTIVE", "INACTIVE"]),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -67,7 +68,7 @@ export function EditRoomDialog({
   onSave,
   isLoading = false,
 }: EditRoomDialogProps) {
-  const { institutes } = useInstitutes();
+  const { data: institutes = [] } = useInstitutes();
 
   // Initialize the form
   const form = useForm<FormValues>({
@@ -268,63 +269,63 @@ export function EditRoomDialog({
             />
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="institutePrimaryId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Primary Institute</FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      value={field.value}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select primary institute" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="none">None</SelectItem>
-                        {institutes?.map((institute) => (
-                          <SelectItem key={institute.id} value={institute.id}>
-                            {institute.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                              <FormField
+                  control={form.control}
+                  name="institutePrimaryId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Primary Institute</FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select primary institute" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="none">None</SelectItem>
+                          {institutes?.map((institute: InstituteData) => (
+                            <SelectItem key={institute.id} value={institute.id}>
+                              {institute.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-              <FormField
-                control={form.control}
-                name="instituteSecondaryId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Secondary Institute</FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      value={field.value}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select secondary institute" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="none">None</SelectItem>
-                        {institutes?.map((institute) => (
-                          <SelectItem key={institute.id} value={institute.id}>
-                            {institute.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                              <FormField
+                  control={form.control}
+                  name="instituteSecondaryId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Secondary Institute</FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select secondary institute" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="none">None</SelectItem>
+                          {institutes?.map((institute: InstituteData) => (
+                            <SelectItem key={institute.id} value={institute.id}>
+                              {institute.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
             </div>
 
             <FormField

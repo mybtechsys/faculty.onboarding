@@ -270,28 +270,47 @@ export function useSections(academicYear?: string, semester?: string) {
       }
       
       const endpoint = `/sections?${params.toString()}`;
+      console.log('Fetching sections from:', endpoint);
       const { data } = await api.get(endpoint);
+      
+      console.log('Raw sections API response:', data);
       
       // Handle paginated response
       if (data && data.data && Array.isArray(data.data.content)) {
-        return data.data.content.map((section: any) => ({
-          id: section.id,
-          name: section.name,
-          academicYear: section.academicYear,
-          semester: section.semester,
-          yearLevel: section.yearLevel,
-        }));
+        const allSections = data.data.content;
+        console.log('All sections from API:', allSections);
+        
+        return allSections.map((section: any) => {
+          console.log('Processing section:', section);
+          
+          return {
+            id: section.id,
+            name: section.name || `Section ${section.id}`,
+            academicYear: section.academicYear,
+            semester: section.semester,
+            yearLevel: section.yearLevel,
+          };
+        });
       }
       // Handle direct array response
       if (data && Array.isArray(data.data)) {
-        return data.data.map((section: any) => ({
-          id: section.id,
-          name: section.name,
-          academicYear: section.academicYear,
-          semester: section.semester,
-          yearLevel: section.yearLevel,
-        }));
+        const allSections = data.data;
+        console.log('All sections from API (direct):', allSections);
+        
+        return allSections.map((section: any) => {
+          console.log('Processing section (direct):', section);
+          
+          return {
+            id: section.id,
+            name: section.name || `Section ${section.id}`,
+            academicYear: section.academicYear,
+            semester: section.semester,
+            yearLevel: section.yearLevel,
+          };
+        });
       }
+      
+      console.log('No sections found or unexpected format');
       return [];
     },
     enabled: !!(academicYear && semester), // Only fetch when both are provided

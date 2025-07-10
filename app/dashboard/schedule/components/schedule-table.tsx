@@ -74,9 +74,9 @@ export function ScheduleTable({
       setType: mapSetType(rest.setType),
     }));
     exportToCSV(exportData, `schedules-export-${new Date().toISOString().split('T')[0]}`, [
-      { key: "code", label: "Code" },
       { key: "academicYear", label: "Academic Year" },
       { key: "semester", label: "Semester" },
+      { key: "courseName", label: "Course" },
       { key: "facultyName", label: "Faculty" },
       { key: "roomName", label: "Room" },
       { key: "day", label: "Day" },
@@ -91,30 +91,32 @@ export function ScheduleTable({
 
   const columns: ColumnDef<ScheduleData>[] = [
     {
-      accessorKey: "code",
+      accessorKey: "academicYear",
       header: ({ column }) => (
-        <SortableHeader column={column}>Code</SortableHeader>
+        <SortableHeader column={column}>Academic Year</SortableHeader>
       ),
       cell: ({ row }) => {
-        const code = row.getValue("code") as string;
+        const academicYear = row.getValue("academicYear") as string;
         return (
-          <div className="font-medium">{code}</div>
+          <div className="text-sm font-medium">{academicYear}</div>
         );
       },
     },
     {
-      id: "academicInfo",
-      header: "Academic Info",
+      accessorKey: "semester",
+      header: ({ column }) => (
+        <SortableHeader column={column}>Semester</SortableHeader>
+      ),
       cell: ({ row }) => {
-        const schedule = row.original;
+        const semester = row.getValue("semester") as string;
         return (
-          <div className="space-y-1">
-            <div className="text-sm font-medium">{schedule.academicYear}</div>
-            <Badge variant="secondary" className="text-xs">
-              <EnumLabel type="semester" value={schedule.semester} />
-            </Badge>
-          </div>
+          <Badge variant="secondary" className="text-xs">
+            <EnumLabel type="semester" value={semester} />
+          </Badge>
         );
+      },
+      filterFn: (row, id, value) => {
+        return value.includes(row.getValue(id));
       },
     },
     {
@@ -204,9 +206,9 @@ export function ScheduleTable({
                   {schedule.units && <span>{schedule.units} units</span>}
                   {(schedule.lec || schedule.lab || schedule.prep) && (
                     <span className="flex gap-1">
-                      {schedule.lec > 0 && <span>L:{schedule.lec}</span>}
-                      {schedule.lab > 0 && <span>Lab:{schedule.lab}</span>}
-                      {schedule.prep > 0 && <span>P:{schedule.prep}</span>}
+                      {(schedule.lec && schedule.lec > 0) && <span>L:{schedule.lec}</span>}
+                      {(schedule.lab && schedule.lab > 0) && <span>Lab:{schedule.lab}</span>}
+                      {(schedule.prep && schedule.prep > 0) && <span>P:{schedule.prep}</span>}
                     </span>
                   )}
                 </div>
@@ -225,9 +227,9 @@ export function ScheduleTable({
         const status = row.getValue("scheduleStatus") as string;
         const variant = 
           status === "CREATED" ? "default" :
-          status === "FINAL" ? "success" :
+          status === "FINAL" ? "secondary" :
           status === "CANCELLED" ? "destructive" :
-          status === "FORWARDED" ? "secondary" :
+          status === "FORWARDED" ? "outline" :
           "outline";
         
         return (
@@ -313,7 +315,7 @@ export function ScheduleTable({
       <DataTable
         columns={columns}
         data={schedules}
-        searchPlaceholder="Search schedules by code, faculty, room, or assigned to..."
+        searchPlaceholder="Search schedules by faculty, room, course, or assigned to..."
         filterableColumns={[
           {
             id: "modality",
@@ -341,7 +343,7 @@ export function ScheduleTable({
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             <AlertDialogDescription>
               This action cannot be undone. This will permanently delete the
-              schedule with code "{scheduleToDelete?.code}".
+              schedule for "{scheduleToDelete?.courseName || 'this course'}".
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
