@@ -29,7 +29,7 @@ interface ScheduleFiltersProps {
 export interface ScheduleFilterValues {
   academicYear?: string;
   semester?: string;
-  status?: string;
+  scheduleStatus?: string;
   modality?: string;
   day?: string;
   assignedTo?: string;
@@ -41,7 +41,7 @@ export function ScheduleFilters({ onFilterChange, isLoading }: ScheduleFiltersPr
     // Start with no filters to see all available data
     // academicYear: currentYear.toString(),
     // semester: getCurrentSemester(),
-    // status: "CREATED",
+    // scheduleStatus: "CREATED",
   });
 
   // Auto-detect current semester based on month
@@ -74,7 +74,7 @@ export function ScheduleFilters({ onFilterChange, isLoading }: ScheduleFiltersPr
       // Reset to show all schedules initially
       // academicYear: currentYear.toString(),
       // semester: getCurrentSemester(),
-      // status: "CREATED",
+      // scheduleStatus: "CREATED",
     };
     setFilters(defaultFilters);
   };
@@ -165,8 +165,8 @@ export function ScheduleFilters({ onFilterChange, isLoading }: ScheduleFiltersPr
               Status
             </label>
             <Select
-              value={filters.status || "all"}
-              onValueChange={(value) => handleFilterChange("status", value)}
+              value={filters.scheduleStatus || "all"}
+              onValueChange={(value) => handleFilterChange("scheduleStatus", value)}
               disabled={isLoading}
             >
               <SelectTrigger className="h-9 text-sm">

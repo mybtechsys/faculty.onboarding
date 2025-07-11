@@ -10,8 +10,7 @@ import { AddScheduleDialog } from "./components/add-schedule-dialog";
 import { EditScheduleDialog } from "./components/edit-schedule-dialog";
 import { ScheduleFilters, type ScheduleFilterValues } from "./components/schedule-filters";
 import {
-  useSchedules,
-  useSchedulesSimple,
+  useSchedulesPaginated,
   useCreateSchedule,
   useUpdateSchedule,
   useDeleteSchedule,
@@ -25,11 +24,17 @@ import {
   mapSemester,
   mapSetType 
 } from "@/components/mappers/enum-mappers";
+import { PaginationParams } from "@/lib/types/pagination";
 
 export default function SchedulePage() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedSchedule, setSelectedSchedule] = useState<ScheduleData | null>(null);
+  
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(0);
+  const [pageSize, setPageSize] = useState(10);
+  
   // Initialize with default filters to match schedule-filters component
   const currentYear = new Date().getFullYear();
   const getCurrentSemester = (): string => {
@@ -46,10 +51,26 @@ export default function SchedulePage() {
     // status: "CREATED",
   });
 
-  // React Query hooks with filters
-  const { data: schedules = [], isLoading, error } = useSchedules(filters);
-  // TEMPORARY: Test simple fetch
-  const { data: schedulesTmp = [], isLoading: isLoadingTmp, error: errorTmp } = useSchedulesSimple();
+  // Prepare pagination params
+  const paginationParams: PaginationParams = {
+    page: currentPage,
+    size: pageSize,
+    sortBy: 'id',
+    sortDirection: 'ASC',
+    filters: Object.entries(filters).reduce((acc, [key, value]) => {
+      if (value !== undefined && value !== null && value !== '' && value !== 'all') {
+        acc[key] = value;
+      }
+      return acc;
+    }, {} as Record<string, string | string[]>),
+  };
+
+  // React Query hooks with pagination
+  const { data: paginatedData, isLoading, error } = useSchedulesPaginated(paginationParams);
+  const schedules: ScheduleData[] = (paginatedData?.content || []) as ScheduleData[];
+  const totalElements = paginatedData?.totalElements || 0;
+  const totalPages = paginatedData?.totalPages || 0;
+  
   const createScheduleMutation = useCreateSchedule();
   const updateScheduleMutation = useUpdateSchedule();
   const deleteScheduleMutation = useDeleteSchedule();
@@ -57,29 +78,27 @@ export default function SchedulePage() {
   // Debug logging
   console.log("=== SCHEDULE PAGE DEBUG ===");
   console.log("Applied Filters:", filters);
-  console.log("Filtered Results:", {
+  console.log("Pagination Params:", paginationParams);
+  console.log("Paginated Results:", {
     schedulesLength: schedules.length,
+    totalElements,
+    totalPages,
+    currentPage,
     isLoading,
     error: error?.message,
     firstSchedule: schedules[0]
-  });
-  console.log("Simple Query (no filters):", {
-    schedulesTmpLength: schedulesTmp.length,
-    isLoadingTmp,
-    errorTmp: errorTmp?.message,
-    firstScheduleTmp: schedulesTmp[0]
   });
   console.log("============================");
 
   // Calculate summary statistics
   const summary = useMemo(() => {
     const totalSchedules = schedules.length;
-    const byStatus = schedules.reduce((acc, schedule) => {
+    const byStatus = schedules.reduce((acc: Record<string, number>, schedule: ScheduleData) => {
       acc[schedule.scheduleStatus] = (acc[schedule.scheduleStatus] || 0) + 1;
       return acc;
     }, {} as Record<string, number>);
     
-    const byModality = schedules.reduce((acc, schedule) => {
+    const byModality = schedules.reduce((acc: Record<string, number>, schedule: ScheduleData) => {
       acc[schedule.modality] = (acc[schedule.modality] || 0) + 1;
       return acc;
     }, {} as Record<string, number>);
@@ -98,6 +117,17 @@ export default function SchedulePage() {
   // Stable filter change handler to prevent infinite re-renders
   const handleFilterChange = useCallback((newFilters: ScheduleFilterValues) => {
     setFilters(newFilters);
+    setCurrentPage(0); // Reset to first page when filters change
+  }, []);
+
+  // Pagination handlers
+  const handlePageChange = useCallback((page: number) => {
+    setCurrentPage(page);
+  }, []);
+
+  const handlePageSizeChange = useCallback((size: number) => {
+    setPageSize(size);
+    setCurrentPage(0); // Reset to first page when page size changes
   }, []);
 
   // Function to add a new schedule
@@ -274,11 +304,7 @@ export default function SchedulePage() {
               ? "Try adjusting your filters or reset them to see all schedules."
               : ""}
           </p>
-          {schedulesTmp.length > 0 && (
-            <p className="text-sm text-amber-600 mb-4">
-              Debug: Found {schedulesTmp.length} schedules without filters. Check filter compatibility.
-            </p>
-          )}
+
           <Button onClick={() => setIsAddDialogOpen(true)}>
             <Plus className="mr-2 h-4 w-4" />
             Create First Schedule
@@ -290,6 +316,14 @@ export default function SchedulePage() {
           onEdit={handleEdit}
           onDelete={handleDeleteSchedule}
           isLoading={isLoading}
+          pagination={{
+            currentPage,
+            totalPages,
+            totalElements,
+            pageSize,
+            onPageChange: handlePageChange,
+            onPageSizeChange: handlePageSizeChange,
+          }}
         />
       )}
 

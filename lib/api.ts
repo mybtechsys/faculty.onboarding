@@ -78,7 +78,18 @@ api.interceptors.response.use(
 
     // Handle server errors
     const errorMessage = error.response.data?.message || error.message;
-    console.error("API Error:", errorMessage);
+    
+    // Enhanced error logging for debugging
+    console.error("=== API ERROR DETAILS ===");
+    console.error("Status:", error.response?.status);
+    console.error("URL:", error.config?.url);
+    console.error("Method:", error.config?.method?.toUpperCase());
+    console.error("Request Data:", error.config?.data);
+    console.error("Response Data:", error.response?.data);
+    console.error("Error Message:", errorMessage);
+    console.error("Full Error:", error);
+    console.error("========================");
+    
     return Promise.reject(new Error(errorMessage));
   }
 );

@@ -40,6 +40,14 @@ interface ScheduleTableProps {
   onEdit: (schedule: ScheduleData) => void;
   onDelete: (id: string) => void;
   isLoading?: boolean;
+  pagination?: {
+    currentPage: number;
+    totalPages: number;
+    totalElements: number;
+    pageSize: number;
+    onPageChange: (page: number) => void;
+    onPageSizeChange: (size: number) => void;
+  };
 }
 
 export function ScheduleTable({
@@ -47,6 +55,7 @@ export function ScheduleTable({
   onEdit,
   onDelete,
   isLoading = false,
+  pagination,
 }: ScheduleTableProps) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [scheduleToDelete, setScheduleToDelete] = useState<ScheduleData | null>(null);
@@ -254,6 +263,7 @@ export function ScheduleTable({
         );
       },
     },
+
     {
       id: "actions",
       enableHiding: false,
@@ -335,6 +345,7 @@ export function ScheduleTable({
         ]}
         onExport={handleExport}
         isLoading={isLoading}
+        pagination={pagination}
       />
 
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

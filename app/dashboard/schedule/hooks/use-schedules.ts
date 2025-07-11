@@ -25,19 +25,22 @@ export function useSchedules(filters?: Record<string, any>) {
         const params = new URLSearchParams();
         if (filters) {
           Object.entries(filters).forEach(([key, value]) => {
-            if (value !== undefined && value !== null && value !== '') {
-              params.append(key, value.toString());
+            if (value !== undefined && value !== null && value !== '' && value !== 'all') {
+              // Map frontend filter keys to backend expected keys
+              const backendKey = key === 'scheduleStatus' ? 'status' : key;
+              params.append(backendKey, value.toString());
             }
           });
         }
         
-        // TEMPORARY: Try without filters first to see if we get any data
-        const urlWithoutFilters = BASE_URL;
-        const urlWithFilters = params.toString() ? `${BASE_URL}?${params}` : BASE_URL;
+        const url = params.toString() ? `${BASE_URL}?${params}` : BASE_URL;
         
-        console.log("Trying both URLs:", { urlWithoutFilters, urlWithFilters });
-        
-        const url = urlWithFilters;
+        console.log("=== SCHEDULE FILTERS DEBUG ===");
+        console.log("Original filters:", filters);
+        console.log("Mapped params:", Object.fromEntries(params.entries()));
+        console.log("Query string:", params.toString());
+        console.log("Final URL:", url);
+        console.log("===============================");
         const response = await api.get(url);
         const data = response.data;
         

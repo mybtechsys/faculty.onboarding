@@ -178,7 +178,7 @@ export function AddScheduleDialog({
     mode: "onChange", // Enable real-time validation
     defaultValues: {
       curriculumId: "",
-      academicYear: "",
+      academicYear: new Date().getFullYear().toString(),
       semester: "FIRST_SEMESTER",
       courseId: "",
       facultyId: "",
@@ -317,16 +317,66 @@ export function AddScheduleDialog({
 
       const scheduleData: CreateScheduleRequest = {
         ...cleanedValues,
+        // Ensure enum fields are properly formatted
+        day: cleanedValues.day?.toString().toUpperCase(),
+        modality: cleanedValues.modality?.toString().toUpperCase(),
+        semester: cleanedValues.semester?.toString().toUpperCase(),
+        setType: cleanedValues.setType?.toString().toUpperCase(),
+        scheduleStatus: cleanedValues.scheduleStatus?.toString().toUpperCase(),
+        // Entity names
         facultyName: selectedFaculty?.name || "",
         roomName: selectedRoom?.name || "",
         courseName: selectedCourse?.name || "",
-        units: selectedCourse?.units || cleanedValues.units,
-        lec: selectedCourse?.lec || cleanedValues.lec,
-        lab: selectedCourse?.lab || cleanedValues.lab,
-        prep: selectedCourse?.prep || cleanedValues.prep,
+        // Course details with fallbacks
+        units: selectedCourse?.units || cleanedValues.units || 0,
+        lec: selectedCourse?.lec || cleanedValues.lec || 0,
+        lab: selectedCourse?.lab || cleanedValues.lab || 0,
+        prep: selectedCourse?.prep || cleanedValues.prep || 0,
       };
 
+      console.log("=== FORM SUBMISSION DEBUG ===");
+      console.log("Raw form values:", values);
+      console.log("Cleaned values:", cleanedValues);
+      console.log("Day field transformation:", {
+        original: cleanedValues.day,
+        transformed: cleanedValues.day?.toString().toUpperCase(),
+        type: typeof cleanedValues.day,
+        isString: typeof cleanedValues.day === 'string',
+        length: cleanedValues.day?.length,
+        isEmpty: cleanedValues.day === '',
+        isUndefined: cleanedValues.day === undefined,
+        isNull: cleanedValues.day === null
+      });
       console.log("Final schedule data being sent:", scheduleData);
+      
+      // Validate enum fields before sending
+      const validDays = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
+      const validModalities = ['MODULAR', 'ONLINE', 'FACE_TO_FACE', 'BLENDED_FLEXIBLE', 'HYBRID'];
+      const validSemesters = ['FIRST_SEMESTER', 'SECOND_SEMESTER', 'SUMMER'];
+      const validSetTypes = ['NA', 'SET_A', 'SET_B'];
+      const validStatuses = ['CREATED', 'CANCELLED', 'FORWARDED', 'DISSOLVED', 'FINAL'];
+      
+      console.log("Enum validation results:", {
+        day: { value: scheduleData.day, valid: validDays.includes(scheduleData.day) },
+        modality: { value: scheduleData.modality, valid: validModalities.includes(scheduleData.modality) },
+        semester: { value: scheduleData.semester, valid: validSemesters.includes(scheduleData.semester) },
+        setType: { value: scheduleData.setType, valid: validSetTypes.includes(scheduleData.setType) },
+        scheduleStatus: { value: scheduleData.scheduleStatus, valid: validStatuses.includes(scheduleData.scheduleStatus) }
+      });
+      
+      // Check for invalid enum values
+      if (!validDays.includes(scheduleData.day)) {
+        throw new Error(`Invalid day value: "${scheduleData.day}". Must be one of: ${validDays.join(', ')}`);
+      }
+      if (!validModalities.includes(scheduleData.modality)) {
+        throw new Error(`Invalid modality value: "${scheduleData.modality}". Must be one of: ${validModalities.join(', ')}`);
+      }
+      if (!validSemesters.includes(scheduleData.semester)) {
+        throw new Error(`Invalid semester value: "${scheduleData.semester}". Must be one of: ${validSemesters.join(', ')}`);
+      }
+      
+      console.log("All enum validations passed!");
+      console.log("============================");
 
       // Call the parent's onAdd function
       await onAdd(scheduleData);

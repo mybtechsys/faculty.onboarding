@@ -1,40 +1,86 @@
 import { withAPIHandler } from "@/lib/utils/withAPIHandler";
 import { backendApi } from "../utils/backend-client";
 import { NextRequest, NextResponse } from "next/server";
-import { buildPaginatedEndpoint } from "../utils/pagination-handler";
+
+// Valid enum values for validation
+const VALID_ENUMS = {
+  days: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'],
+  modalities: ['MODULAR', 'ONLINE', 'FACE_TO_FACE', 'BLENDED_FLEXIBLE', 'HYBRID'],
+  semesters: ['FIRST_SEMESTER', 'SECOND_SEMESTER', 'SUMMER'],
+  setTypes: ['NA', 'SET_A', 'SET_B'],
+  statuses: ['CREATED', 'CANCELLED', 'FORWARDED', 'DISSOLVED', 'FINAL']
+} as const;
+
+/**
+ * Validates enum fields and throws descriptive errors
+ */
+function validateEnums(body: any) {
+  if (body.day && !VALID_ENUMS.days.includes(body.day.toUpperCase())) {
+    throw new Error(`Invalid day: ${body.day}. Valid values: ${VALID_ENUMS.days.join(', ')}`);
+  }
+  if (body.modality && !VALID_ENUMS.modalities.includes(body.modality.toUpperCase())) {
+    throw new Error(`Invalid modality: ${body.modality}. Valid values: ${VALID_ENUMS.modalities.join(', ')}`);
+  }
+  if (body.semester && !VALID_ENUMS.semesters.includes(body.semester.toUpperCase())) {
+    throw new Error(`Invalid semester: ${body.semester}. Valid values: ${VALID_ENUMS.semesters.join(', ')}`);
+  }
+}
+
+/**
+ * Transforms frontend request body to match backend ScheduleDto
+ */
+function transformScheduleBody(body: any) {
+  return {
+    // Required fields
+    curriculumId: body.curriculumId,
+    academicYear: body.academicYear,
+    assignedTo: body.assignedTo,
+    courseId: body.courseId,
+    
+    // Time fields (convert HH:mm to HH:mm:ss)
+    timeFrom: body.timeFrom + ":00",
+    timeTo: body.timeTo + ":00",
+    
+    // Enum fields (ensure uppercase)
+    day: body.day?.toString().toUpperCase().trim(),
+    modality: body.modality?.toString().toUpperCase().trim(),
+    semester: body.semester?.toString().toUpperCase().trim(),
+    setType: body.setType?.toString().toUpperCase().trim(),
+    scheduleStatus: body.scheduleStatus?.toString().toUpperCase().trim(),
+    
+    // Optional ID fields
+    ...(body.facultyId && { facultyId: body.facultyId }),
+    ...(body.sectionId && { sectionId: body.sectionId }),
+    ...(body.roomId && { roomId: body.roomId }),
+    
+    // Display name fields
+    facultyName: body.facultyName || "",
+    roomName: body.roomName || "",
+    courseName: body.courseName || "",
+    
+    // Numeric fields
+    units: parseInt(body.units?.toString() || "0", 10),
+    lec: parseInt(body.lec?.toString() || "0", 10),
+    lab: parseInt(body.lab?.toString() || "0", 10),
+    prep: parseInt(body.prep?.toString() || "0", 10),
+  };
+}
 
 // GET all schedules
 export const GET = withAPIHandler(async (req: NextRequest) => {
   const { searchParams } = new URL(req.url);
   
-  console.log("=== SCHEDULE GET API ===");
-  console.log("Search params received:", Object.fromEntries(searchParams.entries()));
-  
-  // Build query string with all parameters
+  // Build query string
   const params = new URLSearchParams();
-  
-  // Add all search params to the query
   searchParams.forEach((value, key) => {
     if (value) params.append(key, value);
   });
   
-  const queryString = params.toString();
-  const endpoint = queryString ? `/api/v1/schedules?${queryString}` : '/api/v1/schedules';
-  
-  console.log("Backend endpoint:", endpoint);
-  console.log("========================");
+  const endpoint = params.toString() 
+    ? `/api/v1/schedules?${params}` 
+    : '/api/v1/schedules';
   
   const { data } = await backendApi.get(req, endpoint);
-  
-  console.log("Backend response structure:", {
-    hasData: !!data,
-    dataType: typeof data,
-    hasDataProp: !!data?.data,
-    hasContent: !!data?.data?.content,
-    contentLength: data?.data?.content?.length || 0,
-    totalElements: data?.data?.totalElements
-  });
-  
   return NextResponse.json(data, { status: 200 });
 });
 
@@ -42,49 +88,20 @@ export const GET = withAPIHandler(async (req: NextRequest) => {
 export const POST = withAPIHandler(async (req: NextRequest) => {
   const body = await req.json();
   
-  // Transform the request body to match backend expectations
-  const transformedBody = {
-    ...body,
-    // Convert time strings to proper format for LocalTime (HH:mm:ss)
-    timeFrom: body.timeFrom + ":00", // Convert "08:00" to "08:00:00"
-    timeTo: body.timeTo + ":00",     // Convert "08:30" to "08:30:00"
-    
-    // Backend expects these as enum strings (no transformation needed)
-    modality: body.modality,           // e.g., "FACE_TO_FACE" 
-    setType: body.setType,             // e.g., "NA"
-    semester: body.semester,           // e.g., "FIRST_SEMESTER"
-    day: body.day,                     // e.g., "MONDAY"
-    scheduleStatus: body.scheduleStatus, // e.g., "CREATED"
-    
-    // Handle optional fields properly - remove empty strings and convert to null if needed
-    ...(body.facultyId && body.facultyId !== "" ? { facultyId: body.facultyId } : {}),
-    ...(body.sectionId && body.sectionId !== "" ? { sectionId: body.sectionId } : {}),
-    ...(body.roomId && body.roomId !== "" ? { roomId: body.roomId } : {}),
-  };
+  // Validate enum fields
+  validateEnums(body);
   
-  console.log("=== SCHEDULE API ROUTE ===");
-  console.log("Original request body:", JSON.stringify(body, null, 2));
-  console.log("Transformed request body:", JSON.stringify(transformedBody, null, 2));
-  console.log("Request headers:", req.headers.get('content-type'));
-  console.log("=========================");
+  // Transform body to match backend DTO
+  const transformedBody = transformScheduleBody(body);
   
   try {
     const { data } = await backendApi.post(req, "/api/v1/schedules", transformedBody);
-    console.log("Backend response:", JSON.stringify(data, null, 2));
     return NextResponse.json(data, { status: 201 });
   } catch (error: any) {
-    console.error("Backend API Error:", {
-      message: error.message,
-      response: error.response?.data,
-      status: error.response?.status,
-      config: {
-        url: error.config?.url,
-        method: error.config?.method,
-        data: error.config?.data
-      }
-    });
-    
-    // Re-throw the error to be handled by withAPIHandler
+    // Handle specific DayOfWeek enum errors
+    if (error.response?.data?.error?.includes('DayOfWeek')) {
+      throw new Error(`Day of week conversion failed. Expected: ${VALID_ENUMS.days.join(', ')}. Received: ${transformedBody.day}`);
+    }
     throw error;
   }
 });
