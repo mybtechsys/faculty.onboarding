@@ -1,24 +1,33 @@
 // Schedule data types and interfaces matching backend DTOs
 export interface ScheduleData {
   id: string;
+  createdAt?: string;
+  updatedAt?: string;
+  code?: string;                    // Schedule code
+  units?: number;
+  lec?: number;
+  lab?: number;
+  prep?: number;
   modality: string;
   setType: string;
   facultyId?: string;
   facultyName?: string;
   roomId?: string;
   roomName?: string;
+  studentGroup?: string;            // Student group information
+  deliveryMode?: string;            // Delivery mode
   semester: string;
   day: string;
-  timeFrom: string;
-  timeTo: string;
+  timeFrom: string;                 // Will be converted from LocalTime
+  timeTo: string;                   // Will be converted from LocalTime
+  tag?: string;                     // Schedule tag
   scheduleStatus: string;
   sectionId?: string;
   courseId: string;
   courseName?: string;
   curriculumId: string;
   academicYear: string;
-  createdAt?: string;
-  updatedAt?: string;
+  assignedTo: string;
 }
 
 export type CreateScheduleRequest = Omit<ScheduleData, "id" | "createdAt" | "updatedAt">;

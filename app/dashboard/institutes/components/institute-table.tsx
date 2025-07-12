@@ -31,25 +31,39 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { StatusSwitch } from "@/components/mappers/status-switch";
-import { DataTable } from "@/components/ui/data-table/data-table";
-import { exportToCSV } from "@/lib/utils/export";
+import { ServerPaginatedDataTable } from "@/components/ui/data-table/server-paginated-data-table";
+import { PaginatedResponse } from "@/lib/types/pagination";
 
 interface InstituteTableProps {
-  institutes: InstituteData[];
+  data: PaginatedResponse<InstituteData> | undefined;
+  loading?: boolean;
+  onPageChange: (page: number) => void;
+  onPageSizeChange: (size: number) => void;
+  onSortChange?: (sortBy: string, sortDirection: "ASC" | "DESC") => void;
+  filters?: Record<string, string[]>;
+  onFilterChange?: (filters: Record<string, string[]>) => void;
+  searchQuery?: string;
+  onSearchChange?: (query: string) => void;
   onEdit: (institute: InstituteData) => void;
   onToggleStatus: (id: string) => void;
   toggleStatusMutation?: any;
   onDelete: (id: string) => void;
-  isLoading?: boolean;
 }
 
 export function InstituteTable({
-  institutes,
+  data,
+  loading = false,
+  onPageChange,
+  onPageSizeChange,
+  onSortChange,
+  filters = {},
+  onFilterChange,
+  searchQuery = "",
+  onSearchChange,
   onEdit,
   onToggleStatus,
   toggleStatusMutation,
   onDelete,
-  isLoading = false,
 }: InstituteTableProps) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [instituteToDelete, setInstituteToDelete] =
@@ -66,20 +80,6 @@ export function InstituteTable({
       setDeleteDialogOpen(false);
       setInstituteToDelete(null);
     }
-  };
-
-  const handleExport = (data: InstituteData[]) => {
-    const exportData = data.map(({ id, ...rest }) => rest);
-    exportToCSV(
-      exportData,
-      `institutes-export-${new Date().toISOString().split("T")[0]}`,
-      [
-        { key: "shortName", label: "Short Name" },
-        { key: "name", label: "Name" },
-        { key: "location", label: "Location" },
-        { key: "status", label: "Status" },
-      ]
-    );
   };
 
   const columns: ColumnDef<InstituteData>[] = useMemo(
@@ -166,29 +166,36 @@ export function InstituteTable({
         },
       },
     ],
-    [onToggleStatus, onEdit]
+    [onToggleStatus, onEdit, toggleStatusMutation]
   );
 
   const statusOptions = [
-    { label: "Active", value: "active" },
-    { label: "Inactive", value: "inactive" },
+    { label: "Active", value: "ACTIVE" },
+    { label: "Inactive", value: "INACTIVE" },
   ];
 
   return (
     <>
-      <DataTable
+      <ServerPaginatedDataTable
         columns={columns}
-        data={institutes}
-        searchPlaceholder="Search institutes by name, short name, or location..."
+        data={data}
+        loading={loading}
+        onPageChange={onPageChange}
+        onPageSizeChange={onPageSizeChange}
+        onSortChange={onSortChange}
+        searchKey="name"
         filterableColumns={[
           {
             id: "status",
             title: "Status",
             options: statusOptions,
+            selectedValues: filters.status || [],
           },
         ]}
-        onExport={handleExport}
-        isLoading={isLoading}
+        filters={filters}
+        onFilterChange={onFilterChange}
+        searchQuery={searchQuery}
+        onSearchChange={onSearchChange}
       />
 
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

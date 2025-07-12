@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { useState, useEffect } from "react";
 import { Loader2 } from "lucide-react";
 import type { CreateFacultyRequest } from "../data/schema";
 import { useInstitutes } from "@/app/dashboard/institutes/hooks/use-institutes";
@@ -97,8 +98,21 @@ export function AddFacultyDialog({
     useInstitutes();
 
   // Fetch program directors for "Reports To" field
-  const { data: programDirectors = [], isLoading: isLoadingProgramDirectors } =
-    useProgramDirectors();
+  const { 
+    data: programDirectors = [], 
+    isLoading: isLoadingProgramDirectors,
+    error: directorsError 
+  } = useProgramDirectors();
+
+  // Debug logging
+  useEffect(() => {
+    if (programDirectors) {
+      console.log("Program Directors in faculty component:", programDirectors);
+    }
+    if (directorsError) {
+      console.error("Error loading program directors:", directorsError);
+    }
+  }, [programDirectors, directorsError]);
 
   // Initialize the form
   const form = useForm<FormValues>({
@@ -116,10 +130,17 @@ export function AddFacultyDialog({
     },
   });
 
+  // Reset form when dialog closes
+  useEffect(() => {
+    if (!open) {
+      form.reset();
+    }
+  }, [open, form]);
+
   // Handle form submission
   function onSubmit(values: FormValues) {
     onAdd(values);
-    form.reset();
+    // Don't reset form here - let the parent handle it on success
   }
 
   return (
@@ -347,33 +368,46 @@ export function AddFacultyDialog({
                   <FormLabel>Reports To</FormLabel>
                   <Select
                     onValueChange={field.onChange}
-                    defaultValue={field.value}
+                    value={field.value}
+                    disabled={isLoadingProgramDirectors}
                   >
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select supervisor" />
+                        <SelectValue 
+                          placeholder={
+                            isLoadingProgramDirectors 
+                              ? "Loading directors..." 
+                              : directorsError
+                              ? "Error loading directors"
+                              : programDirectors && programDirectors.length === 0
+                              ? "No program directors available"
+                              : "Select supervisor"
+                          } 
+                        />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {isLoadingProgramDirectors ? (
-                        <SelectItem value="loading" disabled>
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin inline" />
-                          Loading program directors...
-                        </SelectItem>
-                      ) : programDirectors.length > 0 ? (
-                        programDirectors.map((director) => (
+                      {programDirectors && programDirectors.length > 0 ? (
+                        programDirectors.map((director: any) => (
                           <SelectItem key={director.id} value={director.name}>
                             {director.name}
                           </SelectItem>
                         ))
                       ) : (
-                        <SelectItem value="no-directors" disabled>
-                          No program directors available
-                        </SelectItem>
+                        !isLoadingProgramDirectors && (
+                          <SelectItem value="" disabled>
+                            {directorsError ? "Error loading directors" : "No program directors found"}
+                          </SelectItem>
+                        )
                       )}
                     </SelectContent>
                   </Select>
                   <FormMessage />
+                  {directorsError && (
+                    <p className="text-sm text-red-500 mt-1">
+                      Error loading program directors. Please try again.
+                    </p>
+                  )}
                 </FormItem>
               )}
             />

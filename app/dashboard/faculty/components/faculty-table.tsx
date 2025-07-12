@@ -55,6 +55,15 @@ interface FacultyTableProps {
   toggleStatusMutation?: any;
   onDelete: (id: string) => void;
   isLoading?: boolean;
+  pagination?: {
+    currentPage: number;
+    totalPages: number;
+    totalElements: number;
+    pageSize: number;
+    onPageChange: (page: number) => void;
+    onPageSizeChange: (size: number) => void;
+  };
+  onSortChange?: (sortBy: string, sortDirection: "ASC" | "DESC") => void;
 }
 
 export function FacultyTable({
@@ -65,6 +74,8 @@ export function FacultyTable({
   toggleStatusMutation,
   onDelete,
   isLoading = false,
+  pagination,
+  onSortChange,
 }: FacultyTableProps) {
   const router = useRouter();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -265,6 +276,7 @@ export function FacultyTable({
         ]}
         onExport={handleExport}
         isLoading={isLoading}
+        pagination={pagination}
       />
 
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

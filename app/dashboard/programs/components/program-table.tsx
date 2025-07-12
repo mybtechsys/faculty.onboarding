@@ -12,6 +12,7 @@ import {
   Download,
 } from "lucide-react";
 import type { ProgramData } from "../data/schema";
+import { useProgramDirectors } from "../hooks/use-program-directors";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -69,6 +70,16 @@ export function ProgramTable({
     null
   );
 
+  // Fetch program directors to resolve focal person IDs to names
+  const { data: programDirectors } = useProgramDirectors();
+
+  // Helper function to get faculty name by ID
+  const getFacultyNameById = (facultyId: string): string => {
+    if (!facultyId || !programDirectors) return "-";
+    const faculty = programDirectors.find(director => director.id === facultyId);
+    return faculty?.name || facultyId; // Fallback to ID if name not found
+  };
+
   const handleDeleteClick = (program: ProgramData) => {
     setProgramToDelete(program);
     setDeleteDialogOpen(true);
@@ -86,9 +97,10 @@ export function ProgramTable({
     if (!paginatedData?.content) return;
 
     const exportData = paginatedData.content.map(
-      ({ id, createdAt, updatedAt, institute, ...rest }) => ({
+      ({ id, createdAt, updatedAt, institute, focalPerson, ...rest }) => ({
         ...rest,
         office: institute?.shortName || "N/A",
+        focalPerson: getFacultyNameById(focalPerson || ""),
       })
     );
     exportToCSV(
@@ -136,7 +148,7 @@ export function ProgramTable({
       header: "Program Director",
       cell: ({ row }) => {
         const focalPerson = row.getValue("focalPerson") as string;
-        return focalPerson || "-";
+        return getFacultyNameById(focalPerson);
       },
     },
     {
@@ -216,11 +228,14 @@ export function ProgramTable({
   }, [paginatedData?.content]);
 
   const focalPersonOptions = React.useMemo(() => {
-    if (!paginatedData?.content) return [];
+    if (!paginatedData?.content || !programDirectors) return [];
     const focalPersons = new Set<string>();
     paginatedData.content.forEach((program) => {
       if (program.focalPerson) {
-        focalPersons.add(program.focalPerson);
+        const facultyName = getFacultyNameById(program.focalPerson);
+        if (facultyName !== "-") {
+          focalPersons.add(facultyName);
+        }
       }
     });
     return Array.from(focalPersons)
@@ -229,7 +244,7 @@ export function ProgramTable({
         label: person,
         value: person,
       }));
-  }, [paginatedData?.content]);
+  }, [paginatedData?.content, programDirectors]);
 
   const filterableColumns = [
     {

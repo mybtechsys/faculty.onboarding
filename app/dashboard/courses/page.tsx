@@ -24,6 +24,8 @@ export default function CoursesPage() {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState<CourseData | null>(null);
   const [isSummaryDialogOpen, setIsSummaryDialogOpen] = useState(false);
+  const [currentPage, setCurrentPage] = useState(0);
+  const [pageSize, setPageSize] = useState(10);
   const router = useRouter();
 
   // React Query hooks
@@ -31,7 +33,10 @@ export default function CoursesPage() {
     data: paginatedData, 
     isLoading, 
     error
-  } = useCoursesPaginated();
+  } = useCoursesPaginated({
+    page: currentPage,
+    size: pageSize,
+  });
   const createCourseMutation = useCreateCourse();
   const updateCourseMutation = useUpdateCourse();
   const deleteCourseMutation = useDeleteCourse();
@@ -41,6 +46,19 @@ export default function CoursesPage() {
   const courses: CourseData[] = Array.isArray(paginatedData?.content)
     ? paginatedData.content as CourseData[]
     : [];
+
+  // Create pagination object for DataTable
+  const paginationConfig = paginatedData ? {
+    currentPage: currentPage,
+    totalPages: paginatedData.totalPages || 0,
+    totalElements: paginatedData.totalElements || 0,
+    pageSize: pageSize,
+    onPageChange: (page: number) => setCurrentPage(page),
+    onPageSizeChange: (size: number) => {
+      setPageSize(size);
+      setCurrentPage(0); // Reset to first page when page size changes
+    },
+  } : undefined;
 
   // Handle error
   useEffect(() => {
@@ -139,6 +157,7 @@ export default function CoursesPage() {
         toggleStatusMutation={toggleStatusMutation}
         onDelete={handleDeleteCourse}
         isLoading={isLoading}
+        pagination={paginationConfig}
         onViewSummary={(course) => {
           setSelectedCourse(course);
           setIsSummaryDialogOpen(true);

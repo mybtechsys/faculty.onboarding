@@ -20,7 +20,6 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { StatusSwitch } from "@/components/mappers/status-switch";
 import { SortableHeader } from "@/components/ui/data-table/sortable-header";
 import {
   DropdownMenu,
@@ -28,6 +27,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { DataTable } from "@/components/ui/data-table";
 import {
   AlertDialog,
@@ -41,13 +47,15 @@ import {
 } from "@/components/ui/alert-dialog";
 import { exportTableToCSV } from "@/lib/utils/export";
 import type { UserData } from "../data/schema";
-import { StatusLabel, EnumLabel } from "@/components/mappers";
+import { USER_STATUS } from "../data/schema";
+import { EnumLabel } from "@/components/mappers";
 
 interface UserTableProps {
   users: UserData[];
   onView: (user: UserData) => void;
   onEdit: (user: UserData) => void;
   onToggleStatus: (id: string) => void;
+  onUpdateStatus?: (id: string, status: UserData["status"]) => void;
   toggleStatusMutation?: any;
   onDelete: (id: string) => void;
   isLoading?: boolean;
@@ -58,6 +66,7 @@ export function UserTable({
   onView,
   onEdit,
   onToggleStatus,
+  onUpdateStatus,
   toggleStatusMutation,
   onDelete,
   isLoading = false,
@@ -131,21 +140,42 @@ export function UserTable({
       header: "Status",
       cell: ({ row }) => {
         const user = row.original;
-        const status = row.getValue("status") as string;
-        const statusUpper = status?.toUpperCase() || "INACTIVE";
-        const isActive = statusUpper === "ACTIVE";
+        const status = row.getValue("status") as UserData["status"];
+        
+        const handleStatusChange = (newStatus: UserData["status"]) => {
+          if (onUpdateStatus) {
+            onUpdateStatus(user.id, newStatus);
+          } else {
+            // Fallback to toggle for backward compatibility
+            onToggleStatus(user.id);
+          }
+        };
+        
         return (
-          <StatusSwitch
-            checked={isActive}
-            onToggle={() => onToggleStatus(user.id)}
-            mutationFn={
-              toggleStatusMutation
-                ? () => toggleStatusMutation.mutateAsync(user.id)
-                : undefined
-            }
-            id={`status-switch-${user.id}`}
-            entityName={`${user.username}`}
-          />
+          <Select value={status} onValueChange={handleStatusChange}>
+            <SelectTrigger className="w-32">
+              <SelectValue placeholder="Select status" />
+            </SelectTrigger>
+            <SelectContent>
+              {USER_STATUS.map((statusOption) => (
+                <SelectItem key={statusOption.value} value={statusOption.value}>
+                  <div className="flex items-center gap-2">
+                    <Badge 
+                      variant={
+                        statusOption.value === "active" ? "default" :
+                        statusOption.value === "inactive" ? "secondary" :
+                        statusOption.value === "pending" ? "outline" :
+                        statusOption.value === "suspended" ? "destructive" :
+                        "outline"
+                      }
+                      className="h-2 w-2 rounded-full p-0"
+                    />
+                    {statusOption.label}
+                  </div>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         );
       },
     },
@@ -229,7 +259,7 @@ export function UserTable({
           columns={columns}
           data={users}
           searchKey="username"
-          isLoading={isLoading}
+          loading={isLoading}
         />
       </div>
 

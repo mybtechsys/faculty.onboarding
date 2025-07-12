@@ -26,8 +26,8 @@ export default function CurriculumPage() {
   const [paginationParams, setPaginationParams] = useState<PaginationParams>({
     page: 0,
     size: 10,
-    sortBy: "program.name",
-    sortDirection: "ASC",
+    sortBy: "effectivity",
+    sortDirection: "DESC",
   });
 
   // React Query hooks

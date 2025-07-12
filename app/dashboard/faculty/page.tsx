@@ -10,13 +10,14 @@ import { FacultyTable } from "./components/faculty-table";
 import { AddFacultyDialog } from "./components/add-faculty-dialog";
 import { EditFacultyDialog } from "./components/edit-faculty-dialog";
 import {
-  useFaculties,
+  useFacultiesPaginated,
   useCreateFaculty,
   useUpdateFaculty,
   useDeleteFaculty,
   useToggleFacultyStatus,
 } from "./hooks/use-faculty";
 import type { FacultyData, CreateFacultyRequest } from "./data/schema";
+import { PaginationParams } from "@/lib/types/pagination";
 
 export default function FacultyPage() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -24,10 +25,19 @@ export default function FacultyPage() {
   const [selectedFaculty, setSelectedFaculty] = useState<FacultyData | null>(
     null
   );
+  const [paginationParams, setPaginationParams] = useState<PaginationParams>({
+    page: 0,
+    size: 10,
+    sortBy: "name",
+    sortDirection: "ASC",
+  });
   const router = useRouter();
 
   // React Query hooks
-  const { data: faculties = [], isLoading, error } = useFaculties();
+  const { data: paginatedData, isLoading, error } = useFacultiesPaginated(paginationParams);
+  const faculties = paginatedData?.content || [];
+  const totalElements = paginatedData?.totalElements || 0;
+  const totalPages = paginatedData?.totalPages || 0;
   const createFacultyMutation = useCreateFaculty();
   const updateFacultyMutation = useUpdateFaculty();
   const deleteFacultyMutation = useDeleteFaculty();
@@ -113,6 +123,19 @@ export default function FacultyPage() {
     }, 0);
   };
 
+  // Pagination handlers
+  const handlePageChange = (page: number) => {
+    setPaginationParams((prev) => ({ ...prev, page }));
+  };
+
+  const handlePageSizeChange = (size: number) => {
+    setPaginationParams((prev) => ({ ...prev, size, page: 0 }));
+  };
+
+  const handleSortChange = (sortBy: string, sortDirection: "ASC" | "DESC") => {
+    setPaginationParams((prev) => ({ ...prev, sortBy, sortDirection, page: 0 }));
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -147,6 +170,15 @@ export default function FacultyPage() {
         toggleStatusMutation={toggleStatusMutation}
         onDelete={handleDeleteFaculty}
         isLoading={isLoading}
+        pagination={{
+          currentPage: paginationParams.page,
+          totalPages: totalPages,
+          totalElements: totalElements,
+          pageSize: paginationParams.size,
+          onPageChange: handlePageChange,
+          onPageSizeChange: handlePageSizeChange,
+        }}
+        onSortChange={handleSortChange}
       />
 
       <AddFacultyDialog

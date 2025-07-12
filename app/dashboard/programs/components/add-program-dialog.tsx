@@ -64,7 +64,21 @@ export function AddProgramDialog({
   isLoading = false,
 }: AddProgramDialogProps) {
   const { data: institutes, isLoading: institutesLoading } = useInstitutes();
-  const { data: programDirectors, isLoading: directorsLoading } = useProgramDirectors();
+  const { 
+    data: programDirectors, 
+    isLoading: directorsLoading,
+    error: directorsError 
+  } = useProgramDirectors();
+
+  // Debug logging
+  useEffect(() => {
+    if (programDirectors) {
+      console.log("Program Directors in component:", programDirectors);
+    }
+    if (directorsError) {
+      console.error("Error loading program directors:", directorsError);
+    }
+  }, [programDirectors, directorsError]);
 
   // Initialize the form
   const form = useForm<FormValues>({
@@ -193,18 +207,41 @@ export function AddProgramDialog({
                   >
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder={directorsLoading ? "Loading directors..." : "Select a program director"} />
+                        <SelectValue 
+                          placeholder={
+                            directorsLoading 
+                              ? "Loading directors..." 
+                              : directorsError
+                              ? "Error loading directors"
+                              : programDirectors && programDirectors.length === 0
+                              ? "No program directors available"
+                              : "Select a program director"
+                          } 
+                        />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {programDirectors?.map((director) => (
-                        <SelectItem key={director.id} value={director.id}>
-                          {director.name}
-                        </SelectItem>
-                      ))}
+                      {programDirectors && programDirectors.length > 0 ? (
+                        programDirectors.map((director) => (
+                          <SelectItem key={director.id} value={director.id}>
+                            {director.name}
+                          </SelectItem>
+                        ))
+                      ) : (
+                        !directorsLoading && (
+                          <SelectItem value="" disabled>
+                            {directorsError ? "Error loading directors" : "No program directors found"}
+                          </SelectItem>
+                        )
+                      )}
                     </SelectContent>
                   </Select>
                   <FormMessage />
+                  {directorsError && (
+                    <p className="text-sm text-red-500 mt-1">
+                      Error loading program directors. Please try again.
+                    </p>
+                  )}
                 </FormItem>
               )}
             />
