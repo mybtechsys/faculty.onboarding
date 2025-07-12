@@ -17,6 +17,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Badge } from "@/components/ui/badge";
+import { tr } from "zod/v4/locales";
 
 export interface SearchableSelectOption {
   value: string;
@@ -53,17 +54,18 @@ export function SearchableSelect({
 
   const filteredOptions = React.useMemo(() => {
     if (!searchValue) return options;
-    
+
     const search = searchValue.toLowerCase();
-    return options.filter((option) => 
-      option.label.toLowerCase().includes(search) ||
-      option.description?.toLowerCase().includes(search) ||
-      option.badge?.toLowerCase().includes(search)
+    return options.filter(
+      (option) =>
+        option.label.toLowerCase().includes(search) ||
+        option.description?.toLowerCase().includes(search) ||
+        option.badge?.toLowerCase().includes(search)
     );
   }, [options, searchValue]);
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={setOpen} modal={true}>
       <PopoverTrigger asChild>
         <Button
           variant="outline"
