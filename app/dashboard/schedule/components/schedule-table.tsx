@@ -100,35 +100,6 @@ export function ScheduleTable({
 
   const columns: ColumnDef<ScheduleData>[] = [
     {
-      accessorKey: "academicYear",
-      header: ({ column }) => (
-        <SortableHeader column={column}>Academic Year</SortableHeader>
-      ),
-      cell: ({ row }) => {
-        const academicYear = row.getValue("academicYear") as string;
-        return (
-          <div className="text-sm font-medium">{academicYear}</div>
-        );
-      },
-    },
-    {
-      accessorKey: "semester",
-      header: ({ column }) => (
-        <SortableHeader column={column}>Semester</SortableHeader>
-      ),
-      cell: ({ row }) => {
-        const semester = row.getValue("semester") as string;
-        return (
-          <Badge variant="secondary" className="text-xs">
-            <EnumLabel type="semester" value={semester} />
-          </Badge>
-        );
-      },
-      filterFn: (row, id, value) => {
-        return value.includes(row.getValue(id));
-      },
-    },
-    {
       id: "scheduleTime",
       header: "Schedule",
       cell: ({ row }) => {
@@ -202,34 +173,6 @@ export function ScheduleTable({
       },
     },
     {
-      id: "courseInfo",
-      header: "Course",
-      cell: ({ row }) => {
-        const schedule = row.original;
-        return (
-          <div className="space-y-1">
-            {schedule.courseName ? (
-              <>
-                <div className="text-sm font-medium">{schedule.courseName}</div>
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  {schedule.units && <span>{schedule.units} units</span>}
-                  {(schedule.lec || schedule.lab || schedule.prep) && (
-                    <span className="flex gap-1">
-                      {(schedule.lec && schedule.lec > 0) && <span>L:{schedule.lec}</span>}
-                      {(schedule.lab && schedule.lab > 0) && <span>Lab:{schedule.lab}</span>}
-                      {(schedule.prep && schedule.prep > 0) && <span>P:{schedule.prep}</span>}
-                    </span>
-                  )}
-                </div>
-              </>
-            ) : (
-              <span className="text-sm text-muted-foreground">No course assigned</span>
-            )}
-          </div>
-        );
-      },
-    },
-    {
       accessorKey: "scheduleStatus",
       header: "Status",
       cell: ({ row }) => {
@@ -251,19 +194,6 @@ export function ScheduleTable({
         return value.includes(row.getValue(id));
       },
     },
-    {
-      accessorKey: "assignedTo",
-      header: ({ column }) => (
-        <SortableHeader column={column}>Assigned To</SortableHeader>
-      ),
-      cell: ({ row }) => {
-        const assignedTo = row.getValue("assignedTo") as string;
-        return (
-          <span className="text-sm font-medium">{assignedTo}</span>
-        );
-      },
-    },
-
     {
       id: "actions",
       enableHiding: false,
@@ -325,7 +255,7 @@ export function ScheduleTable({
       <DataTable
         columns={columns}
         data={schedules}
-        searchPlaceholder="Search schedules by faculty, room, course, or assigned to..."
+        searchPlaceholder="Search schedules by faculty or room..."
         filterableColumns={[
           {
             id: "modality",
@@ -336,11 +266,6 @@ export function ScheduleTable({
             id: "scheduleStatus",
             title: "Status",
             options: statusOptions,
-          },
-          {
-            id: "semester",
-            title: "Semester",
-            options: semesterOptions,
           },
         ]}
         onExport={handleExport}

@@ -54,15 +54,12 @@ import {
   scheduleStatusOptions,
 } from "@/components/mappers/enum-mappers";
 import {
-  useCurriculums,
-  useCurriculumsForSchedule,
-  useCourses,
-  useCoursesForSchedule,
-  useFaculty,
-  useFacultyForSchedule,
-  useRooms,
-  useSections,
-} from "../hooks/use-schedule-options";
+  useCurriculumOptions,
+  useCourseOptions,
+  useFacultyOptions,
+  useRoomOptions,
+  useSectionOptions,
+} from "../hooks/use-dropdown-options";
 import { useAcademicYears } from "../hooks/use-academic-years";
 import { useInstitutes } from "@/app/dashboard/institutes/hooks/use-institutes";
 import type { InstituteData } from "@/app/dashboard/institutes/data/schema";
@@ -155,8 +152,14 @@ type FormValues = z.infer<typeof formSchema>;
 interface AddScheduleDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onAdd: (schedule: CreateScheduleRequest) => Promise<void> | void;
+  onAdd?: (schedule: CreateScheduleRequest) => Promise<void> | void;
   isLoading?: boolean;
+  defaultValues?: {
+    curriculumId?: string;
+    academicYear?: string;
+    semester?: string;
+    sectionId?: string;
+  };
 }
 
 export function AddScheduleDialog({
@@ -164,6 +167,7 @@ export function AddScheduleDialog({
   onOpenChange,
   onAdd,
   isLoading = false,
+  defaultValues,
 }: AddScheduleDialogProps) {
   const [selectedCurriculumId, setSelectedCurriculumId] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -177,12 +181,12 @@ export function AddScheduleDialog({
     resolver: zodResolver(formSchema),
     mode: "onChange", // Enable real-time validation
     defaultValues: {
-      curriculumId: "",
-      academicYear: new Date().getFullYear().toString(),
-      semester: "FIRST_SEMESTER",
+      curriculumId: defaultValues?.curriculumId || "",
+      academicYear: defaultValues?.academicYear || new Date().getFullYear().toString(),
+      semester: defaultValues?.semester || "FIRST_SEMESTER",
       courseId: "",
       facultyId: "",
-      sectionId: "",
+      sectionId: defaultValues?.sectionId || "",
       day: "MONDAY",
       timeFrom: "08:00",
       timeTo: "08:30",
@@ -200,9 +204,9 @@ export function AddScheduleDialog({
 
   // Fetch data for dropdowns
   const { data: curriculums = [], isLoading: curriculumsLoading } =
-    useCurriculumsForSchedule();
+    useCurriculumOptions();
   const { data: courses = [], isLoading: coursesLoading } =
-    useCoursesForSchedule(selectedCurriculumId, form.watch("semester"));
+    useCourseOptions(selectedCurriculumId, form.watch("semester"));
     
   // Debug logging for course query
   console.log('Course query params:', {
@@ -211,9 +215,9 @@ export function AddScheduleDialog({
     coursesLength: courses.length,
     coursesLoading
   });
-  const { data: faculty = [], isLoading: facultyLoading } = useFacultyForSchedule();
-  const { data: rooms = [], isLoading: roomsLoading } = useRooms();
-  const { data: sections = [], isLoading: sectionsLoading } = useSections(
+  const { data: faculty = [], isLoading: facultyLoading } = useFacultyOptions();
+  const { data: rooms = [], isLoading: roomsLoading } = useRoomOptions();
+  const { data: sections = [], isLoading: sectionsLoading } = useSectionOptions(
     form.watch("academicYear"),
     form.watch("semester")
   );
@@ -272,8 +276,11 @@ export function AddScheduleDialog({
       setSelectedCurriculumId("");
       setSubmitStatus({ type: null, message: '' });
       setIsSubmitting(false);
+    } else if (defaultValues?.curriculumId) {
+      // Set the selected curriculum ID when dialog opens with default values
+      setSelectedCurriculumId(defaultValues.curriculumId);
     }
-  }, [open, form]);
+  }, [open, form, defaultValues]);
 
   // Handle form submission
   async function onSubmit(values: FormValues) {
@@ -406,57 +413,31 @@ export function AddScheduleDialog({
   }
 
   // Convert options for searchable select
-  const curriculumOptions: SearchableSelectOption[] = (
-    curriculums as CurriculumData[]
-  ).map((c) => {
-    const instituteShort = c.program?.institute?.shortName;
-    const programName = c.program?.shortName;
-    
-    // Build label with proper spacing and fallbacks
-    let label = "";
-    if (instituteShort && programName) {
-      label = `(${instituteShort}) ${programName}`;
-    } else if (programName) {
-      label = `${programName}`;
-    } else {
-      // Fallback to curriculum name if program data is not available
-      label = c.name || `Curriculum ${c.id}`;
-    }
-    
-    return {
-      value: c.id,
-      label: label,
-      description: c.effectivity,
-      badge: c.yearLevel,
-    };
-  });
+  const curriculumOptions: SearchableSelectOption[] = curriculums.map((c) => ({
+    value: c.value,
+    label: c.label,
+    description: c.effectivity,
+    badge: c.programName,
+  }));
 
-  const courseOptions: SearchableSelectOption[] = (
-    courses as CourseData[]
-  ).map((c) => ({
-    value: c.id,
-    label: c.name,
+  const courseOptions: SearchableSelectOption[] = courses.map((c) => ({
+    value: c.value,
+    label: c.label,
     description: c.code,
-    badge: c.yearLevel,
+    badge: c.units ? `${c.units} units` : undefined,
   }));
 
-  const facultyOptions: SearchableSelectOption[] = (
-    faculty as FacultyData[]
-  ).map((f) => ({
-    value: f.id,
-    label: f.name,
-    description: f.employeeId,
-    badge: f.type,
+  const facultyOptions: SearchableSelectOption[] = faculty.map((f) => ({
+    value: f.value,
+    label: f.label,
+    badge: f.accountType,
   }));
 
-  const roomOptions: SearchableSelectOption[] = (rooms as RoomData[]).map(
-    (r) => ({
-      value: r.id,
-      label: r.name,
-      description: r.roomNumber,
-      badge: r.type,
-    })
-  );
+  const roomOptions: SearchableSelectOption[] = rooms.map((r) => ({
+    value: r.value,
+    label: r.label,
+    description: r.capacity ? `Capacity: ${r.capacity}` : undefined,
+  }));
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -682,9 +663,9 @@ export function AddScheduleDialog({
                         </FormControl>
                         <SelectContent>
                           {sections && sections.length > 0 ? (
-                            (sections as SectionData[]).map((section) => (
-                              <SelectItem key={section.id} value={section.id}>
-                                {section.name}
+                            sections.map((section) => (
+                              <SelectItem key={section.value} value={section.value}>
+                                {section.label}
                               </SelectItem>
                             ))
                           ) : (

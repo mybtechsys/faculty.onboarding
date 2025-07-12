@@ -1,0 +1,217 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import api from "@/lib/api";
+
+// Type definitions for dropdown options
+export interface DropdownOption {
+  value: string;
+  label: string;
+}
+
+export interface FacultyOption extends DropdownOption {
+  accountType?: string;
+}
+
+export interface RoomOption extends DropdownOption {
+  capacity?: number;
+}
+
+export interface CourseOption extends DropdownOption {
+  code?: string;
+  units?: number;
+}
+
+export interface CurriculumOption extends DropdownOption {
+  programName?: string;
+  effectivity?: string;
+}
+
+export interface SectionOption extends DropdownOption {
+  yearLevel?: string;
+}
+
+// Faculty options hook
+export function useFacultyOptions() {
+  return useQuery<FacultyOption[]>({
+    queryKey: ["options", "faculty"],
+    queryFn: async () => {
+      const { data } = await api.get("/options/faculty");
+      
+      if (data?.data && Array.isArray(data.data)) {
+        return data.data.map((faculty: any) => ({
+          value: faculty.id,
+          label: faculty.name || `${faculty.firstName} ${faculty.lastName}`,
+          accountType: faculty.accountType
+        }));
+      }
+      
+      return [];
+    },
+    staleTime: 1000 * 60 * 30, // 30 minutes
+    gcTime: 1000 * 60 * 60, // 1 hour
+  });
+}
+
+// Room options hook
+export function useRoomOptions() {
+  return useQuery<RoomOption[]>({
+    queryKey: ["options", "rooms"],
+    queryFn: async () => {
+      const { data } = await api.get("/options/rooms");
+      
+      if (data?.data && Array.isArray(data.data)) {
+        return data.data.map((room: any) => ({
+          value: room.id,
+          label: room.name || room.roomNumber,
+          capacity: room.capacity
+        }));
+      }
+      
+      return [];
+    },
+    staleTime: 1000 * 60 * 30, // 30 minutes
+    gcTime: 1000 * 60 * 60, // 1 hour
+  });
+}
+
+// Section options hook
+export function useSectionOptions(academicYear?: string, semester?: string) {
+  return useQuery<SectionOption[]>({
+    queryKey: ["options", "sections", academicYear, semester],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (academicYear) params.append("academicYear", academicYear);
+      if (semester) params.append("semester", semester);
+      
+      const url = params.toString() ? `/options/sections?${params}` : "/options/sections";
+      const { data } = await api.get(url);
+      
+      if (data?.data && Array.isArray(data.data)) {
+        return data.data.map((section: any) => ({
+          value: section.id,
+          label: section.name,
+          yearLevel: section.yearLevel
+        }));
+      }
+      
+      return [];
+    },
+    enabled: true, // Always fetch sections
+    staleTime: 1000 * 60 * 10, // 10 minutes
+  });
+}
+
+// Course options hook
+export function useCourseOptions(curriculumId?: string, semester?: string) {
+  return useQuery<CourseOption[]>({
+    queryKey: ["options", "courses", curriculumId, semester],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (curriculumId) params.append("curriculumId", curriculumId);
+      if (semester) params.append("semester", semester);
+      
+      const url = params.toString() ? `/options/courses?${params}` : "/options/courses";
+      const { data } = await api.get(url);
+      
+      if (data?.data && Array.isArray(data.data)) {
+        return data.data.map((course: any) => ({
+          value: course.id,
+          label: `${course.code} - ${course.name}`,
+          code: course.code,
+          units: course.units
+        }));
+      }
+      
+      return [];
+    },
+    enabled: !!curriculumId, // Only fetch when curriculum is selected
+    staleTime: 1000 * 60 * 10, // 10 minutes
+  });
+}
+
+// Curriculum options hook
+export function useCurriculumOptions() {
+  return useQuery<CurriculumOption[]>({
+    queryKey: ["options", "curriculums"],
+    queryFn: async () => {
+      const { data } = await api.get("/options/curriculums");
+      
+      if (data?.data && Array.isArray(data.data)) {
+        return data.data.map((curriculum: any) => ({
+          value: curriculum.id,
+          label: curriculum.name || `${curriculum.programName} - ${curriculum.effectivity}`,
+          programName: curriculum.programName,
+          effectivity: curriculum.effectivity
+        }));
+      }
+      
+      return [];
+    },
+    staleTime: 1000 * 60 * 30, // 30 minutes
+    gcTime: 1000 * 60 * 60, // 1 hour
+  });
+}
+
+// Combined hook for schedule form options
+export function useScheduleFormOptions() {
+  const { data: faculties = [], isLoading: facultiesLoading } = useFacultyOptions();
+  const { data: rooms = [], isLoading: roomsLoading } = useRoomOptions();
+  const { data: curriculums = [], isLoading: curriculumsLoading } = useCurriculumOptions();
+  
+  // Semester options are static
+  const semesters: DropdownOption[] = [
+    { value: 'FIRST_SEMESTER', label: 'First Semester' },
+    { value: 'SECOND_SEMESTER', label: 'Second Semester' },
+    { value: 'SUMMER', label: 'Summer' },
+    { value: 'INTERSESSION', label: 'Intersession' }
+  ];
+  
+  // Modality options
+  const modalities: DropdownOption[] = [
+    { value: 'MODULAR', label: 'Modular' },
+    { value: 'ONLINE', label: 'Online' },
+    { value: 'FACE_TO_FACE', label: 'Face to Face' },
+    { value: 'BLENDED_FLEXIBLE', label: 'Blended/Flexible' },
+    { value: 'HYBRID', label: 'Hybrid' }
+  ];
+  
+  // Set type options
+  const setTypes: DropdownOption[] = [
+    { value: 'NA', label: 'N/A' },
+    { value: 'SET_A', label: 'Set A' },
+    { value: 'SET_B', label: 'Set B' }
+  ];
+  
+  // Day options
+  const days: DropdownOption[] = [
+    { value: 'MONDAY', label: 'Monday' },
+    { value: 'TUESDAY', label: 'Tuesday' },
+    { value: 'WEDNESDAY', label: 'Wednesday' },
+    { value: 'THURSDAY', label: 'Thursday' },
+    { value: 'FRIDAY', label: 'Friday' },
+    { value: 'SATURDAY', label: 'Saturday' },
+    { value: 'SUNDAY', label: 'Sunday' }
+  ];
+  
+  // Status options
+  const statuses: DropdownOption[] = [
+    { value: 'CREATED', label: 'Created' },
+    { value: 'CANCELLED', label: 'Cancelled' },
+    { value: 'FORWARDED', label: 'Forwarded' },
+    { value: 'DISSOLVED', label: 'Dissolved' },
+    { value: 'FINAL', label: 'Final' }
+  ];
+  
+  return {
+    faculties,
+    rooms,
+    curriculums,
+    semesters,
+    modalities,
+    setTypes,
+    days,
+    statuses,
+    isLoading: facultiesLoading || roomsLoading || curriculumsLoading
+  };
+}
