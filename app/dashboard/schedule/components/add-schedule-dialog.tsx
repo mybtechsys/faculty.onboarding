@@ -45,6 +45,7 @@ import {
   SearchableSelect,
   SearchableSelectOption,
 } from "@/components/ui/searchable-select";
+import { Autocomplete, AutocompleteOption } from "@/components/ui/autocomplete";
 import { Separator } from "@/components/ui/separator";
 import {
   modalityOptions,
@@ -63,7 +64,7 @@ import {
 import { useAcademicYears } from "../hooks/use-academic-years";
 import { useInstitutes } from "@/app/dashboard/institutes/hooks/use-institutes";
 import type { InstituteData } from "@/app/dashboard/institutes/data/schema";
-import { TIME_OPTIONS } from "@/lib/constants/time-slots";
+import { TIME_OPTIONS, convertTo12Hour } from "@/lib/constants/time-slots";
 
 // Local type definitions for the data returned by hooks
 interface CurriculumData {
@@ -339,6 +340,9 @@ export function AddScheduleDialog({
         lec: selectedCourse?.lec || cleanedValues.lec || 0,
         lab: selectedCourse?.lab || cleanedValues.lab || 0,
         prep: selectedCourse?.prep || cleanedValues.prep || 0,
+        // Time slot display fields
+        timeSlotFrom: cleanedValues.timeFrom ? convertTo12Hour(cleanedValues.timeFrom) : undefined,
+        timeSlotTo: cleanedValues.timeTo ? convertTo12Hour(cleanedValues.timeTo) : undefined,
       };
 
       console.log("=== FORM SUBMISSION DEBUG ===");
@@ -412,8 +416,8 @@ export function AddScheduleDialog({
     }
   }
 
-  // Convert options for searchable select
-  const curriculumOptions: SearchableSelectOption[] = curriculums.map((c) => ({
+  // Convert options for autocomplete
+  const curriculumOptions: AutocompleteOption[] = curriculums.map((c) => ({
     value: c.value,
     label: c.label,
     description: c.effectivity,
@@ -477,12 +481,27 @@ export function AddScheduleDialog({
                   <FormItem>
                     <FormLabel>Curriculum</FormLabel>
                     <FormControl>
-                      <SearchableSelect
+                      <Autocomplete
                         options={curriculumOptions}
                         value={field.value}
                         onValueChange={field.onChange}
                         placeholder="Select curriculum..."
+                        searchPlaceholder="Type to search curriculums..."
                         disabled={curriculumsLoading}
+                        loading={curriculumsLoading}
+                        renderOption={(option) => (
+                          <div className="flex flex-col">
+                            <span className="font-medium">{option.label}</span>
+                            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                              {option.description && <span>{option.description}</span>}
+                              {option.badge && (
+                                <span className="bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded text-xs">
+                                  {option.badge}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        )}
                       />
                     </FormControl>
                     <FormMessage />

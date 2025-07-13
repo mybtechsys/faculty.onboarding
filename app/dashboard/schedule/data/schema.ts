@@ -20,6 +20,8 @@ export interface ScheduleData {
   day: string;
   timeFrom: string;                 // Will be converted from LocalTime
   timeTo: string;                   // Will be converted from LocalTime
+  timeSlotFrom?: string;            // Display time like "08:00 AM"
+  timeSlotTo?: string;              // Display time like "09:30 AM"
   tag?: string;                     // Schedule tag
   scheduleStatus: string;
   sectionId?: string;

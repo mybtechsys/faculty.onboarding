@@ -1,18 +1,47 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { TableIcon, CalendarDays, Plus, Download } from "lucide-react";
+import {
+  TableIcon,
+  CalendarDays,
+  Plus,
+  Download,
+  FileText,
+  Printer,
+} from "lucide-react";
 import { ScheduleTable } from "./schedule-table";
 import { ScheduleTimeGrid } from "./schedule-time-grid";
 import { AddScheduleDialog } from "./add-schedule-dialog";
 import { EditScheduleDialog } from "./edit-schedule-dialog";
-import { useSchedules, useCreateSchedule, useUpdateSchedule, useDeleteSchedule } from "../hooks/use-schedules";
+import {
+  useSchedules,
+  useCreateSchedule,
+  useUpdateSchedule,
+  useDeleteSchedule,
+} from "../hooks/use-schedules";
 import { toast } from "sonner";
-import type { ScheduleData, CreateScheduleRequest, UpdateScheduleRequest } from "../data/schema";
+import { generateSectionSchedulePDF } from "@/lib/utils/section-schedule-pdf";
+import {
+  exportScheduleToCSV,
+  generatePrintableSchedule,
+} from "@/lib/utils/schedule-export";
+import { useSection } from "../../sections/hooks/use-sections";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import type {
+  ScheduleData,
+  CreateScheduleRequest,
+  UpdateScheduleRequest,
+} from "../data/schema";
 import type { ScheduleConfig } from "./schedule-configuration";
+import type { ScheduleViewItem, ScheduleView } from "@/lib/types/schedule";
 
 interface ScheduleDisplayProps {
   config: ScheduleConfig;
@@ -22,16 +51,26 @@ interface ScheduleDisplayProps {
 export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [selectedSchedule, setSelectedSchedule] = useState<ScheduleData | null>(null);
+  const [selectedSchedule, setSelectedSchedule] = useState<ScheduleData | null>(
+    null
+  );
   const [viewMode, setViewMode] = useState<"table" | "calendar">("calendar");
+  const scheduleGridRef = useRef<HTMLDivElement>(null);
 
   // Fetch schedules for the selected section
-  const { data: schedules = [], isLoading, refetch } = useSchedules({
+  const {
+    data: schedules = [],
+    isLoading,
+    refetch,
+  } = useSchedules({
     sectionId,
     academicYear: config.academicYear,
     semester: config.semester,
-    curriculumId: config.curriculumId
+    curriculumId: config.curriculumId,
   });
+
+  // Fetch section details for export
+  const { data: sectionData } = useSection(sectionId);
 
   const createScheduleMutation = useCreateSchedule();
   const updateScheduleMutation = useUpdateSchedule();
@@ -66,13 +105,15 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
     }
   };
 
-  const handleUpdateSchedule = async (updatedSchedule: UpdateScheduleRequest) => {
+  const handleUpdateSchedule = async (
+    updatedSchedule: UpdateScheduleRequest
+  ) => {
     if (!selectedSchedule) return;
-    
+
     try {
       await updateScheduleMutation.mutateAsync({
         id: selectedSchedule.id,
-        data: updatedSchedule
+        data: updatedSchedule,
       });
       toast.success("Schedule updated successfully");
       setIsEditDialogOpen(false);
@@ -86,9 +127,145 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
     setIsAddDialogOpen(true);
   };
 
-  const handleExport = () => {
-    // TODO: Implement export functionality
-    toast.info("Export functionality coming soon!");
+  const handleExportPDF = async () => {
+    if (!sectionData) {
+      toast.error("Section data not loaded");
+      return;
+    }
+
+    try {
+      // Convert schedules to ScheduleViewItem format
+      const scheduleViewItems: ScheduleViewItem[] = schedules.map(
+        (schedule) => ({
+          id: schedule.id,
+          day: schedule.day,
+          timeSlot: `${schedule.timeFrom}-${schedule.timeTo}`,
+          startTime: schedule.timeFrom,
+          endTime: schedule.timeTo,
+          courseCode: schedule.code || "",
+          courseName: schedule.courseName || "",
+          faculty: schedule.facultyName || "TBA",
+          room: schedule.roomName || "TBA",
+          section: sectionData.name,
+          deliveryMode: schedule.deliveryMode || schedule.modality || "Regular",
+          enrolledStudents: 0, // You might want to fetch this from actual enrollment data
+          capacity: 40, // Default capacity, you might want to fetch from room data
+        })
+      );
+
+      const scheduleView: ScheduleView = {
+        entityId: sectionData.id,
+        entityName: sectionData.name,
+        entityType: "SECTION",
+        semester: `${config.semester.replace(/_/g, " ")} ${
+          config.academicYear
+        }`,
+        schedules: scheduleViewItems,
+        metadata: {
+          totalClasses: schedules.length,
+          totalHours: schedules.reduce((total, s) => {
+            const start = new Date(`2000-01-01T${s.timeFrom}`);
+            const end = new Date(`2000-01-01T${s.timeTo}`);
+            return total + (end.getTime() - start.getTime()) / (1000 * 60 * 60);
+          }, 0),
+          department: sectionData.curriculum?.program?.name || "",
+        },
+      };
+
+      // Get institute name from curriculum details
+      const instituteName = config.curriculumDetails?.instituteName || "Institute of Arts and Sciences";
+
+      const pdf = await generateSectionSchedulePDF({
+        section: sectionData,
+        scheduleView,
+        institutionName: "Dalubhasaang Politekniko ng Lungsod ng Baliwag",
+        departmentName: instituteName,
+        programName: config.curriculumDetails?.programName || sectionData.curriculum?.program?.name || "Program Name",
+        leftLogo: "/brand/print-logo.png",
+        rightLogo: "/brand/btech-logo.png",
+      });
+
+      pdf.save(
+        `${sectionData.name}_Schedule_${config.academicYear}_${config.semester}.pdf`
+      );
+      toast.success("Schedule exported as PDF");
+    } catch (error) {
+      console.error("Error exporting PDF:", error);
+      toast.error("Failed to export schedule as PDF");
+    }
+  };
+
+  const handleExportCSV = () => {
+    if (!sectionData) {
+      toast.error("Section data not loaded");
+      return;
+    }
+
+    try {
+      const scheduleViewItems: ScheduleViewItem[] = schedules.map(
+        (schedule) => ({
+          id: schedule.id,
+          day: schedule.day,
+          timeSlot: `${schedule.timeFrom}-${schedule.timeTo}`,
+          startTime: schedule.timeFrom,
+          endTime: schedule.timeTo,
+          courseCode: schedule.code || "",
+          courseName: schedule.courseName || "",
+          faculty: schedule.facultyName || "TBA",
+          room: schedule.roomName || "TBA",
+          section: sectionData.name,
+          deliveryMode: schedule.deliveryMode || schedule.modality || "Regular",
+          enrolledStudents: 0,
+          capacity: 40,
+        })
+      );
+
+      exportScheduleToCSV(
+        scheduleViewItems,
+        sectionData.name,
+        `${config.semester.replace(/_/g, " ")} ${config.academicYear}`
+      );
+      toast.success("Schedule exported as CSV");
+    } catch (error) {
+      console.error("Error exporting CSV:", error);
+      toast.error("Failed to export schedule as CSV");
+    }
+  };
+
+  const handlePrint = () => {
+    if (!sectionData) {
+      toast.error("Section data not loaded");
+      return;
+    }
+
+    try {
+      const scheduleViewItems: ScheduleViewItem[] = schedules.map(
+        (schedule) => ({
+          id: schedule.id,
+          day: schedule.day,
+          timeSlot: `${schedule.timeFrom}-${schedule.timeTo}`,
+          startTime: schedule.timeFrom,
+          endTime: schedule.timeTo,
+          courseCode: schedule.code || "",
+          courseName: schedule.courseName || "",
+          faculty: schedule.facultyName || "TBA",
+          room: schedule.roomName || "TBA",
+          section: sectionData.name,
+          deliveryMode: schedule.deliveryMode || schedule.modality || "Regular",
+          enrolledStudents: 0,
+          capacity: 40,
+        })
+      );
+
+      generatePrintableSchedule(
+        scheduleViewItems,
+        sectionData.name,
+        `${config.semester.replace(/_/g, " ")} ${config.academicYear}`
+      );
+    } catch (error) {
+      console.error("Error generating printable schedule:", error);
+      toast.error("Failed to generate printable schedule");
+    }
   };
 
   if (isLoading) {
@@ -110,15 +287,32 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-semibold">Section Schedule</h2>
         <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleExport}
-            disabled={schedules.length === 0}
-          >
-            <Download className="mr-2 h-4 w-4" />
-            Export
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={schedules.length === 0}
+              >
+                <Download className="mr-2 h-4 w-4" />
+                Export
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={handleExportPDF}>
+                <FileText className="mr-2 h-4 w-4" />
+                Export as PDF (with organization info)
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleExportCSV}>
+                <Download className="mr-2 h-4 w-4" />
+                Export as CSV
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handlePrint}>
+                <Printer className="mr-2 h-4 w-4" />
+                Print Schedule
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Button onClick={handleOpenAddDialog} size="sm">
             <Plus className="mr-2 h-4 w-4" />
             Add Schedule
@@ -131,11 +325,18 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
         <CardHeader>
           <div className="flex items-center justify-between">
             <CardTitle>
-              {schedules.length} {schedules.length === 1 ? 'Schedule' : 'Schedules'} Found
+              {schedules.length}{" "}
+              {schedules.length === 1 ? "Schedule" : "Schedules"} Found
             </CardTitle>
-            <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as "table" | "calendar")}>
+            <Tabs
+              value={viewMode}
+              onValueChange={(v) => setViewMode(v as "table" | "calendar")}
+            >
               <TabsList>
-                <TabsTrigger value="calendar" className="flex items-center gap-2">
+                <TabsTrigger
+                  value="calendar"
+                  className="flex items-center gap-2"
+                >
                   <CalendarDays className="h-4 w-4" />
                   Calendar View
                 </TabsTrigger>
@@ -161,10 +362,12 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
           ) : (
             <>
               {viewMode === "calendar" ? (
-                <ScheduleTimeGrid 
-                  schedules={schedules}
-                  onScheduleClick={handleScheduleClick}
-                />
+                <div ref={scheduleGridRef}>
+                  <ScheduleTimeGrid
+                    schedules={schedules}
+                    onScheduleClick={handleScheduleClick}
+                  />
+                </div>
               ) : (
                 <ScheduleTable
                   schedules={schedules}
@@ -187,7 +390,7 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
           curriculumId: config.curriculumId,
           academicYear: config.academicYear,
           semester: config.semester,
-          sectionId: sectionId
+          sectionId: sectionId,
         }}
       />
 

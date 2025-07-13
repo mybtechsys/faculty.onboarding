@@ -24,6 +24,9 @@ export interface CourseOption extends DropdownOption {
 
 export interface CurriculumOption extends DropdownOption {
   programName?: string;
+  programShortName?: string;
+  instituteShortName?: string;
+  instituteName?: string;
   effectivity?: string;
 }
 
@@ -142,6 +145,9 @@ export function useCurriculumOptions() {
           value: curriculum.id,
           label: curriculum.name || `${curriculum.programName} - ${curriculum.effectivity}`,
           programName: curriculum.programName,
+          programShortName: curriculum.programShortName,
+          instituteShortName: curriculum.instituteShortName,
+          instituteName: curriculum.instituteName,
           effectivity: curriculum.effectivity
         }));
       }

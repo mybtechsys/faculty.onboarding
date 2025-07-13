@@ -41,6 +41,10 @@ function transformScheduleBody(body: any) {
     timeFrom: body.timeFrom + ":00",
     timeTo: body.timeTo + ":00",
     
+    // Time slot display fields
+    ...(body.timeSlotFrom && { timeSlotFrom: body.timeSlotFrom }),
+    ...(body.timeSlotTo && { timeSlotTo: body.timeSlotTo }),
+    
     // Enum fields (ensure uppercase)
     day: body.day?.toString().toUpperCase().trim(),
     modality: body.modality?.toString().toUpperCase().trim(),

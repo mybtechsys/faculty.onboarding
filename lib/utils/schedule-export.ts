@@ -2,6 +2,13 @@ import { ScheduleViewItem } from '@/lib/types/schedule';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { format24to12Hour } from './time-format';
+import { TIME_OPTIONS } from '@/lib/constants/time-slots';
+
+// Helper function to format time using TIME_OPTIONS
+function formatTimeWithOptions(time: string): string {
+  const option = TIME_OPTIONS.find(opt => opt.value === time);
+  return option ? option.label : format24to12Hour(time);
+}
 
 export function exportScheduleToCSV(
   schedules: ScheduleViewItem[],
@@ -24,8 +31,8 @@ export function exportScheduleToCSV(
 
   const rows = schedules.map(schedule => [
     schedule.day,
-    format24to12Hour(schedule.startTime),
-    format24to12Hour(schedule.endTime),
+    formatTimeWithOptions(schedule.startTime),
+    formatTimeWithOptions(schedule.endTime),
     schedule.courseCode,
     schedule.courseName,
     schedule.section || '',
@@ -203,7 +210,7 @@ export function generatePrintableSchedule(
           ${sortedSchedules.map(schedule => `
             <tr>
               <td>${schedule.day}</td>
-              <td>${format24to12Hour(schedule.startTime)} - ${format24to12Hour(schedule.endTime)}</td>
+              <td>${formatTimeWithOptions(schedule.startTime)} - ${formatTimeWithOptions(schedule.endTime)}</td>
               <td>${schedule.courseCode} - ${schedule.courseName}</td>
               <td>${schedule.section || '-'}</td>
               <td>${schedule.room || '-'}</td>

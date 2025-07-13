@@ -35,6 +35,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SearchableSelect, SearchableSelectOption } from "@/components/ui/searchable-select";
+import { Autocomplete, AutocompleteOption } from "@/components/ui/autocomplete";
 import { Separator } from "@/components/ui/separator";
 import { 
   modalityOptions, 
@@ -53,7 +54,7 @@ import {
 import { useAcademicYears } from "../hooks/use-academic-years";
 import { useInstitutes } from "@/app/dashboard/institutes/hooks/use-institutes";
 import type { InstituteData } from "@/app/dashboard/institutes/data/schema";
-import { TIME_OPTIONS } from "@/lib/constants/time-slots";
+import { TIME_OPTIONS, convertTo12Hour } from "@/lib/constants/time-slots";
 
 // Local type definitions for the data returned by hooks
 interface CurriculumData {
@@ -240,12 +241,11 @@ export function EditScheduleDialog({
       }
       if (name === "courseId" && value.courseId) {
         // Auto-populate course units when course is selected
-        const selectedCourse = (courses as CourseData[]).find(c => c.id === value.courseId);
-        if (selectedCourse) {
-          if (selectedCourse.units !== undefined) form.setValue("units", selectedCourse.units);
-          if (selectedCourse.lec !== undefined) form.setValue("lec", selectedCourse.lec);
-          if (selectedCourse.lab !== undefined) form.setValue("lab", selectedCourse.lab);
-          if (selectedCourse.prep !== undefined) form.setValue("prep", selectedCourse.prep);
+        const selectedCourse = courses.find(c => c.value === value.courseId);
+        if (selectedCourse && selectedCourse.units !== undefined) {
+          form.setValue("units", selectedCourse.units);
+          // Note: lec, lab, prep are not available in CourseOption type
+          // They would need to be added to the API response if needed
         }
       }
     });
@@ -284,14 +284,14 @@ export function EditScheduleDialog({
       console.log("Cleaned values:", cleanedValues);
       
       // Find the names for display
-      const selectedFaculty = (faculty as FacultyData[]).find(
-        (f) => f.id === cleanedValues.facultyId
+      const selectedFaculty = faculty.find(
+        (f) => f.value === cleanedValues.facultyId
       );
-      const selectedRoom = (rooms as RoomData[]).find(
-        (r) => r.id === cleanedValues.roomId
+      const selectedRoom = rooms.find(
+        (r) => r.value === cleanedValues.roomId
       );
-      const selectedCourse = (courses as CourseData[]).find(
-        (c) => c.id === cleanedValues.courseId
+      const selectedCourse = courses.find(
+        (c) => c.value === cleanedValues.courseId
       );
 
       console.log("Selected entities:", {
@@ -309,14 +309,17 @@ export function EditScheduleDialog({
         setType: cleanedValues.setType?.toString().toUpperCase(),
         scheduleStatus: cleanedValues.scheduleStatus?.toString().toUpperCase(),
         // Entity names
-        facultyName: selectedFaculty?.name || "",
-        roomName: selectedRoom?.name || "",
-        courseName: selectedCourse?.name || "",
+        facultyName: selectedFaculty?.label || "",
+        roomName: selectedRoom?.label || "",
+        courseName: selectedCourse?.label || "",
         // Course details with fallbacks
         units: selectedCourse?.units || cleanedValues.units || 0,
-        lec: selectedCourse?.lec || cleanedValues.lec || 0,
-        lab: selectedCourse?.lab || cleanedValues.lab || 0,
-        prep: selectedCourse?.prep || cleanedValues.prep || 0,
+        lec: cleanedValues.lec || 0,
+        lab: cleanedValues.lab || 0,
+        prep: cleanedValues.prep || 0,
+        // Time slot display fields
+        timeSlotFrom: cleanedValues.timeFrom ? convertTo12Hour(cleanedValues.timeFrom) : undefined,
+        timeSlotTo: cleanedValues.timeTo ? convertTo12Hour(cleanedValues.timeTo) : undefined,
       };
 
       console.log("Final schedule data being sent:", scheduleData);
@@ -348,8 +351,8 @@ export function EditScheduleDialog({
     }
   }
 
-  // Convert options for searchable select
-  const curriculumOptions: SearchableSelectOption[] = curriculums.map((c) => ({
+  // Convert options for autocomplete
+  const curriculumOptions: AutocompleteOption[] = curriculums.map((c) => ({
     value: c.value,
     label: c.label,
     description: c.effectivity,
@@ -413,12 +416,27 @@ export function EditScheduleDialog({
                   <FormItem>
                     <FormLabel>Curriculum</FormLabel>
                     <FormControl>
-                      <SearchableSelect
+                      <Autocomplete
                         options={curriculumOptions}
                         value={field.value}
                         onValueChange={field.onChange}
                         placeholder="Select curriculum..."
+                        searchPlaceholder="Type to search curriculums..."
                         disabled={curriculumsLoading}
+                        loading={curriculumsLoading}
+                        renderOption={(option) => (
+                          <div className="flex flex-col">
+                            <span className="font-medium">{option.label}</span>
+                            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                              {option.description && <span>{option.description}</span>}
+                              {option.badge && (
+                                <span className="bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded text-xs">
+                                  {option.badge}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        )}
                       />
                     </FormControl>
                     <FormMessage />
@@ -522,45 +540,17 @@ export function EditScheduleDialog({
                   name="facultyId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Faculty</FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        value={field.value}
-                        disabled={facultyLoading}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue 
-                              placeholder={
-                                facultyLoading 
-                                  ? "Loading faculty..." 
-                                  : faculty && faculty.length === 0
-                                  ? "No faculty available"
-                                  : "Select a faculty member"
-                              } 
-                            />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {faculty && faculty.length > 0 ? (
-                            (faculty as FacultyData[]).map((f) => (
-                              <SelectItem key={f.id} value={f.id}>
-                                {f.name}
-                              </SelectItem>
-                            ))
-                          ) : (
-                            <SelectItem key="no-faculty" value="no-faculty" disabled>
-                              {facultyLoading ? "Loading..." : "No faculty found"}
-                            </SelectItem>
-                          )}
-                        </SelectContent>
-                      </Select>
+                      <FormLabel>Faculty (Optional)</FormLabel>
+                      <FormControl>
+                        <SearchableSelect
+                          options={facultyOptions}
+                          value={field.value}
+                          onValueChange={field.onChange}
+                          placeholder={facultyLoading ? "Loading faculty..." : "Select faculty member..."}
+                          disabled={facultyLoading}
+                        />
+                      </FormControl>
                       <FormMessage />
-                      {facultyLoading && (
-                        <p className="text-sm text-gray-500 mt-1">
-                          Loading faculty members...
-                        </p>
-                      )}
                     </FormItem>
                   )}
                 />
@@ -722,21 +712,16 @@ export function EditScheduleDialog({
                   name="roomId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Room</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value}>
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select room" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {(rooms as RoomData[]).map((room) => (
-                            <SelectItem key={room.id} value={room.id}>
-                              {room.name} ({room.roomNumber})
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <FormLabel>Room (Optional)</FormLabel>
+                      <FormControl>
+                        <SearchableSelect
+                          options={roomOptions}
+                          value={field.value}
+                          onValueChange={field.onChange}
+                          placeholder={roomsLoading ? "Loading rooms..." : "Select room..."}
+                          disabled={roomsLoading}
+                        />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}

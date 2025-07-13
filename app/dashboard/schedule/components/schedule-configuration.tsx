@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Combobox, ComboboxOption } from "@/components/ui/combobox";
 import { Label } from "@/components/ui/label";
 import { Loader2, Search } from "lucide-react";
 import { useCurriculumOptions } from "../hooks/use-dropdown-options";
@@ -13,6 +14,13 @@ export interface ScheduleConfig {
   curriculumId: string;
   academicYear: string;
   semester: string;
+  curriculumDetails?: {
+    name?: string;
+    instituteName?: string;
+    instituteShortName?: string;
+    programName?: string;
+    programShortName?: string;
+  };
 }
 
 interface ScheduleConfigurationProps {
@@ -36,18 +44,42 @@ export function ScheduleConfiguration({ onConfigurationComplete, compact = false
   const { data: curriculums = [], isLoading: curriculumsLoading } = useCurriculumOptions();
   const { data: academicYears = [], isLoading: yearsLoading } = useAcademicYears();
 
+  // Convert curriculum options for combobox
+  const curriculumComboboxOptions: ComboboxOption[] = curriculums.map((c) => ({
+    value: c.value,
+    label: c.instituteShortName && c.programShortName && c.effectivity
+      ? `${c.instituteShortName} - ${c.programShortName} AY ${c.effectivity}`
+      : c.label,
+    effectivity: c.effectivity,
+    programName: c.programName,
+    instituteShortName: c.instituteShortName,
+    programShortName: c.programShortName,
+    originalName: c.label, // Keep original name for additional context
+  }));
+
   const isValid = curriculumId && academicYear && semester;
 
   const handleGetSections = () => {
     if (!isValid) return;
     
     setIsLoading(true);
+    
+    // Find the selected curriculum to get its details
+    const selectedCurriculum = curriculums.find(c => c.value === curriculumId);
+    
     // Simulate loading
     setTimeout(() => {
       onConfigurationComplete({
         curriculumId,
         academicYear,
-        semester
+        semester,
+        curriculumDetails: selectedCurriculum ? {
+          name: selectedCurriculum.label,
+          instituteName: selectedCurriculum.instituteName,
+          instituteShortName: selectedCurriculum.instituteShortName,
+          programName: selectedCurriculum.programName,
+          programShortName: selectedCurriculum.programShortName,
+        } : undefined
       });
       setIsLoading(false);
     }, 300);
@@ -55,26 +87,33 @@ export function ScheduleConfiguration({ onConfigurationComplete, compact = false
 
   if (compact) {
     return (
-      <div className="grid grid-cols-1 md:grid-cols-[1fr_1fr_1fr_auto] gap-3 items-end">
+      <div className="grid grid-cols-1 md:grid-cols-[2fr_1fr_1fr_auto] gap-3 items-end">
         {/* Curriculum Selection */}
         <div className="space-y-1.5">
           <Label className="text-xs text-muted-foreground">Curriculum</Label>
-          <Select
+          <Combobox
+            options={curriculumComboboxOptions}
             value={curriculumId}
             onValueChange={setCurriculumId}
+            placeholder={curriculumsLoading ? "Loading..." : "Select curriculum..."}
+            searchPlaceholder="Search curriculum..."
             disabled={curriculumsLoading}
-          >
-            <SelectTrigger className="h-9">
-              <SelectValue placeholder={curriculumsLoading ? "Loading..." : "Select curriculum"} />
-            </SelectTrigger>
-            <SelectContent>
-              {curriculums.map((curriculum) => (
-                <SelectItem key={curriculum.value} value={curriculum.value}>
-                  {curriculum.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            className="h-9"
+            renderOption={(option) => (
+              <div className="flex flex-col">
+                <span className="font-medium">
+                  {option.instituteShortName && option.programShortName && option.effectivity
+                    ? `${option.instituteShortName} - ${option.programShortName} AY ${option.effectivity}`
+                    : option.label}
+                </span>
+                {option.programName && (
+                  <span className="text-xs text-muted-foreground">
+                    {option.programName}
+                  </span>
+                )}
+              </div>
+            )}
+          />
         </div>
 
         {/* Academic Year Selection */}
@@ -150,26 +189,32 @@ export function ScheduleConfiguration({ onConfigurationComplete, compact = false
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-[2fr_1fr_1fr] gap-4">
           {/* Curriculum Selection */}
           <div className="space-y-2">
             <Label htmlFor="curriculum">Curriculum</Label>
-            <Select
+            <Combobox
+              options={curriculumComboboxOptions}
               value={curriculumId}
               onValueChange={setCurriculumId}
+              placeholder={curriculumsLoading ? "Loading..." : "Select curriculum..."}
+              searchPlaceholder="Search curriculum..."
               disabled={curriculumsLoading}
-            >
-              <SelectTrigger id="curriculum">
-                <SelectValue placeholder={curriculumsLoading ? "Loading..." : "Select curriculum"} />
-              </SelectTrigger>
-              <SelectContent>
-                {curriculums.map((curriculum) => (
-                  <SelectItem key={curriculum.value} value={curriculum.value}>
-                    {curriculum.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              renderOption={(option) => (
+                <div className="flex flex-col">
+                  <span className="font-medium">
+                    {option.instituteShortName && option.programShortName && option.effectivity
+                      ? `${option.instituteShortName} - ${option.programShortName} AY ${option.effectivity}`
+                      : option.label}
+                  </span>
+                  {option.programName && (
+                    <span className="text-xs text-muted-foreground">
+                      {option.programName}
+                    </span>
+                  )}
+                </div>
+              )}
+            />
           </div>
 
           {/* Academic Year Selection */}

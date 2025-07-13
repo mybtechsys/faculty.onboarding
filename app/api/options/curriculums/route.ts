@@ -15,6 +15,9 @@ export const GET = withAPIHandler(async (req: NextRequest) => {
       id: curriculum.id,
       name: curriculum.name || `${curriculum.program?.name} - ${curriculum.effectivity}`,
       programName: curriculum.program?.name,
+      programShortName: curriculum.program?.shortName,
+      instituteShortName: curriculum.program?.institute?.shortName,
+      instituteName: curriculum.program?.institute?.name,
       effectivity: curriculum.effectivity
     }));
   }
@@ -24,6 +27,9 @@ export const GET = withAPIHandler(async (req: NextRequest) => {
       id: curriculum.id,
       name: curriculum.name || `${curriculum.program?.name} - ${curriculum.effectivity}`,
       programName: curriculum.program?.name,
+      programShortName: curriculum.program?.shortName,
+      instituteShortName: curriculum.program?.institute?.shortName,
+      instituteName: curriculum.program?.institute?.name,
       effectivity: curriculum.effectivity
     }));
   }

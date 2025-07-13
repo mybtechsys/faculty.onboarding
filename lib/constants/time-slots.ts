@@ -143,7 +143,7 @@ export function createTimeSlot(timeFrom: string, timeTo: string): string {
  * @param time24 - Time in 24-hour format like "08:00"
  * @returns Time in 12-hour format like "08:00 AM"
  */
-function convertTo12Hour(time24: string): string {
+export function convertTo12Hour(time24: string): string {
   const [hours, minutes] = time24.split(':');
   let hour12 = parseInt(hours, 10);
   const period = hour12 >= 12 ? 'PM' : 'AM';

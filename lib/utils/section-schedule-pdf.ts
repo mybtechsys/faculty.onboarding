@@ -2,6 +2,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { ScheduleView, ScheduleViewItem } from '@/lib/types/schedule';
 import { SectionData } from '@/app/dashboard/sections/data/schema';
+import { TIME_OPTIONS } from '@/lib/constants/time-slots';
 
 interface SectionSchedulePDFData {
   section: SectionData;
@@ -13,7 +14,7 @@ interface SectionSchedulePDFData {
   rightLogo?: string;
 }
 
-export function generateSectionSchedulePDF(data: SectionSchedulePDFData) {
+export async function generateSectionSchedulePDF(data: SectionSchedulePDFData) {
   const { section, scheduleView, institutionName, departmentName, programName, leftLogo, rightLogo } = data;
   
   // Create new PDF document
@@ -29,54 +30,52 @@ export function generateSectionSchedulePDF(data: SectionSchedulePDFData) {
   const margin = 20;
   const centerX = pageWidth / 2;
 
-  // Helper function to add logos
-  const addLogos = async () => {
-    const logoSize = 20;
-    const logoY = 10;
-    
-    // Left logo
-    if (leftLogo) {
-      try {
-        doc.addImage(leftLogo, 'PNG', margin, logoY, logoSize, logoSize);
-      } catch (error) {
-        console.error('Failed to add left logo:', error);
-        // Fallback to placeholder
-        doc.setLineWidth(0.5);
-        doc.rect(margin, logoY, logoSize, logoSize);
-        doc.setFontSize(8);
-        doc.text('LOGO', margin + logoSize/2, logoY + logoSize/2, { align: 'center' });
-      }
-    } else {
-      // Placeholder if no logo
-      doc.setLineWidth(0.5);
-      doc.rect(margin, logoY, logoSize, logoSize);
-      doc.setFontSize(8);
-      doc.text('LOGO', margin + logoSize/2, logoY + logoSize/2, { align: 'center' });
-    }
-    
-    // Right logo
-    if (rightLogo) {
-      try {
-        doc.addImage(rightLogo, 'PNG', pageWidth - margin - logoSize, logoY, logoSize, logoSize);
-      } catch (error) {
-        console.error('Failed to add right logo:', error);
-        // Fallback to placeholder
-        doc.setLineWidth(0.5);
-        doc.rect(pageWidth - margin - logoSize, logoY, logoSize, logoSize);
-        doc.setFontSize(8);
-        doc.text('LOGO', pageWidth - margin - logoSize/2, logoY + logoSize/2, { align: 'center' });
-      }
-    } else {
-      // Placeholder if no logo
-      doc.setLineWidth(0.5);
-      doc.rect(pageWidth - margin - logoSize, logoY, logoSize, logoSize);
-      doc.setFontSize(8);
-      doc.text('LOGO', pageWidth - margin - logoSize/2, logoY + logoSize/2, { align: 'center' });
+  // Helper function to convert image URL to base64
+  const getImageBase64 = async (url: string): Promise<string> => {
+    try {
+      // Convert relative URL to absolute URL
+      const absoluteUrl = url.startsWith('http') ? url : `${window.location.origin}${url}`;
+      const response = await fetch(absoluteUrl);
+      const blob = await response.blob();
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result as string);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    } catch (error) {
+      console.error(`Failed to load image ${url}:`, error);
+      return '';
     }
   };
 
-  // Add header with logos
-  addLogos();
+  // Add logos
+  const logoSize = 20;
+  const logoY = 10;
+  
+  // Left logo
+  if (leftLogo) {
+    try {
+      const leftLogoBase64 = await getImageBase64(leftLogo);
+      if (leftLogoBase64) {
+        doc.addImage(leftLogoBase64, 'PNG', margin, logoY, logoSize, logoSize);
+      }
+    } catch (error) {
+      console.error('Failed to add left logo:', error);
+    }
+  }
+  
+  // Right logo
+  if (rightLogo) {
+    try {
+      const rightLogoBase64 = await getImageBase64(rightLogo);
+      if (rightLogoBase64) {
+        doc.addImage(rightLogoBase64, 'PNG', pageWidth - margin - logoSize, logoY, logoSize, logoSize);
+      }
+    } catch (error) {
+      console.error('Failed to add right logo:', error);
+    }
+  }
 
   // Add institution header - more compact
   doc.setFontSize(12);
@@ -265,13 +264,14 @@ function addWeeklyScheduleGrid(doc: jsPDF, schedules: ScheduleViewItem[], startY
 }
 
 function generateTimeSlots(): string[] {
-  const slots = [];
-  for (let hour = 7; hour <= 18; hour++) {
-    slots.push(`${hour.toString().padStart(2, '0')}:00`);
-    if (hour < 18) {
-      slots.push(`${hour.toString().padStart(2, '0')}:30`);
-    }
-  }
+  // Get time slots from TIME_OPTIONS to ensure consistent formatting
+  const slots = TIME_OPTIONS
+    .filter(opt => {
+      const hour = parseInt(opt.value.split(':')[0]);
+      return hour >= 7 && hour <= 18;
+    })
+    .map(opt => opt.label);
+  
   return slots;
 }
 
@@ -279,7 +279,11 @@ function findScheduleForSlot(schedules: ScheduleViewItem[], day: string, timeSlo
   return schedules.find(schedule => {
     if (schedule.day.toLowerCase() !== day.toLowerCase()) return false;
     
-    const slotTime = timeSlot.replace(':', '');
+    // Convert the formatted time slot back to 24-hour format for comparison
+    const timeOption = TIME_OPTIONS.find(opt => opt.label === timeSlot);
+    if (!timeOption) return false;
+    
+    const slotTime = timeOption.value.replace(':', '');
     const scheduleStart = schedule.startTime.replace(':', '');
     const scheduleEnd = schedule.endTime.replace(':', '');
     
@@ -311,13 +315,21 @@ function mapDayAbbreviation(day: string): string {
 }
 
 function formatTimeRange(startTime: string, endTime: string): string {
-  const formatTime = (time: string) => {
-    const [hours, minutes] = time.split(':');
-    const hour = parseInt(hours);
-    const ampm = hour >= 12 ? 'PM' : 'AM';
-    const displayHour = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
-    return `${displayHour}:${minutes} ${ampm}`;
-  };
+  // Use TIME_OPTIONS to get the formatted time labels
+  const startOption = TIME_OPTIONS.find(opt => opt.value === startTime);
+  const endOption = TIME_OPTIONS.find(opt => opt.value === endTime);
   
-  return `${formatTime(startTime)} - ${formatTime(endTime)}`;
+  const startLabel = startOption ? startOption.label : formatTimeFallback(startTime);
+  const endLabel = endOption ? endOption.label : formatTimeFallback(endTime);
+  
+  return `${startLabel} - ${endLabel}`;
+}
+
+// Fallback function if time not found in TIME_OPTIONS
+function formatTimeFallback(time: string): string {
+  const [hours, minutes] = time.split(':');
+  const hour = parseInt(hours);
+  const ampm = hour >= 12 ? 'PM' : 'AM';
+  const displayHour = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
+  return `${displayHour.toString().padStart(2, '0')}:${minutes} ${ampm}`;
 }

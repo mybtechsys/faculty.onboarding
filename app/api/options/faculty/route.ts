@@ -13,16 +13,16 @@ export const GET = withAPIHandler(async (req: NextRequest) => {
   if (data?.data?.content && Array.isArray(data.data.content)) {
     options = data.data.content.map((faculty: any) => ({
       id: faculty.id,
-      name: `${faculty.firstName} ${faculty.lastName}`,
-      accountType: faculty.accountType
+      name: faculty.name || 'Unknown Faculty',
+      accountType: faculty.type || faculty.designation || faculty.accountType
     }));
   }
   // Handle direct array response
   else if (data?.data && Array.isArray(data.data)) {
     options = data.data.map((faculty: any) => ({
       id: faculty.id,
-      name: `${faculty.firstName} ${faculty.lastName}`,
-      accountType: faculty.accountType
+      name: faculty.name || 'Unknown Faculty',
+      accountType: faculty.type || faculty.designation || faculty.accountType
     }));
   }
   
