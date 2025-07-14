@@ -43,6 +43,14 @@ interface RoomTableProps {
   toggleStatusMutation?: any;
   onDelete: (id: string) => void;
   isLoading?: boolean;
+  pagination?: {
+    currentPage: number;
+    totalPages: number;
+    totalElements: number;
+    pageSize: number;
+    onPageChange: (page: number) => void;
+    onPageSizeChange: (size: number) => void;
+  };
 }
 
 export function RoomTable({
@@ -52,6 +60,7 @@ export function RoomTable({
   toggleStatusMutation,
   onDelete,
   isLoading = false,
+  pagination,
 }: RoomTableProps) {
   const router = useRouter();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -319,6 +328,7 @@ export function RoomTable({
         ]}
         onExport={handleExport}
         isLoading={isLoading}
+        pagination={pagination}
       />
 
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

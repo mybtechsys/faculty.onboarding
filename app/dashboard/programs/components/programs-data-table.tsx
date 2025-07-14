@@ -187,6 +187,10 @@ export function ProgramsDataTable<TData, TValue>({
           table={table}
           onPageChange={onPageChange}
           onPageSizeChange={onPageSizeChange}
+          currentPage={data?.number || 0}
+          totalPages={data?.totalPages || 0}
+          totalElements={data?.totalElements || 0}
+          pageSize={data?.size || 10}
         />
       )}
     </div>

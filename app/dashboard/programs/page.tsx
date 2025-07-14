@@ -60,14 +60,9 @@ export default function ProgramsPage() {
   }, [error]);
 
   // Function to add a new program
-  const handleAddProgram = async (program: Omit<ProgramData, "id">) => {
+  const handleAddProgram = async (program: CreateProgramRequest) => {
     try {
-      // Ensure instituteId is required for creation
-      const createData: CreateProgramRequest = {
-        ...program,
-        instituteId: program.instituteId || "", // Provide default empty string if not provided
-      };
-      await createProgramMutation.mutateAsync(createData);
+      await createProgramMutation.mutateAsync(program);
       setIsAddDialogOpen(false);
       toast.success("Program added successfully");
     } catch (error: any) {
@@ -80,15 +75,11 @@ export default function ProgramsPage() {
   };
 
   // Function to edit a program
-  const handleEditProgram = async (updatedProgram: ProgramData) => {
+  const handleEditProgram = async (updateData: UpdateProgramRequest) => {
+    if (!selectedProgram) return;
     try {
-      // Ensure instituteId is required for update
-      const updateData: UpdateProgramRequest = {
-        ...updatedProgram,
-        instituteId: updatedProgram.instituteId || "", // Provide default empty string if not provided
-      };
       await updateProgramMutation.mutateAsync({
-        id: updatedProgram.id,
+        id: selectedProgram.id,
         data: updateData,
       });
       setIsEditDialogOpen(false);

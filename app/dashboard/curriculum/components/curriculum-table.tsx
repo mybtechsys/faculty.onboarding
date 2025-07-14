@@ -100,7 +100,7 @@ export function CurriculumTable({
   const handleExport = (data: CurriculumData[]) => {
     const exportData = data.map(({ id, createdAt, updatedAt, ...rest }) => ({
       ...rest,
-      program: rest.program.name,
+      program: rest.program?.name || 'Unknown Program',
     }));
     exportToCSV(exportData, `curriculum-export-${new Date().toISOString().split('T')[0]}`, [
       { key: "program", label: "Program" },
@@ -131,8 +131,8 @@ export function CurriculumTable({
       cell: ({ row }) => {
         const curriculum = row.original;
         return (
-          <StatusSwitch
-            checked={curriculum.status === "ACTIVE"}
+                                <StatusSwitch
+            checked={curriculum.status?.toUpperCase() === "ACTIVE"}
             onToggle={() => onToggleStatus(curriculum.id)}
             mutationFn={
               toggleStatusMutation
@@ -140,7 +140,7 @@ export function CurriculumTable({
                 : undefined
             }
             id={`status-switch-${curriculum.id}`}
-            entityName={`${curriculum.program.name} - ${curriculum.effectivity}`}
+            entityName={`${curriculum.program?.name || 'Unknown Program'} - ${curriculum.effectivity}`}
           />
         );
       },
@@ -221,7 +221,7 @@ export function CurriculumTable({
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             <AlertDialogDescription>
               This action cannot be undone. This will permanently delete the
-              curriculum for "{curriculumToDelete?.program.name}" with effectivity "{curriculumToDelete?.effectivity}".
+              curriculum for "{curriculumToDelete?.program?.name || 'Unknown Program'}" with effectivity "{curriculumToDelete?.effectivity}".
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

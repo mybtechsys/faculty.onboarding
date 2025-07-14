@@ -123,14 +123,14 @@ export function UserTable({
       cell: ({ row }) => {
         const role = row.getValue("role") as string;
         const roleColors = {
-          admin: "destructive",
-          faculty: "default",
-          staff: "secondary",
-          user: "outline",
+          ADMIN: "destructive",
+          FACULTY: "default",
+          STAFF: "secondary",
+          USER: "outline",
         } as const;
         return (
           <Badge variant={roleColors[role as keyof typeof roleColors] || "outline"}>
-            {role.charAt(0).toUpperCase() + role.slice(1)}
+            {role.charAt(0).toUpperCase() + role.slice(1).toLowerCase()}
           </Badge>
         );
       },
@@ -162,10 +162,10 @@ export function UserTable({
                   <div className="flex items-center gap-2">
                     <Badge 
                       variant={
-                        statusOption.value === "active" ? "default" :
-                        statusOption.value === "inactive" ? "secondary" :
-                        statusOption.value === "pending" ? "outline" :
-                        statusOption.value === "suspended" ? "destructive" :
+                        statusOption.value === "ACTIVE" ? "default" :
+                        statusOption.value === "INACTIVE" ? "secondary" :
+                        statusOption.value === "PENDING" ? "outline" :
+                        statusOption.value === "SUSPENDED" ? "destructive" :
                         "outline"
                       }
                       className="h-2 w-2 rounded-full p-0"

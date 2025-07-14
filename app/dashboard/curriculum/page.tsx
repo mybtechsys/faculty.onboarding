@@ -73,7 +73,7 @@ export default function CurriculumPage() {
   const handleEditCurriculum = async (updatedCurriculum: CurriculumData) => {
     try {
       const formData: CurriculumFormData = {
-        programId: updatedCurriculum.program.id,
+        programId: updatedCurriculum.program?.id || "",
         effectivity: updatedCurriculum.effectivity,
         status: updatedCurriculum.status,
       };

@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import type { RoomData } from "../data/schema";
 import { useInstitutes } from "@/app/dashboard/institutes/hooks/use-institutes";
+import type { InstituteData } from "@/app/dashboard/institutes/data/schema";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -47,7 +48,7 @@ const formSchema = z.object({
   location: z.string().max(200).optional(),
   institutePrimaryId: z.string().optional(),
   instituteSecondaryId: z.string().optional(),
-  status: z.enum(["ACTIVE", "INACTIVE"]).default("ACTIVE"),
+  status: z.enum(["ACTIVE", "INACTIVE"]),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -196,14 +197,11 @@ export function AddRoomDialog({
                       <Input
                         type="number"
                         placeholder="30"
-                        {...field}
-                        onChange={(e) =>
-                          field.onChange(
-                            e.target.value
-                              ? parseInt(e.target.value)
-                              : undefined
-                          )
-                        }
+                        value={field.value || ""}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          field.onChange(value ? parseInt(value) : undefined);
+                        }}
                       />
                     </FormControl>
                     <FormDescription>
@@ -280,7 +278,7 @@ export function AddRoomDialog({
                       </FormControl>
                       <SelectContent>
                         <SelectItem value="none">None</SelectItem>
-                        {institutes?.map((institute) => (
+                        {institutes?.map((institute: InstituteData) => (
                           <SelectItem key={institute.id} value={institute.id}>
                             {institute.name}
                           </SelectItem>
@@ -309,7 +307,7 @@ export function AddRoomDialog({
                       </FormControl>
                       <SelectContent>
                         <SelectItem value="none">None</SelectItem>
-                        {institutes?.map((institute) => (
+                        {institutes?.map((institute: InstituteData) => (
                           <SelectItem key={institute.id} value={institute.id}>
                             {institute.name}
                           </SelectItem>

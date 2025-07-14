@@ -53,7 +53,7 @@ export function ScheduleViewerFilters({ onFilterChange, defaultFilter }: Schedul
   ];
   
   const { 
-    academicYears, 
+    data: academicYears, 
     isLoading: yearsLoading 
   } = useAcademicYears();
 

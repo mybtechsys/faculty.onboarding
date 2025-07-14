@@ -48,8 +48,8 @@ const formSchema = z.object({
   code: z.string().optional(),
   position: z.string().optional(),
   institute: z.string().optional(),
-  role: z.enum(["admin", "faculty", "staff", "user"]),
-  status: z.enum(["active", "inactive", "pending", "suspended"]),
+  role: z.enum(["ADMIN", "FACULTY", "STAFF", "USER"]),
+  status: z.enum(["ACTIVE", "INACTIVE", "PENDING", "SUSPENDED"]),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -79,8 +79,8 @@ export function AddUserDialog({
       code: "",
       position: "",
       institute: "",
-      role: "user",
-      status: "active",
+      role: "USER",
+      status: "ACTIVE",
     },
   });
 

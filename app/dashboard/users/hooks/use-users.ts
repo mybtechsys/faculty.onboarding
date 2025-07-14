@@ -13,12 +13,12 @@ const QUERY_KEY = ["users"];
 
 // Transform backend status to frontend format
 const transformStatus = (status: string): UserData["status"] => {
-  return status.toLowerCase() as UserData["status"];
+  return status.toUpperCase() as UserData["status"];
 };
 
 // Transform backend role to frontend format
 const transformRole = (role: string): UserData["role"] => {
-  return role.toLowerCase() as UserData["role"];
+  return role.toUpperCase() as UserData["role"];
 };
 
 // Transform user data from backend to frontend format
@@ -85,12 +85,7 @@ export function useCreateUser() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (newUser: CreateUserRequest) => {
-      const payload = {
-        ...newUser,
-        status: newUser.status.toUpperCase(),
-        role: newUser.role.toUpperCase(),
-      };
-      const { data } = await api.post(BASE_URL, payload);
+      const { data } = await api.post(BASE_URL, newUser);
       return data;
     },
     onSuccess: () => {
@@ -118,12 +113,7 @@ export function useUpdateUser() {
       id: string;
       data: UpdateUserRequest;
     }) => {
-      const payload = {
-        ...data,
-        status: data.status?.toUpperCase(),
-        role: data.role?.toUpperCase(),
-      };
-      const response = await api.put(`${BASE_URL}/${id}`, payload);
+      const response = await api.put(`${BASE_URL}/${id}`, data);
       return response.data;
     },
     onSuccess: () => {

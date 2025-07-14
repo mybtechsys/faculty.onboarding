@@ -78,9 +78,9 @@ export function ScheduleGrid({
       {schedules.map((schedule) => {
         const statusColor = 
           schedule.scheduleStatus === "CREATED" ? "default" :
-          schedule.scheduleStatus === "FINAL" ? "success" :
+          schedule.scheduleStatus === "FINAL" ? "secondary" :
           schedule.scheduleStatus === "CANCELLED" ? "destructive" :
-          "secondary";
+          "outline";
 
         return (
           <Card key={schedule.id} className="relative hover:shadow-md transition-shadow">

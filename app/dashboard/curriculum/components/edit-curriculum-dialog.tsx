@@ -66,7 +66,7 @@ export function EditCurriculumDialog({
     resolver: zodResolver(formSchema),
     defaultValues: {
       id: curriculum.id,
-      programId: curriculum.program.id,
+      programId: curriculum.program?.id || "",
       effectivity: curriculum.effectivity,
       status: curriculum.status?.toLowerCase() as "ACTIVE" | "INACTIVE" || "ACTIVE",
     },
@@ -76,7 +76,7 @@ export function EditCurriculumDialog({
   useEffect(() => {
     form.reset({
       id: curriculum.id,
-      programId: curriculum.program.id,
+      programId: curriculum.program?.id || "",
       effectivity: curriculum.effectivity,
       status: curriculum.status?.toLowerCase() as "ACTIVE" | "INACTIVE" || "ACTIVE",
     });

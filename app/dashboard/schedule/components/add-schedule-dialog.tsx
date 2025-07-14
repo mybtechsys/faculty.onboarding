@@ -258,12 +258,9 @@ export function AddScheduleDialog({
       }
       if (name === "courseId" && value.courseId) {
         // Auto-populate course units when course is selected
-        const selectedCourse = (courses as CourseData[]).find(c => c.id === value.courseId);
+        const selectedCourse = courses.find(c => c.value === value.courseId);
         if (selectedCourse) {
           if (selectedCourse.units !== undefined) form.setValue("units", selectedCourse.units);
-          if (selectedCourse.lec !== undefined) form.setValue("lec", selectedCourse.lec);
-          if (selectedCourse.lab !== undefined) form.setValue("lab", selectedCourse.lab);
-          if (selectedCourse.prep !== undefined) form.setValue("prep", selectedCourse.prep);
         }
       }
     });
@@ -307,14 +304,14 @@ export function AddScheduleDialog({
       console.log("Cleaned values:", cleanedValues);
       
       // Find the names for display
-      const selectedFaculty = (faculty as FacultyData[]).find(
-        (f) => f.id === cleanedValues.facultyId
+      const selectedFaculty = faculty.find(
+        (f) => f.value === cleanedValues.facultyId
       );
-      const selectedRoom = (rooms as RoomData[]).find(
-        (r) => r.id === cleanedValues.roomId
+      const selectedRoom = rooms.find(
+        (r) => r.value === cleanedValues.roomId
       );
-      const selectedCourse = (courses as CourseData[]).find(
-        (c) => c.id === cleanedValues.courseId
+      const selectedCourse = courses.find(
+        (c) => c.value === cleanedValues.courseId
       );
 
       console.log("Selected entities:", {
@@ -332,14 +329,14 @@ export function AddScheduleDialog({
         setType: cleanedValues.setType?.toString().toUpperCase(),
         scheduleStatus: cleanedValues.scheduleStatus?.toString().toUpperCase(),
         // Entity names
-        facultyName: selectedFaculty?.name || "",
-        roomName: selectedRoom?.name || "",
-        courseName: selectedCourse?.name || "",
+        facultyName: selectedFaculty?.label || "",
+        roomName: selectedRoom?.label || "",
+        courseName: selectedCourse?.label || "",
         // Course details with fallbacks
         units: selectedCourse?.units || cleanedValues.units || 0,
-        lec: selectedCourse?.lec || cleanedValues.lec || 0,
-        lab: selectedCourse?.lab || cleanedValues.lab || 0,
-        prep: selectedCourse?.prep || cleanedValues.prep || 0,
+        lec: cleanedValues.lec || 0,
+        lab: cleanedValues.lab || 0,
+        prep: cleanedValues.prep || 0,
         // Time slot display fields
         timeSlotFrom: cleanedValues.timeFrom ? convertTo12Hour(cleanedValues.timeFrom) : undefined,
         timeSlotTo: cleanedValues.timeTo ? convertTo12Hour(cleanedValues.timeTo) : undefined,
@@ -390,7 +387,9 @@ export function AddScheduleDialog({
       console.log("============================");
 
       // Call the parent's onAdd function
-      await onAdd(scheduleData);
+      if (onAdd) {
+        await onAdd(scheduleData);
+      }
       setSubmitStatus({ 
         type: 'success', 
         message: 'Schedule created successfully!' 
@@ -634,9 +633,9 @@ export function AddScheduleDialog({
                         </FormControl>
                         <SelectContent>
                           {faculty && faculty.length > 0 ? (
-                            (faculty as FacultyData[]).map((f) => (
-                              <SelectItem key={f.id} value={f.id}>
-                                {f.name}
+                            faculty.map((f) => (
+                              <SelectItem key={f.value} value={f.value}>
+                                {f.label}
                               </SelectItem>
                             ))
                           ) : (
@@ -836,9 +835,9 @@ export function AddScheduleDialog({
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {(rooms as RoomData[]).map((room) => (
-                            <SelectItem key={room.id} value={room.id}>
-                              {room.name} ({room.roomNumber})
+                          {rooms.map((room) => (
+                            <SelectItem key={room.value} value={room.value}>
+                              {room.label}
                             </SelectItem>
                           ))}
                         </SelectContent>

@@ -69,7 +69,14 @@ export default function CoursesPage() {
   }, [error]);
 
   // Function to add a new course
-  const handleAddCourse = async (course: Omit<CourseData, "id">) => {
+  const handleAddCourse = async (course: {
+    type: string;
+    status: "ACTIVE" | "INACTIVE";
+    curriculumId: string;
+    subjectId: string;
+    yearLevel?: string;
+    semester?: string;
+  }) => {
     try {
       await createCourseMutation.mutateAsync(course);
       setIsAddDialogOpen(false);
@@ -84,7 +91,15 @@ export default function CoursesPage() {
   };
 
   // Function to edit a course
-  const handleEditCourse = async (updatedCourse: CourseData) => {
+  const handleEditCourse = async (updatedCourse: {
+    id: string;
+    type: string;
+    status: "ACTIVE" | "INACTIVE";
+    curriculumId: string;
+    subjectId: string;
+    yearLevel?: string;
+    semester?: string;
+  }) => {
     try {
       await updateCourseMutation.mutateAsync({
         id: updatedCourse.id,

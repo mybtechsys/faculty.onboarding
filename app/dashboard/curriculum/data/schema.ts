@@ -6,3 +6,5 @@ export type {
   CurriculumResponse,
   CurriculumListResponse
 } from "@/lib/types";
+
+export type { CurriculumFormData } from "@/lib/validations/schemas";

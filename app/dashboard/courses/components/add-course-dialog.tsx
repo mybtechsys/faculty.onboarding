@@ -240,7 +240,7 @@ export function AddCourseDialog({
                   name="yearLevel"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Year Level (Optional)</FormLabel>
+                      <FormLabel>Year Level</FormLabel>
                       <Select
                         onValueChange={field.onChange}
                         defaultValue={field.value}
@@ -267,7 +267,7 @@ export function AddCourseDialog({
                   name="semester"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Semester (Optional)</FormLabel>
+                      <FormLabel>Semester </FormLabel>
                       <Select
                         onValueChange={field.onChange}
                         defaultValue={field.value}

@@ -47,8 +47,8 @@ const formSchema = z.object({
   code: z.string().optional(),
   position: z.string().optional(),
   institute: z.string().optional(),
-  role: z.enum(["admin", "faculty", "staff", "user"]),
-  status: z.enum(["active", "inactive", "pending", "suspended"]),
+  role: z.enum(["ADMIN", "FACULTY", "STAFF", "USER"]),
+  status: z.enum(["ACTIVE", "INACTIVE", "PENDING", "SUSPENDED"]),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -80,8 +80,8 @@ export function EditUserDialog({
       code: user.code || "",
       position: user.position || "",
       institute: user.institute || "",
-      role: user.role,
-      status: user.status,
+      role: user.role as "ADMIN" | "FACULTY" | "STAFF" | "USER",
+      status: user.status as "ACTIVE" | "INACTIVE" | "PENDING" | "SUSPENDED",
     },
   });
 
@@ -96,8 +96,8 @@ export function EditUserDialog({
       code: user.code || "",
       position: user.position || "",
       institute: user.institute || "",
-      role: user.role,
-      status: user.status,
+      role: user.role as "ADMIN" | "FACULTY" | "STAFF" | "USER",
+      status: user.status as "ACTIVE" | "INACTIVE" | "PENDING" | "SUSPENDED",
     });
   }, [form, user]);
 

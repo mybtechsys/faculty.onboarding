@@ -49,7 +49,7 @@ type FormValues = z.infer<typeof formSchema>;
 interface AddInstituteDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onAdd: (institute: Omit<InstituteData, "id">) => void;
+  onAdd: (institute: FormValues) => void;
   isLoading?: boolean;
 }
 

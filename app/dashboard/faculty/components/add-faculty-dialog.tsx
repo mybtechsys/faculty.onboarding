@@ -395,7 +395,7 @@ export function AddFacultyDialog({
                         ))
                       ) : (
                         !isLoadingProgramDirectors && (
-                          <SelectItem value="" disabled>
+                          <SelectItem value="no-directors" disabled>
                             {directorsError ? "Error loading directors" : "No program directors found"}
                           </SelectItem>
                         )

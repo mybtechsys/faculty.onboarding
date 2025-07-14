@@ -409,7 +409,7 @@ export function EditFacultyDialog({
                       ) : programDirectors.length > 0 ? (
                         programDirectors.map((director) => (
                           <SelectItem key={director.id} value={director.name}>
-                            {director.name} - {director.officePrimary}
+                            {director.name} - {director.institutePrimary?.shortName || director.institutePrimary?.name || 'No Institute'}
                           </SelectItem>
                         ))
                       ) : (

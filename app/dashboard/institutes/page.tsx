@@ -91,7 +91,12 @@ export default function InstitutesPage() {
   };
 
   // Function to add a new institute
-  const handleAddInstitute = async (institute: Omit<InstituteData, "id">) => {
+  const handleAddInstitute = async (institute: {
+    name: string;
+    shortName: string;
+    location: string;
+    status: "ACTIVE" | "INACTIVE";
+  }) => {
     try {
       await createInstituteMutation.mutateAsync(institute);
       setIsAddDialogOpen(false);

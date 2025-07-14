@@ -10,7 +10,7 @@ import { RoomTable } from "./components/room-table";
 import { AddRoomDialog } from "./components/add-room-dialog";
 import { EditRoomDialog } from "./components/edit-room-dialog";
 import {
-  useRooms,
+  useRoomsPaginated,
   useCreateRoom,
   useUpdateRoom,
   useDeleteRoom,
@@ -22,10 +22,23 @@ export default function RoomsPage() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedRoom, setSelectedRoom] = useState<RoomData | null>(null);
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(10);
   const router = useRouter();
 
   // React Query hooks
-  const { data: rooms = [], isLoading, error } = useRooms();
+  const { 
+    data: paginatedData, 
+    isLoading, 
+    error 
+  } = useRoomsPaginated({ 
+    page, 
+    size: pageSize 
+  });
+  
+  const rooms = (paginatedData?.content || []) as RoomData[];
+  const totalPages = paginatedData?.totalPages || 0;
+  const totalElements = paginatedData?.totalElements || 0;
   const createRoomMutation = useCreateRoom();
   const updateRoomMutation = useUpdateRoom();
   const deleteRoomMutation = useDeleteRoom();
@@ -40,7 +53,7 @@ export default function RoomsPage() {
   }, [error]);
 
   // Function to add a new room
-  const handleAddRoom = async (room: Omit<RoomData, "id">) => {
+  const handleAddRoom = async (room: Omit<RoomData, "id" | "createdAt" | "updatedAt" | "institutePrimary" | "instituteSecondary">) => {
     try {
       await createRoomMutation.mutateAsync(room);
       setIsAddDialogOpen(false);
@@ -121,6 +134,14 @@ export default function RoomsPage() {
         toggleStatusMutation={toggleStatusMutation}
         onDelete={handleDeleteRoom}
         isLoading={isLoading}
+        pagination={{
+          currentPage: page,
+          totalPages,
+          totalElements,
+          pageSize,
+          onPageChange: setPage,
+          onPageSizeChange: setPageSize,
+        }}
       />
 
       <AddRoomDialog

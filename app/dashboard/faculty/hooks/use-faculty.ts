@@ -149,7 +149,10 @@ function mapFrontendTypeToBackend(frontendType: string): string {
 export function useProgramDirectors() {
   return useQuery({
     queryKey: [FACULTY_ENDPOINT, "program-directors"],
-    queryFn: () => apiClient.get<FacultyData[]>(`/${FACULTY_ENDPOINT}/program-directors`),
+    queryFn: async () => {
+      const response = await apiClient.get<{ success: boolean; data: FacultyData[]; message: string }>(`/${FACULTY_ENDPOINT}/program-directors`);
+      return response.data;
+    },
     staleTime: 5 * 60 * 1000,
   });
 }
