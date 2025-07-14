@@ -132,7 +132,7 @@ export function CurriculumTable({
         const curriculum = row.original;
         return (
           <StatusSwitch
-            checked={curriculum.status === "active"}
+            checked={curriculum.status === "ACTIVE"}
             onToggle={() => onToggleStatus(curriculum.id)}
             mutationFn={
               toggleStatusMutation

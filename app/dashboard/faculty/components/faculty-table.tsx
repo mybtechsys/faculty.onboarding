@@ -5,11 +5,9 @@ import { useRouter } from "next/navigation";
 import { ColumnDef } from "@tanstack/react-table";
 import {
   Edit,
-  Eye,
   MoreHorizontal,
   Trash2,
   ArrowUpDown,
-  Calendar,
 } from "lucide-react";
 import type { FacultyData } from "../data/schema";
 
@@ -221,18 +219,6 @@ export function FacultyTable({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem
-                onClick={() =>
-                  router.push(`/dashboard/faculty/${faculty.id}/schedule`)
-                }
-              >
-                <Calendar className="mr-2 h-4 w-4" />
-                View Schedule
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => onView(faculty)}>
-                <Eye className="mr-2 h-4 w-4" />
-                View Details
-              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onEdit(faculty)}>
                 <Edit className="mr-2 h-4 w-4" />
                 Edit

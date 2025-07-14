@@ -72,15 +72,15 @@ export function ScheduleTable({
                 <TableCell>
                   <div className="flex items-center gap-2">
                     <Switch
-                      checked={schedule.status === "active"}
+                      checked={schedule.status === "ACTIVE"}
                       onCheckedChange={() => onToggleStatus(schedule.id)}
                     />
                     <Badge
                       variant={
-                        schedule.status === "active" ? "default" : "secondary"
+                        schedule.status === "ACTIVE" ? "default" : "secondary"
                       }
                     >
-                      {schedule.status === "active" ? "Active" : "Inactive"}
+                      {schedule.status === "ACTIVE" ? "Active" : "Inactive"}
                     </Badge>
                   </div>
                 </TableCell>

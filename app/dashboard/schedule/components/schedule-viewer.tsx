@@ -8,9 +8,9 @@ import { useScheduleViewer, type ScheduleViewerFilters } from "../hooks/use-sche
 import { ScheduleViewerFilters as FilterComponent, type ScheduleViewerFilter } from "./schedule-viewer-filters";
 import { ScheduleTimeGrid } from "./schedule-time-grid";
 import { EditScheduleDialog } from "./edit-schedule-dialog";
-import { useDeleteSchedule } from "../hooks/use-schedules";
+import { useDeleteSchedule, useUpdateSchedule } from "../hooks/use-schedules";
 import { toast } from "sonner";
-import type { ScheduleData } from "../data/schema";
+import type { ScheduleData, UpdateScheduleRequest } from "../data/schema";
 import {
   Dialog,
   DialogContent,
@@ -40,6 +40,7 @@ export function ScheduleViewer() {
 
   const { data: schedules = [], isLoading, error } = useScheduleViewer(queryFilters);
   const deleteScheduleMutation = useDeleteSchedule();
+  const updateScheduleMutation = useUpdateSchedule();
 
   // Handle schedule click
   const handleScheduleClick = (schedule: ScheduleData) => {
@@ -51,6 +52,22 @@ export function ScheduleViewer() {
     if (selectedSchedule) {
       setShowEditDialog(true);
       setSelectedSchedule(null);
+    }
+  };
+
+  // Handle update
+  const handleUpdate = async (updatedSchedule: UpdateScheduleRequest) => {
+    if (!selectedSchedule) return;
+
+    try {
+      await updateScheduleMutation.mutateAsync({
+        id: selectedSchedule.id,
+        data: updatedSchedule,
+      });
+      toast.success("Schedule updated successfully");
+      setShowEditDialog(false);
+    } catch (error: any) {
+      toast.error(error.message || "Failed to update schedule");
     }
   };
 
@@ -216,6 +233,8 @@ export function ScheduleViewer() {
           open={showEditDialog}
           onOpenChange={setShowEditDialog}
           schedule={selectedSchedule}
+          onUpdate={handleUpdate}
+          isLoading={updateScheduleMutation.isPending}
         />
       )}
 

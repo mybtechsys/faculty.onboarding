@@ -1,0 +1,115 @@
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api";
+
+export interface DashboardStats {
+  totalFaculty: number;
+  activeFaculty: number;
+  totalPrograms: number;
+  activePrograms: number;
+  totalCourses: number;
+  totalSections: number;
+  activeSections: number;
+  totalRooms: number;
+  totalSchedules: number;
+  totalSubjects: number;
+  totalUsers: number;
+  totalInstitutes: number;
+  facultyByType: {
+    FULL_TIME: number;
+    PART_TIME: number;
+    GUEST_LECTURER: number;
+    PERMANENT: number;
+    CASUAL: number;
+  };
+  facultyByDegree: {
+    DOCTORATE: number;
+    MASTERS: number;
+    UNDERGRADUATE: number;
+  };
+  topInstitutes: Array<{
+    id: string;
+    name: string;
+    shortName: string;
+    programCount: number;
+    facultyCount: number;
+  }>;
+  performanceMetrics: {
+    studentRetention: number;
+    graduateEmployment: number;
+    roomUtilization: number;
+    budgetUtilized: number;
+  };
+  scheduleProgress: {
+    finalized: number;
+    created: number;
+    forwarded: number;
+  };
+}
+
+export interface DashboardTrends {
+  facultyGrowth: Array<{
+    month: string;
+    count: number;
+  }>;
+  enrollmentTrends: Array<{
+    month: string;
+    btech: number;
+    ie: number;
+    total: number;
+  }>;
+  completionRates: {
+    lastMonth: number;
+    thisMonth: number;
+    trend: number;
+  };
+}
+
+export interface DashboardActivities {
+  recentActivities: Array<{
+    type: string;
+    title: string;
+    description: string;
+    timestamp: string;
+    icon: string;
+  }>;
+  upcomingEvents: Array<{
+    title: string;
+    description: string;
+    date: string;
+    icon: string;
+    type: string;
+  }>;
+}
+
+export const useDashboardStats = () => {
+  return useQuery({
+    queryKey: ["dashboard", "stats"],
+    queryFn: async () => {
+      const response = await api.get<DashboardStats>("/dashboard/stats");
+      return response.data;
+    },
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+};
+
+export const useDashboardTrends = () => {
+  return useQuery({
+    queryKey: ["dashboard", "trends"],
+    queryFn: async () => {
+      const response = await api.get<DashboardTrends>("/dashboard/trends");
+      return response.data;
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+};
+
+export const useDashboardActivities = () => {
+  return useQuery({
+    queryKey: ["dashboard", "activities"],
+    queryFn: async () => {
+      const response = await api.get<DashboardActivities>("/dashboard/activities");
+      return response.data;
+    },
+    staleTime: 2 * 60 * 1000, // 2 minutes
+  });
+};

@@ -1,53 +1,60 @@
-// Base Entity Type
+// Base Entity Type - All entities extend this
 export interface BaseEntity {
   id: string;
   createdAt: string;
   updatedAt: string;
 }
 
-// Faculty Types
+// Generic types for forms and API operations
+export type FormData<T> = Omit<T, keyof BaseEntity>;
+export type CreateRequest<T> = Omit<T, keyof BaseEntity | 'institutePrimary' | 'instituteTagged' | 'instituteSecondary'>;
+export type UpdateRequest<T> = Omit<T, 'createdAt' | 'updatedAt' | 'institutePrimary' | 'instituteTagged' | 'instituteSecondary'>;
+
+// Faculty Types - matching API structure
 export interface Faculty extends BaseEntity {
-  facultyId: string;
-  email: string;
-  officePrimary: string;
-  type: "Full-time" | "Part-time" | "Adjunct" | "Visiting";
-  designationLevel: string;
-  enroll: "Yes" | "No";
+  // Basic Information
   name: string;
-  citation: string;
+  email: string;
+  citation?: string;
+  
+  // Professional Details
+  type: "FULL_TIME" | "PART_TIME" | "GUEST_LECTURER" | "PERMANENT" | "CASUAL";
+  designation: "PRESIDENT" | "VICE_PRESIDENT" | "EXECUTIVE_ASSISTANT" |
+    "ADMINISTRATIVE_ASSISTANT" | "DEAN" | "PROGRAM_DIRECTOR" |
+    "SUBJECT_COORDINATOR" | "PRINCIPAL" | "ASSISTANT_PRINCIPAL" |
+    "ACCOUNTANT" | "CASHIER" | "REGISTRAR" |
+    "HEAD" | "STAFF" | "FACULTY" |
+    "SYSTEM_ADMINISTRATOR" | "SYSTEM_ENCODER";
+  degreeLevel: "DOCTORATE_DEGREE" | "MASTERS_DEGREE" | "UNDERGRADUATE_DIPLOMA";
+  
+  // Administrative
   status: "ACTIVE" | "INACTIVE";
-  reportsTo: string;
+  reportsTo?: string;
+  
+  // Institute Associations
+  institutePrimaryId?: string;
+  instituteTaggedId?: string;
+  institutePrimary?: Institute;
+  instituteTagged?: Institute;
+  
+  // Related entities
+  sections?: any[];
+  focalPrograms?: any[];
+  schedules?: any[];
 }
 
-export interface FacultyFormData {
-  facultyId: string;
-  email: string;
-  officePrimary: string;
-  type: "Full-time" | "Part-time" | "Adjunct" | "Visiting";
-  designationLevel: string;
-  enroll: "Yes" | "No";
-  name: string;
-  citation: string;
-  status: "ACTIVE" | "INACTIVE";
-  reportsTo: string;
-}
 
 // Institute Types
 export interface Institute extends BaseEntity {
   name: string;
-  code: string;
+  shortName: string;
+  location: string;
   status: "ACTIVE" | "INACTIVE";
+  code?: string; // Keep for backward compatibility
   address?: string;
   description?: string;
 }
 
-export interface InstituteFormData {
-  name: string;
-  code: string;
-  status: "ACTIVE" | "INACTIVE";
-  address?: string;
-  description?: string;
-}
 
 // User Types
 export interface User extends BaseEntity {
@@ -55,55 +62,49 @@ export interface User extends BaseEntity {
   email: string;
   firstName: string;
   lastName: string;
-  role: string;
-  status: "ACTIVE" | "INACTIVE";
+  role: "ADMIN" | "FACULTY" | "STAFF" | "USER" | string; // Allow string for flexibility
+  status: "ACTIVE" | "INACTIVE" | "PENDING" | "SUSPENDED";
+  code?: string;
+  position?: string;
+  institute?: string;
+  // Profile fields
+  bio?: string;
+  avatarUrl?: string;
+  phoneNumber?: string;
+  linkedinUrl?: string;
+  twitterUrl?: string;
+  githubUrl?: string;
 }
 
-export interface UserFormData {
-  username: string;
-  email: string;
-  firstName: string;
-  lastName: string;
-  role: string;
-  status: "ACTIVE" | "INACTIVE";
-  password?: string;
-}
 
 // Program Types
 export interface Program extends BaseEntity {
   name: string;
-  code: string;
+  shortName: string;
+  status: string; // More flexible for programs
+  focalPerson: string;
+  instituteId?: string;
+  institute?: Institute;
+  code?: string; // Keep for backward compatibility
   description?: string;
-  status: "ACTIVE" | "INACTIVE";
   duration?: string;
   credits?: number;
 }
 
-export interface ProgramFormData {
-  name: string;
-  code: string;
-  description?: string;
-  status: "ACTIVE" | "INACTIVE";
-  duration?: string;
-  credits?: number;
-}
 
 // Subject Types
 export interface Subject extends BaseEntity {
   name: string;
   code: string;
-  description?: string;
-  credits: number;
+  description: string;
+  units: number;
+  lec: number;
+  lab: number;
+  prep: number;
+  credits?: number; // Keep for backward compatibility
   status: "ACTIVE" | "INACTIVE";
 }
 
-export interface SubjectFormData {
-  name: string;
-  code: string;
-  description?: string;
-  credits: number;
-  status: "ACTIVE" | "INACTIVE";
-}
 
 // Room Types
 export interface Room extends BaseEntity {
@@ -113,134 +114,106 @@ export interface Room extends BaseEntity {
   capacity?: number;
   equipment?: string;
   location?: string;
+  status?: "ACTIVE" | "INACTIVE";
   institutePrimaryId?: string;
   instituteSecondaryId?: string;
   institutePrimary?: Institute;
   instituteSecondary?: Institute;
 }
 
-export interface RoomFormData {
-  roomNumber: string;
-  isLecture: boolean;
-  isLaboratory: boolean;
-  capacity?: number;
-  equipment?: string;
-  location?: string;
-  institutePrimaryId?: string;
-  instituteSecondaryId?: string;
-}
 
 // Schedule Types
 export interface Schedule extends BaseEntity {
-  facultyId: string;
-  subjectId: string;
-  roomId: string;
-  dayOfWeek: string;
-  startTime: string;
-  endTime: string;
-  status: "ACTIVE" | "INACTIVE";
+  code?: string;
+  units?: number;
+  lec?: number;
+  lab?: number;
+  prep?: number;
+  modality: string;
+  setType: string;
+  facultyId?: string;
+  facultyName?: string;
+  roomId?: string;
+  roomName?: string;
+  studentGroup?: string;
+  deliveryMode?: string;
+  semester: string;
+  day: string;
+  timeFrom: string;
+  timeTo: string;
+  timeSlotFrom?: string;
+  timeSlotTo?: string;
+  tag?: string;
+  scheduleStatus: string;
+  sectionId?: string;
+  courseId: string;
+  courseName?: string;
+  curriculumId: string;
+  academicYear: string;
+  assignedTo: string;
+  // Legacy fields for backward compatibility
+  subjectId?: string;
+  dayOfWeek?: string;
+  startTime?: string;
+  endTime?: string;
+  status?: "ACTIVE" | "INACTIVE";
 }
 
-export interface ScheduleFormData {
-  facultyId: string;
-  subjectId: string;
-  roomId: string;
-  dayOfWeek: string;
-  startTime: string;
-  endTime: string;
-  status: "ACTIVE" | "INACTIVE";
-}
 
 // Section Types
 export interface Section extends BaseEntity {
   name: string;
-  programId: string;
-  capacity: number;
+  curriculumId?: string;
+  curriculum?: Curriculum;
+  academicYear: string;
+  semester: "FIRST_SEMESTER" | "SECOND_SEMESTER" | "SUMMER";
+  yearLevel: "FIRST_YEAR" | "SECOND_YEAR" | "THIRD_YEAR" | "FOURTH_YEAR" | "FIFTH_YEAR";
   status: "ACTIVE" | "INACTIVE";
+  programId?: string; // Keep for backward compatibility
+  capacity?: number; // Keep for backward compatibility
+  // Optional related entities
+  courseId?: string;
+  facultyId?: string;
+  roomId?: string;
+  course?: any;
+  faculty?: any;
+  room?: any;
 }
 
-export interface SectionFormData {
-  name: string;
-  programId: string;
-  capacity: number;
-  status: "ACTIVE" | "INACTIVE";
-}
 
 // Curriculum Types
 export interface Curriculum extends BaseEntity {
-  name: string;
-  programId: string;
-  subjectIds: string[];
-  status: "ACTIVE" | "INACTIVE";
+  program?: {
+    id: string;
+    name: string;
+  };
+  programId?: string; // For forms
+  effectivity: string;
+  status: string; // More flexible for curriculum
+  name?: string; // Keep for backward compatibility
+  subjectIds?: string[]; // Keep for backward compatibility
   description?: string;
 }
 
-export interface CurriculumFormData {
-  name: string;
-  programId: string;
-  subjectIds: string[];
-  status: "ACTIVE" | "INACTIVE";
-  description?: string;
-}
 
 // Course Types
 export interface Course extends BaseEntity {
-  name: string;
-  code: string;
-  subjectId: string;
-  facultyId: string;
-  sectionId: string;
+  name?: string;
+  units?: string;
   status: "ACTIVE" | "INACTIVE";
+  lec?: number;
+  lab?: number;
+  prep?: number;
+  code?: string;
+  description?: string;
+  type?: string;
+  yearLevel?: string;
+  semester?: string;
+  curriculumId?: string;
+  subjectId?: string;
+  // Legacy fields for backward compatibility
+  facultyId?: string;
+  sectionId?: string;
 }
 
-export interface CourseFormData {
-  name: string;
-  code: string;
-  subjectId: string;
-  facultyId: string;
-  sectionId: string;
-  status: "ACTIVE" | "INACTIVE";
-}
 
-// API Response Types
-export interface ApiResponse<T> {
-  data: T;
-  message?: string;
-  success: boolean;
-}
-
-export interface PaginatedResponse<T> {
-  data: T[];
-  total: number;
-  page: number;
-  limit: number;
-  totalPages: number;
-}
-
-// Common Form Props
-export interface FormProps<T> {
-  data?: T;
-  onSubmit: (data: T) => void;
-  onCancel: () => void;
-  isLoading?: boolean;
-}
-
-// Table Column Types
-export interface TableColumn<T> {
-  key: keyof T;
-  label: string;
-  sortable?: boolean;
-  render?: (value: any, row: T) => React.ReactNode;
-}
-
-// Filter Types
-export interface FilterOption {
-  label: string;
-  value: string;
-}
-
-export interface TableFilters {
-  search?: string;
-  status?: string;
-  [key: string]: any;
-}

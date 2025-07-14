@@ -1,41 +1,11 @@
-// Course data types and interfaces matching backend DTOs
-export interface CourseData {
-  id: string;
-  name?: string;
-  units?: string;
-  status: "ACTIVE" | "INACTIVE";
-  createdAt?: string;
-  updatedAt?: string;
-  lec?: number;
-  lab?: number;
-  prep?: number;
-  code?: string;
-  description?: string;
-  type?: string;
-  yearLevel?: string;
-  semester?: string;
-  curriculumId?: string; // For forms and backend relation
-  subjectId?: string; // For forms and backend relation
-}
-
-export type CreateCourseRequest = Omit<
+// Import all types from the centralized location
+export type {
   CourseData,
-  "id" | "createdAt" | "updatedAt"
->;
-
-export type UpdateCourseRequest = Omit<CourseData, "createdAt" | "updatedAt">;
-
-export interface CourseResponse {
-  success: boolean;
-  message?: string;
-  data?: CourseData;
-}
-
-export interface CourseListResponse {
-  success: boolean;
-  message?: string;
-  data?: CourseData[];
-}
+  CreateCourseRequest,
+  UpdateCourseRequest,
+  CourseResponse,
+  CourseListResponse
+} from "@/lib/types";
 
 // Constants
 export const STATUS_OPTIONS = ["ACTIVE", "INACTIVE"] as const;

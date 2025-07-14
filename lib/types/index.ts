@@ -1,130 +1,39 @@
-// Auth Types
-export interface LoginCredentials {
-  email: string;
-  password: string;
+// Central export point for all types
+
+// Export all entity types
+export * from './entities';
+
+// Export all API types and aliases
+export * from './api';
+
+// Export schedule-specific types
+export * from './schedule';
+
+// Export pagination types
+export * from './pagination';
+
+// Common utility types
+export interface FormProps<T> {
+  data?: T;
+  onSubmit: (data: T) => void;
+  onCancel: () => void;
+  isLoading?: boolean;
 }
 
-export interface RegisterData extends LoginCredentials {
-  firstName: string;
-  lastName: string;
-  role?: string;
+export interface TableColumn<T> {
+  key: keyof T;
+  label: string;
+  sortable?: boolean;
+  render?: (value: any, row: T) => React.ReactNode;
 }
 
-export interface AuthResponse {
-  user: User;
-  token: string;
+export interface FilterOption {
+  label: string;
+  value: string;
 }
 
-// User Types
-export interface User {
-  id: string;
-  email: string;
-  firstName: string;
-  lastName: string;
-  role: string;
-  status: "ACTIVE" | "INACTIVE";
-  lastLogin: string;
-}
-
-// Profile Types
-export interface Profile {
-  id: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  title: string;
-  department: string;
-  officeLocation: string;
-  officeHours: string;
-  phoneNumber: string;
-  bio: string;
-  researchInterests: string[];
-  teachingAreas: string[];
-}
-
-// Faculty Types
-export interface Faculty {
-  id: string;
-  name: string;
-  officePrimary: string;
-  type: string;
-  designationLevel: string;
-  enroll: string;
-  citation: string;
-  status: "ACTIVE" | "INACTIVE";
-  reportsTo: string;
-}
-
-// Course Types
-export interface Course {
-  id: string;
-  code: string;
-  name: string;
-  units: number;
-  description: string;
-  prerequisites: string[];
-  status: "ACTIVE" | "INACTIVE";
-}
-
-// Curriculum Types
-export interface Curriculum {
-  id: string;
-  program: string;
-  effectivity: string;
-  status: "ACTIVE" | "INACTIVE";
-}
-
-// Program Types
-export interface Program {
-  id: string;
-  office: string;
-  shortName: string;
-  name: string;
-  status: "ACTIVE" | "INACTIVE";
-  focalPerson: string;
-}
-
-// Room Types
-export interface Room {
-  id: string;
-  name: string;
-  capacity: number;
-  type: string;
-  building: string;
-  floor: string;
-  status: "ACTIVE" | "INACTIVE";
-}
-
-// Schedule Types
-export interface Schedule {
-  id: string;
-  subject: string;
-  section: string;
-  days: string[];
-  time: string;
-  room: string;
-  instructor: string;
-  status: "ACTIVE" | "INACTIVE";
-}
-
-// Section Types
-export interface Section {
-  id: string;
-  curriculum: string;
-  academicYear: string;
-  semester: string;
-  yearLevel: string;
-  name: string;
-  status: "ACTIVE" | "INACTIVE";
-}
-
-// Subject Types
-export interface Subject {
-  id: string;
-  code: string;
-  name: string;
-  units: number;
-  description: string;
-  prerequisites: string[];
-  status: "ACTIVE" | "INACTIVE";
+export interface TableFilters {
+  search?: string;
+  status?: string;
+  [key: string]: any;
 }
