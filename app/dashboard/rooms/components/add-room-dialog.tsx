@@ -7,8 +7,8 @@ import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import type { RoomData } from "../data/schema";
-import { useInstitutes } from "@/app/dashboard/institutes/hooks/use-institutes";
-import type { InstituteData } from "@/app/dashboard/institutes/data/schema";
+import { useInstituteOptions } from "@/app/dashboard/schedule/hooks/use-dropdown-options";
+import type { InstituteOption } from "@/app/dashboard/schedule/hooks/use-dropdown-options";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -75,7 +75,7 @@ export function AddRoomDialog({
   onAdd,
   isLoading = false,
 }: AddRoomDialogProps) {
-  const { data: institutes = [] } = useInstitutes();
+  const { data: institutes = [], isLoading: institutesLoading } = useInstituteOptions();
 
   // Initialize the form
   const form = useForm<FormValues>({
@@ -273,16 +273,35 @@ export function AddRoomDialog({
                     >
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="Select primary institute" />
+                          <SelectValue placeholder={
+                            institutesLoading 
+                              ? "Loading institutes..." 
+                              : institutes && institutes.length === 0
+                              ? "No institutes available"
+                              : "Select primary institute"
+                          } />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="none">None</SelectItem>
-                        {institutes?.map((institute: InstituteData) => (
-                          <SelectItem key={institute.id} value={institute.id}>
-                            {institute.name}
+                        {institutesLoading ? (
+                          <SelectItem value="loading" disabled>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin inline" />
+                            Loading institutes...
                           </SelectItem>
-                        ))}
+                        ) : institutes.length > 0 ? (
+                          <>
+                            <SelectItem value="none">None</SelectItem>
+                            {institutes.map((institute: InstituteOption) => (
+                              <SelectItem key={institute.value} value={institute.shortName || institute.value}>
+                                {institute.label}
+                              </SelectItem>
+                            ))}
+                          </>
+                        ) : (
+                          <SelectItem value="no-institutes" disabled>
+                            No institutes available
+                          </SelectItem>
+                        )}
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -302,16 +321,35 @@ export function AddRoomDialog({
                     >
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="Select secondary institute" />
+                          <SelectValue placeholder={
+                            institutesLoading 
+                              ? "Loading institutes..." 
+                              : institutes && institutes.length === 0
+                              ? "No institutes available"
+                              : "Select secondary institute"
+                          } />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="none">None</SelectItem>
-                        {institutes?.map((institute: InstituteData) => (
-                          <SelectItem key={institute.id} value={institute.id}>
-                            {institute.name}
+                        {institutesLoading ? (
+                          <SelectItem value="loading" disabled>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin inline" />
+                            Loading institutes...
                           </SelectItem>
-                        ))}
+                        ) : institutes.length > 0 ? (
+                          <>
+                            <SelectItem value="none">None</SelectItem>
+                            {institutes.map((institute: InstituteOption) => (
+                              <SelectItem key={institute.value} value={institute.shortName || institute.value}>
+                                {institute.label}
+                              </SelectItem>
+                            ))}
+                          </>
+                        ) : (
+                          <SelectItem value="no-institutes" disabled>
+                            No institutes available
+                          </SelectItem>
+                        )}
                       </SelectContent>
                     </Select>
                     <FormMessage />

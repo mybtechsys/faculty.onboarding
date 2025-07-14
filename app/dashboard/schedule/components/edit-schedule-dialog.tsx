@@ -50,10 +50,9 @@ import {
   useFacultyOptions,
   useRoomOptions,
   useSectionOptions,
+  useInstituteOptions,
 } from "../hooks/use-dropdown-options";
 import { useAcademicYears } from "../hooks/use-academic-years";
-import { useInstitutes } from "@/app/dashboard/institutes/hooks/use-institutes";
-import type { InstituteData } from "@/app/dashboard/institutes/data/schema";
 import { TIME_OPTIONS, convertTo12Hour } from "@/lib/constants/time-slots";
 
 // Local type definitions for the data returned by hooks
@@ -200,7 +199,7 @@ export function EditScheduleDialog({
     form.watch("semester")
   );
   const { data: academicYears = [], isLoading: academicYearsLoading } = useAcademicYears();
-  const { data: institutes = [], isLoading: institutesLoading } = useInstitutes();
+  const { data: institutes = [], isLoading: institutesLoading } = useInstituteOptions();
 
   // Update form when schedule changes
   useEffect(() => {
@@ -775,9 +774,9 @@ export function EditScheduleDialog({
                             Loading institutes...
                           </SelectItem>
                         ) : institutes.length > 0 ? (
-                          (institutes as InstituteData[]).map((institute) => (
-                            <SelectItem key={institute.id} value={institute.shortName}>
-                              {institute.shortName} - {institute.name}
+                          institutes.map((institute) => (
+                            <SelectItem key={institute.value} value={institute.shortName || institute.value}>
+                              {institute.label}
                             </SelectItem>
                           ))
                         ) : (

@@ -6,8 +6,7 @@ import { z } from "zod";
 import { useState, useEffect } from "react";
 import { Loader2 } from "lucide-react";
 import type { CreateFacultyRequest } from "../data/schema";
-import { useInstitutes } from "@/app/dashboard/institutes/hooks/use-institutes";
-import type { InstituteData } from "@/app/dashboard/institutes/data/schema";
+import { useInstituteOptions } from "@/app/dashboard/schedule/hooks/use-dropdown-options";
 import { useProgramDirectors } from "../hooks";
 
 import { Button } from "@/components/ui/button";
@@ -95,7 +94,7 @@ export function AddFacultyDialog({
 }: AddFacultyDialogProps) {
   // Fetch institutes data
   const { data: institutes = [], isLoading: isLoadingInstitutes } =
-    useInstitutes();
+    useInstituteOptions();
 
   // Fetch program directors for "Reports To" field
   const { 
@@ -184,7 +183,6 @@ export function AddFacultyDialog({
                 </FormItem>
               )}
             />
-
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
@@ -208,9 +206,9 @@ export function AddFacultyDialog({
                             Loading institutes...
                           </SelectItem>
                         ) : institutes.length > 0 ? (
-                          (institutes as InstituteData[]).map((institute) => (
-                            <SelectItem key={institute.id} value={institute.id}>
-                              {institute.shortName} - {institute.name}
+                          institutes.map((institute) => (
+                            <SelectItem key={institute.value} value={institute.value}>
+                              {institute.label}
                             </SelectItem>
                           ))
                         ) : (
@@ -437,20 +435,25 @@ export function AddFacultyDialog({
               )}
             />
 
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => onOpenChange(false)}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" disabled={isLoading}>
-                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Add Faculty
-              </Button>
-            </DialogFooter>
           </form>
+          
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
+              Cancel
+            </Button>
+            <Button 
+              type="submit" 
+              disabled={isLoading}
+              onClick={form.handleSubmit(onSubmit)}
+            >
+              {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Add Faculty
+            </Button>
+          </DialogFooter>
         </Form>
       </DialogContent>
     </Dialog>

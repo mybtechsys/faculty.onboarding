@@ -34,6 +34,12 @@ export interface SectionOption extends DropdownOption {
   yearLevel?: string;
 }
 
+export interface InstituteOption extends DropdownOption {
+  shortName?: string;
+  name?: string;
+  location?: string;
+}
+
 // Faculty options hook
 export function useFacultyOptions() {
   return useQuery<FacultyOption[]>({
@@ -149,6 +155,30 @@ export function useCurriculumOptions() {
           instituteShortName: curriculum.instituteShortName,
           instituteName: curriculum.instituteName,
           effectivity: curriculum.effectivity
+        }));
+      }
+      
+      return [];
+    },
+    staleTime: 1000 * 60 * 30, // 30 minutes
+    gcTime: 1000 * 60 * 60, // 1 hour
+  });
+}
+
+// Institute options hook
+export function useInstituteOptions() {
+  return useQuery<InstituteOption[]>({
+    queryKey: ["options", "institutes"],
+    queryFn: async () => {
+      const { data } = await api.get("/options/institutes");
+      
+      if (data?.data && Array.isArray(data.data)) {
+        return data.data.map((institute: any) => ({
+          value: institute.id,
+          label: `${institute.shortName} - ${institute.name}`,
+          shortName: institute.shortName,
+          name: institute.name,
+          location: institute.location
         }));
       }
       
