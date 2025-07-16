@@ -36,7 +36,6 @@ export default function SectionsPage() {
     data: paginatedData,
     isLoading,
     error,
-    refetch,
   } = useSectionsPaginated({
     page,
     size: pageSize,
@@ -47,18 +46,6 @@ export default function SectionsPage() {
       ...(searchQuery && { search: searchQuery }),
     },
   });
-  
-  // Force refetch when filters change
-  useEffect(() => {
-    console.log('Filters changed, triggering refetch:', filters);
-    refetch();
-  }, [filters, refetch]);
-  
-  // Force refetch when search query changes
-  useEffect(() => {
-    console.log('Search query changed, triggering refetch:', searchQuery);
-    refetch();
-  }, [searchQuery, refetch]);
   const createSectionMutation = useCreateSection();
   const updateSectionMutation = useUpdateSection();
   const deleteSectionMutation = useDeleteSection();
@@ -77,7 +64,6 @@ export default function SectionsPage() {
     section: Omit<SectionData, "id" | "createdAt" | "updatedAt">
   ) => {
     try {
-      console.log('Add Section Payload:', section);
       await createSectionMutation.mutateAsync(section);
       setIsAddDialogOpen(false);
       toast.success("Section added successfully");
@@ -145,7 +131,6 @@ export default function SectionsPage() {
 
   // Handle filter changes
   const handleFilterChange = (newFilters: Record<string, string[]>) => {
-    console.log('Filter change triggered:', newFilters);
     setFilters(newFilters);
     setPage(0); // Reset to first page when filters change
   };

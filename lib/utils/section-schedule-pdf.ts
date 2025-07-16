@@ -2,7 +2,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { ScheduleView, ScheduleViewItem } from '@/lib/types/schedule';
 import { SectionData } from '@/app/dashboard/sections/data/schema';
-import { TIME_OPTIONS } from '@/lib/constants/time-slots';
+import { TIME_SLOTS, TIME_OPTIONS } from '@/lib/constants/time-slots';
 
 interface SectionSchedulePDFData {
   section: SectionData;

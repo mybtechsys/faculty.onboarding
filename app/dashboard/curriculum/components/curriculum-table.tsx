@@ -198,21 +198,10 @@ export function CurriculumTable({
             title: "Status",
             options: statusOptions,
           },
-          {
-            id: "effectivity",
-            title: "Effectivity",
-            options: effectivityOptions,
-          },
         ]}
         onExport={handleExport}
         isLoading={isLoading}
         pagination={pagination}
-        initialFilters={curricula.length > 0 && effectivityOptions.some(opt => opt.value === getCurrentAcademicYear()) ? [
-          {
-            id: "effectivity",
-            value: [getCurrentAcademicYear()]
-          }
-        ] : undefined}
       />
 
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

@@ -5,9 +5,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Users } from "lucide-react";
+import { Loader2, Users, MapPin, User, BookOpen } from "lucide-react";
 import { useSectionOptions } from "../hooks/use-dropdown-options";
 import type { ScheduleConfig } from "./schedule-configuration";
+import { YearLevelLabels } from "@/lib/constants/enums";
 
 interface SectionSelectorProps {
   config: ScheduleConfig;
@@ -16,12 +17,27 @@ interface SectionSelectorProps {
 }
 
 export function SectionSelector({ config, onSectionSelect, compact = false }: SectionSelectorProps) {
-  const [selectedSection, setSelectedSection] = useState<string>("");
+  // Default section for faster testing
+  const [selectedSection, setSelectedSection] = useState<string>("99c136a6-6141-4641-a046-10b364d7c5d6");
   
   const { data: sections = [], isLoading } = useSectionOptions(
     config.academicYear,
-    config.semester
+    config.semester,
+    config.curriculumId
   );
+
+  // Trigger initial selection on mount and reset when config changes
+  useEffect(() => {
+    // Only reset if config actually changed (not on initial mount)
+    if (selectedSection === "99c136a6-6141-4641-a046-10b364d7c5d6") {
+      // Initial mount - trigger the default selection
+      onSectionSelect(selectedSection);
+    } else {
+      // Config changed - reset selection
+      setSelectedSection("");
+      onSectionSelect("");
+    }
+  }, [config.curriculumId, config.academicYear, config.semester]);
 
   const handleSectionChange = (sectionId: string) => {
     setSelectedSection(sectionId);
@@ -68,13 +84,42 @@ export function SectionSelector({ config, onSectionSelect, compact = false }: Se
               <SelectContent>
                 {sections.map((section) => (
                   <SelectItem key={section.value} value={section.value}>
-                    <div className="flex items-center gap-2">
-                      <span>{section.label}</span>
-                      {section.yearLevel && (
-                        <Badge variant="outline" className="text-xs">
-                          Y{section.yearLevel}
-                        </Badge>
-                      )}
+                    <div className="flex flex-col gap-1 py-1">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium">{section.label}</span>
+                          {section.yearLevel && (
+                            <Badge variant="outline" className="text-xs">
+                              {YearLevelLabels[section.yearLevel] || section.yearLevel}
+                            </Badge>
+                          )}
+                        </div>
+                        {section.scheduleCount !== undefined && (
+                          <Badge variant={section.scheduleCount > 0 ? "default" : "secondary"} className="text-xs ml-2">
+                            {section.scheduleCount} {section.scheduleCount === 1 ? "schedule" : "schedules"}
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                        {section.room && (
+                          <div className="flex items-center gap-1">
+                            <MapPin className="h-3 w-3" />
+                            <span>{section.room.roomNumber || 'No room'}</span>
+                          </div>
+                        )}
+                        {section.faculty && (
+                          <div className="flex items-center gap-1">
+                            <User className="h-3 w-3" />
+                            <span>{section.faculty.name || 'No faculty'}</span>
+                          </div>
+                        )}
+                        {section.course && (
+                          <div className="flex items-center gap-1">
+                            <BookOpen className="h-3 w-3" />
+                            <span>{section.course.code || section.course.name || 'No course'}</span>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </SelectItem>
                 ))}
@@ -131,13 +176,42 @@ export function SectionSelector({ config, onSectionSelect, compact = false }: Se
               <SelectContent>
                 {sections.map((section) => (
                   <SelectItem key={section.value} value={section.value}>
-                    <div className="flex items-center gap-2">
-                      <span>{section.label}</span>
-                      {section.yearLevel && (
-                        <Badge variant="outline" className="text-xs">
-                          Year {section.yearLevel}
-                        </Badge>
-                      )}
+                    <div className="flex flex-col gap-1 py-1">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium">{section.label}</span>
+                          {section.yearLevel && (
+                            <Badge variant="outline" className="text-xs">
+                              {YearLevelLabels[section.yearLevel] || section.yearLevel}
+                            </Badge>
+                          )}
+                        </div>
+                        {section.scheduleCount !== undefined && (
+                          <Badge variant={section.scheduleCount > 0 ? "default" : "secondary"} className="text-xs ml-2">
+                            {section.scheduleCount} {section.scheduleCount === 1 ? "schedule" : "schedules"}
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                        {section.room && (
+                          <div className="flex items-center gap-1">
+                            <MapPin className="h-3 w-3" />
+                            <span>{section.room.roomNumber || 'No room'}</span>
+                          </div>
+                        )}
+                        {section.faculty && (
+                          <div className="flex items-center gap-1">
+                            <User className="h-3 w-3" />
+                            <span>{section.faculty.name || 'No faculty'}</span>
+                          </div>
+                        )}
+                        {section.course && (
+                          <div className="flex items-center gap-1">
+                            <BookOpen className="h-3 w-3" />
+                            <span>{section.course.code || section.course.name || 'No course'}</span>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </SelectItem>
                 ))}

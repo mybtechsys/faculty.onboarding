@@ -25,7 +25,7 @@ export default function SectionSchedulePage() {
     semester,
   });
 
-  const handlePrintSchedule = () => {
+  const handlePrintSchedule = async () => {
     if (!data || !sectionData) return;
 
     // Get settings from localStorage
@@ -52,7 +52,7 @@ export default function SectionSchedulePage() {
       console.error("Failed to load settings:", error);
     }
 
-    const pdf = generateSectionSchedulePDF({
+    const pdf = await generateSectionSchedulePDF({
       section: sectionData,
       scheduleView: data,
       ...settings,

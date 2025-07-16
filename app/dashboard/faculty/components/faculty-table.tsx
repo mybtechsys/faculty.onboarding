@@ -243,6 +243,7 @@ export function FacultyTable({
         columns={columns}
         data={faculties}
         searchPlaceholder="Search faculty by name or email..."
+        enableColumnFilters={true}
         filterableColumns={[
           {
             id: "type",

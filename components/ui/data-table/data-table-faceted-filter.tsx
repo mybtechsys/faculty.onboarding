@@ -44,9 +44,11 @@ export function DataTableFacetedFilter<TData, TValue>({
   
   // Determine which selected values to use
   const selectedValues = React.useMemo(() => {
-    if (onSelectionChange && externalSelectedValues) {
+    // When using external selection management, always use external values
+    if (onSelectionChange && externalSelectedValues !== undefined) {
       return new Set(externalSelectedValues);
     }
+    // Fall back to column filter value
     const currentFilterValue = column?.getFilterValue();
     return new Set(Array.isArray(currentFilterValue) ? currentFilterValue : []);
   }, [onSelectionChange, externalSelectedValues, column]);
@@ -57,7 +59,7 @@ export function DataTableFacetedFilter<TData, TValue>({
         <Button variant="outline" size="sm" className="h-8 border-dashed">
           <PlusCircle className="mr-2 h-4 w-4" />
           {title}
-          {selectedValues?.size > 0 && (
+          {selectedValues && selectedValues.size > 0 && (
             <>
               <Separator orientation="vertical" className="mx-2 h-4" />
               <Badge
@@ -99,22 +101,32 @@ export function DataTableFacetedFilter<TData, TValue>({
             <CommandEmpty>No results found.</CommandEmpty>
             <CommandGroup>
               {options.map((option) => {
-                const isSelected = selectedValues.has(option.value);
+                // For external management, check the array directly
+                const isSelected = onSelectionChange && externalSelectedValues
+                  ? externalSelectedValues.includes(option.value)
+                  : selectedValues.has(option.value);
                 return (
                   <CommandItem
                     key={option.value}
                     onSelect={() => {
-                      const newSelectedValues = new Set(selectedValues);
-                      if (isSelected) {
-                        newSelectedValues.delete(option.value);
-                      } else {
-                        newSelectedValues.add(option.value);
-                      }
-                      const filterValues = Array.from(newSelectedValues);
-                      
                       if (onSelectionChange) {
+                        const newSelectedValues = new Set(selectedValues);
+                        if (isSelected) {
+                          newSelectedValues.delete(option.value);
+                        } else {
+                          newSelectedValues.add(option.value);
+                        }
+                        const filterValues = Array.from(newSelectedValues);
                         onSelectionChange(filterValues);
                       } else {
+                        const currentFilterValue = column?.getFilterValue() as string[] | undefined;
+                        const currentSet = new Set(currentFilterValue || []);
+                        if (currentSet.has(option.value)) {
+                          currentSet.delete(option.value);
+                        } else {
+                          currentSet.add(option.value);
+                        }
+                        const filterValues = Array.from(currentSet);
                         column?.setFilterValue(
                           filterValues.length ? filterValues : undefined
                         );

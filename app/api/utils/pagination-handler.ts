@@ -18,17 +18,13 @@ export function extractPaginationParams(req: NextRequest): string {
   if (sortDirection) params.append('sortDirection', sortDirection);
   
   // Extract filter parameters (all params that start with 'filter.')
+  // Strip the 'filter.' prefix when sending to backend
   searchParams.forEach((value, key) => {
     if (key.startsWith('filter.')) {
-      params.append(key, value);
+      const filterKey = key.replace('filter.', '');
+      params.append(filterKey, value);
     }
   });
-  
-  // Add search parameter if it exists
-  const search = searchParams.get('filter.search');
-  if (search) {
-    params.append('search', search);
-  }
   
   return params.toString();
 }

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ColumnDef } from "@tanstack/react-table";
-import { Edit, MoreHorizontal, Trash2, Clock, Calendar, MapPin, User } from "lucide-react";
+import { Edit, MoreHorizontal, Trash2, Clock, Calendar, MapPin, User, Copy } from "lucide-react";
 import type { ScheduleData } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
@@ -39,6 +39,7 @@ interface ScheduleTableProps {
   schedules: ScheduleData[];
   onEdit: (schedule: ScheduleData) => void;
   onDelete: (id: string) => void;
+  onDuplicate?: (schedule: ScheduleData) => void;
   isLoading?: boolean;
   pagination?: {
     currentPage: number;
@@ -54,6 +55,7 @@ export function ScheduleTable({
   schedules,
   onEdit,
   onDelete,
+  onDuplicate,
   isLoading = false,
   pagination,
 }: ScheduleTableProps) {
@@ -213,6 +215,12 @@ export function ScheduleTable({
                 <Edit className="mr-2 h-4 w-4" />
                 Edit
               </DropdownMenuItem>
+              {onDuplicate && (
+                <DropdownMenuItem onClick={() => onDuplicate(schedule)}>
+                  <Copy className="mr-2 h-4 w-4" />
+                  Duplicate
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem
                 className="text-destructive"
                 onClick={() => handleDeleteClick(schedule)}

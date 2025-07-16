@@ -16,6 +16,9 @@ import type {
 } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { MapPin, User, BookOpen } from "lucide-react";
+import { YearLevelLabels } from "@/lib/constants/enums";
 import {
   Dialog,
   DialogContent,
@@ -63,7 +66,7 @@ import {
   useInstituteOptions,
 } from "../hooks/use-dropdown-options";
 import { useAcademicYears } from "../hooks/use-academic-years";
-import { TIME_OPTIONS, convertTo12Hour } from "@/lib/constants/time-slots";
+import { TIME_SLOTS, parseTimeSlot, convertTo12Hour } from "@/lib/constants/time-slots";
 
 // Local type definitions for the data returned by hooks
 interface CurriculumData {
@@ -125,8 +128,8 @@ const formSchema = z.object({
   facultyId: z.string().optional().or(z.literal("")),
   sectionId: z.string().optional().or(z.literal("")),
   day: z.string().min(1, "Day is required"),
-  timeFrom: z.string().min(1, "Start time is required"),
-  timeTo: z.string().min(1, "End time is required"),
+  timeSlotFrom: z.string().min(1, "Time slot from is required"),
+  timeSlotTo: z.string().min(1, "Time slot to is required"),
   modality: z.string().min(1, "Modality is required"),
   setType: z.string().min(1, "Set type is required"),
   roomId: z.string().optional().or(z.literal("")),
@@ -137,14 +140,16 @@ const formSchema = z.object({
   lab: z.coerce.number().optional(),
   prep: z.coerce.number().optional(),
 }).refine((data) => {
-  // Custom validation to ensure time ranges are valid
-  if (data.timeFrom && data.timeTo) {
-    return data.timeFrom < data.timeTo;
+  // Ensure end slot is after start slot
+  if (data.timeSlotFrom && data.timeSlotTo) {
+    const fromIndex = TIME_SLOTS.indexOf(data.timeSlotFrom);
+    const toIndex = TIME_SLOTS.indexOf(data.timeSlotTo);
+    return toIndex > fromIndex;
   }
   return true;
 }, {
-  message: "End time must be after start time",
-  path: ["timeTo"],
+  message: "Time slot to must be after time slot from",
+  path: ["timeSlotTo"],
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -188,8 +193,8 @@ export function AddScheduleDialog({
       facultyId: "",
       sectionId: defaultValues?.sectionId || "",
       day: "MONDAY",
-      timeFrom: "08:00",
-      timeTo: "08:30",
+      timeSlotFrom: "08:00 - 08:30 AM",
+      timeSlotTo: "08:30 - 09:00 AM",
       modality: "FACE_TO_FACE",
       setType: "NA",
       roomId: "",
@@ -219,7 +224,8 @@ export function AddScheduleDialog({
   const { data: rooms = [], isLoading: roomsLoading } = useRoomOptions();
   const { data: sections = [], isLoading: sectionsLoading } = useSectionOptions(
     form.watch("academicYear"),
-    form.watch("semester")
+    form.watch("semester"),
+    form.watch("curriculumId")
   );
   const { data: academicYears = [], isLoading: academicYearsLoading } =
     useAcademicYears();
@@ -292,9 +298,15 @@ export function AddScheduleDialog({
     setIsSubmitting(true);
     
     try {
+      // Parse the time slots to get the actual times
+      const { timeFrom: startTime } = parseTimeSlot(values.timeSlotFrom);
+      const { timeTo: endTime } = parseTimeSlot(values.timeSlotTo);
+      
       // Clean up optional fields - convert empty strings to undefined
       const cleanedValues = {
         ...values,
+        timeFrom: startTime,
+        timeTo: endTime,
         facultyId: values.facultyId === "" ? undefined : values.facultyId,
         sectionId: values.sectionId === "" ? undefined : values.sectionId,
         roomId: values.roomId === "" ? undefined : values.roomId,
@@ -393,7 +405,6 @@ export function AddScheduleDialog({
         type: 'success', 
         message: 'Schedule created successfully!' 
       });
-      toast.success("Schedule created successfully!");
       
       // Close dialog after a short delay to show success message
       setTimeout(() => {
@@ -408,7 +419,6 @@ export function AddScheduleDialog({
         type: 'error', 
         message: errorMessage 
       });
-      toast.error(errorMessage);
     } finally {
       setIsSubmitting(false);
     }
@@ -468,109 +478,9 @@ export function AddScheduleDialog({
               </div>
             )}
 
-            {/* Top Level Selection */}
+
+            {/* Course Selection */}
             <div className="space-y-4">
-              <h3 className="text-sm font-medium">Academic Information</h3>
-
-              <FormField
-                control={form.control}
-                name="curriculumId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Curriculum</FormLabel>
-                    <FormControl>
-                      <Autocomplete
-                        options={curriculumOptions}
-                        value={field.value}
-                        onValueChange={field.onChange}
-                        placeholder="Select curriculum..."
-                        searchPlaceholder="Type to search curriculums..."
-                        disabled={curriculumsLoading}
-                        loading={curriculumsLoading}
-                        renderOption={(option) => (
-                          <div className="flex flex-col">
-                            <span className="font-medium">{option.label}</span>
-                            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                              {option.description && <span>{option.description}</span>}
-                              {option.badge && (
-                                <span className="bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded text-xs">
-                                  {option.badge}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        )}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="academicYear"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Academic Year</FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        value={field.value}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select academic year" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {academicYears.map((year) => (
-                            <SelectItem key={year} value={year}>
-                              {year}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="semester"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Semester</FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        value={field.value}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select semester" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {semesterOptions.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                              {option.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-            </div>
-
-            <Separator />
-
-            {/* Course Information */}
-            <div className="space-y-4">
-              <h3 className="text-sm font-medium">Course Information</h3>
 
               <FormField
                 control={form.control}
@@ -682,7 +592,43 @@ export function AddScheduleDialog({
                           {sections && sections.length > 0 ? (
                             sections.map((section) => (
                               <SelectItem key={section.value} value={section.value}>
-                                {section.label}
+                                <div className="flex flex-col gap-1 py-1">
+                                  <div className="flex items-center justify-between">
+                                    <div className="flex items-center gap-2">
+                                      <span className="font-medium">{section.label}</span>
+                                      {section.yearLevel && (
+                                        <Badge variant="outline" className="text-xs">
+                                          {YearLevelLabels[section.yearLevel] || section.yearLevel}
+                                        </Badge>
+                                      )}
+                                    </div>
+                                    {section.scheduleCount !== undefined && (
+                                      <Badge variant={section.scheduleCount > 0 ? "default" : "secondary"} className="text-xs ml-2">
+                                        {section.scheduleCount} {section.scheduleCount === 1 ? "schedule" : "schedules"}
+                                      </Badge>
+                                    )}
+                                  </div>
+                                  <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                                    {section.room && (
+                                      <div className="flex items-center gap-1">
+                                        <MapPin className="h-3 w-3" />
+                                        <span>{section.room.roomNumber || 'No room'}</span>
+                                      </div>
+                                    )}
+                                    {section.faculty && (
+                                      <div className="flex items-center gap-1">
+                                        <User className="h-3 w-3" />
+                                        <span>{section.faculty.name || 'No faculty'}</span>
+                                      </div>
+                                    )}
+                                    {section.course && (
+                                      <div className="flex items-center gap-1">
+                                        <BookOpen className="h-3 w-3" />
+                                        <span>{section.course.code || section.course.name || 'No course'}</span>
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
                               </SelectItem>
                             ))
                           ) : (
@@ -764,12 +710,21 @@ export function AddScheduleDialog({
               <div className="grid grid-cols-3 gap-4">
                 <FormField
                   control={form.control}
-                  name="timeFrom"
+                  name="timeSlotFrom"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Time From</FormLabel>
+                      <FormLabel>Time Slot From</FormLabel>
                       <Select
-                        onValueChange={field.onChange}
+                        onValueChange={(value) => {
+                          field.onChange(value);
+                          // Auto-adjust timeSlotTo if needed
+                          const fromIndex = TIME_SLOTS.indexOf(value);
+                          const toValue = form.getValues("timeSlotTo");
+                          const toIndex = TIME_SLOTS.indexOf(toValue);
+                          if (toIndex <= fromIndex && fromIndex < TIME_SLOTS.length - 1) {
+                            form.setValue("timeSlotTo", TIME_SLOTS[fromIndex + 1]);
+                          }
+                        }}
                         value={field.value}
                       >
                         <FormControl>
@@ -778,9 +733,9 @@ export function AddScheduleDialog({
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {TIME_OPTIONS.map((time) => (
-                            <SelectItem key={time.value} value={time.value}>
-                              {time.label}
+                          {TIME_SLOTS.slice(0, -1).map((slot) => (
+                            <SelectItem key={slot} value={slot}>
+                              {slot}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -792,30 +747,37 @@ export function AddScheduleDialog({
 
                 <FormField
                   control={form.control}
-                  name="timeTo"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Time To</FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        value={field.value}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select end time" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {TIME_OPTIONS.map((time) => (
-                            <SelectItem key={time.value} value={time.value}>
-                              {time.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
+                  name="timeSlotTo"
+                  render={({ field }) => {
+                    const timeSlotFrom = form.watch("timeSlotFrom");
+                    const fromIndex = TIME_SLOTS.indexOf(timeSlotFrom);
+                    const availableSlots = fromIndex >= 0 ? TIME_SLOTS.slice(fromIndex + 1) : TIME_SLOTS;
+                    
+                    return (
+                      <FormItem>
+                        <FormLabel>Time Slot To</FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          value={field.value}
+                          disabled={!timeSlotFrom}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder={timeSlotFrom ? "Select end time" : "Select start time first"} />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {availableSlots.map((slot) => (
+                              <SelectItem key={slot} value={slot}>
+                                {slot}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    );
+                  }}
                 />
 
                 <FormField

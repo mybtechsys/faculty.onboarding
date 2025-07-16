@@ -178,6 +178,8 @@ export interface Section extends BaseEntity {
   course?: any;
   faculty?: any;
   room?: any;
+  // Schedule count
+  scheduleCount?: number;
 }
 
 

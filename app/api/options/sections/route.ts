@@ -6,12 +6,14 @@ export const GET = withAPIHandler(async (req: NextRequest) => {
   const { searchParams } = new URL(req.url);
   const academicYear = searchParams.get("academicYear");
   const semester = searchParams.get("semester");
+  const curriculumId = searchParams.get("curriculumId");
   
   // Build query params
   const params = new URLSearchParams();
   params.append("size", "1000");
   if (academicYear) params.append("academicYear", academicYear);
   if (semester) params.append("semester", semester);
+  if (curriculumId) params.append("curriculumId", curriculumId);
   
   const endpoint = `/api/v1/sections?${params}`;
   const { data } = await backendApi.get(req, endpoint);
@@ -24,7 +26,12 @@ export const GET = withAPIHandler(async (req: NextRequest) => {
     options = data.data.content.map((section: any) => ({
       id: section.id,
       name: section.name,
-      yearLevel: section.yearLevel
+      yearLevel: section.yearLevel,
+      scheduleCount: section.scheduleCount || 0,
+      room: section.room,
+      faculty: section.faculty,
+      course: section.course,
+      curriculum: section.curriculum
     }));
   }
   // Handle direct array response
@@ -32,7 +39,12 @@ export const GET = withAPIHandler(async (req: NextRequest) => {
     options = data.data.map((section: any) => ({
       id: section.id,
       name: section.name,
-      yearLevel: section.yearLevel
+      yearLevel: section.yearLevel,
+      scheduleCount: section.scheduleCount || 0,
+      room: section.room,
+      faculty: section.faculty,
+      course: section.course,
+      curriculum: section.curriculum
     }));
   }
   

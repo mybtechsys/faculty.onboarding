@@ -72,6 +72,20 @@ export function ServerPaginatedDataTable<TData, TValue>({
     React.useState<VisibilityState>({});
   const [rowSelection, setRowSelection] = React.useState({});
 
+  // Sync external filters with column filters
+  React.useEffect(() => {
+    const newColumnFilters: ColumnFiltersState = [];
+    Object.entries(filters).forEach(([key, values]) => {
+      if (values && values.length > 0) {
+        newColumnFilters.push({
+          id: key,
+          value: values,
+        });
+      }
+    });
+    setColumnFilters(newColumnFilters);
+  }, [filters]);
+
   // Handle sorting changes
   React.useEffect(() => {
     if (sorting.length > 0 && onSortChange) {
@@ -118,23 +132,26 @@ export function ServerPaginatedDataTable<TData, TValue>({
               />
             </div>
           )}
-          {filterableColumns.map((column) => (
-            <DataTableFacetedFilter
-              key={column.id}
-              column={table.getColumn(column.id)}
-              title={column.title}
-              options={column.options}
-              selectedValues={column.selectedValues}
-              onSelectionChange={(values) => {
-                if (onFilterChange) {
-                  onFilterChange({
-                    ...filters,
-                    [column.id]: values,
-                  });
-                }
-              }}
-            />
-          ))}
+          {filterableColumns.map((column) => {
+            const columnSelectedValues = filters[column.id] || [];
+            return (
+              <DataTableFacetedFilter
+                key={column.id}
+                column={table.getColumn(column.id)}
+                title={column.title}
+                options={column.options}
+                selectedValues={columnSelectedValues}
+                onSelectionChange={(values) => {
+                  if (onFilterChange) {
+                    onFilterChange({
+                      ...filters,
+                      [column.id]: values,
+                    });
+                  }
+                }}
+              />
+            );
+          })}
         </div>
         <DataTableViewOptions table={table} />
       </div>

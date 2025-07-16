@@ -17,7 +17,7 @@ import {
   useToggleCurriculumStatus,
 } from "./hooks/use-curriculum";
 import type { CurriculumData, CurriculumFormData } from "./data/schema";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function CurriculumPage() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -126,6 +126,24 @@ export default function CurriculumPage() {
 
   // Get curricula from paginated data
   const curricula = (paginatedData?.content || []) as CurriculumData[];
+  
+  // Get unique effectivity years and sort them
+  const effectivityYears = Array.from(
+    new Set(curricula.map(curriculum => curriculum.effectivity))
+  ).sort((a, b) => {
+    const yearA = parseInt(a.split('-')[0]);
+    const yearB = parseInt(b.split('-')[0]);
+    return yearB - yearA; // Sort in descending order (newest first)
+  });
+  
+  // Add "All" tab
+  const allTabs = ["All", ...effectivityYears];
+  const [selectedTab, setSelectedTab] = useState("All");
+  
+  // Filter curricula based on selected tab
+  const filteredCurricula = selectedTab === "All" 
+    ? curricula 
+    : curricula.filter(c => c.effectivity === selectedTab);
 
   return (
     <div className="space-y-6">
@@ -142,16 +160,17 @@ export default function CurriculumPage() {
         </Button>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Curricula Management</CardTitle>
-          <CardDescription>
-            View and manage academic curricula. Use the filters to find specific curricula by status or effectivity year.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+      <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-4">
+        <TabsList>
+          {allTabs.map((year) => (
+            <TabsTrigger key={year} value={year}>
+              {year}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        <TabsContent value={selectedTab} className="space-y-4">
           <CurriculumTable
-            curricula={curricula}
+            curricula={filteredCurricula}
             onEdit={handleEdit}
             onToggleStatus={handleToggleStatus}
             toggleStatusMutation={toggleStatusMutation}
@@ -166,8 +185,8 @@ export default function CurriculumPage() {
               onPageSizeChange: handlePageSizeChange,
             } : undefined}
           />
-        </CardContent>
-      </Card>
+        </TabsContent>
+      </Tabs>
 
       <AddCurriculumDialog
         open={isAddDialogOpen}

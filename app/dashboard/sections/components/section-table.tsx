@@ -123,14 +123,18 @@ export function SectionTable({
   // Helper function to get curriculum display name
   const getCurriculumDisplayName = (curriculum: any) => {
     if (curriculum && typeof curriculum === "object") {
-      return curriculum.program.name;
+      const programName = curriculum.program?.name || "";
+      const effectivity = curriculum.effectivity || "";
+      return effectivity ? `${programName} (${effectivity})` : programName;
     }
 
     // If curriculum is an ID string, look it up in the curriculum map
     if (typeof curriculum === "string") {
       const curriculumData = curriculumMap.get(curriculum);
       if (curriculumData) {
-        return curriculumData.program.name;
+        const programName = curriculumData.program?.name || "";
+        const effectivity = curriculumData.effectivity || "";
+        return effectivity ? `${programName} (${effectivity})` : programName;
       }
       return curriculum; // Return the ID if not found
     }
@@ -153,7 +157,7 @@ export function SectionTable({
             }
           >
             <Calendar className="h-4 w-4 mr-1" />
-            View
+            Schedule
           </Button>
         );
       },
@@ -163,6 +167,16 @@ export function SectionTable({
       header: ({ column }) => (
         <SortableHeader column={column}>Section Name</SortableHeader>
       ),
+    },
+    {
+      accessorKey: "curriculumId",
+      header: () => null,
+      cell: () => null,
+      enableHiding: false,
+      enableColumnFilter: true,
+      filterFn: (row, id, value) => {
+        return value.includes(row.getValue(id));
+      },
     },
     {
       accessorKey: "curriculum",
@@ -185,14 +199,14 @@ export function SectionTable({
       header: "Semester",
       cell: ({ row }) => {
         const semester = row.getValue("semester") as Semester;
-        const displayText =
-          {
-            FIRST_SEMESTER: "First Semester",
-            SECOND_SEMESTER: "Second Semester",
-            SUMMER: "Summer",
-            INTERSESSION: "Intersession",
-          }[semester] || semester;
-        return <Badge variant="outline">{displayText}</Badge>;
+        const semesterConfig = {
+          FIRST_SEMESTER: { text: "First Semester", variant: "default" as const },
+          SECOND_SEMESTER: { text: "Second Semester", variant: "secondary" as const },
+          SUMMER: { text: "Summer", variant: "destructive" as const },
+          INTERSESSION: { text: "Intersession", variant: "outline" as const },
+        };
+        const config = semesterConfig[semester] || { text: semester, variant: "outline" as const };
+        return <Badge variant={config.variant}>{config.text}</Badge>;
       },
     },
     {
@@ -313,6 +327,14 @@ export function SectionTable({
       }));
   }, [paginatedData?.content]);
 
+  // Get curriculum options from the loaded curriculum list
+  const curriculumOptions = React.useMemo(() => {
+    return curriculumList.map((curriculum) => ({
+      label: getCurriculumDisplayName(curriculum),
+      value: curriculum.id,
+    }));
+  }, [curriculumList]);
+
   return (
     <>
       <ServerPaginatedDataTable
@@ -329,28 +351,29 @@ export function SectionTable({
         onFilterChange={onFilterChange}
         filterableColumns={[
           {
+            id: "curriculumId",
+            title: "Program/Curriculum",
+            options: curriculumOptions,
+          },
+          {
             id: "status",
             title: "Status",
             options: statusOptions,
-            selectedValues: filters?.status || [],
           },
           {
             id: "academicYear",
             title: "Academic Year",
             options: academicYearOptions,
-            selectedValues: filters?.academicYear || [],
           },
           {
             id: "semester",
             title: "Semester",
             options: semesterOptions,
-            selectedValues: filters?.semester || [],
           },
           {
             id: "yearLevel",
             title: "Year Level",
             options: yearLevelOptions,
-            selectedValues: filters?.yearLevel || [],
           },
         ]}
       />

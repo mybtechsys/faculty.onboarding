@@ -1,36 +1,3 @@
-export const TIME_OPTIONS = [
-  { value: "07:00", label: "07:00 AM" },
-  { value: "07:30", label: "07:30 AM" },
-  { value: "08:00", label: "08:00 AM" },
-  { value: "08:30", label: "08:30 AM" },
-  { value: "09:00", label: "09:00 AM" },
-  { value: "09:30", label: "09:30 AM" },
-  { value: "10:00", label: "10:00 AM" },
-  { value: "10:30", label: "10:30 AM" },
-  { value: "11:00", label: "11:00 AM" },
-  { value: "11:30", label: "11:30 AM" },
-  { value: "12:00", label: "12:00 PM" },
-  { value: "12:30", label: "12:30 PM" },
-  { value: "13:00", label: "01:00 PM" },
-  { value: "13:30", label: "01:30 PM" },
-  { value: "14:00", label: "02:00 PM" },
-  { value: "14:30", label: "02:30 PM" },
-  { value: "15:00", label: "03:00 PM" },
-  { value: "15:30", label: "03:30 PM" },
-  { value: "16:00", label: "04:00 PM" },
-  { value: "16:30", label: "04:30 PM" },
-  { value: "17:00", label: "05:00 PM" },
-  { value: "17:30", label: "05:30 PM" },
-  { value: "18:00", label: "06:00 PM" },
-  { value: "18:30", label: "06:30 PM" },
-  { value: "19:00", label: "07:00 PM" },
-  { value: "19:30", label: "07:30 PM" },
-  { value: "20:00", label: "08:00 PM" },
-  { value: "20:30", label: "08:30 PM" },
-  { value: "21:00", label: "09:00 PM" },
-  { value: "21:30", label: "09:30 PM" }
-];
-
 export const TIME_SLOTS = [
   "07:00 - 07:30 AM",
   "07:30 - 08:00 AM",
@@ -59,8 +26,10 @@ export const TIME_SLOTS = [
   "07:00 - 07:30 PM",
   "07:30 - 08:00 PM",
   "08:00 - 08:30 PM",
-  "08:30 - 09:00 PM"
+  "08:30 - 09:00 PM",
 ];
+
+// TIME_OPTIONS removed - use TIME_SLOTS with parseTimeSlot instead
 
 export interface ParsedTimeSlot {
   timeFrom: string;
@@ -80,17 +49,17 @@ export function parseTimeSlot(timeSlot: string): ParsedTimeSlot {
   // Extract start and end times from the time slot string
   const timeRegex = /(\d{1,2}:\d{2}) - (\d{1,2}:\d{2}) (AM|PM)/;
   const match = timeSlot.match(timeRegex);
-  
+
   if (!match) {
     return { timeFrom: "", timeTo: "" };
   }
 
   const [, startTime, endTime, period] = match;
-  
+
   // Convert to 24-hour format
   const timeFrom = convertTo24Hour(startTime, period);
   const timeTo = convertTo24Hour(endTime, period);
-  
+
   return { timeFrom, timeTo };
 }
 
@@ -101,16 +70,16 @@ export function parseTimeSlot(timeSlot: string): ParsedTimeSlot {
  * @returns Time in 24-hour format
  */
 function convertTo24Hour(time: string, period: string): string {
-  const [hours, minutes] = time.split(':');
+  const [hours, minutes] = time.split(":");
   let hour24 = parseInt(hours, 10);
-  
-  if (period === 'PM' && hour24 !== 12) {
+
+  if (period === "PM" && hour24 !== 12) {
     hour24 += 12;
-  } else if (period === 'AM' && hour24 === 12) {
+  } else if (period === "AM" && hour24 === 12) {
     hour24 = 0;
   }
-  
-  return `${hour24.toString().padStart(2, '0')}:${minutes}`;
+
+  return `${hour24.toString().padStart(2, "0")}:${minutes}`;
 }
 
 /**
@@ -126,15 +95,15 @@ export function createTimeSlot(timeFrom: string, timeTo: string): string {
 
   const fromDisplay = convertTo12Hour(timeFrom);
   const toDisplay = convertTo12Hour(timeTo);
-  
+
   // Determine if we should show AM/PM for both or just the end time
-  const fromPeriod = fromDisplay.includes('AM') ? 'AM' : 'PM';
-  const toPeriod = toDisplay.includes('AM') ? 'AM' : 'PM';
-  
+  const fromPeriod = fromDisplay.includes("AM") ? "AM" : "PM";
+  const toPeriod = toDisplay.includes("AM") ? "AM" : "PM";
+
   // Remove AM/PM from individual times
-  const fromTime = fromDisplay.replace(/ (AM|PM)/, '');
-  const toTime = toDisplay.replace(/ (AM|PM)/, '');
-  
+  const fromTime = fromDisplay.replace(/ (AM|PM)/, "");
+  const toTime = toDisplay.replace(/ (AM|PM)/, "");
+
   return `${fromTime} - ${toTime} ${toPeriod}`;
 }
 
@@ -144,15 +113,15 @@ export function createTimeSlot(timeFrom: string, timeTo: string): string {
  * @returns Time in 12-hour format like "08:00 AM"
  */
 export function convertTo12Hour(time24: string): string {
-  const [hours, minutes] = time24.split(':');
+  const [hours, minutes] = time24.split(":");
   let hour12 = parseInt(hours, 10);
-  const period = hour12 >= 12 ? 'PM' : 'AM';
-  
+  const period = hour12 >= 12 ? "PM" : "AM";
+
   if (hour12 === 0) {
     hour12 = 12;
   } else if (hour12 > 12) {
     hour12 -= 12;
   }
-  
-  return `${hour12.toString().padStart(2, '0')}:${minutes} ${period}`;
+
+  return `${hour12.toString().padStart(2, "0")}:${minutes} ${period}`;
 }

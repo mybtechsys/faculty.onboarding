@@ -13,9 +13,13 @@ import {
   Printer,
 } from "lucide-react";
 import { ScheduleTable } from "./schedule-table";
-import { ScheduleTimeGrid } from "./schedule-time-grid";
+import { ScheduleTimeGridV2 } from "./schedule-time-grid-v2";
+import { ScheduleTableGrid } from "./schedule-table-grid";
 import { AddScheduleDialog } from "./add-schedule-dialog";
 import { EditScheduleDialog } from "./edit-schedule-dialog";
+import { QuickAddScheduleDialog } from "./quick-add-schedule-dialog";
+import { ViewScheduleDialog } from "./view-schedule-dialog";
+import { DuplicateScheduleDialog } from "./duplicate-schedule-dialog";
 import {
   useSchedules,
   useCreateSchedule,
@@ -51,23 +55,35 @@ interface ScheduleDisplayProps {
 export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isQuickAddDialogOpen, setIsQuickAddDialogOpen] = useState(false);
+  const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
+  const [isDuplicateDialogOpen, setIsDuplicateDialogOpen] = useState(false);
   const [selectedSchedule, setSelectedSchedule] = useState<ScheduleData | null>(
     null
   );
-  const [viewMode, setViewMode] = useState<"table" | "calendar">("calendar");
+  const [viewMode, setViewMode] = useState<"table" | "calendar" | "grid">("grid");
+  const [quickAddData, setQuickAddData] = useState({
+    day: "Monday",
+    timeFrom: "08:00",
+    timeTo: "08:30",
+  });
   const scheduleGridRef = useRef<HTMLDivElement>(null);
 
   // Fetch schedules for the selected section
-  const {
-    data: schedules = [],
-    isLoading,
-    refetch,
-  } = useSchedules({
+  const scheduleFilters = {
     sectionId,
     academicYear: config.academicYear,
     semester: config.semester,
     curriculumId: config.curriculumId,
-  });
+  };
+  
+  console.log("ScheduleDisplay filters:", scheduleFilters);
+  
+  const {
+    data: schedules = [],
+    isLoading,
+    refetch,
+  } = useSchedules(scheduleFilters);
 
   // Fetch section details for export
   const { data: sectionData } = useSection(sectionId);
@@ -81,18 +97,32 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
     setIsEditDialogOpen(true);
   };
 
-  const handleDelete = async (id: string) => {
-    try {
-      await deleteScheduleMutation.mutateAsync(id);
-      toast.success("Schedule deleted successfully");
-    } catch (error: any) {
-      toast.error(error.message || "Failed to delete schedule");
-    }
+  const handleDelete = async (scheduleOrId: ScheduleData | string) => {
+    const id = typeof scheduleOrId === 'string' ? scheduleOrId : scheduleOrId.id;
+    
+    toast.promise(
+      deleteScheduleMutation.mutateAsync(id),
+      {
+        loading: 'Deleting schedule...',
+        success: 'Schedule deleted successfully!',
+        error: (error) => error?.message || 'Failed to delete schedule'
+      }
+    );
   };
 
   const handleScheduleClick = (schedule: ScheduleData) => {
     setSelectedSchedule(schedule);
-    setIsEditDialogOpen(true);
+    setIsViewDialogOpen(true);
+  };
+
+  const handleViewSchedule = (schedule: ScheduleData) => {
+    setSelectedSchedule(schedule);
+    setIsViewDialogOpen(true);
+  };
+
+  const handleCellClick = (day: string, timeFrom: string, timeTo: string) => {
+    setQuickAddData({ day, timeFrom, timeTo });
+    setIsQuickAddDialogOpen(true);
   };
 
   const handleAddSchedule = async (schedule: CreateScheduleRequest) => {
@@ -125,6 +155,25 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
 
   const handleOpenAddDialog = () => {
     setIsAddDialogOpen(true);
+  };
+
+  const handleDuplicateSchedule = (schedule: ScheduleData) => {
+    setSelectedSchedule(schedule);
+    setIsDuplicateDialogOpen(true);
+  };
+
+  const handleDuplicateSubmit = async (duplicateData: CreateScheduleRequest) => {
+    try {
+      console.log("Sending duplicate request:", duplicateData);
+      const result = await createScheduleMutation.mutateAsync(duplicateData);
+      console.log("Duplicate result:", result);
+      toast.success("Schedule duplicated successfully");
+      setIsDuplicateDialogOpen(false);
+      setSelectedSchedule(null);
+    } catch (error: any) {
+      console.error("Duplicate error:", error);
+      toast.error(error.message || "Failed to duplicate schedule");
+    }
   };
 
   const handleExportPDF = async () => {
@@ -330,15 +379,22 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
             </CardTitle>
             <Tabs
               value={viewMode}
-              onValueChange={(v) => setViewMode(v as "table" | "calendar")}
+              onValueChange={(v) => setViewMode(v as "table" | "calendar" | "grid")}
             >
               <TabsList>
+                <TabsTrigger
+                  value="grid"
+                  className="flex items-center gap-2"
+                >
+                  <CalendarDays className="h-4 w-4" />
+                  Grid View
+                </TabsTrigger>
                 <TabsTrigger
                   value="calendar"
                   className="flex items-center gap-2"
                 >
                   <CalendarDays className="h-4 w-4" />
-                  Calendar View
+                  Calendar View (Old)
                 </TabsTrigger>
                 <TabsTrigger value="table" className="flex items-center gap-2">
                   <TableIcon className="h-4 w-4" />
@@ -361,11 +417,30 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
             </div>
           ) : (
             <>
-              {viewMode === "calendar" ? (
+              {viewMode === "grid" ? (
                 <div ref={scheduleGridRef}>
-                  <ScheduleTimeGrid
+                  <ScheduleTableGrid
                     schedules={schedules}
                     onScheduleClick={handleScheduleClick}
+                    onCellClick={handleCellClick}
+                    isAddMode={true}
+                    onEditSchedule={handleEdit}
+                    onDeleteSchedule={handleDelete}
+                    onViewSchedule={handleViewSchedule}
+                    onDuplicateSchedule={handleDuplicateSchedule}
+                  />
+                </div>
+              ) : viewMode === "calendar" ? (
+                <div ref={scheduleGridRef}>
+                  <ScheduleTimeGridV2
+                    schedules={schedules}
+                    onScheduleClick={handleScheduleClick}
+                    onCellClick={handleCellClick}
+                    isAddMode={true}
+                    onEditSchedule={handleEdit}
+                    onDeleteSchedule={handleDelete}
+                    onViewSchedule={handleViewSchedule}
+                    onDuplicateSchedule={handleDuplicateSchedule}
                   />
                 </div>
               ) : (
@@ -373,6 +448,7 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
                   schedules={schedules}
                   onEdit={handleEdit}
                   onDelete={handleDelete}
+                  onDuplicate={handleDuplicateSchedule}
                   isLoading={false}
                 />
               )}
@@ -400,8 +476,41 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
           onOpenChange={setIsEditDialogOpen}
           schedule={selectedSchedule}
           onUpdate={handleUpdateSchedule}
+          onDelete={handleDelete}
         />
       )}
+
+      <ViewScheduleDialog
+        open={isViewDialogOpen}
+        onOpenChange={setIsViewDialogOpen}
+        schedule={selectedSchedule}
+        onEdit={handleEdit}
+        onDelete={handleDelete}
+        onDuplicate={handleDuplicateSchedule}
+      />
+
+      <QuickAddScheduleDialog
+        open={isQuickAddDialogOpen}
+        onOpenChange={setIsQuickAddDialogOpen}
+        onAdd={handleAddSchedule}
+        prefilledData={{
+          curriculumId: config.curriculumId,
+          academicYear: config.academicYear,
+          semester: config.semester,
+          sectionId: sectionId,
+          day: quickAddData.day,
+          timeFrom: quickAddData.timeFrom,
+          timeTo: quickAddData.timeTo,
+        }}
+      />
+
+      <DuplicateScheduleDialog
+        open={isDuplicateDialogOpen}
+        onOpenChange={setIsDuplicateDialogOpen}
+        originalSchedule={selectedSchedule}
+        onDuplicate={handleDuplicateSubmit}
+        isLoading={createScheduleMutation.isPending}
+      />
     </div>
   );
 }

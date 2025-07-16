@@ -15,12 +15,26 @@ export default function SchedulePage() {
   const [showSections, setShowSections] = useState(false);
 
   const handleConfigurationComplete = (config: ScheduleConfig) => {
+    // Check if curriculum changed
+    const curriculumChanged = scheduleConfig && scheduleConfig.curriculumId !== config.curriculumId;
+    
+    console.log("Schedule Configuration Complete:", {
+      previousConfig: scheduleConfig,
+      newConfig: config,
+      curriculumChanged
+    });
+    
     setScheduleConfig(config);
     setShowSections(true);
-    setSelectedSection(""); // Reset section when configuration changes
+    
+    // Reset section when curriculum changes
+    if (curriculumChanged) {
+      setSelectedSection("");
+    }
   };
 
   const handleSectionSelect = (sectionId: string) => {
+    console.log("Section selected:", sectionId);
     setSelectedSection(sectionId);
   };
 

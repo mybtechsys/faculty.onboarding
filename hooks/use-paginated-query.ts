@@ -33,21 +33,16 @@ export function usePaginatedQuery<T>({
 
       // Add filter parameters
       if (params?.filters) {
-        console.log('Adding filters to query:', params.filters);
         Object.entries(params.filters).forEach(([key, value]) => {
           if (Array.isArray(value) && value.length > 0) {
             value.forEach(v => {
               queryParams.append(`filter.${key}`, v);
-              console.log(`Added filter: filter.${key}=${v}`);
             });
           } else if (value && !Array.isArray(value)) {
             queryParams.append(`filter.${key}`, value);
-            console.log(`Added filter: filter.${key}=${value}`);
           }
         });
       }
-      
-      console.log('Final query URL:', `${endpoint}?${queryParams}`);
 
       const response = await api.get<ApiPaginatedResponse<T>>(`${endpoint}?${queryParams}`);
       const data = response.data;
@@ -78,7 +73,7 @@ export function usePaginatedQuery<T>({
       };
     },
     enabled,
-    staleTime: 0, // Always fetch fresh data for immediate filter updates
+    staleTime, // Use the provided staleTime (default 5 minutes)
     retry: 1,
     refetchOnWindowFocus: false,
   });

@@ -32,6 +32,11 @@ export interface CurriculumOption extends DropdownOption {
 
 export interface SectionOption extends DropdownOption {
   yearLevel?: string;
+  scheduleCount?: number;
+  room?: any;
+  faculty?: any;
+  course?: any;
+  curriculum?: any;
 }
 
 export interface InstituteOption extends DropdownOption {
@@ -85,13 +90,14 @@ export function useRoomOptions() {
 }
 
 // Section options hook
-export function useSectionOptions(academicYear?: string, semester?: string) {
+export function useSectionOptions(academicYear?: string, semester?: string, curriculumId?: string) {
   return useQuery<SectionOption[]>({
-    queryKey: ["options", "sections", academicYear, semester],
+    queryKey: ["options", "sections", academicYear, semester, curriculumId],
     queryFn: async () => {
       const params = new URLSearchParams();
       if (academicYear) params.append("academicYear", academicYear);
       if (semester) params.append("semester", semester);
+      if (curriculumId) params.append("curriculumId", curriculumId);
       
       const url = params.toString() ? `/options/sections?${params}` : "/options/sections";
       const { data } = await api.get(url);
@@ -100,7 +106,12 @@ export function useSectionOptions(academicYear?: string, semester?: string) {
         return data.data.map((section: any) => ({
           value: section.id,
           label: section.name,
-          yearLevel: section.yearLevel
+          yearLevel: section.yearLevel,
+          scheduleCount: section.scheduleCount,
+          room: section.room,
+          faculty: section.faculty,
+          course: section.course,
+          curriculum: section.curriculum
         }));
       }
       
@@ -175,7 +186,7 @@ export function useInstituteOptions() {
       if (data?.data && Array.isArray(data.data)) {
         return data.data.map((institute: any) => ({
           value: institute.id,
-          label: `${institute.shortName} - ${institute.name}`,
+          label: institute.name,
           shortName: institute.shortName,
           name: institute.name,
           location: institute.location
