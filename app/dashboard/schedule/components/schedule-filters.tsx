@@ -32,7 +32,6 @@ export interface ScheduleFilterValues {
   scheduleStatus?: string;
   modality?: string;
   day?: string;
-  assignedTo?: string;
 }
 
 export function ScheduleFilters({ onFilterChange, isLoading }: ScheduleFiltersProps) {
@@ -187,7 +186,7 @@ export function ScheduleFilters({ onFilterChange, isLoading }: ScheduleFiltersPr
         <Separator className="my-3" />
 
         {/* Secondary Filters */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-muted-foreground">
               Modality
@@ -232,19 +231,6 @@ export function ScheduleFilters({ onFilterChange, isLoading }: ScheduleFiltersPr
                 ))}
               </SelectContent>
             </Select>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground">
-              Assigned To
-            </label>
-            <Input
-              placeholder="Institute code"
-              value={filters.assignedTo || ""}
-              onChange={(e) => handleFilterChange("assignedTo", e.target.value)}
-              disabled={isLoading}
-              className="h-9"
-            />
           </div>
         </div>
 

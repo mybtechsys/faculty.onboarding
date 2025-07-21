@@ -11,10 +11,18 @@ export interface DropdownOption {
 
 export interface FacultyOption extends DropdownOption {
   accountType?: string;
+  currentLoadUnits?: number;
+  maxRegularUnits?: number;
+  isOverloaded?: boolean;
+  overloadUnits?: number;
 }
 
 export interface RoomOption extends DropdownOption {
   capacity?: number;
+  institutePrimaryShortName?: string;
+  institutePrimaryName?: string;
+  instituteSecondaryShortName?: string;
+  instituteSecondaryName?: string;
 }
 
 export interface CourseOption extends DropdownOption {
@@ -53,11 +61,26 @@ export function useFacultyOptions() {
       const { data } = await api.get("/options/faculty");
       
       if (data?.data && Array.isArray(data.data)) {
-        return data.data.map((faculty: any) => ({
-          value: faculty.id,
-          label: faculty.name || `${faculty.firstName} ${faculty.lastName}`,
-          accountType: faculty.accountType
-        }));
+        return data.data.map((faculty: any) => {
+          const currentLoad = faculty.currentLoadUnits || 0;
+          const maxLoad = faculty.maxRegularUnits || 24;
+          const availableUnits = maxLoad - currentLoad;
+          const loadInfo = availableUnits > 0 
+            ? `${availableUnits} units available` 
+            : faculty.isOverloaded 
+              ? `Overloaded by ${faculty.overloadUnits} units`
+              : 'At capacity';
+          
+          return {
+            value: faculty.id,
+            label: `${faculty.name || `${faculty.firstName} ${faculty.lastName}`} (${loadInfo})`,
+            accountType: faculty.accountType,
+            currentLoadUnits: faculty.currentLoadUnits,
+            maxRegularUnits: faculty.maxRegularUnits,
+            isOverloaded: faculty.isOverloaded,
+            overloadUnits: faculty.overloadUnits
+          };
+        });
       }
       
       return [];
@@ -78,7 +101,11 @@ export function useRoomOptions() {
         return data.data.map((room: any) => ({
           value: room.id,
           label: room.name || room.roomNumber,
-          capacity: room.capacity
+          capacity: room.capacity,
+          institutePrimaryShortName: room.institutePrimaryShortName,
+          institutePrimaryName: room.institutePrimaryName,
+          instituteSecondaryShortName: room.instituteSecondaryShortName,
+          instituteSecondaryName: room.instituteSecondaryName,
         }));
       }
       
@@ -145,7 +172,7 @@ export function useCourseOptions(curriculumId?: string, semester?: string) {
       
       return [];
     },
-    enabled: !!curriculumId, // Only fetch when curriculum is selected
+    enabled: true, // Always fetch courses, API will filter if curriculumId is provided
     staleTime: 1000 * 60 * 10, // 10 minutes
   });
 }

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { CalendarDays, ChevronRight, Settings } from "lucide-react";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { ScheduleConfiguration, type ScheduleConfig } from "./components/schedule-configuration";
@@ -111,14 +111,27 @@ export default function SchedulePage() {
         </div>
       </Card>
 
-      {/* Schedule Display with Animation */}
-      {showSchedules && (
+      {/* Schedule Display with Animation - Only show when section is selected */}
+      {showSchedules && selectedSection && (
         <div className="animate-in slide-in-from-bottom-4 duration-300">
           <ScheduleDisplay
             config={scheduleConfig}
             sectionId={selectedSection}
           />
         </div>
+      )}
+      
+      {/* Show message when configuration is complete but no section selected */}
+      {scheduleConfig && showSections && !selectedSection && (
+        <Card className="border-dashed">
+          <CardContent className="flex flex-col items-center justify-center py-12 text-center">
+            <CalendarDays className="h-12 w-12 text-muted-foreground mb-4" />
+            <h3 className="text-lg font-medium mb-2">No Section Selected</h3>
+            <p className="text-sm text-muted-foreground max-w-md">
+              Please select a section from the configuration above to view and manage its schedules.
+            </p>
+          </CardContent>
+        </Card>
       )}
     </div>
   );

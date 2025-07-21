@@ -13,6 +13,7 @@ export interface ScheduleViewItem {
   deliveryMode: string;
   enrolledStudents?: number;
   capacity?: number;
+  units?: number;
 }
 
 export interface ScheduleMetadata {

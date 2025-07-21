@@ -126,7 +126,7 @@ export function RoomTable({
           <Button
             variant="default"
             size="sm"
-            onClick={() => router.push(`/dashboard/rooms/${room.id}/schedule`)}
+            onClick={() => router.push(`/dashboard/rooms/${room.id}`)}
           >
             <Calendar className="h-4 w-4 mr-1" />
             View
@@ -264,11 +264,11 @@ export function RoomTable({
             <DropdownMenuContent align="end">
               <DropdownMenuItem
                 onClick={() =>
-                  router.push(`/dashboard/rooms/${room.id}/schedule`)
+                  router.push(`/dashboard/rooms/${room.id}`)
                 }
               >
                 <Calendar className="mr-2 h-4 w-4" />
-                View Schedule
+                View Details & Schedule
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onEdit(room)}>
                 <Edit className="mr-2 h-4 w-4" />

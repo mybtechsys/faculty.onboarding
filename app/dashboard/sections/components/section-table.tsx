@@ -153,11 +153,11 @@ export function SectionTable({
             variant="default"
             size="sm"
             onClick={() =>
-              router.push(`/dashboard/sections/${section.id}/schedule`)
+              router.push(`/dashboard/sections/${section.id}`)
             }
           >
             <Calendar className="h-4 w-4 mr-1" />
-            Schedule
+            View
           </Button>
         );
       },
@@ -267,11 +267,11 @@ export function SectionTable({
             <DropdownMenuContent align="end">
               <DropdownMenuItem
                 onClick={() =>
-                  router.push(`/dashboard/sections/${section.id}/schedule`)
+                  router.push(`/dashboard/sections/${section.id}`)
                 }
               >
                 <Calendar className="mr-2 h-4 w-4" />
-                View Schedule
+                View Details & Schedule
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onEdit(section)}>
                 <Edit className="mr-2 h-4 w-4" />

@@ -21,6 +21,43 @@ const authRoutes = ['/register', '/forgot-password'];
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   
+  // Handle API 404s
+  if (pathname.startsWith('/api/')) {
+    // Check if it's a valid API route by checking common patterns
+    const validApiPaths = [
+      '/api/auth',
+      '/api/users',
+      '/api/faculty',
+      '/api/programs',
+      '/api/courses',
+      '/api/subjects',
+      '/api/institutes',
+      '/api/rooms',
+      '/api/schedule',
+      '/api/sections',
+      '/api/curriculum',
+      '/api/options',
+      '/api/dashboard',
+      '/api/profile',
+      '/api/schedules',
+    ];
+    
+    const isValidApiPath = validApiPaths.some(path => pathname.startsWith(path));
+    
+    // If it's an API path but not a valid one, return 404
+    if (!isValidApiPath && pathname !== '/api') {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'API endpoint not found',
+          message: `The requested API endpoint '${pathname}' does not exist.`,
+          statusCode: 404,
+        },
+        { status: 404 }
+      );
+    }
+  }
+  
   // Check if the route is protected
   const isProtectedRoute = protectedRoutes.some(route => 
     pathname.startsWith(route)
@@ -61,12 +98,11 @@ export const config = {
   matcher: [
     /*
      * Match all request paths except for the ones starting with:
-     * - api (API routes)
      * - _next/static (static files)
      * - _next/image (image optimization files)
      * - favicon.ico (favicon file)
      * - public folder
      */
-    '/((?!api|_next/static|_next/image|favicon.ico|public).*)',
+    '/((?!_next/static|_next/image|favicon.ico|public).*)',
   ],
 };

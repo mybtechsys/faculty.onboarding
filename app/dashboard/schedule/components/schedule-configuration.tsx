@@ -37,9 +37,9 @@ const semesters = [
 
 export function ScheduleConfiguration({ onConfigurationComplete, compact = false }: ScheduleConfigurationProps) {
   // Default values for faster testing
-  const [curriculumId, setCurriculumId] = useState<string>("40396595-7d2b-4e4d-ae19-7fb8c847c20e");
-  const [academicYear, setAcademicYear] = useState<string>("2024-2025");
-  const [semester, setSemester] = useState<string>("FIRST_SEMESTER");
+  const [curriculumId, setCurriculumId] = useState<string>("");
+  const [academicYear, setAcademicYear] = useState<string>("");
+  const [semester, setSemester] = useState<string>("");
   const [isLoading, setIsLoading] = useState(false);
 
   const { data: curriculums = [], isLoading: curriculumsLoading } = useCurriculumOptions();

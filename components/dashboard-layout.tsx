@@ -69,6 +69,26 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   const pathname = usePathname();
   const { user } = useAuthStore();
   const { data: profile } = useProfile();
+  const [documentTitle, setDocumentTitle] = React.useState(
+    typeof document !== 'undefined' ? document.title : ''
+  );
+
+  // Watch for document title changes
+  React.useEffect(() => {
+    const observer = new MutationObserver(() => {
+      setDocumentTitle(document.title);
+    });
+
+    if (typeof document !== 'undefined') {
+      observer.observe(document.querySelector('title') as Node, {
+        subtree: true,
+        characterData: true,
+        childList: true,
+      });
+    }
+
+    return () => observer.disconnect();
+  }, []);
 
   // Generate breadcrumb items from pathname
   const generateBreadcrumbs = () => {
@@ -77,8 +97,60 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
     paths.forEach((path, index) => {
       const href = "/" + paths.slice(0, index + 1).join("/");
-      const label =
-        path.charAt(0).toUpperCase() + path.slice(1).replace(/-/g, " ");
+      let label = path.charAt(0).toUpperCase() + path.slice(1).replace(/-/g, " ");
+      
+      // Special handling for dynamic IDs (UUIDs, numeric IDs, etc.)
+      // Matches: UUIDs, numeric IDs, alphanumeric IDs
+      if (index > 0 && (/^[a-f0-9-]+$/i.test(path) || /^\d+$/.test(path))) {
+        const parentPath = paths[index - 1];
+        
+        // For faculty pages with IDs
+        if (parentPath === "faculty") {
+          // Check if document title contains faculty name
+          if (documentTitle) {
+            const titleParts = documentTitle.split(' - ');
+            if (titleParts.length > 1 && titleParts[0] !== 'Faculty Portal') {
+              label = titleParts[0]; // Use the faculty name from document title
+            } else {
+              label = "Faculty Details"; // Fallback label
+            }
+          } else {
+            label = "Faculty Details"; // Fallback label
+          }
+        }
+        // For rooms pages with IDs
+        else if (parentPath === "rooms") {
+          if (documentTitle && documentTitle.includes('Room')) {
+            const titleParts = documentTitle.split(' - ');
+            if (titleParts.length > 1) {
+              label = titleParts[0]; // Use the room info from document title
+            } else {
+              label = "Room Details";
+            }
+          } else {
+            label = "Room Details";
+          }
+        }
+        // For sections pages with IDs
+        else if (parentPath === "sections") {
+          if (documentTitle && documentTitle.includes('Section')) {
+            const titleParts = documentTitle.split(' - ');
+            if (titleParts.length > 1) {
+              label = titleParts[0]; // Use the section info from document title
+            } else {
+              label = "Section Details";
+            }
+          } else {
+            label = "Section Details";
+          }
+        }
+        // For other entities, use a generic "Details" label
+        else {
+          const entityName = parentPath.charAt(0).toUpperCase() + parentPath.slice(1).replace(/-/g, " ");
+          label = `${entityName} Details`;
+        }
+      }
+      
       breadcrumbs.push({ label, href, isLast: index === paths.length - 1 });
     });
 
@@ -113,7 +185,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   ];
 
   return (
-    <SidebarProvider>
+    <SidebarProvider defaultOpen={false}>
       <Sidebar collapsible="icon">
         <SidebarHeader>
           <SidebarMenu>

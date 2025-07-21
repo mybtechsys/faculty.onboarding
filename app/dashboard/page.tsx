@@ -1,31 +1,23 @@
 "use client";
 
-import * as React from "react";
-import Link from "next/link";
+import { format } from "date-fns";
 import {
-  AlertTriangle,
-  Users,
+  ArrowDownRight,
+  ArrowUpRight,
+  BarChart3,
+  Building,
   Calendar,
-  BookOpen,
-  TrendingUp,
+  CalendarDays,
   CheckCircle,
   Clock,
-  AlertCircle,
   GraduationCap,
   School,
-  Layers,
-  Activity,
-  Building,
-  BarChart3,
-  FileText,
-  DollarSign,
-  ArrowUpRight,
-  ArrowDownRight,
+  TrendingUp,
   UserPlus,
-  CalendarDays,
-  Target,
-  Briefcase,
+  Users,
 } from "lucide-react";
+import Link from "next/link";
+import * as React from "react";
 import {
   Area,
   AreaChart,
@@ -34,8 +26,6 @@ import {
   CartesianGrid,
   Cell,
   Legend,
-  Line,
-  LineChart,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -43,8 +33,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { format } from "date-fns";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -53,7 +43,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Progress } from "@/components/ui/progress";
 import {
   Select,
   SelectContent,
@@ -61,20 +51,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cn } from "@/lib/utils";
 import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@/components/ui/avatar";
-import {
+  useDashboardActivities,
   useDashboardStats,
   useDashboardTrends,
-  useDashboardActivities,
 } from "./hooks/useDashboard";
-import { cn } from "@/lib/utils";
 
 const COLORS = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#8884D8"];
 
@@ -137,7 +121,12 @@ function StatCard({
         <div className="flex items-baseline justify-between">
           <div className="text-2xl font-bold">{value}</div>
           {trend && trendValue && (
-            <div className={cn("flex items-center text-sm", trendColorClasses[trend])}>
+            <div
+              className={cn(
+                "flex items-center text-sm",
+                trendColorClasses[trend]
+              )}
+            >
               {trend === "up" ? (
                 <ArrowUpRight className="h-4 w-4 mr-1" />
               ) : (
@@ -159,7 +148,8 @@ export default function DashboardPage() {
   const [timeRange, setTimeRange] = React.useState("12m");
   const { data: stats, isLoading: statsLoading } = useDashboardStats();
   const { data: trends, isLoading: trendsLoading } = useDashboardTrends();
-  const { data: activities, isLoading: activitiesLoading } = useDashboardActivities();
+  const { data: activities, isLoading: activitiesLoading } =
+    useDashboardActivities();
 
   const pieData = stats
     ? [
@@ -180,7 +170,10 @@ export default function DashboardPage() {
     : [];
 
   const scheduleProgressPercentage = stats
-    ? Math.round((stats.scheduleProgress.forwarded / stats.scheduleProgress.created) * 100)
+    ? Math.round(
+        (stats.scheduleProgress.forwarded / stats.scheduleProgress.created) *
+          100
+      )
     : 0;
 
   return (
@@ -188,7 +181,9 @@ export default function DashboardPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Dashboard Overview</h1>
+          <h1 className="text-3xl font-bold tracking-tight">
+            Dashboard Overview
+          </h1>
           <p className="text-muted-foreground">
             Academic Year 2025-2026 • Real-time institutional analytics
           </p>
@@ -239,7 +234,9 @@ export default function DashboardPage() {
         />
         <StatCard
           title="Room Utilization"
-          value={`${Math.round(stats?.performanceMetrics?.roomUtilization || 0)}%`}
+          value={`${Math.round(
+            stats?.performanceMetrics?.roomUtilization || 0
+          )}%`}
           subtitle={`${stats?.totalRooms || 0} total rooms`}
           icon={Building}
           color="orange"
@@ -268,13 +265,35 @@ export default function DashboardPage() {
                 <ResponsiveContainer width="100%" height={300}>
                   <AreaChart data={trends?.enrollmentTrends || []}>
                     <defs>
-                      <linearGradient id="colorBtech" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#8884d8" stopOpacity={0.8} />
-                        <stop offset="95%" stopColor="#8884d8" stopOpacity={0} />
+                      <linearGradient
+                        id="colorBtech"
+                        x1="0"
+                        y1="0"
+                        x2="0"
+                        y2="1"
+                      >
+                        <stop
+                          offset="5%"
+                          stopColor="#8884d8"
+                          stopOpacity={0.8}
+                        />
+                        <stop
+                          offset="95%"
+                          stopColor="#8884d8"
+                          stopOpacity={0}
+                        />
                       </linearGradient>
                       <linearGradient id="colorIe" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#82ca9d" stopOpacity={0.8} />
-                        <stop offset="95%" stopColor="#82ca9d" stopOpacity={0} />
+                        <stop
+                          offset="5%"
+                          stopColor="#82ca9d"
+                          stopOpacity={0.8}
+                        />
+                        <stop
+                          offset="95%"
+                          stopColor="#82ca9d"
+                          stopOpacity={0}
+                        />
                       </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" />
@@ -323,7 +342,9 @@ export default function DashboardPage() {
           <Card>
             <CardHeader>
               <CardTitle>Faculty Analytics</CardTitle>
-              <CardDescription>Employment type and academic distribution</CardDescription>
+              <CardDescription>
+                Employment type and academic distribution
+              </CardDescription>
             </CardHeader>
             <CardContent>
               <Tabs defaultValue="employment" className="w-full">
@@ -389,7 +410,9 @@ export default function DashboardPage() {
           <Card>
             <CardHeader>
               <CardTitle>Key Performance Indicators</CardTitle>
-              <CardDescription>Institutional performance metrics</CardDescription>
+              <CardDescription>
+                Institutional performance metrics
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
@@ -406,7 +429,9 @@ export default function DashboardPage() {
               </div>
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium">Graduate Employment</span>
+                  <span className="text-sm font-medium">
+                    Graduate Employment
+                  </span>
                   <span className="text-sm font-bold text-blue-600">
                     {stats?.performanceMetrics?.graduateEmployment || 0}%
                   </span>
@@ -420,11 +445,16 @@ export default function DashboardPage() {
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-medium">Room Utilization</span>
                   <span className="text-sm font-bold text-purple-600">
-                    {Math.round(stats?.performanceMetrics?.roomUtilization || 0)}%
+                    {Math.round(
+                      stats?.performanceMetrics?.roomUtilization || 0
+                    )}
+                    %
                   </span>
                 </div>
                 <Progress
-                  value={Math.round(stats?.performanceMetrics?.roomUtilization || 0)}
+                  value={Math.round(
+                    stats?.performanceMetrics?.roomUtilization || 0
+                  )}
                   className="h-2"
                 />
               </div>
@@ -447,16 +477,23 @@ export default function DashboardPage() {
           <Card>
             <CardHeader>
               <CardTitle>Schedule Management</CardTitle>
-              <CardDescription>Current semester scheduling progress</CardDescription>
+              <CardDescription>
+                Current semester scheduling progress
+              </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-sm">
                     <span>Overall Progress</span>
-                    <span className="font-medium">{scheduleProgressPercentage}%</span>
+                    <span className="font-medium">
+                      {scheduleProgressPercentage}%
+                    </span>
                   </div>
-                  <Progress value={scheduleProgressPercentage} className="h-3" />
+                  <Progress
+                    value={scheduleProgressPercentage}
+                    className="h-3"
+                  />
                 </div>
                 <div className="grid grid-cols-3 gap-4 text-center">
                   <div>
@@ -499,42 +536,50 @@ export default function DashboardPage() {
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
-                {statsLoading ? (
-                  Array.from({ length: 5 }).map((_, i) => (
-                    <Skeleton key={i} className="h-12 w-full" />
-                  ))
-                ) : (
-                  stats?.topInstitutes?.slice(0, 5).map((institute) => (
-                    <div
-                      key={institute.id}
-                      className="flex items-center justify-between p-2 rounded-lg hover:bg-muted/50 transition-colors"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                          <span className="text-xs font-bold text-primary">
-                            {institute.shortName.slice(0, 2)}
-                          </span>
+                {statsLoading
+                  ? Array.from({ length: 5 }).map((_, i) => (
+                      <Skeleton key={i} className="h-12 w-full" />
+                    ))
+                  : stats?.topInstitutes?.slice(0, 5).map((institute) => (
+                      <div
+                        key={institute.id}
+                        className="flex items-center justify-between p-2 rounded-lg hover:bg-muted/50 transition-colors"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                            <span className="text-xs font-bold text-primary">
+                              {institute.shortName.slice(0, 2)}
+                            </span>
+                          </div>
+                          <div>
+                            <p className="text-sm font-medium">
+                              {institute.shortName}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {institute.name}
+                            </p>
+                          </div>
                         </div>
-                        <div>
-                          <p className="text-sm font-medium">{institute.shortName}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {institute.name}
-                          </p>
+                        <div className="flex gap-4 text-right">
+                          <div>
+                            <p className="text-sm font-bold">
+                              {institute.programCount}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              Programs
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-sm font-bold">
+                              {institute.facultyCount}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              Faculty
+                            </p>
+                          </div>
                         </div>
                       </div>
-                      <div className="flex gap-4 text-right">
-                        <div>
-                          <p className="text-sm font-bold">{institute.programCount}</p>
-                          <p className="text-xs text-muted-foreground">Programs</p>
-                        </div>
-                        <div>
-                          <p className="text-sm font-bold">{institute.facultyCount}</p>
-                          <p className="text-xs text-muted-foreground">Faculty</p>
-                        </div>
-                      </div>
-                    </div>
-                  ))
-                )}
+                    ))}
               </div>
             </CardContent>
           </Card>
@@ -551,35 +596,40 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {activitiesLoading ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                  <Skeleton key={i} className="h-16 w-full" />
-                ))
-              ) : (
-                activities?.recentActivities?.slice(0, 5).map((activity, index) => (
-                  <div key={index} className="flex items-start gap-3">
-                    <div
-                      className={cn(
-                        "mt-1 p-2 rounded-lg",
-                        activity.type === "faculty"
-                          ? "bg-blue-100 text-blue-600"
-                          : "bg-green-100 text-green-600"
-                      )}
-                    >
-                      <UserPlus className="h-4 w-4" />
-                    </div>
-                    <div className="flex-1 space-y-1">
-                      <p className="text-sm font-medium">{activity.title}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {activity.description}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {format(new Date(activity.timestamp), "MMM d, h:mm a")}
-                      </p>
-                    </div>
-                  </div>
-                ))
-              )}
+              {activitiesLoading
+                ? Array.from({ length: 5 }).map((_, i) => (
+                    <Skeleton key={i} className="h-16 w-full" />
+                  ))
+                : activities?.recentActivities
+                    ?.slice(0, 5)
+                    .map((activity, index) => (
+                      <div key={index} className="flex items-start gap-3">
+                        <div
+                          className={cn(
+                            "mt-1 p-2 rounded-lg",
+                            activity.type === "faculty"
+                              ? "bg-blue-100 text-blue-600"
+                              : "bg-green-100 text-green-600"
+                          )}
+                        >
+                          <UserPlus className="h-4 w-4" />
+                        </div>
+                        <div className="flex-1 space-y-1">
+                          <p className="text-sm font-medium">
+                            {activity.title}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {activity.description}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {format(
+                              new Date(activity.timestamp),
+                              "MMM d, h:mm a"
+                            )}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
             </div>
             <Button variant="link" className="mt-4 p-0" asChild>
               <Link href="/dashboard/activities">View all activities</Link>
@@ -600,25 +650,41 @@ export default function DashboardPage() {
                 <TabsTrigger value="events">Upcoming Events</TabsTrigger>
               </TabsList>
               <TabsContent value="actions" className="mt-4 space-y-2">
-                <Button variant="outline" className="w-full justify-start" asChild>
+                <Button
+                  variant="outline"
+                  className="w-full justify-start"
+                  asChild
+                >
                   <Link href="/dashboard/faculty/new">
                     <UserPlus className="mr-2 h-4 w-4" />
                     Add New Faculty
                   </Link>
                 </Button>
-                <Button variant="outline" className="w-full justify-start" asChild>
+                <Button
+                  variant="outline"
+                  className="w-full justify-start"
+                  asChild
+                >
                   <Link href="/dashboard/schedule">
                     <Calendar className="mr-2 h-4 w-4" />
                     Manage Schedules
                   </Link>
                 </Button>
-                <Button variant="outline" className="w-full justify-start" asChild>
+                <Button
+                  variant="outline"
+                  className="w-full justify-start"
+                  asChild
+                >
                   <Link href="/dashboard/programs/new">
                     <GraduationCap className="mr-2 h-4 w-4" />
                     Create Program
                   </Link>
                 </Button>
-                <Button variant="outline" className="w-full justify-start" asChild>
+                <Button
+                  variant="outline"
+                  className="w-full justify-start"
+                  asChild
+                >
                   <Link href="/dashboard/reports">
                     <BarChart3 className="mr-2 h-4 w-4" />
                     Generate Reports
@@ -626,31 +692,31 @@ export default function DashboardPage() {
                 </Button>
               </TabsContent>
               <TabsContent value="events" className="mt-4 space-y-3">
-                {activitiesLoading ? (
-                  Array.from({ length: 4 }).map((_, i) => (
-                    <Skeleton key={i} className="h-14 w-full" />
-                  ))
-                ) : (
-                  activities?.upcomingEvents?.slice(0, 4).map((event, index) => (
-                    <div
-                      key={index}
-                      className="flex items-center gap-3 p-2 rounded-lg hover:bg-muted/50 transition-colors"
-                    >
-                      <div className="p-2 rounded-lg bg-primary/10 text-primary">
-                        <CalendarDays className="h-4 w-4" />
-                      </div>
-                      <div className="flex-1">
-                        <p className="text-sm font-medium">{event.title}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {format(new Date(event.date), "MMM d, yyyy")}
-                        </p>
-                      </div>
-                      <Badge variant="outline" className="text-xs">
-                        {event.type}
-                      </Badge>
-                    </div>
-                  ))
-                )}
+                {activitiesLoading
+                  ? Array.from({ length: 4 }).map((_, i) => (
+                      <Skeleton key={i} className="h-14 w-full" />
+                    ))
+                  : activities?.upcomingEvents
+                      ?.slice(0, 4)
+                      .map((event, index) => (
+                        <div
+                          key={index}
+                          className="flex items-center gap-3 p-2 rounded-lg hover:bg-muted/50 transition-colors"
+                        >
+                          <div className="p-2 rounded-lg bg-primary/10 text-primary">
+                            <CalendarDays className="h-4 w-4" />
+                          </div>
+                          <div className="flex-1">
+                            <p className="text-sm font-medium">{event.title}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {format(new Date(event.date), "MMM d, yyyy")}
+                            </p>
+                          </div>
+                          <Badge variant="outline" className="text-xs">
+                            {event.type}
+                          </Badge>
+                        </div>
+                      ))}
               </TabsContent>
             </Tabs>
           </CardContent>

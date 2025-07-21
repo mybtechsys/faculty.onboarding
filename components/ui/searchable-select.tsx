@@ -58,7 +58,7 @@ export function SearchableSelect({
     const search = searchValue.toLowerCase();
     return options.filter(
       (option) =>
-        option.label.toLowerCase().includes(search) ||
+        option.label?.toLowerCase().includes(search) ||
         option.description?.toLowerCase().includes(search) ||
         option.badge?.toLowerCase().includes(search)
     );

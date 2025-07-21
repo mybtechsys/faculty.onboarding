@@ -34,6 +34,7 @@ import {
 } from "@/components/ui/select";
 import { dayOfWeekOptions } from "@/components/mappers/enum-mappers";
 import { TIME_SLOTS, parseTimeSlot, convertTo12Hour } from "@/lib/constants/time-slots";
+import { getTimeSlotFromRawTime } from "../utils/time-slot-helper";
 
 // Define the form schema - only day and time fields
 const formSchema = z.object({
@@ -93,8 +94,16 @@ export function DuplicateScheduleDialog({
       form.reset();
       setSubmitStatus({ type: null, message: '' });
       setIsSubmitting(false);
+    } else if (open && originalSchedule) {
+      // Set default values based on original schedule
+      const { fromSlot, toSlot } = getTimeSlotFromRawTime(originalSchedule.timeFrom, originalSchedule.timeTo);
+      form.reset({
+        day: originalSchedule.day,
+        timeSlotFrom: fromSlot,
+        timeSlotTo: toSlot,
+      });
     }
-  }, [open, form]);
+  }, [open, form, originalSchedule]);
 
   // Handle form submission
   async function onSubmit(values: FormValues) {
@@ -117,11 +126,21 @@ export function DuplicateScheduleDialog({
         converted: values.day.toString().toUpperCase()
       });
       
+      // Fix semester value - convert "Current" or invalid values to valid enum
+      const fixSemesterValue = (semester: string | undefined) => {
+        const validSemesters = ['FIRST_SEMESTER', 'SECOND_SEMESTER', 'SUMMER'];
+        if (semester && validSemesters.includes(semester.toUpperCase())) {
+          return semester.toUpperCase();
+        }
+        // Default to FIRST_SEMESTER if invalid or missing
+        return 'FIRST_SEMESTER';
+      };
+      
       const duplicateScheduleData: CreateScheduleRequest = {
         // Keep all original data
         curriculumId: originalSchedule.curriculumId || "",
         academicYear: originalSchedule.academicYear || "",
-        semester: originalSchedule.semester || "",
+        semester: fixSemesterValue(originalSchedule.semester),
         courseId: originalSchedule.courseId || "",
         facultyId: originalSchedule.facultyId || undefined,
         sectionId: originalSchedule.sectionId || undefined,
@@ -129,7 +148,7 @@ export function DuplicateScheduleDialog({
         modality: originalSchedule.modality || "FACE_TO_FACE",
         setType: originalSchedule.setType || "NA",
         scheduleStatus: originalSchedule.scheduleStatus || "CREATED",
-        assignedTo: originalSchedule.assignedTo || "",
+        assignedTo: originalSchedule.assignedTo || "FACULTY",
         units: originalSchedule.units || 0,
         lec: originalSchedule.lec || 0,
         lab: originalSchedule.lab || 0,
@@ -159,17 +178,17 @@ export function DuplicateScheduleDialog({
       // Call the parent's onDuplicate function
       if (onDuplicate) {
         await onDuplicate(duplicateScheduleData);
+        // Only show success if we get here without errors
+        setSubmitStatus({ 
+          type: 'success', 
+          message: 'Schedule duplicated successfully!' 
+        });
+        
+        // Close dialog after a short delay to show success message
+        setTimeout(() => {
+          onOpenChange(false);
+        }, 1500);
       }
-      
-      setSubmitStatus({ 
-        type: 'success', 
-        message: 'Schedule duplicated successfully!' 
-      });
-      
-      // Close dialog after a short delay to show success message
-      setTimeout(() => {
-        onOpenChange(false);
-      }, 1500);
       
     } catch (error: any) {
       console.error("Duplicate schedule error:", error);
@@ -209,10 +228,13 @@ export function DuplicateScheduleDialog({
             <div><strong>Room:</strong> {originalSchedule.roomName || "Not assigned"}</div>
             <div><strong>Section:</strong> {originalSchedule.sectionName || "Not assigned"}</div>
             <div><strong>Current Day:</strong> {originalSchedule.day}</div>
-            <div><strong>Current Time:</strong> {originalSchedule.timeSlotFrom && originalSchedule.timeSlotTo 
-              ? `${originalSchedule.timeSlotFrom} - ${originalSchedule.timeSlotTo}`
-              : `${originalSchedule.timeFrom} - ${originalSchedule.timeTo}`
-            }</div>
+            <div><strong>Current Time:</strong> {(() => {
+              if (originalSchedule.timeSlotFrom && originalSchedule.timeSlotTo) {
+                return `${originalSchedule.timeSlotFrom} - ${originalSchedule.timeSlotTo}`;
+              }
+              const { fromSlot, toSlot } = getTimeSlotFromRawTime(originalSchedule.timeFrom, originalSchedule.timeTo);
+              return `${fromSlot} - ${toSlot}`;
+            })()}</div>
           </div>
         </div>
 

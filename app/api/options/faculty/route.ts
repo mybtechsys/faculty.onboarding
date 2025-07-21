@@ -14,7 +14,11 @@ export const GET = withAPIHandler(async (req: NextRequest) => {
     options = data.data.content.map((faculty: any) => ({
       id: faculty.id,
       name: faculty.name || 'Unknown Faculty',
-      accountType: faculty.type || faculty.designation || faculty.accountType
+      accountType: faculty.type || faculty.designation || faculty.accountType,
+      currentLoadUnits: faculty.currentLoadUnits || 0,
+      maxRegularUnits: faculty.maxRegularUnits || (faculty.type === 'PART_TIME' ? 9 : 24),
+      isOverloaded: faculty.isOverloaded || false,
+      overloadUnits: faculty.overloadUnits || 0
     }));
   }
   // Handle direct array response
@@ -22,7 +26,11 @@ export const GET = withAPIHandler(async (req: NextRequest) => {
     options = data.data.map((faculty: any) => ({
       id: faculty.id,
       name: faculty.name || 'Unknown Faculty',
-      accountType: faculty.type || faculty.designation || faculty.accountType
+      accountType: faculty.type || faculty.designation || faculty.accountType,
+      currentLoadUnits: faculty.currentLoadUnits || 0,
+      maxRegularUnits: faculty.maxRegularUnits || (faculty.type === 'PART_TIME' ? 9 : 24),
+      isOverloaded: faculty.isOverloaded || false,
+      overloadUnits: faculty.overloadUnits || 0
     }));
   }
   

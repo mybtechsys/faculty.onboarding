@@ -37,12 +37,31 @@ export interface Faculty extends BaseEntity {
   institutePrimary?: Institute;
   instituteTagged?: Institute;
   
+  // Load tracking
+  currentLoadUnits?: number;
+  maxRegularUnits?: number;
+  isOverloaded?: boolean;
+  overloadUnits?: number;
+  
   // Related entities
   sections?: any[];
   focalPrograms?: any[];
   schedules?: any[];
 }
 
+
+// Faculty Load Types
+export interface FacultyLoadData {
+  facultyId: string;
+  facultyName: string;
+  facultyType: Faculty['type'];
+  currentLoadUnits: number;
+  maxRegularUnits: number;
+  overloadUnits: number;
+  isOverloaded: boolean;
+  regularSchedules: Schedule[];
+  overloadSchedules: Schedule[];
+}
 
 // Institute Types
 export interface Institute extends BaseEntity {
@@ -151,6 +170,10 @@ export interface Schedule extends BaseEntity {
   curriculumId: string;
   academicYear: string;
   assignedTo: string;
+  // Overload tracking
+  isOverload?: boolean;
+  loadSequence?: number;
+  overloadWarning?: string;
   // Legacy fields for backward compatibility
   subjectId?: string;
   dayOfWeek?: string;

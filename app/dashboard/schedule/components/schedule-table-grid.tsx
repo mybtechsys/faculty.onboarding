@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { cn } from "@/lib/utils";
-import { Plus, MoreVertical, Edit, Trash, Copy, Eye } from "lucide-react";
+import { Plus } from "lucide-react";
 import {
   groupSchedulesByDay,
   getTimeSlots,
@@ -15,13 +15,6 @@ import {
   mapModality,
   mapSetType,
 } from "@/components/mappers/enum-mappers";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 
 interface ScheduleTableGridProps {
   schedules: ScheduleData[];
@@ -235,7 +228,7 @@ export function ScheduleTableGrid({
       <div
         key={schedule.id}
         className={cn(
-          "absolute inset-0 p-1 rounded border cursor-pointer transition-all",
+          "absolute inset-0 p-2 rounded border cursor-pointer transition-all",
           "hover:shadow-md hover:z-10",
           colorClass,
           hoveredSchedule === schedule.id && "ring-2 ring-primary shadow-lg",
@@ -256,65 +249,56 @@ export function ScheduleTableGrid({
           }
         }}
       >
-        <div className="flex items-start justify-between">
-          <div className="flex-1 min-w-0">
-            <div className="text-xs font-medium truncate">
+        <div className="flex flex-col h-full">
+          <div className="flex-1 min-w-0 space-y-1">
+            <div className="text-base font-bold truncate">
               {schedule.courseName || schedule.code}
             </div>
-            {duration > 1 && (
-              <div className="text-xs opacity-75 truncate">
-                {schedule.facultyName}
+            {schedule.code && schedule.courseName && (
+              <div className="text-sm font-semibold opacity-90 truncate">
+                {schedule.code}
+              </div>
+            )}
+            <div className="text-sm font-medium">
+              {(() => {
+                const modality = schedule.modality?.toUpperCase() || 'FACE_TO_FACE';
+                switch (modality) {
+                  case 'FACE_TO_FACE':
+                    return '🏫 Face to Face';
+                  case 'ONLINE':
+                    return '💻 Online';
+                  case 'HYBRID':
+                    return '🔄 Hybrid';
+                  case 'BLENDED_FLEXIBLE':
+                    return '📱 Blended Flexible';
+                  case 'MODULAR':
+                    return '📚 Modular';
+                  default:
+                    return '🏫 Face to Face';
+                }
+              })()}
+            </div>
+            {schedule.setType && schedule.setType !== 'NA' && (
+              <div className="text-sm font-medium opacity-90">
+                📋 {mapSetType(schedule.setType)}
+              </div>
+            )}
+            {duration > 1 && schedule.facultyName && (
+              <div className="text-sm font-medium opacity-85 truncate">
+                👨‍🏫 {schedule.facultyName}
+              </div>
+            )}
+            {duration > 1 && schedule.roomName && (
+              <div className="text-sm font-medium opacity-85 truncate">
+                📍 {schedule.roomName}
+              </div>
+            )}
+            {duration > 2 && (
+              <div className="text-sm opacity-75">
+                🕐 {schedule.timeFrom} - {schedule.timeTo}
               </div>
             )}
           </div>
-          
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                className="p-1 rounded hover:bg-black/10 transition-colors"
-                onClick={(e) => {
-                  if (!selection.isDragging) {
-                    e.stopPropagation();
-                  }
-                }}
-                disabled={selection.isDragging}
-              >
-                <MoreVertical className="h-3 w-3" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" side="right">
-              {onViewSchedule && (
-                <DropdownMenuItem onClick={() => onViewSchedule(schedule)}>
-                  <Eye className="mr-2 h-4 w-4" />
-                  View
-                </DropdownMenuItem>
-              )}
-              {onEditSchedule && (
-                <DropdownMenuItem onClick={() => onEditSchedule(schedule)}>
-                  <Edit className="mr-2 h-4 w-4" />
-                  Edit
-                </DropdownMenuItem>
-              )}
-              {onDuplicateSchedule && (
-                <DropdownMenuItem onClick={() => onDuplicateSchedule(schedule)}>
-                  <Copy className="mr-2 h-4 w-4" />
-                  Duplicate
-                </DropdownMenuItem>
-              )}
-              {onDeleteSchedule && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    onClick={() => onDeleteSchedule(schedule)}
-                    className="text-destructive focus:text-destructive"
-                  >
-                    <Trash className="mr-2 h-4 w-4" />
-                    Delete
-                  </DropdownMenuItem>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
         </div>
       </div>
     );
@@ -345,7 +329,7 @@ export function ScheduleTableGrid({
           {gridData.map((row, rowIndex) => (
             <tr key={timeSlots[rowIndex].value} className="h-20">
               {/* Time column */}
-              <td className="border border-gray-300 bg-muted/50 p-2 text-sm font-medium text-center pointer-events-none">
+              <td className="border border-gray-300 bg-muted/50 p-2 text-sm font-medium text-center pointer-events-none select-none">
                 {timeSlots[rowIndex].label}
               </td>
 
@@ -427,26 +411,26 @@ export function ScheduleTableGrid({
             </div>
           )}
         </div>
-        <div className="flex flex-wrap gap-3 text-xs">
+        <div className="flex flex-wrap gap-4 text-sm">
           <div className="flex items-center gap-2">
-            <div className="w-4 h-4 bg-blue-100 border border-blue-300 rounded"></div>
-            <span>Face to Face</span>
+            <div className="w-5 h-5 bg-blue-100 border-2 border-blue-400 rounded"></div>
+            <span className="font-medium">🏫 Face to Face</span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="w-4 h-4 bg-green-100 border border-green-300 rounded"></div>
-            <span>Online</span>
+            <div className="w-5 h-5 bg-green-100 border-2 border-green-400 rounded"></div>
+            <span className="font-medium">💻 Online</span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="w-4 h-4 bg-purple-100 border border-purple-300 rounded"></div>
-            <span>Hybrid</span>
+            <div className="w-5 h-5 bg-purple-100 border-2 border-purple-400 rounded"></div>
+            <span className="font-medium">🔄 Hybrid</span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="w-4 h-4 bg-orange-100 border border-orange-300 rounded"></div>
-            <span>Blended Flexible</span>
+            <div className="w-5 h-5 bg-orange-100 border-2 border-orange-400 rounded"></div>
+            <span className="font-medium">📱 Blended Flexible</span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="w-4 h-4 bg-yellow-100 border border-yellow-300 rounded"></div>
-            <span>Modular</span>
+            <div className="w-5 h-5 bg-yellow-100 border-2 border-yellow-400 rounded"></div>
+            <span className="font-medium">📚 Modular</span>
           </div>
         </div>
       </div>

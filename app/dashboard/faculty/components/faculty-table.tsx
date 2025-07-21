@@ -8,6 +8,7 @@ import {
   MoreHorizontal,
   Trash2,
   ArrowUpDown,
+  Calendar,
 } from "lucide-react";
 import type { FacultyData } from "../data/schema";
 
@@ -205,6 +206,34 @@ export function FacultyTable({
       enableColumnFilter: true,
     },
     {
+      accessorKey: "currentLoadUnits",
+      header: "Load",
+      cell: ({ row }) => {
+        const faculty = row.original;
+        const current = faculty.currentLoadUnits || 0;
+        const max = faculty.maxRegularUnits || (faculty.type === 'PART_TIME' ? 9 : 24);
+        const isOverloaded = faculty.isOverloaded || false;
+        
+        return (
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center gap-2">
+              <span className={`font-medium ${isOverloaded ? 'text-orange-600' : ''}`}>
+                {current}/{max} units
+              </span>
+              {isOverloaded && (
+                <Badge variant="destructive" className="text-xs">
+                  +{current - max}
+                </Badge>
+              )}
+            </div>
+            {faculty.type === 'PART_TIME' && (
+              <span className="text-xs text-muted-foreground">Part-time</span>
+            )}
+          </div>
+        );
+      },
+    },
+    {
       id: "actions",
       enableHiding: false,
       cell: ({ row }) => {
@@ -219,6 +248,10 @@ export function FacultyTable({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => router.push(`/dashboard/faculty/${faculty.id}`)}>
+                <Calendar className="mr-2 h-4 w-4" />
+                View Details & Schedule
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onEdit(faculty)}>
                 <Edit className="mr-2 h-4 w-4" />
                 Edit

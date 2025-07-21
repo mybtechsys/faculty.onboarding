@@ -126,16 +126,15 @@ const formSchema = z.object({
   academicYear: z.string().min(1, "Academic year is required"),
   semester: z.string().min(1, "Semester is required"),
   courseId: z.string().min(1, "Course is required"),
-  facultyId: z.string().optional().or(z.literal("")),
-  sectionId: z.string().optional().or(z.literal("")),
+  facultyId: z.string().optional(),
+  sectionId: z.string().optional(),
   day: z.string().min(1, "Day is required"),
   timeSlotFrom: z.string().min(1, "Time slot from is required"),
   timeSlotTo: z.string().min(1, "Time slot to is required"),
   modality: z.string().min(1, "Modality is required"),
   setType: z.string().min(1, "Set type is required"),
-  roomId: z.string().optional().or(z.literal("")),
+  roomId: z.string().optional(),
   scheduleStatus: z.string().min(1, "Schedule status is required"),
-  assignedTo: z.string().min(1, "Assigned to is required"),
   units: z.coerce.number().optional(),
   lec: z.coerce.number().optional(),
   lab: z.coerce.number().optional(),
@@ -199,7 +198,6 @@ export function EditScheduleDialog({
       setType: "",
       roomId: "",
       scheduleStatus: "",
-      assignedTo: "",
       units: undefined,
       lec: undefined,
       lab: undefined,
@@ -240,28 +238,36 @@ export function EditScheduleDialog({
         return timeTo === scheduleTimeTo;
       }) || TIME_SLOTS[1];
       
+      // Fix semester value for edit form
+      const fixSemesterValue = (semester: string | undefined) => {
+        const validSemesters = ['FIRST_SEMESTER', 'SECOND_SEMESTER', 'SUMMER'];
+        if (semester && validSemesters.includes(semester.toUpperCase())) {
+          return semester.toUpperCase();
+        }
+        return 'FIRST_SEMESTER';
+      };
+      
       form.reset({
-        id: schedule.id,
-        curriculumId: schedule.curriculumId,
-        academicYear: schedule.academicYear,
-        semester: schedule.semester,
-        courseId: schedule.courseId,
+        id: schedule.id || "",
+        curriculumId: schedule.curriculumId || "",
+        academicYear: schedule.academicYear || new Date().getFullYear().toString(),
+        semester: fixSemesterValue(schedule.semester),
+        courseId: schedule.courseId || "",
         facultyId: schedule.facultyId || "",
         sectionId: schedule.sectionId || "",
-        day: schedule.day,
+        day: schedule.day || "MONDAY",
         timeSlotFrom: fromSlot,
         timeSlotTo: toSlot,
-        modality: schedule.modality,
-        setType: schedule.setType,
+        modality: schedule.modality || "FACE_TO_FACE",
+        setType: schedule.setType || "NA",
         roomId: schedule.roomId || "",
-        scheduleStatus: schedule.scheduleStatus,
-        assignedTo: schedule.assignedTo || "",
-        units: schedule.units,
-        lec: schedule.lec,
-        lab: schedule.lab,
-        prep: schedule.prep,
+        scheduleStatus: schedule.scheduleStatus || "CREATED",
+        units: schedule.units || 0,
+        lec: schedule.lec || 0,
+        lab: schedule.lab || 0,
+        prep: schedule.prep || 0,
       });
-      setSelectedCurriculumId(schedule.curriculumId);
+      setSelectedCurriculumId(schedule.curriculumId || "");
     }
   }, [schedule, open, form]);
 
@@ -370,8 +376,10 @@ export function EditScheduleDialog({
         semester: cleanedValues.semester?.toString().toUpperCase(),
         setType: cleanedValues.setType?.toString().toUpperCase(),
         scheduleStatus: cleanedValues.scheduleStatus?.toString().toUpperCase(),
-        // Entity names
-        facultyName: selectedFaculty?.label || "",
+        // Set assignedTo based on room's institute or default
+        assignedTo: selectedRoom?.institutePrimaryShortName || schedule?.assignedTo || "FACULTY",
+        // Entity names - extract the actual name without the load info
+        facultyName: selectedFaculty?.label?.split(' (')[0] || "",
         roomName: selectedRoom?.label || "",
         courseName: selectedCourse?.label || "",
         // Course details with fallbacks
@@ -436,6 +444,7 @@ export function EditScheduleDialog({
     value: r.value,
     label: r.label,
     description: r.capacity ? `Capacity: ${r.capacity}` : undefined,
+    badge: r.institutePrimaryShortName || undefined,
   }));
 
   return (
@@ -466,9 +475,94 @@ export function EditScheduleDialog({
             )}
 
 
+            {/* Academic Information */}
+            <div className="space-y-4">
+              <h3 className="text-sm font-medium">Academic Information</h3>
+              
+              {/* Curriculum - First Row */}
+              <FormField
+                control={form.control}
+                name="curriculumId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Curriculum</FormLabel>
+                    <FormControl>
+                      <SearchableSelect
+                        options={curriculumOptions}
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        placeholder={curriculumsLoading ? "Loading..." : "Select curriculum"}
+                        disabled={curriculumsLoading}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      Optional: Filter courses by program
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {/* Academic Year and Semester - Second Row */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="academicYear"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Academic Year</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select year" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {academicYears.map((year: any) => (
+                            <SelectItem key={year.toString()} value={year.toString()}>
+                              {year}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="semester"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Semester</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select semester" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {semesterOptions.map((option) => (
+                            <SelectItem key={option.value} value={option.value}>
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </div>
+
+            <Separator />
+
             {/* Course Selection */}
             <div className="space-y-4">
-              
+              <h3 className="text-sm font-medium">Course Information</h3>
+
               <FormField
                 control={form.control}
                 name="courseId"
@@ -485,13 +579,14 @@ export function EditScheduleDialog({
                       />
                     </FormControl>
                     <FormDescription>
-                      Select curriculum and semester first to load courses
+                      {!selectedCurriculumId 
+                        ? "Showing all courses. Select a curriculum to filter by program."
+                        : `Showing courses for selected curriculum${form.watch("semester") ? " and semester" : ""}`}
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-
             </div>
 
             <Separator />
@@ -506,17 +601,45 @@ export function EditScheduleDialog({
                   name="facultyId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Faculty (Optional)</FormLabel>
-                      <FormControl>
-                        <SearchableSelect
-                          options={facultyOptions}
-                          value={field.value}
-                          onValueChange={field.onChange}
-                          placeholder={facultyLoading ? "Loading faculty..." : "Select faculty member..."}
-                          disabled={facultyLoading}
-                        />
-                      </FormControl>
+                      <FormLabel>Faculty</FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value}
+                        disabled={facultyLoading}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue 
+                              placeholder={
+                                facultyLoading 
+                                  ? "Loading faculty..." 
+                                  : faculty && faculty.length === 0
+                                  ? "No faculty available"
+                                  : "Select a faculty member"
+                              } 
+                            />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {faculty && faculty.length > 0 ? (
+                            faculty.map((f) => (
+                              <SelectItem key={f.value} value={f.value}>
+                                {f.label}
+                              </SelectItem>
+                            ))
+                          ) : (
+                            <SelectItem key="no-faculty" value="no-faculty" disabled>
+                              {facultyLoading ? "Loading..." : "No faculty found"}
+                            </SelectItem>
+                          )}
+                        </SelectContent>
+                      </Select>
                       <FormMessage />
+                      {facultyLoading && (
+                        <p className="text-sm text-gray-500 mt-1">
+                          Loading faculty members...
+                        </p>
+                      )}
                     </FormItem>
                   )}
                 />
@@ -736,16 +859,38 @@ export function EditScheduleDialog({
                   name="roomId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Room (Optional)</FormLabel>
-                      <FormControl>
-                        <SearchableSelect
-                          options={roomOptions}
-                          value={field.value}
-                          onValueChange={field.onChange}
-                          placeholder={roomsLoading ? "Loading rooms..." : "Select room..."}
-                          disabled={roomsLoading}
-                        />
-                      </FormControl>
+                      <FormLabel>Room</FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select room" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {rooms.map((room) => (
+                            <SelectItem key={room.value} value={room.value}>
+                              <div className="flex items-center justify-between w-full">
+                                <span>{room.label}</span>
+                                <div className="flex gap-1 ml-2">
+                                  {room.institutePrimaryShortName && (
+                                    <Badge variant="outline" className="text-xs">
+                                      {room.institutePrimaryShortName}
+                                    </Badge>
+                                  )}
+                                  {room.instituteSecondaryShortName && (
+                                    <Badge variant="secondary" className="text-xs">
+                                      {room.instituteSecondaryShortName}
+                                    </Badge>
+                                  )}
+                                </div>
+                              </div>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -766,70 +911,6 @@ export function EditScheduleDialog({
                       </FormControl>
                       <SelectContent>
                         {modalityOptions.map((option) => (
-                          <SelectItem key={option.value} value={option.value}>
-                            {option.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="assignedTo"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Assigned To</FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      value={field.value}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select institute" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {institutesLoading ? (
-                          <SelectItem value="loading" disabled>
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin inline" />
-                            Loading institutes...
-                          </SelectItem>
-                        ) : institutes.length > 0 ? (
-                          institutes.map((institute) => (
-                            <SelectItem key={institute.value} value={institute.shortName || institute.value}>
-                              {institute.label}
-                            </SelectItem>
-                          ))
-                        ) : (
-                          <SelectItem value="no-institutes" disabled>
-                            No institutes available
-                          </SelectItem>
-                        )}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="scheduleStatus"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Status</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select status" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {scheduleStatusOptions.map((option) => (
                           <SelectItem key={option.value} value={option.value}>
                             {option.label}
                           </SelectItem>

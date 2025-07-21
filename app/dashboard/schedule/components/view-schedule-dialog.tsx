@@ -31,7 +31,8 @@ import {
   mapScheduleStatus, 
   mapModality, 
   mapSetType, 
-  mapDayOfWeek 
+  mapDayOfWeek,
+  mapSemester 
 } from "@/components/mappers/enum-mappers";
 import { TIME_SLOTS, parseTimeSlot } from "@/lib/constants/time-slots";
 
@@ -182,26 +183,32 @@ export function ViewScheduleDialog({
               </div>
               <div>
                 <label className="text-sm font-medium text-muted-foreground">Time Slots</label>
+                <div className="space-y-1">
+                  {(() => {
+                    const timeSlotFrom = schedule.timeSlotFrom || getTimeSlotFromRawTime(schedule.timeFrom, schedule.timeTo).fromSlot;
+                    const timeSlotTo = schedule.timeSlotTo || getTimeSlotFromRawTime(schedule.timeFrom, schedule.timeTo).toSlot;
+                    return (
+                      <>
+                        <p className="text-sm font-medium flex items-center gap-2">
+                          <Clock className="h-4 w-4" />
+                          From: {timeSlotFrom}
+                        </p>
+                        <p className="text-sm font-medium flex items-center gap-2">
+                          <Clock className="h-4 w-4" />
+                          To: {timeSlotTo}
+                        </p>
+                      </>
+                    );
+                  })()}
+                </div>
+              </div>
+              <div>
+                <label className="text-sm font-medium text-muted-foreground">Set</label>
                 <p className="text-sm font-medium flex items-center gap-2">
-                  <Clock className="h-4 w-4" />
-                  {schedule.timeSlotFrom && schedule.timeSlotTo 
-                    ? `From: ${schedule.timeSlotFrom} To: ${schedule.timeSlotTo}`
-                    : (() => {
-                        const { fromSlot, toSlot } = getTimeSlotFromRawTime(schedule.timeFrom, schedule.timeTo);
-                        return `From: ${fromSlot} To: ${toSlot}`;
-                      })()
-                  }
+                  <Settings className="h-4 w-4" />
+                  {mapSetType(schedule.setType || 'NA')}
                 </p>
               </div>
-              {schedule.setType && schedule.setType !== 'NA' && (
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">Set Type</label>
-                  <p className="text-sm font-medium flex items-center gap-2">
-                    <Settings className="h-4 w-4" />
-                    {mapSetType(schedule.setType)}
-                  </p>
-                </div>
-              )}
             </div>
           </div>
 
@@ -235,13 +242,6 @@ export function ViewScheduleDialog({
                   {schedule.sectionName || 'Not assigned'}
                 </p>
               </div>
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">Assigned To</label>
-                <p className="text-sm font-medium flex items-center gap-2">
-                  <Building className="h-4 w-4" />
-                  {schedule.assignedTo || 'Not assigned'}
-                </p>
-              </div>
             </div>
           </div>
 
@@ -260,7 +260,7 @@ export function ViewScheduleDialog({
               </div>
               <div>
                 <label className="text-sm font-medium text-muted-foreground">Semester</label>
-                <p className="text-sm font-medium">{schedule.semester || 'N/A'}</p>
+                <p className="text-sm font-medium">{mapSemester(schedule.semester)}</p>
               </div>
             </div>
           </div>

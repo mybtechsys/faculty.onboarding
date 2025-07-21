@@ -16,7 +16,7 @@ const BASE_URL = "/schedule"; // Points to Next.js API route
 const QUERY_KEY = ["schedules"];
 
 // Get all schedules with optional filters
-export function useSchedules(filters?: Record<string, any>) {
+export function useSchedules(filters?: Record<string, any>, options?: { enabled?: boolean }) {
   return useQuery<ScheduleData[]>({
     queryKey: [...QUERY_KEY, filters],
     queryFn: async () => {
@@ -97,6 +97,7 @@ export function useSchedules(filters?: Record<string, any>) {
     staleTime: 1000 * 60 * 5, // 5 minutes
     retry: 1,
     refetchOnWindowFocus: false,
+    enabled: options?.enabled !== false,
   });
 }
 

@@ -42,16 +42,16 @@ export function getScheduleColor(schedule: ScheduleData): string {
   
   switch (modality) {
     case 'FACE_TO_FACE':
-      return 'bg-blue-100 border-blue-300 text-blue-800';
+      return 'bg-blue-100 border-blue-400 text-blue-900 hover:bg-blue-200';
     case 'ONLINE':
-      return 'bg-green-100 border-green-300 text-green-800';
+      return 'bg-green-100 border-green-400 text-green-900 hover:bg-green-200';
     case 'HYBRID':
-      return 'bg-purple-100 border-purple-300 text-purple-800';
+      return 'bg-purple-100 border-purple-400 text-purple-900 hover:bg-purple-200';
     case 'BLENDED_FLEXIBLE':
-      return 'bg-orange-100 border-orange-300 text-orange-800';
+      return 'bg-orange-100 border-orange-400 text-orange-900 hover:bg-orange-200';
     case 'MODULAR':
-      return 'bg-yellow-100 border-yellow-300 text-yellow-800';
+      return 'bg-yellow-100 border-yellow-400 text-yellow-900 hover:bg-yellow-200';
     default:
-      return 'bg-gray-100 border-gray-300 text-gray-800';
+      return 'bg-gray-100 border-gray-400 text-gray-900 hover:bg-gray-200';
   }
 }

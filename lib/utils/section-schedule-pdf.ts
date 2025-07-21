@@ -2,7 +2,8 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { ScheduleView, ScheduleViewItem } from '@/lib/types/schedule';
 import { SectionData } from '@/app/dashboard/sections/data/schema';
-import { TIME_SLOTS, TIME_OPTIONS } from '@/lib/constants/time-slots';
+import { TIME_SLOTS, parseTimeSlot, convertTo12Hour } from '@/lib/constants/time-slots';
+import { format24to12Hour } from './time-format';
 
 interface SectionSchedulePDFData {
   section: SectionData;
@@ -165,8 +166,12 @@ export async function generateSectionSchedulePDF(data: SectionSchedulePDFData) {
   doc.text(`TOTAL LOAD UNITS: ${totalUnits}`, margin + 30, finalY + 12);
   doc.text(`TOTAL LOAD HOURS: ${totalHours}`, pageWidth - margin - 50, finalY + 12);
 
-  // Add weekly schedule grid with more space
-  addWeeklyScheduleGrid(doc, scheduleView.schedules, finalY + 25);
+  // Add signature section at the bottom of first page
+  addSignatureSection(doc, finalY + 25);
+
+  // Add weekly schedule grid on second page
+  doc.addPage();
+  addWeeklyScheduleGrid(doc, scheduleView.schedules, 20);
 
   return doc;
 }
@@ -180,11 +185,11 @@ function addWeeklyScheduleGrid(doc: jsPDF, schedules: ScheduleViewItem[], startY
   const margin = 15;
   const availableWidth = pageWidth - (2 * margin);
   
-  // Calculate cell dimensions to fit the page
-  const timeColWidth = 18;
+  // Calculate cell dimensions to fit the page - more compact for better fit
+  const timeColWidth = 22;
   const dayCellWidth = (availableWidth - timeColWidth) / days.length;
-  const cellHeight = 10;
-  const headerHeight = 8;
+  const cellHeight = 9; // Further reduced to 9 to fit all time slots
+  const headerHeight = 9; // Reduced to match cell height
   
   // Check if grid fits on current page, if not add new page
   const gridHeight = headerHeight + (timeSlots.length * cellHeight);
@@ -194,28 +199,28 @@ function addWeeklyScheduleGrid(doc: jsPDF, schedules: ScheduleViewItem[], startY
   }
   
   // Add title for weekly schedule
-  doc.setFontSize(10);
+  doc.setFontSize(12);
   doc.setFont('helvetica', 'bold');
   doc.text('WEEKLY SCHEDULE GRID', pageWidth / 2, startY - 5, { align: 'center' });
   
   // Create grid header
-  doc.setFontSize(7);
+  doc.setFontSize(9);
   doc.setFont('helvetica', 'bold');
   
   // Time column header with light gray background
   doc.setFillColor(240, 240, 240);
   doc.rect(margin, startY, timeColWidth, headerHeight, 'FD');
-  doc.text('TIME', margin + timeColWidth/2, startY + 5, { align: 'center' });
+  doc.text('TIME', margin + timeColWidth/2, startY + 6, { align: 'center' });
   
   // Day headers with light gray background
   days.forEach((day, index) => {
     const x = margin + timeColWidth + (index * dayCellWidth);
     doc.setFillColor(240, 240, 240);
     doc.rect(x, startY, dayCellWidth, headerHeight, 'FD');
-    doc.text(day.substring(0, 3).toUpperCase(), x + dayCellWidth/2, startY + 5, { align: 'center' });
+    doc.text(day.toUpperCase(), x + dayCellWidth/2, startY + 6, { align: 'center' });
   });
   
-  // Create time slots and grid
+  // First, draw the grid lines
   doc.setFont('helvetica', 'normal');
   
   timeSlots.forEach((slot, slotIndex) => {
@@ -225,71 +230,186 @@ function addWeeklyScheduleGrid(doc: jsPDF, schedules: ScheduleViewItem[], startY
     doc.setFillColor(245, 245, 245);
     doc.rect(margin, y, timeColWidth, cellHeight, 'FD');
     doc.setFontSize(6);
+    doc.setFont('helvetica', 'normal');
     doc.text(slot, margin + timeColWidth/2, y + 6, { align: 'center' });
     
-    // Day cells
+    // Empty day cells (just draw borders)
     days.forEach((day, dayIndex) => {
       const x = margin + timeColWidth + (dayIndex * dayCellWidth);
-      
-      // Find schedule for this time slot and day
-      const schedule = findScheduleForSlot(schedules, day, slot);
-      
-      if (schedule) {
-        // Add colored background for scheduled classes
-        doc.setFillColor(220, 237, 255); // Light blue
-        doc.rect(x, y, dayCellWidth, cellHeight, 'FD');
-        
-        // Add text
-        doc.setFontSize(5);
-        doc.setFont('helvetica', 'bold');
-        
-        // Truncate text if too long
-        const courseCode = schedule.courseCode.length > 8 ? 
-          schedule.courseCode.substring(0, 7) + '...' : schedule.courseCode;
-        const room = schedule.room ? 
-          (schedule.room.length > 10 ? schedule.room.substring(0, 9) + '...' : schedule.room) : '';
-        
-        doc.text(courseCode, x + dayCellWidth/2, y + 4, { align: 'center' });
-        if (room) {
-          doc.setFont('helvetica', 'normal');
-          doc.text(room, x + dayCellWidth/2, y + 7, { align: 'center' });
-        }
-      } else {
-        // Empty cell with white background
-        doc.setFillColor(255, 255, 255);
-        doc.rect(x, y, dayCellWidth, cellHeight, 'FD');
-      }
+      doc.setFillColor(255, 255, 255);
+      doc.rect(x, y, dayCellWidth, cellHeight, 'D');
     });
   });
+  
+  // Then, draw schedule blocks on top
+  const drawnSchedules = new Set<string>();
+  
+  console.log('Drawing schedules:', schedules.length);
+  console.log('Time slots:', timeSlots.length);
+  
+  schedules.forEach((schedule, idx) => {
+    // Skip if already drawn
+    if (drawnSchedules.has(schedule.id)) return;
+    
+    console.log(`Processing schedule ${idx}:`, {
+      id: schedule.id,
+      day: schedule.day,
+      startTime: schedule.startTime,
+      endTime: schedule.endTime,
+      courseCode: schedule.courseCode
+    });
+    
+    // Try to match the day - schedule.day might be in uppercase like "MONDAY"
+    const dayIndex = days.findIndex(d => d.toUpperCase() === schedule.day.toUpperCase());
+    if (dayIndex === -1) {
+      console.log(`Day not found for schedule ${schedule.courseCode}: ${schedule.day}`);
+      return;
+    }
+    
+    // Find the time slot indices by comparing with schedule times
+    let startSlotIndex = -1;
+    let endSlotIndex = -1;
+    
+    // Convert schedule times to minutes for comparison
+    const scheduleStartMinutes = parseInt(schedule.startTime.split(':')[0]) * 60 + 
+                                parseInt(schedule.startTime.split(':')[1]);
+    const scheduleEndMinutes = parseInt(schedule.endTime.split(':')[0]) * 60 + 
+                              parseInt(schedule.endTime.split(':')[1]);
+    
+    timeSlots.forEach((slot, index) => {
+      const { timeFrom } = parseTimeSlot(slot);
+      const slotMinutes = parseInt(timeFrom.split(':')[0]) * 60 + 
+                         parseInt(timeFrom.split(':')[1]);
+      
+      // Find start slot
+      if (slotMinutes === scheduleStartMinutes) {
+        startSlotIndex = index;
+      }
+      
+      // Find end slot (first slot at or after end time)
+      if (endSlotIndex === -1 && slotMinutes >= scheduleEndMinutes) {
+        endSlotIndex = index;
+      }
+    });
+    
+    if (startSlotIndex === -1) {
+      console.log(`Schedule ${schedule.courseCode} on ${schedule.day} not found in time slots. Start time: ${schedule.startTime}`);
+      return;
+    }
+    
+    const blockHeight = endSlotIndex === -1 ? 
+      cellHeight : 
+      (endSlotIndex - startSlotIndex) * cellHeight;
+    
+    const x = margin + timeColWidth + (dayIndex * dayCellWidth);
+    const y = startY + headerHeight + (startSlotIndex * cellHeight);
+    
+    // Draw schedule block with colored background
+    const modalityColors: Record<string, { fill: number[], text: number[] }> = {
+      'FACE_TO_FACE': { fill: [220, 237, 255], text: [0, 0, 0] }, // Light blue
+      'ONLINE': { fill: [220, 255, 220], text: [0, 0, 0] }, // Light green
+      'HYBRID': { fill: [240, 220, 255], text: [0, 0, 0] }, // Light purple
+      'BLENDED_FLEXIBLE': { fill: [255, 240, 220], text: [0, 0, 0] }, // Light orange
+      'MODULAR': { fill: [255, 255, 220], text: [0, 0, 0] } // Light yellow
+    };
+    
+    // Check both deliveryMode and modality fields
+    const modalityValue = schedule.deliveryMode || (schedule as any).modality;
+    const modality = modalityValue?.toUpperCase() || 'FACE_TO_FACE';
+    const colors = modalityColors[modality] || modalityColors['FACE_TO_FACE'];
+    
+    doc.setFillColor(colors.fill[0], colors.fill[1], colors.fill[2]);
+    doc.rect(x + 0.5, y + 0.5, dayCellWidth - 1, blockHeight - 1, 'F');
+    
+    // Add border
+    doc.setDrawColor(150, 150, 150);
+    doc.rect(x + 0.5, y + 0.5, dayCellWidth - 1, blockHeight - 1, 'D');
+    
+    // Add text content - MUCH BIGGER for room posting
+    doc.setTextColor(colors.text[0], colors.text[1], colors.text[2]);
+    
+    // Calculate available space
+    const padding = 2;
+    const availableHeight = blockHeight - (2 * padding);
+    const centerX = x + dayCellWidth/2;
+    
+    // For small blocks (1 time slot = 9px)
+    if (blockHeight <= 9) {
+      doc.setFontSize(7);
+      doc.setFont('helvetica', 'bold');
+      const courseCode = schedule.courseCode.length > 7 ? 
+        schedule.courseCode.substring(0, 6) + '.' : schedule.courseCode;
+      doc.text(courseCode, centerX, y + 6, { align: 'center' });
+    }
+    // For medium blocks (2 time slots = 18px)
+    else if (blockHeight <= 18) {
+      doc.setFontSize(8);
+      doc.setFont('helvetica', 'bold');
+      doc.text(schedule.courseCode, centerX, y + 6, { align: 'center' });
+      
+      if (schedule.room) {
+        doc.setFontSize(7);
+        doc.setFont('helvetica', 'bold');
+        doc.text(schedule.room, centerX, y + 13, { align: 'center' });
+      }
+    }
+    // For larger blocks (3+ time slots = 27px+)
+    else {
+      const lineSpacing = Math.min(6, availableHeight / 4);
+      let currentY = y + padding + 6;
+      
+      // Course code - still prominent but fits better
+      doc.setFontSize(10);
+      doc.setFont('helvetica', 'bold');
+      doc.text(schedule.courseCode, centerX, currentY, { align: 'center' });
+      currentY += lineSpacing;
+      
+      // Room - clearly visible
+      if (schedule.room) {
+        doc.setFontSize(8);
+        doc.setFont('helvetica', 'bold');
+        doc.text(schedule.room, centerX, currentY, { align: 'center' });
+        currentY += lineSpacing;
+      }
+      
+      // Time range
+      if (currentY + lineSpacing <= y + blockHeight - padding) {
+        doc.setFontSize(7);
+        doc.setFont('helvetica', 'normal');
+        const timeRange = `${format24to12Hour(schedule.startTime).replace(/ (AM|PM)/, '')}-${format24to12Hour(schedule.endTime)}`;
+        doc.text(timeRange, centerX, currentY, { align: 'center' });
+        currentY += lineSpacing;
+      }
+      
+      // Faculty - if space permits
+      if (schedule.faculty && currentY + lineSpacing <= y + blockHeight - padding) {
+        doc.setFontSize(7);
+        doc.setFont('helvetica', 'normal');
+        const faculty = schedule.faculty.length > 15 ? 
+          schedule.faculty.substring(0, 14) + '...' : schedule.faculty;
+        doc.text(faculty, centerX, currentY, { align: 'center' });
+      }
+    }
+    
+    // Mark as drawn
+    drawnSchedules.add(schedule.id);
+  });
+  
+  // Reset text color
+  doc.setTextColor(0, 0, 0);
 }
 
 function generateTimeSlots(): string[] {
-  // Get time slots from TIME_OPTIONS to ensure consistent formatting
-  const slots = TIME_OPTIONS
-    .filter(opt => {
-      const hour = parseInt(opt.value.split(':')[0]);
-      return hour >= 7 && hour <= 18;
-    })
-    .map(opt => opt.label);
+  // Filter TIME_SLOTS for extended hours (7 AM to 9 PM)
+  const slots = TIME_SLOTS.filter(slot => {
+    const { timeFrom } = parseTimeSlot(slot);
+    const hour = parseInt(timeFrom.split(':')[0]);
+    return hour >= 7 && hour <= 21; // Extended to 9 PM
+  });
   
   return slots;
 }
 
-function findScheduleForSlot(schedules: ScheduleViewItem[], day: string, timeSlot: string): ScheduleViewItem | null {
-  return schedules.find(schedule => {
-    if (schedule.day.toLowerCase() !== day.toLowerCase()) return false;
-    
-    // Convert the formatted time slot back to 24-hour format for comparison
-    const timeOption = TIME_OPTIONS.find(opt => opt.label === timeSlot);
-    if (!timeOption) return false;
-    
-    const slotTime = timeOption.value.replace(':', '');
-    const scheduleStart = schedule.startTime.replace(':', '');
-    const scheduleEnd = schedule.endTime.replace(':', '');
-    
-    return slotTime >= scheduleStart && slotTime < scheduleEnd;
-  }) || null;
-}
 
 function formatSemester(semester: string): string {
   const semesterMap: Record<string, string> = {
@@ -315,21 +435,87 @@ function mapDayAbbreviation(day: string): string {
 }
 
 function formatTimeRange(startTime: string, endTime: string): string {
-  // Use TIME_OPTIONS to get the formatted time labels
-  const startOption = TIME_OPTIONS.find(opt => opt.value === startTime);
-  const endOption = TIME_OPTIONS.find(opt => opt.value === endTime);
-  
-  const startLabel = startOption ? startOption.label : formatTimeFallback(startTime);
-  const endLabel = endOption ? endOption.label : formatTimeFallback(endTime);
+  // Use format24to12Hour to convert times to 12-hour format
+  const startLabel = format24to12Hour(startTime);
+  const endLabel = format24to12Hour(endTime);
   
   return `${startLabel} - ${endLabel}`;
 }
 
-// Fallback function if time not found in TIME_OPTIONS
-function formatTimeFallback(time: string): string {
-  const [hours, minutes] = time.split(':');
-  const hour = parseInt(hours);
-  const ampm = hour >= 12 ? 'PM' : 'AM';
-  const displayHour = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
-  return `${displayHour.toString().padStart(2, '0')}:${minutes} ${ampm}`;
+function addSignatureSection(doc: jsPDF, startY: number) {
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const margin = 20;
+  const availableWidth = pageWidth - (2 * margin);
+  
+  // Calculate position - ensure it fits on the page
+  const sectionHeight = 100;
+  const bottomMargin = 20;
+  let yPosition = startY;
+  
+  // If section would go off page, position it at bottom
+  if (yPosition + sectionHeight > pageHeight - bottomMargin) {
+    yPosition = pageHeight - bottomMargin - sectionHeight;
+  }
+  
+  // Calculate column positions (2 columns)
+  const columnWidth = availableWidth / 2;
+  const col1X = margin;
+  const col2X = margin + columnWidth;
+  
+  // Row 1 - Prepared by and Endorsed by (side by side)
+  const row1LabelY = yPosition + 10;
+  const row1LineY = yPosition + 35;
+  const row1NameY = row1LineY + 5;
+  const row1TitleY = row1NameY + 5;
+  
+  doc.setLineWidth(0.5);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10);
+  
+  // Left column - Prepared by
+  doc.text('Prepared by:', col1X + 20, row1LabelY);
+  doc.line(col1X + 20, row1LineY, col1X + columnWidth - 20, row1LineY);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9);
+  doc.text('JADE MILGRACE ENRIQUEZ', col1X + columnWidth/2, row1NameY, { align: 'center' });
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.text('Administrative Assistant', col1X + columnWidth/2, row1TitleY, { align: 'center' });
+  
+  // Right column - Endorsed by
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10);
+  doc.text('Endorsed by:', col2X + 20, row1LabelY);
+  doc.line(col2X + 20, row1LineY, col2X + columnWidth - 20, row1LineY);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9);
+  doc.text('REINA T. PAYONGAYONG, MIT', col2X + columnWidth/2, row1NameY, { align: 'center' });
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.text('Dean', col2X + columnWidth/2, row1TitleY, { align: 'center' });
+  
+  // Row 2 - Approved by (centered, spanning full width)
+  const row2LabelY = row1TitleY + 20;
+  const row2LineY = row2LabelY + 25;
+  const row2NameY = row2LineY + 5;
+  const row2TitleY = row2NameY + 5;
+  
+  // Center the approved by section
+  const approvedByWidth = availableWidth * 0.6; // 60% of available width
+  const approvedByX = margin + (availableWidth - approvedByWidth) / 2;
+  
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10);
+  doc.text('Approved by:', pageWidth / 2, row2LabelY, { align: 'center' });
+  doc.line(approvedByX, row2LineY, approvedByX + approvedByWidth, row2LineY);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9);
+  doc.text('DR. AIDA S. RAMOS', pageWidth / 2, row2NameY, { align: 'center' });
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.text('VP for Academic Affairs and Research', pageWidth / 2, row2TitleY, { align: 'center' });
+  
+  // Reset font size
+  doc.setFontSize(10);
 }

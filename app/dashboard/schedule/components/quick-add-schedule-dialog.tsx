@@ -45,27 +45,32 @@ import {
   setTypeOptions,
   scheduleStatusOptions,
   dayOfWeekOptions,
+  semesterOptions,
 } from "@/components/mappers/enum-mappers";
 import {
   useCourseOptions,
   useFacultyOptions,
   useRoomOptions,
   useInstituteOptions,
+  useCurriculumOptions,
 } from "../hooks/use-dropdown-options";
+import { useAcademicYears } from "../hooks/use-academic-years";
 import { TIME_SLOTS, parseTimeSlot, convertTo12Hour, createTimeSlot } from "@/lib/constants/time-slots";
 
 // Form schema matching AddScheduleDialog (without section since it's pre-filled)
 const formSchema = z.object({
+  curriculumId: z.string().optional(),
+  academicYear: z.string().optional(),
+  semester: z.string().optional(),
   courseId: z.string().min(1, "Course is required"),
-  facultyId: z.string().optional().or(z.literal("")),
+  facultyId: z.string().optional(),
   day: z.string().min(1, "Day is required"),
   timeSlotFrom: z.string().min(1, "Time slot from is required"),
   timeSlotTo: z.string().min(1, "Time slot to is required"),
   modality: z.string().min(1, "Modality is required"),
   setType: z.string().min(1, "Set type is required"),
-  roomId: z.string().optional().or(z.literal("")),
+  roomId: z.string().optional(),
   scheduleStatus: z.string().min(1, "Status is required"),
-  assignedTo: z.string().min(1, "Assigned to is required"),
 }).refine((data) => {
   // Ensure end slot is after start slot
   if (data.timeSlotFrom && data.timeSlotTo) {
@@ -86,7 +91,7 @@ interface QuickAddScheduleDialogProps {
   onOpenChange: (open: boolean) => void;
   onAdd?: (schedule: CreateScheduleRequest) => Promise<void> | void;
   isLoading?: boolean;
-  prefilledData: {
+  prefilledData?: {
     curriculumId: string;
     academicYear: string;
     semester: string;
@@ -94,6 +99,10 @@ interface QuickAddScheduleDialogProps {
     day: string;
     timeFrom: string;
     timeTo: string;
+  };
+  defaultValues?: {
+    roomId?: string;
+    [key: string]: any;
   };
 }
 
@@ -103,6 +112,7 @@ export function QuickAddScheduleDialog({
   onAdd,
   isLoading = false,
   prefilledData,
+  defaultValues,
 }: QuickAddScheduleDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<{
@@ -115,22 +125,29 @@ export function QuickAddScheduleDialog({
     resolver: zodResolver(formSchema),
     mode: "onChange",
     defaultValues: {
+      curriculumId: prefilledData?.curriculumId || "",
+      academicYear: prefilledData?.academicYear || new Date().getFullYear().toString(),
+      semester: prefilledData?.semester || "FIRST_SEMESTER",
       courseId: "",
       facultyId: "",
-      day: prefilledData.day.toUpperCase() || "MONDAY",
+      day: prefilledData?.day?.toUpperCase() || "MONDAY",
       timeSlotFrom: "08:00 - 08:30 AM",
       timeSlotTo: "08:30 - 09:00 AM",
       modality: "FACE_TO_FACE",
       setType: "NA",
-      roomId: "",
+      roomId: defaultValues?.roomId || "",
       scheduleStatus: "CREATED",
-      assignedTo: "",
     },
   });
 
+  // Track selected curriculum for course filtering
+  const [selectedCurriculumId, setSelectedCurriculumId] = useState<string>(prefilledData?.curriculumId || "");
+
   // Fetch data for dropdowns
+  const { data: curriculums = [], isLoading: curriculumsLoading } = useCurriculumOptions();
+  const { data: academicYears = [], isLoading: academicYearsLoading } = useAcademicYears();
   const { data: courses = [], isLoading: coursesLoading } =
-    useCourseOptions(prefilledData.curriculumId, prefilledData.semester);
+    useCourseOptions(selectedCurriculumId || prefilledData?.curriculumId, form.watch("semester"));
   const { data: faculty = [], isLoading: facultyLoading } = useFacultyOptions();
   const { data: rooms = [], isLoading: roomsLoading } = useRoomOptions();
   const { data: institutes = [], isLoading: institutesLoading } = useInstituteOptions();
@@ -161,10 +178,22 @@ export function QuickAddScheduleDialog({
   useEffect(() => {
     if (!open) {
       form.reset();
+      setSelectedCurriculumId("");
       setSubmitStatus({ type: null, message: '' });
       setIsSubmitting(false);
     }
   }, [open, form]);
+
+  // Watch curriculum changes
+  useEffect(() => {
+    const subscription = form.watch((value, { name }) => {
+      if (name === "curriculumId" && value.curriculumId) {
+        setSelectedCurriculumId(value.curriculumId);
+        form.setValue("courseId", ""); // Reset course when curriculum changes
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, [form]);
 
   // Handle form submission
   async function onSubmit(values: FormValues) {
@@ -193,17 +222,19 @@ export function QuickAddScheduleDialog({
       const scheduleData: CreateScheduleRequest = {
         ...cleanedValues,
         // Add prefilled data
-        curriculumId: prefilledData.curriculumId,
-        academicYear: prefilledData.academicYear,
-        semester: prefilledData.semester,
-        sectionId: prefilledData.sectionId,
+        curriculumId: prefilledData?.curriculumId || "",
+        academicYear: prefilledData?.academicYear || new Date().getFullYear().toString(),
+        semester: prefilledData?.semester || "CURRENT",
+        sectionId: prefilledData?.sectionId || "",
         // Ensure enum fields are properly formatted
         day: cleanedValues.day?.toString().toUpperCase(),
         modality: cleanedValues.modality?.toString().toUpperCase(),
         setType: cleanedValues.setType?.toString().toUpperCase(),
         scheduleStatus: cleanedValues.scheduleStatus?.toString().toUpperCase(),
-        // Entity names
-        facultyName: selectedFaculty?.label || "",
+        // Set assignedTo based on room's institute or default
+        assignedTo: selectedRoom?.institutePrimaryShortName || "FACULTY",
+        // Entity names - extract the actual name without the load info
+        facultyName: selectedFaculty?.label?.split(' (')[0] || "",
         roomName: selectedRoom?.label || "",
         courseName: selectedCourse?.label || "",
         // Course details with fallbacks
@@ -245,6 +276,18 @@ export function QuickAddScheduleDialog({
   }
 
   // Convert options for searchable select
+  const curriculumOptions: SearchableSelectOption[] = curriculums.map((c) => ({
+    value: c.value,
+    label: c.label,
+    description: c.effectivity,
+    badge: c.programName,
+  }));
+
+  const academicYearOptions = academicYears.map((year: any) => ({
+    value: year.toString(),
+    label: year.toString(),
+  }));
+
   const courseOptions: SearchableSelectOption[] = courses.map((c) => ({
     value: c.value,
     label: c.label,
@@ -258,8 +301,12 @@ export function QuickAddScheduleDialog({
         <DialogHeader>
           <DialogTitle>Quick Add Schedule</DialogTitle>
           <DialogDescription>
-            Add a new schedule for {prefilledData.day} {" "}
-            {createTimeSlot(prefilledData.timeFrom, prefilledData.timeTo)}
+            {prefilledData ? (
+              <>Add a new schedule for {prefilledData.day} {" "}
+              {createTimeSlot(prefilledData.timeFrom, prefilledData.timeTo)}</>
+            ) : (
+              "Add a new schedule quickly by selecting course, faculty, and room"
+            )}
           </DialogDescription>
         </DialogHeader>
 
@@ -282,17 +329,103 @@ export function QuickAddScheduleDialog({
             )}
 
             {/* Time slot preview */}
-            <div className="flex items-center gap-4 p-4 bg-muted/50 rounded-lg">
-              <div className="flex items-center gap-2">
-                <Calendar className="h-4 w-4 text-muted-foreground" />
-                <span className="font-medium">{prefilledData.day}</span>
+            {prefilledData && (
+              <div className="flex items-center gap-4 p-4 bg-muted/50 rounded-lg">
+                <div className="flex items-center gap-2">
+                  <Calendar className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-medium">{prefilledData.day}</span>
+                </div>
+                <Separator orientation="vertical" className="h-4" />
+                <div className="flex items-center gap-2">
+                  <Clock className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-medium">
+                    {createTimeSlot(prefilledData.timeFrom, prefilledData.timeTo)}
+                  </span>
+                </div>
               </div>
-              <Separator orientation="vertical" className="h-4" />
-              <div className="flex items-center gap-2">
-                <Clock className="h-4 w-4 text-muted-foreground" />
-                <span className="font-medium">
-                  {createTimeSlot(prefilledData.timeFrom, prefilledData.timeTo)}
-                </span>
+            )}
+
+            <Separator />
+
+            {/* Academic Information */}
+            <div className="space-y-4">
+              <h3 className="text-sm font-medium">Academic Information</h3>
+              
+              {/* Curriculum - First Row */}
+              <FormField
+                control={form.control}
+                name="curriculumId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Curriculum</FormLabel>
+                    <FormControl>
+                      <SearchableSelect
+                        options={curriculumOptions}
+                        value={field.value || prefilledData?.curriculumId || ""}
+                        onValueChange={field.onChange}
+                        placeholder={curriculumsLoading ? "Loading..." : "Select curriculum"}
+                        disabled={curriculumsLoading}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      Optional: Filter courses by program
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {/* Academic Year and Semester - Second Row */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="academicYear"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Academic Year</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value || prefilledData?.academicYear || new Date().getFullYear().toString()}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select year" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {academicYearOptions.map((option) => (
+                            <SelectItem key={option.value} value={option.value}>
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="semester"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Semester</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value || prefilledData?.semester || "FIRST_SEMESTER"}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select semester" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {semesterOptions.map((option) => (
+                            <SelectItem key={option.value} value={option.value}>
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
               </div>
             </div>
 
@@ -318,7 +451,9 @@ export function QuickAddScheduleDialog({
                       />
                     </FormControl>
                     <FormDescription>
-                      Select curriculum and semester first to load courses
+                      {!selectedCurriculumId 
+                        ? "Showing all courses. Select a curriculum to filter by program."
+                        : `Showing courses for selected curriculum${form.watch("semester") ? " and semester" : ""}`}
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
@@ -381,7 +516,14 @@ export function QuickAddScheduleDialog({
                         <SelectContent>
                           {rooms.map((room) => (
                             <SelectItem key={room.value} value={room.value}>
-                              {room.label}
+                              <div className="flex items-center justify-between w-full">
+                                <span>{room.label}</span>
+                                {room.institutePrimaryShortName && (
+                                  <Badge variant="secondary" className="ml-2">
+                                    {room.institutePrimaryShortName}
+                                  </Badge>
+                                )}
+                              </div>
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -549,44 +691,6 @@ export function QuickAddScheduleDialog({
                 />
               </div>
 
-              <FormField
-                control={form.control}
-                name="assignedTo"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Assigned To</FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      value={field.value}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select institute" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {institutesLoading ? (
-                          <SelectItem value="loading" disabled>
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin inline" />
-                            Loading institutes...
-                          </SelectItem>
-                        ) : institutes.length > 0 ? (
-                          institutes.map((institute) => (
-                            <SelectItem key={institute.value} value={institute.shortName || institute.value}>
-                              {institute.label}
-                            </SelectItem>
-                          ))
-                        ) : (
-                          <SelectItem value="no-institutes" disabled>
-                            No institutes available
-                          </SelectItem>
-                        )}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
 
               <FormField
                 control={form.control}

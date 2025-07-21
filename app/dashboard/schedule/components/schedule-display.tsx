@@ -13,7 +13,6 @@ import {
   Printer,
 } from "lucide-react";
 import { ScheduleTable } from "./schedule-table";
-import { ScheduleTimeGridV2 } from "./schedule-time-grid-v2";
 import { ScheduleTableGrid } from "./schedule-table-grid";
 import { AddScheduleDialog } from "./add-schedule-dialog";
 import { EditScheduleDialog } from "./edit-schedule-dialog";
@@ -61,7 +60,7 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
   const [selectedSchedule, setSelectedSchedule] = useState<ScheduleData | null>(
     null
   );
-  const [viewMode, setViewMode] = useState<"table" | "calendar" | "grid">("grid");
+  const [viewMode, setViewMode] = useState<"table" | "grid">("grid");
   const [quickAddData, setQuickAddData] = useState({
     day: "Monday",
     timeFrom: "08:00",
@@ -127,8 +126,18 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
 
   const handleAddSchedule = async (schedule: CreateScheduleRequest) => {
     try {
-      await createScheduleMutation.mutateAsync(schedule);
-      toast.success("Schedule added successfully");
+      const result = await createScheduleMutation.mutateAsync(schedule);
+      
+      // Check if the schedule has overload warning
+      if (result?.overloadWarning) {
+        toast.warning(result.overloadWarning, {
+          duration: 5000,
+          description: "The faculty has exceeded their regular load units."
+        });
+      } else {
+        toast.success("Schedule added successfully");
+      }
+      
       setIsAddDialogOpen(false);
     } catch (error: any) {
       toast.error(error.message || "Failed to add schedule");
@@ -167,7 +176,17 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
       console.log("Sending duplicate request:", duplicateData);
       const result = await createScheduleMutation.mutateAsync(duplicateData);
       console.log("Duplicate result:", result);
-      toast.success("Schedule duplicated successfully");
+      
+      // Check if the schedule has overload warning
+      if (result?.overloadWarning) {
+        toast.warning(result.overloadWarning, {
+          duration: 5000,
+          description: "The faculty has exceeded their regular load units."
+        });
+      } else {
+        toast.success("Schedule duplicated successfully");
+      }
+      
       setIsDuplicateDialogOpen(false);
       setSelectedSchedule(null);
     } catch (error: any) {
@@ -199,6 +218,7 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
           deliveryMode: schedule.deliveryMode || schedule.modality || "Regular",
           enrolledStudents: 0, // You might want to fetch this from actual enrollment data
           capacity: 40, // Default capacity, you might want to fetch from room data
+          units: schedule.units || 0,
         })
       );
 
@@ -379,7 +399,7 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
             </CardTitle>
             <Tabs
               value={viewMode}
-              onValueChange={(v) => setViewMode(v as "table" | "calendar" | "grid")}
+              onValueChange={(v) => setViewMode(v as "table" | "grid")}
             >
               <TabsList>
                 <TabsTrigger
@@ -387,14 +407,7 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
                   className="flex items-center gap-2"
                 >
                   <CalendarDays className="h-4 w-4" />
-                  Grid View
-                </TabsTrigger>
-                <TabsTrigger
-                  value="calendar"
-                  className="flex items-center gap-2"
-                >
-                  <CalendarDays className="h-4 w-4" />
-                  Calendar View (Old)
+                  Calendar View
                 </TabsTrigger>
                 <TabsTrigger value="table" className="flex items-center gap-2">
                   <TableIcon className="h-4 w-4" />
@@ -420,19 +433,6 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
               {viewMode === "grid" ? (
                 <div ref={scheduleGridRef}>
                   <ScheduleTableGrid
-                    schedules={schedules}
-                    onScheduleClick={handleScheduleClick}
-                    onCellClick={handleCellClick}
-                    isAddMode={true}
-                    onEditSchedule={handleEdit}
-                    onDeleteSchedule={handleDelete}
-                    onViewSchedule={handleViewSchedule}
-                    onDuplicateSchedule={handleDuplicateSchedule}
-                  />
-                </div>
-              ) : viewMode === "calendar" ? (
-                <div ref={scheduleGridRef}>
-                  <ScheduleTimeGridV2
                     schedules={schedules}
                     onScheduleClick={handleScheduleClick}
                     onCellClick={handleCellClick}

@@ -1,35 +1,30 @@
 import { NextRequest, NextResponse } from "next/server";
-import { backendApi } from "@/app/api/utils/backend-client";
 import { withAPIHandler } from "@/lib/utils/withAPIHandler";
+import { backendApi } from "@/app/api/utils/backend-client";
 
-export const GET = withAPIHandler(
-  async (
-    req: NextRequest,
-    context?: { params?: Promise<{ [key: string]: string }> }
-  ) => {
-    const params = await context?.params;
-    const entityType = params?.entityType;
-    const entityId = params?.entityId;
-
-    if (!entityType || !entityId) {
-      return NextResponse.json(
-        { error: "Entity type and ID are required" },
-        { status: 400 }
-      );
-    }
-
-    const searchParams = req.nextUrl.searchParams;
-    const semester = searchParams.get("semester");
-
-    // Build query parameters
-    const queryString = semester
-      ? `?semester=${encodeURIComponent(semester)}`
-      : "";
-
-    const { data } = await backendApi.get(
-      req,
-      `/api/v1/schedules/view/${entityType}/${entityId}${queryString}`
+export const GET = withAPIHandler(async (
+  req: NextRequest,
+  { params }: { params: { entityType: string; entityId: string } }
+) => {
+  const { entityType, entityId } = params;
+  const searchParams = req.nextUrl.searchParams;
+  
+  // Validate entity type
+  const validEntityTypes = ['FACULTY', 'ROOM', 'SECTION'];
+  const upperEntityType = entityType.toUpperCase();
+  
+  if (!validEntityTypes.includes(upperEntityType)) {
+    return NextResponse.json(
+      { error: `Invalid entity type. Must be one of: ${validEntityTypes.join(', ')}` },
+      { status: 400 }
     );
-    return NextResponse.json(data, { status: 200 });
   }
-);
+  
+  // Build URL with optional semester parameter
+  const url = `/api/v1/schedules/view/${upperEntityType}/${entityId}`;
+  const semester = searchParams.get('semester');
+  const queryParams = semester ? `?semester=${encodeURIComponent(semester)}` : '';
+  
+  const response = await backendApi.get(req, `${url}${queryParams}`);
+  return NextResponse.json(response.data, { status: 200 });
+});
