@@ -8,7 +8,7 @@ interface ScheduleStatsProps {
     totalClasses: number;
     totalHours: number;
     department?: string;
-    location?: string;
+    primaryLocation?: string;
   };
 }
 
@@ -47,13 +47,13 @@ export function ScheduleStats({ metadata }: ScheduleStatsProps) {
         </Card>
       )}
 
-      {metadata.location && (
+      {metadata.primaryLocation && (
         <Card>
           <CardContent className="flex items-center p-4">
             <Building className="h-8 w-8 text-muted-foreground mr-3" />
             <div>
               <p className="text-sm font-medium text-muted-foreground">Location</p>
-              <p className="text-lg font-semibold">{metadata.location}</p>
+              <p className="text-lg font-semibold">{metadata.primaryLocation}</p>
             </div>
           </CardContent>
         </Card>

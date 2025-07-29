@@ -94,89 +94,49 @@ export default function RoomDetailClient({ roomId }: RoomDetailClientProps) {
 
   return (
     <div className="space-y-6">
-      {/* Room Information Cards */}
-      <div className="grid gap-4 md:grid-cols-2">
-        {/* Basic Info Card */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Building className="h-5 w-5" />
-              Room Information
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
+      {/* Room Information Card */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-2xl font-semibold">{room.roomNumber}</h3>
+              <CardTitle className="text-2xl font-semibold">{room.roomNumber}</CardTitle>
               {room.location && (
-                <p className="text-muted-foreground flex items-center gap-2 mt-1">
+                <CardDescription className="flex items-center gap-2 mt-1">
                   <MapPin className="h-4 w-4" />
                   {room.location}
-                </p>
+                </CardDescription>
               )}
             </div>
-            
-            <div className="flex gap-2 flex-wrap">
-              {room.isLecture && (
-                <Badge variant="default">
-                  <Monitor className="h-3 w-3 mr-1" />
-                  Lecture Room
-                </Badge>
-              )}
-              {room.isLaboratory && (
-                <Badge variant="secondary">
-                  <FlaskConical className="h-3 w-3 mr-1" />
-                  Laboratory
-                </Badge>
-              )}
-              <Badge variant={room.status === 'ACTIVE' ? 'success' : 'destructive'}>
-                {room.status || 'ACTIVE'}
-              </Badge>
-            </div>
-
+            <Badge variant={room.status === 'ACTIVE' ? 'success' : 'destructive'}>
+              {room.status || 'ACTIVE'}
+            </Badge>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-2">
             {room.capacity && (
               <div className="flex items-center gap-2">
                 <Users className="h-4 w-4 text-muted-foreground" />
-                <span className="text-sm">Capacity: {room.capacity} students</span>
+                <span>Capacity: {room.capacity} students</span>
               </div>
             )}
-          </CardContent>
-        </Card>
+            
+            {room.institutePrimary && (
+              <div className="flex items-center gap-2">
+                <Building className="h-4 w-4 text-muted-foreground" />
+                <span>{room.institutePrimary.name}</span>
+              </div>
+            )}
+          </div>
 
-        {/* Facilities & Equipment Card */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Facilities & Equipment</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {room.equipment ? (
-              <div>
-                <p className="text-sm text-muted-foreground mb-2">Available Equipment</p>
-                <p className="text-sm">{room.equipment}</p>
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">No equipment information available</p>
-            )}
-
-            {(room.institutePrimary || room.instituteSecondary) && (
-              <div>
-                <p className="text-sm text-muted-foreground mb-2">Associated Institutes</p>
-                <div className="space-y-1">
-                  {room.institutePrimary && (
-                    <div className="text-sm">
-                      <span className="font-medium">Primary:</span> {room.institutePrimary.name}
-                    </div>
-                  )}
-                  {room.instituteSecondary && (
-                    <div className="text-sm">
-                      <span className="font-medium">Secondary:</span> {room.instituteSecondary.name}
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+          {room.equipment && (
+            <div>
+              <p className="text-sm font-medium text-muted-foreground mb-1">Equipment</p>
+              <p>{room.equipment}</p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Schedule Section */}
       <RoomScheduleSection

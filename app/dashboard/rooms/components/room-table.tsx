@@ -94,8 +94,16 @@ export function RoomTable({
         isLaboratory: rest.isLaboratory ? "Yes" : "No",
         institutes:
           [
-            institutePrimary ? `Primary: ${institutePrimary.shortName || institutePrimary.name}` : "",
-            instituteSecondary ? `Secondary: ${instituteSecondary.shortName || instituteSecondary.name}` : "",
+            institutePrimary
+              ? `Primary: ${
+                  institutePrimary.shortName || institutePrimary.name
+                }`
+              : "",
+            instituteSecondary
+              ? `Secondary: ${
+                  instituteSecondary.shortName || instituteSecondary.name
+                }`
+              : "",
           ]
             .filter(Boolean)
             .join(" | ") || "-",
@@ -263,12 +271,10 @@ export function RoomTable({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem
-                onClick={() =>
-                  router.push(`/dashboard/rooms/${room.id}`)
-                }
+                onClick={() => router.push(`/dashboard/rooms/${room.id}`)}
               >
                 <Calendar className="mr-2 h-4 w-4" />
-                View Details & Schedule
+                View Schedule
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onEdit(room)}>
                 <Edit className="mr-2 h-4 w-4" />

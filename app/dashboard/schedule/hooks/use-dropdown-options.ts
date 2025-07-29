@@ -59,30 +59,33 @@ export function useFacultyOptions() {
     queryKey: ["options", "faculty"],
     queryFn: async () => {
       const { data } = await api.get("/options/faculty");
-      
+
       if (data?.data && Array.isArray(data.data)) {
         return data.data.map((faculty: any) => {
           const currentLoad = faculty.currentLoadUnits || 0;
           const maxLoad = faculty.maxRegularUnits || 24;
           const availableUnits = maxLoad - currentLoad;
-          const loadInfo = availableUnits > 0 
-            ? `${availableUnits} units available` 
-            : faculty.isOverloaded 
+          const loadInfo =
+            availableUnits > 0
+              ? `${availableUnits} units available`
+              : faculty.isOverloaded
               ? `Overloaded by ${faculty.overloadUnits} units`
-              : 'At capacity';
-          
+              : "At capacity";
+
           return {
             value: faculty.id,
-            label: `${faculty.name || `${faculty.firstName} ${faculty.lastName}`} (${loadInfo})`,
+            label: `${
+              faculty.name || `${faculty.firstName} ${faculty.lastName}`
+            } (${loadInfo})`,
             accountType: faculty.accountType,
             currentLoadUnits: faculty.currentLoadUnits,
             maxRegularUnits: faculty.maxRegularUnits,
             isOverloaded: faculty.isOverloaded,
-            overloadUnits: faculty.overloadUnits
+            overloadUnits: faculty.overloadUnits,
           };
         });
       }
-      
+
       return [];
     },
     staleTime: 1000 * 60 * 30, // 30 minutes
@@ -96,7 +99,7 @@ export function useRoomOptions() {
     queryKey: ["options", "rooms"],
     queryFn: async () => {
       const { data } = await api.get("/options/rooms");
-      
+
       if (data?.data && Array.isArray(data.data)) {
         return data.data.map((room: any) => ({
           value: room.id,
@@ -108,7 +111,7 @@ export function useRoomOptions() {
           instituteSecondaryName: room.instituteSecondaryName,
         }));
       }
-      
+
       return [];
     },
     staleTime: 1000 * 60 * 30, // 30 minutes
@@ -117,7 +120,11 @@ export function useRoomOptions() {
 }
 
 // Section options hook
-export function useSectionOptions(academicYear?: string, semester?: string, curriculumId?: string) {
+export function useSectionOptions(
+  academicYear?: string,
+  semester?: string,
+  curriculumId?: string
+) {
   return useQuery<SectionOption[]>({
     queryKey: ["options", "sections", academicYear, semester, curriculumId],
     queryFn: async () => {
@@ -125,10 +132,12 @@ export function useSectionOptions(academicYear?: string, semester?: string, curr
       if (academicYear) params.append("academicYear", academicYear);
       if (semester) params.append("semester", semester);
       if (curriculumId) params.append("curriculumId", curriculumId);
-      
-      const url = params.toString() ? `/options/sections?${params}` : "/options/sections";
+
+      const url = params.toString()
+        ? `/options/sections?${params}`
+        : "/options/sections";
       const { data } = await api.get(url);
-      
+
       if (data?.data && Array.isArray(data.data)) {
         return data.data.map((section: any) => ({
           value: section.id,
@@ -138,10 +147,10 @@ export function useSectionOptions(academicYear?: string, semester?: string, curr
           room: section.room,
           faculty: section.faculty,
           course: section.course,
-          curriculum: section.curriculum
+          curriculum: section.curriculum,
         }));
       }
-      
+
       return [];
     },
     enabled: true, // Always fetch sections
@@ -157,19 +166,21 @@ export function useCourseOptions(curriculumId?: string, semester?: string) {
       const params = new URLSearchParams();
       if (curriculumId) params.append("curriculumId", curriculumId);
       if (semester) params.append("semester", semester);
-      
-      const url = params.toString() ? `/options/courses?${params}` : "/options/courses";
+
+      const url = params.toString()
+        ? `/options/courses?${params}`
+        : "/options/courses";
       const { data } = await api.get(url);
-      
+
       if (data?.data && Array.isArray(data.data)) {
         return data.data.map((course: any) => ({
           value: course.id,
           label: `${course.code} - ${course.name}`,
           code: course.code,
-          units: course.units
+          units: course.units,
         }));
       }
-      
+
       return [];
     },
     enabled: true, // Always fetch courses, API will filter if curriculumId is provided
@@ -183,19 +194,21 @@ export function useCurriculumOptions() {
     queryKey: ["options", "curriculums"],
     queryFn: async () => {
       const { data } = await api.get("/options/curriculums");
-      
+
       if (data?.data && Array.isArray(data.data)) {
         return data.data.map((curriculum: any) => ({
           value: curriculum.id,
-          label: curriculum.name || `${curriculum.programName} - ${curriculum.effectivity}`,
+          label:
+            curriculum.name ||
+            `${curriculum.programName} - ${curriculum.effectivity}`,
           programName: curriculum.programName,
           programShortName: curriculum.programShortName,
           instituteShortName: curriculum.instituteShortName,
           instituteName: curriculum.instituteName,
-          effectivity: curriculum.effectivity
+          effectivity: curriculum.effectivity,
         }));
       }
-      
+
       return [];
     },
     staleTime: 1000 * 60 * 30, // 30 minutes
@@ -209,17 +222,17 @@ export function useInstituteOptions() {
     queryKey: ["options", "institutes"],
     queryFn: async () => {
       const { data } = await api.get("/options/institutes");
-      
+
       if (data?.data && Array.isArray(data.data)) {
         return data.data.map((institute: any) => ({
           value: institute.id,
           label: institute.name,
           shortName: institute.shortName,
           name: institute.name,
-          location: institute.location
+          location: institute.location,
         }));
       }
-      
+
       return [];
     },
     staleTime: 1000 * 60 * 30, // 30 minutes
@@ -229,54 +242,56 @@ export function useInstituteOptions() {
 
 // Combined hook for schedule form options
 export function useScheduleFormOptions() {
-  const { data: faculties = [], isLoading: facultiesLoading } = useFacultyOptions();
+  const { data: faculties = [], isLoading: facultiesLoading } =
+    useFacultyOptions();
   const { data: rooms = [], isLoading: roomsLoading } = useRoomOptions();
-  const { data: curriculums = [], isLoading: curriculumsLoading } = useCurriculumOptions();
-  
+  const { data: curriculums = [], isLoading: curriculumsLoading } =
+    useCurriculumOptions();
+
   // Semester options are static
   const semesters: DropdownOption[] = [
-    { value: 'FIRST_SEMESTER', label: 'First Semester' },
-    { value: 'SECOND_SEMESTER', label: 'Second Semester' },
-    { value: 'SUMMER', label: 'Summer' },
-    { value: 'INTERSESSION', label: 'Intersession' }
+    { value: "FIRST_SEMESTER", label: "First Semester" },
+    { value: "SECOND_SEMESTER", label: "Second Semester" },
+    { value: "SUMMER", label: "Summer" },
+    { value: "INTERSESSION", label: "Intersession" },
   ];
-  
+
   // Modality options
   const modalities: DropdownOption[] = [
-    { value: 'MODULAR', label: 'Modular' },
-    { value: 'ONLINE', label: 'Online' },
-    { value: 'FACE_TO_FACE', label: 'Face to Face' },
-    { value: 'BLENDED_FLEXIBLE', label: 'Blended/Flexible' },
-    { value: 'HYBRID', label: 'Hybrid' }
+    { value: "MODULAR", label: "Modular" },
+    { value: "ONLINE", label: "Online" },
+    { value: "FACE_TO_FACE", label: "Face to Face" },
+    { value: "BLENDED_FLEXIBLE", label: "Blended/Flexible" },
+    { value: "HYBRID", label: "Hybrid" },
   ];
-  
+
   // Set type options
   const setTypes: DropdownOption[] = [
-    { value: 'NA', label: 'N/A' },
-    { value: 'SET_A', label: 'Set A' },
-    { value: 'SET_B', label: 'Set B' }
+    { value: "NA", label: "N/A" },
+    { value: "SET_A", label: "Set A" },
+    { value: "SET_B", label: "Set B" },
   ];
-  
+
   // Day options
   const days: DropdownOption[] = [
-    { value: 'MONDAY', label: 'Monday' },
-    { value: 'TUESDAY', label: 'Tuesday' },
-    { value: 'WEDNESDAY', label: 'Wednesday' },
-    { value: 'THURSDAY', label: 'Thursday' },
-    { value: 'FRIDAY', label: 'Friday' },
-    { value: 'SATURDAY', label: 'Saturday' },
-    { value: 'SUNDAY', label: 'Sunday' }
+    { value: "MONDAY", label: "Monday" },
+    { value: "TUESDAY", label: "Tuesday" },
+    { value: "WEDNESDAY", label: "Wednesday" },
+    { value: "THURSDAY", label: "Thursday" },
+    { value: "FRIDAY", label: "Friday" },
+    { value: "SATURDAY", label: "Saturday" },
+    { value: "SUNDAY", label: "Sunday" },
   ];
-  
+
   // Status options
   const statuses: DropdownOption[] = [
-    { value: 'CREATED', label: 'Created' },
-    { value: 'CANCELLED', label: 'Cancelled' },
-    { value: 'FORWARDED', label: 'Forwarded' },
-    { value: 'DISSOLVED', label: 'Dissolved' },
-    { value: 'FINAL', label: 'Final' }
+    { value: "CREATED", label: "Created" },
+    { value: "CANCELLED", label: "Cancelled" },
+    { value: "FORWARDED", label: "Forwarded" },
+    { value: "DISSOLVED", label: "Dissolved" },
+    { value: "FINAL", label: "Final" },
   ];
-  
+
   return {
     faculties,
     rooms,
@@ -286,6 +301,6 @@ export function useScheduleFormOptions() {
     setTypes,
     days,
     statuses,
-    isLoading: facultiesLoading || roomsLoading || curriculumsLoading
+    isLoading: facultiesLoading || roomsLoading || curriculumsLoading,
   };
 }

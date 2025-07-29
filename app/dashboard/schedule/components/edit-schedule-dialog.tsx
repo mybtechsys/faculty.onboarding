@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { Loader2, CheckCircle, AlertCircle, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import type { ScheduleData, UpdateScheduleRequest } from "../data/schema";
+import { useSchedule } from "../hooks/use-schedules";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -157,7 +158,7 @@ type FormValues = z.infer<typeof formSchema>;
 interface EditScheduleDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  schedule: ScheduleData | null;
+  scheduleId: string | null;
   onUpdate: (schedule: UpdateScheduleRequest) => void;
   onDelete?: (id: string) => void;
   isLoading?: boolean;
@@ -166,7 +167,7 @@ interface EditScheduleDialogProps {
 export function EditScheduleDialog({
   open,
   onOpenChange,
-  schedule,
+  scheduleId,
   onUpdate,
   onDelete,
   isLoading = false,
@@ -178,6 +179,10 @@ export function EditScheduleDialog({
     message: string;
   }>({ type: null, message: '' });
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [isInitializing, setIsInitializing] = useState(false);
+  
+  // Fetch the full schedule data
+  const { data: schedule, isLoading: isLoadingSchedule } = useSchedule(scheduleId || "");
   
   // Initialize the form first
   const form = useForm<FormValues>({
@@ -220,7 +225,9 @@ export function EditScheduleDialog({
 
   // Update form when schedule changes
   useEffect(() => {
-    if (schedule && open) {
+    if (schedule && open && !isInitializing && !isLoadingSchedule) {
+      setIsInitializing(true);
+      
       // Normalize time format (remove seconds if present)
       const normalizeTime = (time: string) => time.substring(0, 5);
       const scheduleTimeFrom = normalizeTime(schedule.timeFrom);
@@ -247,29 +254,66 @@ export function EditScheduleDialog({
         return 'FIRST_SEMESTER';
       };
       
-      form.reset({
-        id: schedule.id || "",
-        curriculumId: schedule.curriculumId || "",
-        academicYear: schedule.academicYear || new Date().getFullYear().toString(),
-        semester: fixSemesterValue(schedule.semester),
-        courseId: schedule.courseId || "",
-        facultyId: schedule.facultyId || "",
-        sectionId: schedule.sectionId || "",
-        day: schedule.day || "MONDAY",
-        timeSlotFrom: fromSlot,
-        timeSlotTo: toSlot,
-        modality: schedule.modality || "FACE_TO_FACE",
-        setType: schedule.setType || "NA",
-        roomId: schedule.roomId || "",
-        scheduleStatus: schedule.scheduleStatus || "CREATED",
-        units: schedule.units || 0,
-        lec: schedule.lec || 0,
-        lab: schedule.lab || 0,
-        prep: schedule.prep || 0,
-      });
-      setSelectedCurriculumId(schedule.curriculumId || "");
+      // Set the curriculum ID first to trigger course loading
+      if (schedule.curriculumId) {
+        setSelectedCurriculumId(schedule.curriculumId);
+      }
+      
+      // Function to set form values once options are loaded
+      const setFormValues = () => {
+        // Check if critical options are loaded
+        const curriculumLoaded = !curriculumsLoading && curriculums.length > 0;
+        const academicYearsLoaded = !academicYearsLoading && academicYears.length > 0;
+        
+        // Wait for at least curriculum and academic years to load
+        if (!curriculumLoaded || !academicYearsLoaded) {
+          // Retry after a short delay
+          setTimeout(setFormValues, 50);
+          return;
+        }
+        
+        form.reset({
+          id: schedule.id || "",
+          curriculumId: schedule.curriculumId || "",
+          academicYear: schedule.academicYear || new Date().getFullYear().toString(),
+          semester: fixSemesterValue(schedule.semester),
+          courseId: schedule.courseId || "",
+          facultyId: schedule.facultyId || "",
+          sectionId: schedule.sectionId || "",
+          day: schedule.day || "MONDAY",
+          timeSlotFrom: fromSlot,
+          timeSlotTo: toSlot,
+          modality: schedule.modality || "FACE_TO_FACE",
+          setType: schedule.setType || "NA",
+          roomId: schedule.roomId || "",
+          scheduleStatus: schedule.scheduleStatus || "CREATED",
+          units: schedule.units || 0,
+          lec: schedule.lec || 0,
+          lab: schedule.lab || 0,
+          prep: schedule.prep || 0,
+        });
+        
+        // Log for debugging
+        console.log("Edit Schedule Dialog - Form values set:", {
+          schedule,
+          curriculumId: schedule.curriculumId,
+          academicYear: schedule.academicYear,
+          courseId: schedule.courseId,
+          sectionId: schedule.sectionId,
+          curriculumsLoaded: curriculums.length,
+          coursesLoaded: courses.length,
+          sectionsLoaded: sections.length,
+          facultyLoaded: faculty.length,
+          roomsLoaded: rooms.length,
+        });
+        
+        setIsInitializing(false);
+      };
+      
+      // Start the form value setting process
+      setFormValues();
     }
-  }, [schedule, open, form]);
+  }, [schedule, open, curriculumsLoading, academicYearsLoading, isLoadingSchedule]);
 
   // Watch curriculum and semester changes
   useEffect(() => {
@@ -299,6 +343,8 @@ export function EditScheduleDialog({
       setSubmitStatus({ type: null, message: '' });
       setIsSubmitting(false);
       setDeleteDialogOpen(false);
+      setIsInitializing(false);
+      setSelectedCurriculumId("");
     }
   }, [open]);
 
@@ -307,18 +353,10 @@ export function EditScheduleDialog({
   };
 
   const handleConfirmDelete = async () => {
-    if (schedule && onDelete) {
+    if (scheduleId && onDelete) {
       setDeleteDialogOpen(false);
-      onOpenChange(false);
-      
-      toast.promise(
-        onDelete(schedule.id),
-        {
-          loading: 'Deleting schedule...',
-          success: 'Schedule deleted successfully!',
-          error: (error) => error?.message || 'Failed to delete schedule'
-        }
-      );
+      // Don't close the edit dialog here - let the parent handle it after delete
+      onDelete(scheduleId);
     }
   };
 
@@ -458,6 +496,16 @@ export function EditScheduleDialog({
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            {/* Loading state while initializing */}
+            {(isInitializing || isLoadingSchedule) && (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                <span className="ml-2 text-muted-foreground">
+                  {isLoadingSchedule ? "Fetching schedule details..." : "Loading schedule data..."}
+                </span>
+              </div>
+            )}
+            
             {/* Status Alert */}
             {submitStatus.type && (
               <div className={`flex items-center gap-2 p-4 rounded-md ${
@@ -475,12 +523,14 @@ export function EditScheduleDialog({
             )}
 
 
-            {/* Academic Information */}
-            <div className="space-y-4">
-              <h3 className="text-sm font-medium">Academic Information</h3>
-              
-              {/* Curriculum - First Row */}
-              <FormField
+            {/* Form fields - hide during initialization */}
+            <div className={isInitializing || isLoadingSchedule ? "hidden" : "space-y-6"}>
+              {/* Academic Information */}
+              <div className="space-y-4">
+                <h3 className="text-sm font-medium">Academic Information</h3>
+                
+                {/* Curriculum - First Row */}
+                <FormField
                 control={form.control}
                 name="curriculumId"
                 render={({ field }) => (
@@ -595,51 +645,23 @@ export function EditScheduleDialog({
             <div className="space-y-4">
               <h3 className="text-sm font-medium">Schedule Details</h3>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
                   name="facultyId"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Faculty</FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        value={field.value}
-                        disabled={facultyLoading}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue 
-                              placeholder={
-                                facultyLoading 
-                                  ? "Loading faculty..." 
-                                  : faculty && faculty.length === 0
-                                  ? "No faculty available"
-                                  : "Select a faculty member"
-                              } 
-                            />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {faculty && faculty.length > 0 ? (
-                            faculty.map((f) => (
-                              <SelectItem key={f.value} value={f.value}>
-                                {f.label}
-                              </SelectItem>
-                            ))
-                          ) : (
-                            <SelectItem key="no-faculty" value="no-faculty" disabled>
-                              {facultyLoading ? "Loading..." : "No faculty found"}
-                            </SelectItem>
-                          )}
-                        </SelectContent>
-                      </Select>
+                      <FormControl>
+                        <SearchableSelect
+                          options={facultyOptions}
+                          value={field.value}
+                          onValueChange={field.onChange}
+                          placeholder={facultyLoading ? "Loading faculty..." : "Select faculty member"}
+                          disabled={facultyLoading}
+                        />
+                      </FormControl>
                       <FormMessage />
-                      {facultyLoading && (
-                        <p className="text-sm text-gray-500 mt-1">
-                          Loading faculty members...
-                        </p>
-                      )}
                     </FormItem>
                   )}
                 />
@@ -650,86 +672,27 @@ export function EditScheduleDialog({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Section</FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        value={field.value}
-                        disabled={sectionsLoading}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue 
-                              placeholder={
-                                sectionsLoading 
-                                  ? "Loading sections..." 
-                                  : sections && sections.length === 0
-                                  ? "No sections available"
-                                  : "Select a section"
-                              } 
-                            />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {sections && sections.length > 0 ? (
-                            sections.map((section) => (
-                              <SelectItem key={section.value} value={section.value}>
-                                <div className="flex flex-col gap-1 py-1">
-                                  <div className="flex items-center justify-between">
-                                    <div className="flex items-center gap-2">
-                                      <span className="font-medium">{section.label}</span>
-                                      {section.yearLevel && (
-                                        <Badge variant="outline" className="text-xs">
-                                          {YearLevelLabels[section.yearLevel] || section.yearLevel}
-                                        </Badge>
-                                      )}
-                                    </div>
-                                    {section.scheduleCount !== undefined && (
-                                      <Badge variant={section.scheduleCount > 0 ? "default" : "secondary"} className="text-xs ml-2">
-                                        {section.scheduleCount} {section.scheduleCount === 1 ? "schedule" : "schedules"}
-                                      </Badge>
-                                    )}
-                                  </div>
-                                  <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                                    {section.room && (
-                                      <div className="flex items-center gap-1">
-                                        <MapPin className="h-3 w-3" />
-                                        <span>{section.room.roomNumber || 'No room'}</span>
-                                      </div>
-                                    )}
-                                    {section.faculty && (
-                                      <div className="flex items-center gap-1">
-                                        <User className="h-3 w-3" />
-                                        <span>{section.faculty.name || 'No faculty'}</span>
-                                      </div>
-                                    )}
-                                    {section.course && (
-                                      <div className="flex items-center gap-1">
-                                        <BookOpen className="h-3 w-3" />
-                                        <span>{section.course.code || section.course.name || 'No course'}</span>
-                                      </div>
-                                    )}
-                                  </div>
-                                </div>
-                              </SelectItem>
-                            ))
-                          ) : (
-                            <SelectItem key="no-sections" value="no-sections" disabled>
-                              {sectionsLoading ? "Loading..." : "No sections found"}
-                            </SelectItem>
-                          )}
-                        </SelectContent>
-                      </Select>
+                      <FormControl>
+                        <SearchableSelect
+                          options={sections.map((section) => ({
+                            value: section.value,
+                            label: section.label,
+                            description: section.yearLevel ? YearLevelLabels[section.yearLevel] || section.yearLevel : undefined,
+                            badge: section.scheduleCount !== undefined ? `${section.scheduleCount} schedule${section.scheduleCount === 1 ? '' : 's'}` : undefined,
+                          }))}
+                          value={field.value}
+                          onValueChange={field.onChange}
+                          placeholder={sectionsLoading ? "Loading sections..." : "Select section"}
+                          disabled={sectionsLoading}
+                        />
+                      </FormControl>
                       <FormMessage />
-                      {sectionsLoading && (
-                        <p className="text-sm text-gray-500 mt-1">
-                          Loading sections...
-                        </p>
-                      )}
                     </FormItem>
                   )}
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
                   name="day"
@@ -781,7 +744,7 @@ export function EditScheduleDialog({
                 />
               </div>
 
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <FormField
                   control={form.control}
                   name="timeSlotFrom"
@@ -860,37 +823,15 @@ export function EditScheduleDialog({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Room</FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        value={field.value}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select room" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {rooms.map((room) => (
-                            <SelectItem key={room.value} value={room.value}>
-                              <div className="flex items-center justify-between w-full">
-                                <span>{room.label}</span>
-                                <div className="flex gap-1 ml-2">
-                                  {room.institutePrimaryShortName && (
-                                    <Badge variant="outline" className="text-xs">
-                                      {room.institutePrimaryShortName}
-                                    </Badge>
-                                  )}
-                                  {room.instituteSecondaryShortName && (
-                                    <Badge variant="secondary" className="text-xs">
-                                      {room.instituteSecondaryShortName}
-                                    </Badge>
-                                  )}
-                                </div>
-                              </div>
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <FormControl>
+                        <SearchableSelect
+                          options={roomOptions}
+                          value={field.value}
+                          onValueChange={field.onChange}
+                          placeholder={roomsLoading ? "Loading rooms..." : "Select room"}
+                          disabled={roomsLoading}
+                        />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -922,6 +863,7 @@ export function EditScheduleDialog({
                 )}
               />
             </div>
+            </div>{/* End of form fields wrapper */}
 
             {/* Form Validation Errors Debug */}
             {Object.keys(form.formState.errors).length > 0 && (

@@ -24,14 +24,41 @@ export function getTimeSlotFromRawTime(timeFrom: string, timeTo: string): { from
       if (!slotStartMatch) continue;
       
       const slotStartTime = slotStartMatch[1];
-      const slotStartMinutes = parseTime(slotStartTime);
+      // Need to convert slot time to 24-hour format for comparison
+      const isPM = slot.includes(' PM');
+      const isAM = slot.includes(' AM');
+      let slotHours = parseInt(slotStartTime.split(':')[0]);
+      const slotMins = parseInt(slotStartTime.split(':')[1]);
+      
+      // Convert to 24-hour format
+      if (isPM && slotHours !== 12) {
+        slotHours += 12;
+      } else if (isAM && slotHours === 12) {
+        slotHours = 0;
+      }
+      
+      const slotStartMinutes = slotHours * 60 + slotMins;
       
       // If this is the exact match or the target time falls within this slot
       if (i < TIME_SLOTS.length - 1) {
         const nextSlot = TIME_SLOTS[i + 1];
         const nextSlotStartMatch = nextSlot.match(/(\d{1,2}:\d{2})/);
         if (nextSlotStartMatch) {
-          const nextSlotStartMinutes = parseTime(nextSlotStartMatch[1]);
+          const nextSlotStartTime = nextSlotStartMatch[1];
+          const nextIsPM = nextSlot.includes(' PM');
+          const nextIsAM = nextSlot.includes(' AM');
+          let nextSlotHours = parseInt(nextSlotStartTime.split(':')[0]);
+          const nextSlotMins = parseInt(nextSlotStartTime.split(':')[1]);
+          
+          // Convert to 24-hour format
+          if (nextIsPM && nextSlotHours !== 12) {
+            nextSlotHours += 12;
+          } else if (nextIsAM && nextSlotHours === 12) {
+            nextSlotHours = 0;
+          }
+          
+          const nextSlotStartMinutes = nextSlotHours * 60 + nextSlotMins;
+          
           if (targetMinutes >= slotStartMinutes && targetMinutes < nextSlotStartMinutes) {
             return slot;
           }
@@ -62,7 +89,20 @@ export function getTimeSlotFromRawTime(timeFrom: string, timeTo: string): { from
     if (!slotEndMatch) continue;
     
     const slotEndTime = slotEndMatch[1];
-    const slotEndMinutes = parseTime(slotEndTime);
+    // Need to convert slot time to 24-hour format for comparison
+    const isPM = slot.includes(' PM');
+    const isAM = slot.includes(' AM');
+    let slotHours = parseInt(slotEndTime.split(':')[0]);
+    const slotMins = parseInt(slotEndTime.split(':')[1]);
+    
+    // Convert to 24-hour format
+    if (isPM && slotHours !== 12) {
+      slotHours += 12;
+    } else if (isAM && slotHours === 12) {
+      slotHours = 0;
+    }
+    
+    const slotEndMinutes = slotHours * 60 + slotMins;
     
     // Find the slot whose end time matches or exceeds our target end time
     if (slotEndMinutes >= toMinutes) {

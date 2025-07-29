@@ -125,7 +125,8 @@ export function FacultyTable({
         const faculty = row.original;
         const nameParts = faculty.name.split(" ");
         const firstInitial = nameParts[0]?.[0]?.toUpperCase() || "";
-        const lastInitial = nameParts[nameParts.length - 1]?.[0]?.toUpperCase() || "";
+        const lastInitial =
+          nameParts[nameParts.length - 1]?.[0]?.toUpperCase() || "";
         const initials = firstInitial + lastInitial;
 
         return (
@@ -135,7 +136,9 @@ export function FacultyTable({
             </Avatar>
             <div className="flex flex-col">
               <span className="font-medium">{faculty.name}</span>
-              <span className="text-sm text-muted-foreground">{faculty.email}</span>
+              <span className="text-sm text-muted-foreground">
+                {faculty.email}
+              </span>
             </div>
           </div>
         );
@@ -195,7 +198,11 @@ export function FacultyTable({
           <StatusSwitch
             checked={faculty.status === "ACTIVE"}
             onToggle={() => onToggleStatus(faculty.id)}
-            mutationFn={toggleStatusMutation ? () => toggleStatusMutation.mutateAsync(faculty.id) : undefined}
+            mutationFn={
+              toggleStatusMutation
+                ? () => toggleStatusMutation.mutateAsync(faculty.id)
+                : undefined
+            }
             entityName="Faculty"
           />
         );
@@ -211,13 +218,18 @@ export function FacultyTable({
       cell: ({ row }) => {
         const faculty = row.original;
         const current = faculty.currentLoadUnits || 0;
-        const max = faculty.maxRegularUnits || (faculty.type === 'PART_TIME' ? 9 : 24);
+        const max =
+          faculty.maxRegularUnits || (faculty.type === "PART_TIME" ? 9 : 24);
         const isOverloaded = faculty.isOverloaded || false;
-        
+
         return (
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-2">
-              <span className={`font-medium ${isOverloaded ? 'text-orange-600' : ''}`}>
+              <span
+                className={`font-medium ${
+                  isOverloaded ? "text-orange-600" : ""
+                }`}
+              >
                 {current}/{max} units
               </span>
               {isOverloaded && (
@@ -226,7 +238,7 @@ export function FacultyTable({
                 </Badge>
               )}
             </div>
-            {faculty.type === 'PART_TIME' && (
+            {faculty.type === "PART_TIME" && (
               <span className="text-xs text-muted-foreground">Part-time</span>
             )}
           </div>
@@ -248,9 +260,11 @@ export function FacultyTable({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => router.push(`/dashboard/faculty/${faculty.id}`)}>
+              <DropdownMenuItem
+                onClick={() => router.push(`/dashboard/faculty/${faculty.id}`)}
+              >
                 <Calendar className="mr-2 h-4 w-4" />
-                View Details & Schedule
+                View Schedule
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onEdit(faculty)}>
                 <Edit className="mr-2 h-4 w-4" />
@@ -284,13 +298,13 @@ export function FacultyTable({
             options: facultyTypeOptions,
           },
           {
-            id: "status", 
+            id: "status",
             title: "Status",
             options: statusOptions,
           },
           {
             id: "designation",
-            title: "Designation", 
+            title: "Designation",
             options: designationOptions,
           },
         ]}

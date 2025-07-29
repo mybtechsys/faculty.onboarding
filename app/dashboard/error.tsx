@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, Home, RefreshCw } from "lucide-react";
+import { AlertTriangle, Home, RefreshCw, Copy, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { toast } from "sonner";
 
 export default function DashboardError({
   error,
@@ -13,10 +14,32 @@ export default function DashboardError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const [copied, setCopied] = useState(false);
+
   useEffect(() => {
     // Log the error to an error reporting service
     console.error(error);
   }, [error]);
+
+  const copyDebugInfo = async () => {
+    const debugInfo = {
+      message: error.message,
+      digest: error.digest,
+      stack: error.stack,
+      timestamp: new Date().toISOString(),
+      url: window.location.href,
+      userAgent: navigator.userAgent,
+    };
+
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(debugInfo, null, 2));
+      setCopied(true);
+      toast.success("Debug information copied to clipboard");
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      toast.error("Failed to copy debug information");
+    }
+  };
 
   return (
     <div className="container max-w-2xl py-10">
@@ -60,9 +83,29 @@ export default function DashboardError({
             <summary className="cursor-pointer hover:text-foreground">
               Show error details
             </summary>
-            <pre className="mt-2 text-left overflow-auto p-4 bg-muted rounded">
-              {error.message}
-            </pre>
+            <div className="mt-2 space-y-2">
+              <pre className="text-left overflow-auto p-4 bg-muted rounded">
+                {error.message}
+              </pre>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={copyDebugInfo}
+                className="w-full"
+              >
+                {copied ? (
+                  <>
+                    <Check className="mr-2 h-3 w-3" />
+                    Copied!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="mr-2 h-3 w-3" />
+                    Copy Debug Info
+                  </>
+                )}
+              </Button>
+            </div>
           </details>
         </div>
       </Card>

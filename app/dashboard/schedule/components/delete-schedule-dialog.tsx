@@ -10,6 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
 import { ScheduleData } from "../data/schema";
 
 interface DeleteScheduleDialogProps {
@@ -34,30 +35,35 @@ export function DeleteScheduleDialog({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Delete Schedule</AlertDialogTitle>
-          <AlertDialogDescription>
-            Are you sure you want to delete this schedule?
-            <div className="mt-4 p-4 bg-muted rounded-md space-y-1">
-              <p className="font-medium">{schedule.courseName || schedule.code}</p>
-              <p className="text-sm">
-                {schedule.day} • {schedule.timeFrom} - {schedule.timeTo}
+          <AlertDialogDescription asChild>
+            <div>
+              <p>Are you sure you want to delete this schedule?</p>
+              <div className="mt-4 p-4 bg-muted rounded-md space-y-1">
+                <div className="font-medium">{schedule.courseName || schedule.code}</div>
+                <div className="text-sm">
+                  {schedule.day} • {schedule.timeFrom} - {schedule.timeTo}
+                </div>
+                <div className="text-sm">Room: {schedule.roomName}</div>
+                <div className="text-sm">Faculty: {schedule.facultyName}</div>
+              </div>
+              <p className="mt-4 text-sm text-destructive">
+                This action cannot be undone. The schedule will be permanently removed.
               </p>
-              <p className="text-sm">Room: {schedule.roomName}</p>
-              <p className="text-sm">Faculty: {schedule.facultyName}</p>
             </div>
-            <p className="mt-4 text-sm text-destructive">
-              This action cannot be undone. The schedule will be permanently removed.
-            </p>
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isLoading}>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={onConfirm}
+          <Button
+            onClick={() => {
+              console.log("Delete button clicked for schedule:", schedule);
+              onConfirm();
+            }}
             disabled={isLoading}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            variant="destructive"
           >
             {isLoading ? "Deleting..." : "Delete Schedule"}
-          </AlertDialogAction>
+          </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

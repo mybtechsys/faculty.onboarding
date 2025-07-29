@@ -27,6 +27,7 @@ export function useScheduleData({
         const response = await axios.get(
           `/api/schedules/view/${type}/${entityId}${params.toString() ? `?${params}` : ''}`
         );
+        // The backend wraps the response in ApiResponse with data field
         return response.data.data as ScheduleViewDto;
       },
       enabled: !!entityId,

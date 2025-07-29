@@ -11,300 +11,322 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
-import { 
-  Calendar, 
-  Clock, 
-  MapPin, 
-  User, 
-  BookOpen, 
+import {
+  Calendar,
+  Clock,
+  MapPin,
+  User,
+  BookOpen,
   GraduationCap,
   Building,
   Users,
-  Settings,
-  FileText,
-  Edit,
-  Copy,
-  Trash2
+  Monitor,
+  Hash,
 } from "lucide-react";
-import type { ScheduleData } from "../data/schema";
-import { 
-  mapScheduleStatus, 
-  mapModality, 
-  mapSetType, 
-  mapDayOfWeek,
-  mapSemester 
-} from "@/components/mappers/enum-mappers";
-import { TIME_SLOTS, parseTimeSlot } from "@/lib/constants/time-slots";
+import { cn } from "@/lib/utils";
+
+interface ScheduleItem {
+  id: string;
+  day: string;
+  timeSlot: string;
+  startTime: string;
+  endTime: string;
+  courseCode: string;
+  courseName: string;
+  faculty: string;
+  room: string | null;
+  section: string;
+  studentGroup: string | null;
+  deliveryMode: string;
+  enrolledStudents: number | null;
+  capacity: number | null;
+}
+
+interface ScheduleViewData {
+  entityId: string;
+  entityName: string;
+  entityType: string;
+  semester: string;
+  schedules: ScheduleItem[];
+  metadata: {
+    totalClasses: number;
+    totalHours: number;
+    primaryLocation: string;
+    department: string | null;
+  };
+}
 
 interface ViewScheduleDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  schedule: ScheduleData | null;
-  onEdit?: (schedule: ScheduleData) => void;
-  onDelete?: (schedule: ScheduleData) => void;
-  onDuplicate?: (schedule: ScheduleData) => void;
+  data?: ScheduleViewData | null;
+  schedule?: any; // For backward compatibility
+  onEdit?: (schedule: any) => void;
+  onDelete?: (schedule: any) => void;
+  onDuplicate?: (schedule: any) => void;
 }
 
 export function ViewScheduleDialog({
   open,
   onOpenChange,
+  data,
   schedule,
   onEdit,
   onDelete,
   onDuplicate,
 }: ViewScheduleDialogProps) {
-  if (!schedule) return null;
+  // Handle backward compatibility - convert old schedule format to new data format
+  const scheduleData = data || (schedule ? {
+    entityId: schedule.id || "",
+    entityName: schedule.roomName || schedule.facultyName || schedule.sectionName || "Schedule",
+    entityType: schedule.roomId ? "ROOM" : schedule.facultyId ? "FACULTY" : "SECTION",
+    semester: schedule.semester || "Current",
+    schedules: [{
+      id: schedule.id,
+      day: schedule.day,
+      timeSlot: `${schedule.timeSlotFrom || ""} - ${schedule.timeSlotTo || ""}`,
+      startTime: schedule.timeFrom || "",
+      endTime: schedule.timeTo || "",
+      courseCode: schedule.code || "",
+      courseName: schedule.courseName || "",
+      faculty: schedule.facultyName || "",
+      room: schedule.roomName || null,
+      section: schedule.sectionName || "",
+      studentGroup: null,
+      deliveryMode: schedule.modality === "FACE_TO_FACE" ? "Face to Face" : 
+                    schedule.modality === "ONLINE" ? "Online" : 
+                    schedule.modality === "HYBRID" ? "Hybrid" : "Face to Face",
+      enrolledStudents: null,
+      capacity: null
+    }],
+    metadata: {
+      totalClasses: 1,
+      totalHours: 1,
+      primaryLocation: schedule.roomName || "",
+      department: null
+    }
+  } : null);
 
-  const formatTime = (time: string) => {
-    if (!time) return '';
-    return time.substring(0, 5);
+  if (!scheduleData) return null;
+  
+  // For single schedule display, use the first schedule
+  const displaySchedule = scheduleData.schedules[0];
+
+  const getDeliveryModeIcon = (mode: string) => {
+    switch (mode?.toLowerCase()) {
+      case "face to face":
+        return <Users className="h-4 w-4" />;
+      case "online":
+        return <Monitor className="h-4 w-4" />;
+      case "hybrid":
+        return <Building className="h-4 w-4" />;
+      default:
+        return <Users className="h-4 w-4" />;
+    }
   };
 
-  const getTimeSlotFromRawTime = (timeFrom: string, timeTo: string) => {
-    // Normalize times (remove seconds)
-    const normalizedFrom = timeFrom.substring(0, 5);
-    const normalizedTo = timeTo.substring(0, 5);
-    
-    // Find the time slot that matches the start time
-    const fromSlot = TIME_SLOTS.find(slot => {
-      const { timeFrom: slotFrom } = parseTimeSlot(slot);
-      return slotFrom === normalizedFrom;
-    });
-    
-    // Find the time slot that matches the end time
-    const toSlot = TIME_SLOTS.find(slot => {
-      const { timeTo: slotTo } = parseTimeSlot(slot);
-      return slotTo === normalizedTo;
-    });
-    
-    return {
-      fromSlot: fromSlot || `${normalizedFrom} - ${normalizedFrom}`,
-      toSlot: toSlot || `${normalizedTo} - ${normalizedTo}`
+  const getDayFullName = (day: string) => {
+    const days: Record<string, string> = {
+      MONDAY: "Monday",
+      TUESDAY: "Tuesday",
+      WEDNESDAY: "Wednesday",
+      THURSDAY: "Thursday",
+      FRIDAY: "Friday",
+      SATURDAY: "Saturday",
+      SUNDAY: "Sunday"
     };
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status?.toUpperCase()) {
-      case 'CREATED':
-        return 'bg-green-100 text-green-800';
-      case 'FORWARDED':
-        return 'bg-blue-100 text-blue-800';
-      case 'CANCELLED':
-        return 'bg-red-100 text-red-800';
-      case 'DISSOLVED':
-        return 'bg-gray-100 text-gray-800';
-      case 'FINAL':
-        return 'bg-purple-100 text-purple-800';
-      default:
-        return 'bg-gray-100 text-gray-800';
-    }
-  };
-
-  const getModalityColor = (modality: string) => {
-    switch (modality?.toUpperCase()) {
-      case 'FACE_TO_FACE':
-        return 'bg-blue-100 text-blue-800';
-      case 'ONLINE':
-        return 'bg-green-100 text-green-800';
-      case 'HYBRID':
-        return 'bg-purple-100 text-purple-800';
-      case 'BLENDED_FLEXIBLE':
-        return 'bg-orange-100 text-orange-800';
-      case 'MODULAR':
-        return 'bg-yellow-100 text-yellow-800';
-      default:
-        return 'bg-gray-100 text-gray-800';
-    }
+    return days[day] || day;
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-[700px]">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <BookOpen className="h-5 w-5" />
-            {schedule.courseName || schedule.code}
+          <DialogTitle className="text-xl font-semibold">
+            Schedule Details
           </DialogTitle>
           <DialogDescription>
-            Schedule details and information
+            Viewing schedule information for {scheduleData.entityName}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-6">
-          {/* Schedule Status */}
-          <div className="flex items-center justify-between">
-            <Badge className={getStatusColor(schedule.scheduleStatus)}>
-              {mapScheduleStatus(schedule.scheduleStatus)}
-            </Badge>
-            <Badge variant="outline" className={getModalityColor(schedule.modality)}>
-              {mapModality(schedule.modality)}
-            </Badge>
+          {/* Entity Information */}
+          <div className="rounded-lg border p-4 space-y-3">
+            <h3 className="font-semibold text-sm uppercase text-muted-foreground">Entity Information</h3>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <p className="text-sm text-muted-foreground">Entity Name</p>
+                <p className="font-medium">{scheduleData.entityName}</p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Entity Type</p>
+                <Badge variant="outline" className="mt-1">
+                  {scheduleData.entityType}
+                </Badge>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Semester</p>
+                <p className="font-medium">{scheduleData.semester}</p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Total Classes</p>
+                <p className="font-medium">{scheduleData.metadata.totalClasses}</p>
+              </div>
+            </div>
           </div>
 
-          {/* Course Information */}
-          <div className="space-y-4">
-            <h3 className="text-lg font-semibold flex items-center gap-2">
-              <BookOpen className="h-4 w-4" />
-              Course Information
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">Course Name</label>
-                <p className="text-sm font-medium">{schedule.courseName || 'N/A'}</p>
+          <Separator />
+
+          {/* Schedule Information */}
+          <div className="rounded-lg border p-4 space-y-3">
+            <h3 className="font-semibold text-sm uppercase text-muted-foreground">Schedule Information</h3>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="col-span-2">
+                <p className="text-sm text-muted-foreground">Course</p>
+                <p className="font-medium">{displaySchedule.courseCode} - {displaySchedule.courseName}</p>
+              </div>
+              <div className="col-span-2">
+                <p className="text-sm text-muted-foreground mb-2">Day</p>
+                <div className="flex gap-1">
+                  {['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'].map((day) => (
+                    <div
+                      key={day}
+                      className={cn(
+                        "flex-1 rounded-md border p-2 text-center text-xs font-medium transition-colors",
+                        displaySchedule.day === day
+                          ? "bg-primary text-primary-foreground border-primary"
+                          : "bg-muted/30 text-muted-foreground"
+                      )}
+                    >
+                      {day.slice(0, 3)}
+                    </div>
+                  ))}
+                </div>
               </div>
               <div>
-                <label className="text-sm font-medium text-muted-foreground">Course Code</label>
-                <p className="text-sm font-medium">{schedule.code || 'N/A'}</p>
+                <p className="text-sm text-muted-foreground">Time Slot</p>
+                <div className="flex items-center gap-2 mt-1">
+                  <Badge variant="secondary" className="flex items-center gap-2">
+                    <Clock className="h-3 w-3" />
+                    {displaySchedule.startTime} - {displaySchedule.endTime}
+                  </Badge>
+                </div>
               </div>
-              {schedule.units && schedule.units > 0 && (
+              <div>
+                <p className="text-sm text-muted-foreground">Delivery Mode</p>
+                <div className="flex items-center gap-2 mt-1">
+                  {getDeliveryModeIcon(displaySchedule.deliveryMode)}
+                  <Badge variant="secondary">{displaySchedule.deliveryMode}</Badge>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <Separator />
+
+          {/* Assignment Details */}
+          <div className="rounded-lg border p-4 space-y-3">
+            <h3 className="font-semibold text-sm uppercase text-muted-foreground">Assignment Details</h3>
+            <div className="grid grid-cols-2 gap-4">
+              {displaySchedule.faculty && (
                 <div>
-                  <label className="text-sm font-medium text-muted-foreground">Units</label>
-                  <p className="text-sm font-medium">{schedule.units} {schedule.units === 1 ? 'unit' : 'units'}</p>
+                  <p className="text-sm text-muted-foreground">Faculty</p>
+                  <p className="font-medium flex items-center gap-2">
+                    <User className="h-4 w-4" />
+                    {displaySchedule.faculty || "Not Assigned"}
+                  </p>
+                </div>
+              )}
+              {displaySchedule.room && (
+                <div>
+                  <p className="text-sm text-muted-foreground">Room</p>
+                  <p className="font-medium flex items-center gap-2">
+                    <MapPin className="h-4 w-4" />
+                    {displaySchedule.room || "Not Assigned"}
+                  </p>
+                </div>
+              )}
+              {displaySchedule.section && (
+                <div>
+                  <p className="text-sm text-muted-foreground">Section</p>
+                  <p className="font-medium flex items-center gap-2">
+                    <GraduationCap className="h-4 w-4" />
+                    {displaySchedule.section}
+                  </p>
+                </div>
+              )}
+              {displaySchedule.capacity !== null && (
+                <div>
+                  <p className="text-sm text-muted-foreground">Capacity</p>
+                  <p className="font-medium flex items-center gap-2">
+                    <Hash className="h-4 w-4" />
+                    {displaySchedule.enrolledStudents || 0} / {displaySchedule.capacity || 0}
+                  </p>
                 </div>
               )}
             </div>
           </div>
 
-          <Separator />
-
-          {/* Schedule Details */}
-          <div className="space-y-4">
-            <h3 className="text-lg font-semibold flex items-center gap-2">
-              <Calendar className="h-4 w-4" />
-              Schedule Details
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">Day</label>
-                <p className="text-sm font-medium flex items-center gap-2">
-                  <Calendar className="h-4 w-4" />
-                  {mapDayOfWeek(schedule.day)}
-                </p>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">Time Slots</label>
-                <div className="space-y-1">
-                  {(() => {
-                    const timeSlotFrom = schedule.timeSlotFrom || getTimeSlotFromRawTime(schedule.timeFrom, schedule.timeTo).fromSlot;
-                    const timeSlotTo = schedule.timeSlotTo || getTimeSlotFromRawTime(schedule.timeFrom, schedule.timeTo).toSlot;
-                    return (
-                      <>
-                        <p className="text-sm font-medium flex items-center gap-2">
-                          <Clock className="h-4 w-4" />
-                          From: {timeSlotFrom}
-                        </p>
-                        <p className="text-sm font-medium flex items-center gap-2">
-                          <Clock className="h-4 w-4" />
-                          To: {timeSlotTo}
-                        </p>
-                      </>
-                    );
-                  })()}
+          {/* Metadata */}
+          {(scheduleData.metadata.totalHours > 0 || scheduleData.metadata.primaryLocation) && (
+            <>
+              <Separator />
+              <div className="rounded-lg border p-4 space-y-3">
+                <h3 className="font-semibold text-sm uppercase text-muted-foreground">Summary</h3>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-sm text-muted-foreground">Total Hours</p>
+                    <p className="font-medium">{scheduleData.metadata.totalHours} hours</p>
+                  </div>
+                  {scheduleData.metadata.primaryLocation && (
+                    <div>
+                      <p className="text-sm text-muted-foreground">Primary Location</p>
+                      <p className="font-medium">{scheduleData.metadata.primaryLocation}</p>
+                    </div>
+                  )}
                 </div>
               </div>
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">Set</label>
-                <p className="text-sm font-medium flex items-center gap-2">
-                  <Settings className="h-4 w-4" />
-                  {mapSetType(schedule.setType || 'NA')}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <Separator />
-
-          {/* People & Location */}
-          <div className="space-y-4">
-            <h3 className="text-lg font-semibold flex items-center gap-2">
-              <Users className="h-4 w-4" />
-              People & Location
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">Faculty</label>
-                <p className="text-sm font-medium flex items-center gap-2">
-                  <User className="h-4 w-4" />
-                  {schedule.facultyName || 'Not assigned'}
-                </p>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">Room</label>
-                <p className="text-sm font-medium flex items-center gap-2">
-                  <MapPin className="h-4 w-4" />
-                  {schedule.roomName || 'Not assigned'}
-                </p>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">Section</label>
-                <p className="text-sm font-medium flex items-center gap-2">
-                  <GraduationCap className="h-4 w-4" />
-                  {schedule.sectionName || 'Not assigned'}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <Separator />
-
-          {/* Academic Information */}
-          <div className="space-y-4">
-            <h3 className="text-lg font-semibold flex items-center gap-2">
-              <FileText className="h-4 w-4" />
-              Academic Information
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">Academic Year</label>
-                <p className="text-sm font-medium">{schedule.academicYear || 'N/A'}</p>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">Semester</label>
-                <p className="text-sm font-medium">{mapSemester(schedule.semester)}</p>
-              </div>
-            </div>
-          </div>
+            </>
+          )}
         </div>
 
-        <DialogFooter className="flex justify-between">
-          <div className="flex gap-2">
-            {onEdit && (
-              <Button
-                variant="outline"
-                onClick={() => {
-                  onEdit(schedule);
-                  onOpenChange(false);
-                }}
-              >
-                <Edit className="mr-2 h-4 w-4" />
-                Edit
-              </Button>
-            )}
-            {onDuplicate && (
-              <Button
-                variant="outline"
-                onClick={() => {
-                  onDuplicate(schedule);
-                  onOpenChange(false);
-                }}
-              >
-                <Copy className="mr-2 h-4 w-4" />
-                Duplicate
-              </Button>
-            )}
-            {onDelete && (
-              <Button
-                variant="destructive"
-                onClick={() => {
-                  onDelete(schedule);
-                  onOpenChange(false);
-                }}
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Delete
-              </Button>
-            )}
-          </div>
+        <DialogFooter>
+          {onEdit && (
+            <Button
+              variant="outline"
+              onClick={() => {
+                onEdit(schedule || displaySchedule);
+                onOpenChange(false);
+              }}
+            >
+              Edit
+            </Button>
+          )}
+          {onDuplicate && (
+            <Button
+              variant="outline"
+              onClick={() => {
+                // Prefer the original schedule object over displaySchedule
+                // as it contains all the necessary fields for duplication
+                onDuplicate(schedule);
+                onOpenChange(false);
+              }}
+            >
+              Duplicate
+            </Button>
+          )}
+          {onDelete && (
+            <Button
+              variant="destructive"
+              onClick={() => {
+                onDelete(schedule || displaySchedule);
+                // Don't close the dialog here - let the delete confirmation handle it
+              }}
+            >
+              Delete
+            </Button>
+          )}
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Close
           </Button>

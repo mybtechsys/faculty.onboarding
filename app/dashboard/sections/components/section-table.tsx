@@ -152,9 +152,7 @@ export function SectionTable({
           <Button
             variant="default"
             size="sm"
-            onClick={() =>
-              router.push(`/dashboard/sections/${section.id}`)
-            }
+            onClick={() => router.push(`/dashboard/sections/${section.id}`)}
           >
             <Calendar className="h-4 w-4 mr-1" />
             View
@@ -200,12 +198,21 @@ export function SectionTable({
       cell: ({ row }) => {
         const semester = row.getValue("semester") as Semester;
         const semesterConfig = {
-          FIRST_SEMESTER: { text: "First Semester", variant: "default" as const },
-          SECOND_SEMESTER: { text: "Second Semester", variant: "secondary" as const },
+          FIRST_SEMESTER: {
+            text: "First Semester",
+            variant: "default" as const,
+          },
+          SECOND_SEMESTER: {
+            text: "Second Semester",
+            variant: "secondary" as const,
+          },
           SUMMER: { text: "Summer", variant: "destructive" as const },
           INTERSESSION: { text: "Intersession", variant: "outline" as const },
         };
-        const config = semesterConfig[semester] || { text: semester, variant: "outline" as const };
+        const config = semesterConfig[semester] || {
+          text: semester,
+          variant: "outline" as const,
+        };
         return <Badge variant={config.variant}>{config.text}</Badge>;
       },
     },
@@ -266,12 +273,10 @@ export function SectionTable({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem
-                onClick={() =>
-                  router.push(`/dashboard/sections/${section.id}`)
-                }
+                onClick={() => router.push(`/dashboard/sections/${section.id}`)}
               >
                 <Calendar className="mr-2 h-4 w-4" />
-                View Details & Schedule
+                View Schedule
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onEdit(section)}>
                 <Edit className="mr-2 h-4 w-4" />

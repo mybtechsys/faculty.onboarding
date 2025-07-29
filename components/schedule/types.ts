@@ -55,7 +55,7 @@ export interface ScheduleViewDto {
     totalClasses: number;
     totalHours: number;
     department?: string;
-    location?: string;
+    primaryLocation?: string;
   };
 }
 

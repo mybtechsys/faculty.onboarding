@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { useScheduleData } from "@/components/schedule/hooks/use-schedule-data";
 import { ScheduleTable } from "@/app/dashboard/schedule/components/schedule-table";
 import { ScheduleTableGrid } from "@/app/dashboard/schedule/components/schedule-table-grid";
-import { ScheduleFilters } from "@/app/dashboard/schedule/components/schedule-filters";
 import { ViewScheduleDialog } from "@/app/dashboard/schedule/components/view-schedule-dialog";
 import { EditScheduleDialog } from "@/app/dashboard/schedule/components/edit-schedule-dialog";
 import { DuplicateScheduleDialog } from "@/app/dashboard/schedule/components/duplicate-schedule-dialog";
@@ -24,6 +23,7 @@ import {
 import { toast } from "sonner";
 import type { ScheduleData } from "@/app/dashboard/schedule/data/schema";
 import { TIME_SLOTS, parseTimeSlot } from "@/lib/constants/time-slots";
+import { getTimeSlotFromRawTime } from "@/app/dashboard/schedule/utils/time-slot-helper";
 
 interface RoomScheduleSectionProps {
   roomId: string;
@@ -122,6 +122,9 @@ export function RoomScheduleSection({ roomId, roomName, roomCapacity }: RoomSche
     try {
       await deleteScheduleMutation.mutateAsync(deleteSchedule.id);
       setDeleteSchedule(null);
+      // Close any other open dialogs
+      setViewSchedule(null);
+      setEditSchedule(null);
       refetch();
     } catch (error) {
       // Error handled in hook
@@ -129,29 +132,37 @@ export function RoomScheduleSection({ roomId, roomName, roomCapacity }: RoomSche
   };
 
   // Transform ScheduleViewItemDto to ScheduleData format
-  const schedules: ScheduleData[] = scheduleData?.schedules?.map((item: any) => ({
-    id: item.id,
-    code: item.courseCode,
-    courseName: item.courseName,
-    day: item.day,
-    timeFrom: item.startTime,
-    timeTo: item.endTime,
-    roomId: roomId,
-    roomName: item.room || roomName,
-    facultyName: item.faculty,
-    sectionId: item.section,
-    deliveryMode: item.deliveryMode || 'REGULAR',
-    modality: 'FACE_TO_FACE',
-    setType: item.setType || 'NA',
-    semester: scheduleData?.semester || 'CURRENT',
-    scheduleStatus: 'ACTIVE',
-    studentGroup: item.studentGroup,
-    courseId: '', // This might need to be fetched separately
-    curriculumId: '', // This might need to be fetched separately
-    academicYear: new Date().getFullYear().toString(),
-    assignedTo: roomId,
-    units: 3, // Default value, should be fetched from course
-  })) || [];
+  const schedules: ScheduleData[] = scheduleData?.schedules?.map((item: any) => {
+    // Get time slots from the raw time values
+    const { fromSlot, toSlot } = getTimeSlotFromRawTime(item.startTime, item.endTime);
+    
+    return {
+      id: item.id,
+      code: item.courseCode,
+      courseName: item.courseName,
+      day: item.day,
+      timeFrom: item.startTime,
+      timeTo: item.endTime,
+      timeSlotFrom: fromSlot,
+      timeSlotTo: toSlot,
+      roomId: roomId,
+      roomName: item.room || roomName,
+      facultyName: item.faculty,
+      sectionId: item.section,
+      sectionName: item.section, // Add sectionName field for display
+      deliveryMode: item.deliveryMode || 'REGULAR',
+      modality: 'FACE_TO_FACE',
+      setType: item.setType || 'NA',
+      semester: scheduleData?.semester || 'CURRENT',
+      scheduleStatus: 'CREATED',
+      studentGroup: item.studentGroup,
+      courseId: '', // This might need to be fetched separately
+      curriculumId: '', // This might need to be fetched separately
+      academicYear: new Date().getFullYear().toString(),
+      assignedTo: roomId,
+      units: 3, // Default value, should be fetched from course
+    };
+  }) || [];
 
   // Debug logging
   console.log('Room Schedule Debug:', {
@@ -227,12 +238,6 @@ export function RoomScheduleSection({ roomId, roomName, roomCapacity }: RoomSche
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          {/* Filters */}
-          <ScheduleFilters
-            onFilterChange={setFilters}
-            isLoading={isLoading}
-          />
-
           {/* Schedule View */}
           {schedules.length > 0 && (
             <div className="space-y-4">
@@ -330,7 +335,7 @@ export function RoomScheduleSection({ roomId, roomName, roomCapacity }: RoomSche
 
       {editSchedule && (
         <EditScheduleDialog
-          schedule={editSchedule}
+          scheduleId={editSchedule.id}
           open={!!editSchedule}
           onOpenChange={(open) => !open && setEditSchedule(null)}
           onUpdate={handleUpdate}
@@ -340,6 +345,7 @@ export function RoomScheduleSection({ roomId, roomName, roomCapacity }: RoomSche
       {duplicateSchedule && (
         <DuplicateScheduleDialog
           originalSchedule={duplicateSchedule}
+          scheduleId={duplicateSchedule.id}
           open={!!duplicateSchedule}
           onOpenChange={(open) => !open && setDuplicateSchedule(null)}
           onDuplicate={handleDuplicateConfirm}
@@ -351,7 +357,7 @@ export function RoomScheduleSection({ roomId, roomName, roomCapacity }: RoomSche
           schedule={deleteSchedule}
           open={!!deleteSchedule}
           onOpenChange={(open) => !open && setDeleteSchedule(null)}
-          onDelete={handleDeleteConfirm}
+          onConfirm={handleDeleteConfirm}
         />
       )}
     </>

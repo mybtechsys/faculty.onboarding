@@ -19,6 +19,7 @@ import { EditScheduleDialog } from "./edit-schedule-dialog";
 import { QuickAddScheduleDialog } from "./quick-add-schedule-dialog";
 import { ViewScheduleDialog } from "./view-schedule-dialog";
 import { DuplicateScheduleDialog } from "./duplicate-schedule-dialog";
+import { DeleteScheduleDialog } from "./delete-schedule-dialog";
 import {
   useSchedules,
   useCreateSchedule,
@@ -57,7 +58,11 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
   const [isQuickAddDialogOpen, setIsQuickAddDialogOpen] = useState(false);
   const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
   const [isDuplicateDialogOpen, setIsDuplicateDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [selectedSchedule, setSelectedSchedule] = useState<ScheduleData | null>(
+    null
+  );
+  const [scheduleToDelete, setScheduleToDelete] = useState<ScheduleData | null>(
     null
   );
   const [viewMode, setViewMode] = useState<"table" | "grid">("grid");
@@ -96,17 +101,44 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
     setIsEditDialogOpen(true);
   };
 
-  const handleDelete = async (scheduleOrId: ScheduleData | string) => {
-    const id = typeof scheduleOrId === 'string' ? scheduleOrId : scheduleOrId.id;
-    
-    toast.promise(
-      deleteScheduleMutation.mutateAsync(id),
-      {
-        loading: 'Deleting schedule...',
-        success: 'Schedule deleted successfully!',
-        error: (error) => error?.message || 'Failed to delete schedule'
+  const handleDelete = (scheduleOrId: ScheduleData | string) => {
+    if (typeof scheduleOrId === 'string') {
+      // If we only have an ID, we need to find the full schedule object
+      const schedule = schedules.find(s => s.id === scheduleOrId);
+      if (schedule) {
+        setScheduleToDelete(schedule);
+        setIsDeleteDialogOpen(true);
       }
-    );
+    } else {
+      // We have the full schedule object
+      setScheduleToDelete(scheduleOrId);
+      setIsDeleteDialogOpen(true);
+    }
+  };
+
+  const handleDeleteConfirm = async () => {
+    console.log("handleDeleteConfirm called");
+    console.log("scheduleToDelete:", scheduleToDelete);
+    
+    if (!scheduleToDelete) {
+      console.log("No schedule to delete");
+      return;
+    }
+    
+    try {
+      console.log("Calling deleteScheduleMutation with ID:", scheduleToDelete.id);
+      await deleteScheduleMutation.mutateAsync(scheduleToDelete.id);
+      toast.success('Schedule deleted successfully!');
+      setIsDeleteDialogOpen(false);
+      setScheduleToDelete(null);
+      // Close all other dialogs
+      setIsViewDialogOpen(false);
+      setIsEditDialogOpen(false);
+      setSelectedSchedule(null);
+    } catch (error: any) {
+      console.error("Delete failed:", error);
+      toast.error(error?.message || 'Failed to delete schedule');
+    }
   };
 
   const handleScheduleClick = (schedule: ScheduleData) => {
@@ -474,7 +506,7 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
         <EditScheduleDialog
           open={isEditDialogOpen}
           onOpenChange={setIsEditDialogOpen}
-          schedule={selectedSchedule}
+          scheduleId={selectedSchedule.id}
           onUpdate={handleUpdateSchedule}
           onDelete={handleDelete}
         />
@@ -508,8 +540,17 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
         open={isDuplicateDialogOpen}
         onOpenChange={setIsDuplicateDialogOpen}
         originalSchedule={selectedSchedule}
+        scheduleId={selectedSchedule?.id}
         onDuplicate={handleDuplicateSubmit}
         isLoading={createScheduleMutation.isPending}
+      />
+
+      <DeleteScheduleDialog
+        open={isDeleteDialogOpen}
+        onOpenChange={setIsDeleteDialogOpen}
+        schedule={scheduleToDelete}
+        onConfirm={handleDeleteConfirm}
+        isLoading={deleteScheduleMutation.isPending}
       />
     </div>
   );

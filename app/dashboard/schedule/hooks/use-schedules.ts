@@ -55,36 +55,61 @@ export function useSchedules(filters?: Record<string, any>, options?: { enabled?
           fullResponse: data
         });
         
+        // Import helper function
+        const { getTimeSlotFromRawTime } = await import('../utils/time-slot-helper');
+        
+        // Helper function to enrich schedule with time slot data
+        const enrichScheduleWithTimeSlots = (schedule: any) => {
+          // If timeSlotFrom and timeSlotTo are already present in correct format, keep them
+          if (schedule.timeSlotFrom && schedule.timeSlotTo && schedule.timeSlotFrom.includes(' - ')) {
+            return {
+              ...schedule,
+              scheduleStatus: schedule.scheduleStatus || schedule.status
+            };
+          }
+          
+          // Otherwise, calculate them from timeFrom and timeTo
+          // This handles both missing timeSlots and incorrect format (e.g., "08:00 AM" instead of "08:00 - 08:30 AM")
+          if (schedule.timeFrom && schedule.timeTo) {
+            const { fromSlot, toSlot } = getTimeSlotFromRawTime(
+              schedule.timeFrom.substring(0, 5),
+              schedule.timeTo.substring(0, 5)
+            );
+            return {
+              ...schedule,
+              scheduleStatus: schedule.scheduleStatus || schedule.status,
+              timeSlotFrom: fromSlot,
+              timeSlotTo: toSlot,
+              // Keep original API values for reference
+              _apiTimeSlotFrom: schedule.timeSlotFrom,
+              _apiTimeSlotTo: schedule.timeSlotTo
+            };
+          }
+          
+          // Return as-is if no time data
+          return {
+            ...schedule,
+            scheduleStatus: schedule.scheduleStatus || schedule.status
+          };
+        };
+        
         // Handle wrapped response with data.content property (Spring Boot Page)
         if (data && data.data && Array.isArray(data.data.content)) {
-          const schedules = data.data.content.map((schedule: any) => ({
-            ...schedule,
-            // Map the backend field names to frontend schema
-            scheduleStatus: schedule.scheduleStatus || schedule.status
-          }));
+          const schedules = data.data.content.map(enrichScheduleWithTimeSlots);
           console.log("Processed schedules (paginated):", schedules);
           return schedules;
         }
         // Handle direct array response
         if (Array.isArray(data)) {
-          return data.map((schedule: any) => ({
-            ...schedule,
-            scheduleStatus: schedule.scheduleStatus || schedule.status
-          }));
+          return data.map(enrichScheduleWithTimeSlots);
         }
         // Handle wrapped response with data property
         if (data && Array.isArray(data.data)) {
-          return data.data.map((schedule: any) => ({
-            ...schedule,
-            scheduleStatus: schedule.scheduleStatus || schedule.status
-          }));
+          return data.data.map(enrichScheduleWithTimeSlots);
         }
         // Handle wrapped response with content property
         if (data && Array.isArray(data.content)) {
-          return data.content.map((schedule: any) => ({
-            ...schedule,
-            scheduleStatus: schedule.scheduleStatus || schedule.status
-          }));
+          return data.content.map(enrichScheduleWithTimeSlots);
         }
         
         console.warn("Unexpected schedules data format:", data);
@@ -133,7 +158,29 @@ export function useSchedule(id: string) {
       if (!data.data) {
         throw new Error("Schedule not found");
       }
-      return data.data;
+      
+      const schedule = data.data;
+      
+      // Enrich with time slots if not present or in wrong format
+      if (!schedule.timeSlotFrom || !schedule.timeSlotTo || !schedule.timeSlotFrom.includes(' - ')) {
+        if (schedule.timeFrom && schedule.timeTo) {
+          const { getTimeSlotFromRawTime } = await import('../utils/time-slot-helper');
+          const { fromSlot, toSlot } = getTimeSlotFromRawTime(
+            schedule.timeFrom.substring(0, 5),
+            schedule.timeTo.substring(0, 5)
+          );
+          return {
+            ...schedule,
+            timeSlotFrom: fromSlot,
+            timeSlotTo: toSlot,
+            // Keep original API values for reference
+            _apiTimeSlotFrom: schedule.timeSlotFrom,
+            _apiTimeSlotTo: schedule.timeSlotTo
+          };
+        }
+      }
+      
+      return schedule;
     },
     enabled: !!id,
     staleTime: 1000 * 60 * 5,
@@ -229,19 +276,18 @@ export function useDeleteSchedule() {
 
   return useMutation<void, Error, string>({
     mutationFn: async (id) => {
-      await api.delete(`${BASE_URL}/${id}`);
+      console.log("Deleting schedule with ID:", id);
+      const response = await api.delete(`${BASE_URL}/${id}`);
+      console.log("Delete response:", response);
+      return response.data;
     },
-    onSuccess: () => {
+    onSuccess: (_, id) => {
+      console.log("Delete successful for ID:", id);
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
     },
     onError: (error: any) => {
       console.error("Failed to delete schedule:", error);
-      // Extract error message from response
-      const errorMessage = 
-        error.response?.data?.message || 
-        error.message || 
-        "Failed to delete schedule";
-      throw new Error(errorMessage);
+      console.error("Error response:", error.response);
     },
   });
 }
