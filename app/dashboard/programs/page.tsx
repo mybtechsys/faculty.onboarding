@@ -140,7 +140,7 @@ export default function ProgramsPage() {
             Manage your academic programs and their details.
           </p>
         </div>
-        <Button onClick={() => setIsAddDialogOpen(true)}>
+        <Button onClick={() => setIsAddDialogOpen(true)} data-testid="add-program-button">
           <Plus className="mr-2 h-4 w-4" />
           Add Program
         </Button>

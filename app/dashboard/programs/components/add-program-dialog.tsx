@@ -254,7 +254,7 @@ export function AddProgramDialog({
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={isLoading}>
+              <Button type="submit" disabled={isLoading} data-testid="dialog-add-program-button">
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Add Program
               </Button>

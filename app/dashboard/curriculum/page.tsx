@@ -154,7 +154,7 @@ export default function CurriculumPage() {
             Manage your academic curricula and their details.
           </p>
         </div>
-        <Button onClick={() => setIsAddDialogOpen(true)}>
+        <Button onClick={() => setIsAddDialogOpen(true)} data-testid="add-curriculum-button">
           <Plus className="mr-2 h-4 w-4" />
           Add Curriculum
         </Button>
