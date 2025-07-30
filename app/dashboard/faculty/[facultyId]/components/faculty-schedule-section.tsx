@@ -24,6 +24,7 @@ import {
 import { toast } from "sonner";
 import type { ScheduleData } from "@/app/dashboard/schedule/data/schema";
 import { TIME_SLOTS, parseTimeSlot } from "@/lib/constants/time-slots";
+import { getTimeSlotFromRawTime } from "@/app/dashboard/schedule/utils/time-slot-helper";
 
 interface FacultyScheduleSectionProps {
   facultyId: string;
@@ -99,7 +100,7 @@ export function FacultyScheduleSection({ facultyId, facultyName, department }: F
   const handleUpdate = async (data: any) => {
     if (!editSchedule) return;
     try {
-      await updateSchedule.mutateAsync(editSchedule.id, data);
+      await updateSchedule.mutateAsync({ id: editSchedule.id, data });
       setEditSchedule(null);
       refetch();
     } catch (error) {
@@ -129,30 +130,41 @@ export function FacultyScheduleSection({ facultyId, facultyName, department }: F
   };
 
   // Transform ScheduleViewItemDto to ScheduleData format
-  const schedules: ScheduleData[] = scheduleData?.schedules?.map((item: any) => ({
-    id: item.id,
-    code: item.courseCode,
-    courseName: item.courseName,
-    day: item.day,
-    timeFrom: item.startTime,
-    timeTo: item.endTime,
-    facultyId: facultyId,
-    facultyName: item.faculty || facultyName,
-    roomId: item.roomId,
-    roomName: item.room,
-    sectionId: item.section,
-    deliveryMode: item.deliveryMode || 'REGULAR',
-    modality: 'FACE_TO_FACE',
-    setType: item.setType || 'NA',
-    semester: scheduleData?.semester || 'CURRENT',
-    scheduleStatus: 'CREATED',
-    studentGroup: item.studentGroup,
-    courseId: '', // This might need to be fetched separately
-    curriculumId: '', // This might need to be fetched separately
-    academicYear: new Date().getFullYear().toString(),
-    assignedTo: facultyId,
-    units: 3, // Default value, should be fetched from course
-  })) || [];
+  const schedules: ScheduleData[] = scheduleData?.schedules?.map((item: any) => {
+    // Get time slots from the raw time values
+    const { fromSlot, toSlot } = getTimeSlotFromRawTime(
+      item.startTime,
+      item.endTime
+    );
+
+    return {
+      id: item.id,
+      code: item.courseCode,
+      courseName: item.courseName,
+      day: item.day,
+      timeFrom: item.startTime,
+      timeTo: item.endTime,
+      timeSlotFrom: fromSlot,
+      timeSlotTo: toSlot,
+      facultyId: facultyId,
+      facultyName: item.faculty || facultyName,
+      roomId: item.roomId,
+      roomName: item.room,
+      sectionId: item.sectionId,
+      sectionName: item.section,
+      deliveryMode: item.deliveryMode || 'REGULAR',
+      modality: item.modality || 'FACE_TO_FACE',
+      setType: item.setType || 'NA',
+      semester: scheduleData?.semester || 'CURRENT',
+      scheduleStatus: 'CREATED',
+      studentGroup: item.studentGroup,
+      courseId: item.courseId || '',
+      curriculumId: item.curriculumId || '',
+      academicYear: new Date().getFullYear().toString(),
+      assignedTo: 'FACULTY',
+      units: item.units || 3,
+    };
+  }) || [];
 
   if (isLoading) {
     return (
@@ -291,6 +303,7 @@ export function FacultyScheduleSection({ facultyId, facultyName, department }: F
         defaultValues={(() => {
           const values = {
             facultyId,
+            facultyName,
             ...(prefilledTimeSlot && {
               day: prefilledTimeSlot.day.toUpperCase(),
               timeFrom: prefilledTimeSlot.timeFrom,
@@ -338,7 +351,7 @@ export function FacultyScheduleSection({ facultyId, facultyName, department }: F
           schedule={deleteSchedule}
           open={!!deleteSchedule}
           onOpenChange={(open) => !open && setDeleteSchedule(null)}
-          onDelete={handleDeleteConfirm}
+          onConfirm={handleDeleteConfirm}
         />
       )}
     </>

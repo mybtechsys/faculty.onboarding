@@ -117,6 +117,21 @@ export function FacultyTable({
 
   const columns: ColumnDef<FacultyData>[] = [
     {
+      id: "schedules",
+      header: "Schedules",
+      cell: ({ row }) => {
+        const faculty = row.original;
+        return (
+          <Button
+            size="sm"
+            onClick={() => router.push(`/dashboard/faculty/${faculty.id}`)}
+          >
+            Schedules
+          </Button>
+        );
+      },
+    },
+    {
       accessorKey: "name",
       header: ({ column }) => (
         <SortableHeader column={column}>Faculty Member</SortableHeader>
@@ -260,12 +275,6 @@ export function FacultyTable({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem
-                onClick={() => router.push(`/dashboard/faculty/${faculty.id}`)}
-              >
-                <Calendar className="mr-2 h-4 w-4" />
-                View Schedule
-              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onEdit(faculty)}>
                 <Edit className="mr-2 h-4 w-4" />
                 Edit

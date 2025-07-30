@@ -127,6 +127,7 @@ export function useSectionOptions(
 ) {
   return useQuery<SectionOption[]>({
     queryKey: ["options", "sections", academicYear, semester, curriculumId],
+    enabled: !!(academicYear && semester && curriculumId), // Only fetch when all three are provided
     queryFn: async () => {
       const params = new URLSearchParams();
       if (academicYear) params.append("academicYear", academicYear);

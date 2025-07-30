@@ -181,6 +181,7 @@ interface AddScheduleDialogProps {
     academicYear?: string;
     semester?: string;
     sectionId?: string;
+    facultyId?: string;
     day?: string;
     timeFrom?: string;
     timeTo?: string;
@@ -217,7 +218,7 @@ export function AddScheduleDialog({
       academicYear: defaultValues?.academicYear || "",
       semester: defaultValues?.semester || "",
       courseId: "",
-      facultyId: "",
+      facultyId: defaultValues?.facultyId || "",
       sectionId: defaultValues?.sectionId || "",
       day: defaultValues?.day || "MONDAY",
       timeSlotFrom: defaultValues?.timeFrom || "08:00 - 08:30 AM",
@@ -751,7 +752,7 @@ export function AddScheduleDialog({
                                 ? "Loading faculty..."
                                 : "Select faculty member..."
                             }
-                            disabled={facultyLoading}
+                            disabled={facultyLoading || !!defaultValues?.facultyId}
                           />
                         </FormControl>
                         <FormMessage />
@@ -768,13 +769,15 @@ export function AddScheduleDialog({
                         <Select
                           onValueChange={field.onChange}
                           value={field.value}
-                          disabled={sectionsLoading}
+                          disabled={sectionsLoading || !form.watch("academicYear") || !form.watch("semester") || !form.watch("curriculumId")}
                         >
                           <FormControl>
                             <SelectTrigger>
                               <SelectValue
                                 placeholder={
-                                  sectionsLoading
+                                  !form.watch("academicYear") || !form.watch("semester") || !form.watch("curriculumId")
+                                    ? "Select curriculum, academic year, and semester first"
+                                    : sectionsLoading
                                     ? "Loading sections..."
                                     : sections && sections.length === 0
                                     ? "No sections available"

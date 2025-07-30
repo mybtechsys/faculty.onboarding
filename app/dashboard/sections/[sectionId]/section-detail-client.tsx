@@ -1,9 +1,6 @@
 "use client";
 
 import { useSection } from "../hooks/use-sections";
-import { useScheduleData } from "@/components/schedule/hooks/use-schedule-data";
-import { ScheduleProvider } from "@/components/schedule/schedule-context";
-import { ScheduleContainer } from "@/components/schedule/schedule-container";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -12,7 +9,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import type { ScheduleContextConfig } from "@/components/schedule/types";
+import { SectionScheduleSection } from "./components/section-schedule-section";
 
 interface SectionDetailClientProps {
   sectionId: string;
@@ -20,10 +17,6 @@ interface SectionDetailClientProps {
 
 export default function SectionDetailClient({ sectionId }: SectionDetailClientProps) {
   const { data: section, isLoading: sectionLoading, error: sectionError } = useSection(sectionId);
-  const { data: scheduleData, isLoading: scheduleLoading, error: scheduleError } = useScheduleData({
-    type: 'section',
-    entityId: sectionId,
-  });
 
   // Show loading state
   if (sectionLoading) {
@@ -132,45 +125,6 @@ export default function SectionDetailClient({ sectionId }: SectionDetailClientPr
     return 'N/A';
   };
 
-  // Configure the schedule context
-  const config: ScheduleContextConfig = {
-    type: 'section',
-    entityId: sectionId,
-    entityData: section,
-    features: {
-      allowAdd: true,
-      allowEdit: true,
-      allowDelete: true,
-      allowDuplicate: true,
-      allowQuickAdd: true,
-      allowExport: true,
-      allowViewToggle: true,
-      allowStatusToggle: true,
-    },
-    ui: {
-      title: `Schedule for ${section.name}`,
-      subtitle: `${formatYearLevel(section.yearLevel)} • ${formatSemester(section.semester)}`,
-      showConfiguration: false,
-      showFilters: true,
-      showSearch: true,
-      showStats: true,
-      defaultView: 'table',
-      calendarConfig: {
-        highlightEntity: true,
-        showConflicts: true,
-      },
-    },
-    data: {
-      preFilters: { sectionId: sectionId },
-      hiddenFields: ['sectionId'],
-      readOnlyFields: ['sectionName'],
-      defaultValues: {
-        sectionId: sectionId,
-        sectionName: section.name,
-      },
-    },
-  };
-
   return (
     <div className="space-y-6">
       {/* Section Information Cards */}
@@ -250,27 +204,18 @@ export default function SectionDetailClient({ sectionId }: SectionDetailClientPr
       </div>
 
       {/* Schedule Section */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Calendar className="h-5 w-5" />
-            Section Schedule
-          </CardTitle>
-          <CardDescription>
-            View and manage the class schedule for {section.name}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ScheduleProvider
-            config={config}
-            viewData={scheduleData}
-            isLoading={scheduleLoading}
-            error={scheduleError}
-          >
-            <ScheduleContainer />
-          </ScheduleProvider>
-        </CardContent>
-      </Card>
+      <SectionScheduleSection
+        sectionId={sectionId}
+        sectionName={section.name}
+        academicYear={section.academicYear}
+        semester={section.semester}
+        curriculumId={section.curriculumId}
+        sectionData={section}
+        curriculumDetails={{
+          programName: section.curriculum?.program?.name,
+          instituteName: section.curriculum?.program?.institute?.name || "Institute of Arts and Sciences"
+        }}
+      />
     </div>
   );
 }
