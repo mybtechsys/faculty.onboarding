@@ -55,10 +55,7 @@ export function DeleteScheduleDialog({
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isLoading}>Cancel</AlertDialogCancel>
           <Button
-            onClick={() => {
-              console.log("Delete button clicked for schedule:", schedule);
-              onConfirm();
-            }}
+            onClick={onConfirm}
             disabled={isLoading}
             variant="destructive"
           >

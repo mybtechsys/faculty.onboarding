@@ -7,6 +7,7 @@ import { z } from "zod";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { toast } from "sonner";
+import { handleScheduleError, getRoomIdByCode } from "@/lib/utils/schedule-error-handler";
 import {
   Dialog,
   DialogContent,
@@ -40,7 +41,7 @@ const scheduleSchema = z.object({
   day: z.string().min(1, "Day is required"),
   timeFrom: z.string().min(1, "Start time is required"),
   timeTo: z.string().min(1, "End time is required"),
-  facultyId: z.string().optional(),
+  facultyId: z.string().min(1, "Faculty is required"),
   roomId: z.string().optional(),
   sectionId: z.string().optional(),
   modality: z.enum(["FACE_TO_FACE", "ONLINE", "HYBRID", "MODULAR", "BLENDED_FLEXIBLE"]),
@@ -121,7 +122,7 @@ export function ScheduleFormDialog({
       day: "",
       timeFrom: "",
       timeTo: "",
-      facultyId: config.data.defaultValues?.facultyId,
+      facultyId: config.data.defaultValues?.facultyId || "",
       roomId: config.data.defaultValues?.roomId,
       sectionId: config.data.defaultValues?.sectionId,
       modality: "FACE_TO_FACE",
@@ -167,8 +168,20 @@ export function ScheduleFormDialog({
       onOpenChange(false);
       form.reset();
     },
-    onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Failed to create schedule');
+    onError: async (error: any) => {
+      // Use custom error handler for schedule conflicts
+      handleScheduleError(error, {
+        onRoomClick: async (roomCode) => {
+          // Try to get room ID from room code
+          const roomId = await getRoomIdByCode(roomCode);
+          if (roomId) {
+            window.open(`/dashboard/rooms/${roomId}`, '_blank');
+          } else {
+            // If we can't find the room ID, just open the rooms page with search
+            window.open(`/dashboard/rooms?search=${roomCode}`, '_blank');
+          }
+        }
+      });
     },
   });
 
@@ -186,8 +199,20 @@ export function ScheduleFormDialog({
       toast.success('Schedule updated successfully');
       onOpenChange(false);
     },
-    onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Failed to update schedule');
+    onError: async (error: any) => {
+      // Use custom error handler for schedule conflicts
+      handleScheduleError(error, {
+        onRoomClick: async (roomCode) => {
+          // Try to get room ID from room code
+          const roomId = await getRoomIdByCode(roomCode);
+          if (roomId) {
+            window.open(`/dashboard/rooms/${roomId}`, '_blank');
+          } else {
+            // If we can't find the room ID, just open the rooms page with search
+            window.open(`/dashboard/rooms?search=${roomCode}`, '_blank');
+          }
+        }
+      });
     },
   });
 

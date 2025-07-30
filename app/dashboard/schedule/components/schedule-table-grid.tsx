@@ -60,7 +60,7 @@ export function ScheduleTableGrid({
 
   const days = [
     "Monday",
-    "Tuesday", 
+    "Tuesday",
     "Wednesday",
     "Thursday",
     "Friday",
@@ -91,24 +91,21 @@ export function ScheduleTableGrid({
       .padStart(2, "0")}`;
   };
 
-  // Create grid data with proper cell structure
   const createGridData = (): GridCell[][] => {
     const grid: GridCell[][] = [];
 
     for (const timeSlot of timeSlots) {
       const row: GridCell[] = [];
-      
+
       for (const day of days) {
         const daySchedules = schedulesByDay[day.toUpperCase()] || [];
         const slotTime = parseTime(timeSlot.value);
 
-        // Find schedules that START in this time slot
         const schedulesInSlot = daySchedules.filter((schedule) => {
           const startTime = parseTime(schedule.timeFrom);
           return startTime === slotTime;
         });
 
-        // Check if this slot is occupied by any schedule
         const isOccupied = daySchedules.some((schedule) => {
           const startTime = parseTime(schedule.timeFrom);
           const endTime = parseTime(schedule.timeTo);
@@ -148,7 +145,11 @@ export function ScheduleTableGrid({
     return currentTime >= startTime && currentTime <= endTime;
   };
 
-  const handleCellMouseDown = (day: string, timeValue: string, isOccupied: boolean) => {
+  const handleCellMouseDown = (
+    day: string,
+    timeValue: string,
+    isOccupied: boolean
+  ) => {
     if (!isAddMode || isOccupied) return;
 
     setSelection({
@@ -178,11 +179,12 @@ export function ScheduleTableGrid({
     if (!selection.isDragging || !selection.startCell) return;
 
     const startTime = selection.startCell.timeValue;
-    const endTime = selection.endCell ? selection.endCell.timeValue : timeValue;
-    const timeTo = getNextTimeSlot(endTime);
+    const endTimeSlot = selection.endCell
+      ? selection.endCell.timeValue
+      : timeValue;
 
-    onCellClick?.(day, startTime, timeTo);
-    
+    onCellClick?.(day, startTime, endTimeSlot);
+
     setSelection({
       isDragging: false,
       startCell: null,
@@ -190,7 +192,6 @@ export function ScheduleTableGrid({
     });
   };
 
-  // Global mouse up handler
   useEffect(() => {
     const handleGlobalMouseUp = () => {
       if (selection.isDragging && selection.startCell) {
@@ -214,15 +215,24 @@ export function ScheduleTableGrid({
       document.addEventListener("mouseup", handleGlobalMouseUp);
       return () => document.removeEventListener("mouseup", handleGlobalMouseUp);
     }
-  }, [selection.isDragging, selection.startCell, selection.endCell, onCellClick]);
+  }, [
+    selection.isDragging,
+    selection.startCell,
+    selection.endCell,
+    onCellClick,
+  ]);
 
-  const renderScheduleCard = (schedule: ScheduleData, cellIndex: number, totalInCell: number) => {
+  const renderScheduleCard = (
+    schedule: ScheduleData,
+    cellIndex: number,
+    totalInCell: number
+  ) => {
     const duration = getScheduleDuration(schedule);
     const colorClass = getScheduleColor(schedule);
-    
-    // Calculate width for multiple schedules in same cell
-    const scheduleWidth = totalInCell > 1 ? `${100 / totalInCell}%` : '100%';
-    const leftPosition = totalInCell > 1 ? `${(cellIndex * 100) / totalInCell}%` : '0%';
+
+    const scheduleWidth = totalInCell > 1 ? `${100 / totalInCell}%` : "100%";
+    const leftPosition =
+      totalInCell > 1 ? `${(cellIndex * 100) / totalInCell}%` : "0%";
 
     return (
       <div
@@ -240,7 +250,9 @@ export function ScheduleTableGrid({
           height: `${duration * 100}%`,
           zIndex: hoveredSchedule === schedule.id ? 15 : 10,
         }}
-        onMouseEnter={() => !selection.isDragging && setHoveredSchedule(schedule.id)}
+        onMouseEnter={() =>
+          !selection.isDragging && setHoveredSchedule(schedule.id)
+        }
         onMouseLeave={() => !selection.isDragging && setHoveredSchedule(null)}
         onClick={(e) => {
           if (!selection.isDragging) {
@@ -261,24 +273,25 @@ export function ScheduleTableGrid({
             )}
             <div className="text-sm font-medium">
               {(() => {
-                const modality = schedule.modality?.toUpperCase() || 'FACE_TO_FACE';
+                const modality =
+                  schedule.modality?.toUpperCase() || "FACE_TO_FACE";
                 switch (modality) {
-                  case 'FACE_TO_FACE':
-                    return '🏫 Face to Face';
-                  case 'ONLINE':
-                    return '💻 Online';
-                  case 'HYBRID':
-                    return '🔄 Hybrid';
-                  case 'BLENDED_FLEXIBLE':
-                    return '📱 Blended Flexible';
-                  case 'MODULAR':
-                    return '📚 Modular';
+                  case "FACE_TO_FACE":
+                    return "🏫 Face to Face";
+                  case "ONLINE":
+                    return "💻 Online";
+                  case "HYBRID":
+                    return "🔄 Hybrid";
+                  case "BLENDED_FLEXIBLE":
+                    return "📱 Blended Flexible";
+                  case "MODULAR":
+                    return "📚 Modular";
                   default:
-                    return '🏫 Face to Face';
+                    return "🏫 Face to Face";
                 }
               })()}
             </div>
-            {schedule.setType && schedule.setType !== 'NA' && (
+            {schedule.setType && schedule.setType !== "NA" && (
               <div className="text-sm font-medium opacity-90">
                 📋 {mapSetType(schedule.setType)}
               </div>
@@ -307,7 +320,6 @@ export function ScheduleTableGrid({
   return (
     <div className="overflow-x-auto">
       <table className="w-full border-collapse border border-gray-300">
-        {/* Header */}
         <thead>
           <tr>
             <th className="border border-gray-300 bg-muted p-2 text-sm font-semibold w-24">
@@ -324,22 +336,19 @@ export function ScheduleTableGrid({
           </tr>
         </thead>
 
-        {/* Body */}
         <tbody>
           {gridData.map((row, rowIndex) => (
             <tr key={timeSlots[rowIndex].value} className="h-20">
-              {/* Time column */}
               <td className="border border-gray-300 bg-muted/50 p-2 text-sm font-medium text-center pointer-events-none select-none">
                 {timeSlots[rowIndex].label}
               </td>
 
-              {/* Day columns */}
               {row.map((cell, cellIndex) => {
                 const isInRange = isInSelectionRange(cell.day, cell.timeValue);
-                const isStartCell = 
+                const isStartCell =
                   selection.startCell?.day === cell.day &&
                   selection.startCell?.timeValue === cell.timeValue;
-                const isEndCell = 
+                const isEndCell =
                   selection.endCell?.day === cell.day &&
                   selection.endCell?.timeValue === cell.timeValue &&
                   !isStartCell;
@@ -350,17 +359,28 @@ export function ScheduleTableGrid({
                     className={cn(
                       "border border-gray-300 p-0 relative",
                       !cell.isOccupied && isAddMode && "cursor-pointer",
-                      !cell.isOccupied && !selection.isDragging && "hover:bg-muted/50",
+                      !cell.isOccupied &&
+                        !selection.isDragging &&
+                        "hover:bg-muted/50",
                       isInRange && !cell.isOccupied && "bg-primary/20",
                       isInRange && cell.isOccupied && "bg-orange-100",
                       isStartCell && "bg-primary/30 ring-2 ring-primary",
                       isEndCell && "bg-primary/40 ring-2 ring-primary"
                     )}
-                    onMouseDown={() => handleCellMouseDown(cell.day, cell.timeValue, cell.isOccupied)}
-                    onMouseEnter={() => handleCellMouseEnter(cell.day, cell.timeValue)}
-                    onMouseUp={() => handleCellMouseUp(cell.day, cell.timeValue)}
+                    onMouseDown={() =>
+                      handleCellMouseDown(
+                        cell.day,
+                        cell.timeValue,
+                        cell.isOccupied
+                      )
+                    }
+                    onMouseEnter={() =>
+                      handleCellMouseEnter(cell.day, cell.timeValue)
+                    }
+                    onMouseUp={() =>
+                      handleCellMouseUp(cell.day, cell.timeValue)
+                    }
                   >
-                    {/* Empty cell add button */}
                     {!cell.isOccupied && !selection.isDragging && isAddMode && (
                       <div className="absolute inset-0 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
                         <div className="bg-primary/10 rounded-md p-2">
@@ -369,12 +389,14 @@ export function ScheduleTableGrid({
                       </div>
                     )}
 
-                    {/* Schedule cards */}
-                    {cell.schedules.map((schedule, scheduleIndex) => 
-                      renderScheduleCard(schedule, scheduleIndex, cell.schedules.length)
+                    {cell.schedules.map((schedule, scheduleIndex) =>
+                      renderScheduleCard(
+                        schedule,
+                        scheduleIndex,
+                        cell.schedules.length
+                      )
                     )}
 
-                    {/* Selection indicators */}
                     {isStartCell && (
                       <div className="absolute top-1 left-1 bg-primary text-primary-foreground text-xs px-1 py-0.5 rounded z-30">
                         Start
@@ -393,7 +415,6 @@ export function ScheduleTableGrid({
         </tbody>
       </table>
 
-      {/* Legend */}
       <div className="mt-4 p-4 bg-muted/30 rounded-lg">
         <div className="flex items-center justify-between mb-2">
           <h4 className="text-sm font-semibold">Legend</h4>
@@ -401,7 +422,9 @@ export function ScheduleTableGrid({
             <div className="flex flex-col gap-1 text-sm text-muted-foreground">
               <div className="flex items-center gap-2">
                 <Plus className="h-4 w-4" />
-                <span>Click for 30min slot • Click and drag for longer periods</span>
+                <span>
+                  Click for 30min slot • Click and drag for longer periods
+                </span>
               </div>
               {selection.isDragging && (
                 <div className="text-xs">

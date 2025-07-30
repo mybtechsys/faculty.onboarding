@@ -152,14 +152,6 @@ export function DuplicateScheduleDialog({
   
   // Watch form values for debugging
   const watchedValues = form.watch();
-  console.log("Current form values:", watchedValues);
-  console.log("Schedule data in dialog:", {
-    schedule,
-    originalSchedule,
-    fetchedSchedule,
-    scheduleId,
-    isLoadingSchedule
-  });
 
   // Reset form when dialog closes
   useEffect(() => {
@@ -179,24 +171,6 @@ export function DuplicateScheduleDialog({
     if (open && schedule && !isLoadingSchedule) {
       const newValues = getDefaultValues();
       
-      console.log("Processing schedule for duplicate:", {
-        schedule,
-        hasTimeSlotFrom: !!schedule.timeSlotFrom,
-        hasTimeSlotTo: !!schedule.timeSlotTo,
-        hasTimeFrom: !!schedule.timeFrom,
-        hasTimeTo: !!schedule.timeTo,
-        timeSlotFromValue: schedule.timeSlotFrom,
-        timeSlotToValue: schedule.timeSlotTo,
-        timeFromValue: schedule.timeFrom,
-        timeToValue: schedule.timeTo,
-        timeSlotFromFormat: schedule.timeSlotFrom?.includes(' - ') ? 'slot' : 'time-only',
-        calculatedValues: newValues,
-        allFields: Object.keys(schedule)
-      });
-      
-      console.log("Setting form values:", newValues);
-      console.log("Current form values before reset:", form.getValues());
-      
       // Reset the entire form with new values
       form.reset(newValues, {
         keepErrors: false,
@@ -209,7 +183,6 @@ export function DuplicateScheduleDialog({
       
       // Force update after a small delay to ensure form is ready
       setTimeout(() => {
-        console.log("Form values after reset:", form.getValues());
         // Double-check and force set if needed
         if (form.getValues("timeSlotFrom") !== newValues.timeSlotFrom) {
           form.setValue("timeSlotFrom", newValues.timeSlotFrom, { shouldValidate: true });
@@ -217,7 +190,6 @@ export function DuplicateScheduleDialog({
         if (form.getValues("timeSlotTo") !== newValues.timeSlotTo) {
           form.setValue("timeSlotTo", newValues.timeSlotTo, { shouldValidate: true });
         }
-        console.log("Form values after setValue:", form.getValues());
       }, 100);
     }
   }, [open, schedule, isLoadingSchedule]);
@@ -244,15 +216,6 @@ export function DuplicateScheduleDialog({
       const { timeTo: endTime } = parseTimeSlot(values.timeSlotTo);
 
       // Create the duplicate schedule with new day and time, but keep all other original data
-      console.log("=== DUPLICATE SCHEDULE DEBUG ===");
-      console.log("Form values:", values);
-      console.log("Parsed times:", { startTime, endTime });
-      console.log("Day conversion:", {
-        original: values.day,
-        converted: values.day.toString().toUpperCase(),
-      });
-
-      // Fix semester value - convert "Current" or invalid values to valid enum
       const fixSemesterValue = (semester: string | undefined) => {
         const validSemesters = ["FIRST_SEMESTER", "SECOND_SEMESTER", "SUMMER"];
         if (semester && validSemesters.includes(semester.toUpperCase())) {
@@ -296,15 +259,6 @@ export function DuplicateScheduleDialog({
         timeSlotTo: values.timeSlotTo,
       };
 
-      console.log("Final duplicate schedule data:", duplicateScheduleData);
-      console.log("Schedule will be positioned on:", duplicateScheduleData.day);
-      console.log(
-        "Time range:",
-        duplicateScheduleData.timeFrom,
-        "to",
-        duplicateScheduleData.timeTo
-      );
-      console.log("=== END DUPLICATE SCHEDULE DEBUG ===");
 
       // Call the parent's onDuplicate function
       if (onDuplicate) {
@@ -320,8 +274,7 @@ export function DuplicateScheduleDialog({
           onOpenChange(false);
         }, 1500);
       }
-    } catch (error: any) {
-      console.error("Duplicate schedule error:", error);
+    } catch (error) {
       const errorMessage = error.message || "Failed to duplicate schedule";
 
       setSubmitStatus({

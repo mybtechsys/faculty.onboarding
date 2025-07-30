@@ -57,13 +57,12 @@ import {
 import { useAcademicYears } from "../hooks/use-academic-years";
 import { TIME_SLOTS, parseTimeSlot, convertTo12Hour, createTimeSlot } from "@/lib/constants/time-slots";
 
-// Form schema matching AddScheduleDialog (without section since it's pre-filled)
 const formSchema = z.object({
   curriculumId: z.string().optional(),
   academicYear: z.string().optional(),
   semester: z.string().optional(),
   courseId: z.string().min(1, "Course is required"),
-  facultyId: z.string().optional(),
+  facultyId: z.string().min(1, "Faculty is required"),
   day: z.string().min(1, "Day is required"),
   timeSlotFrom: z.string().min(1, "Time slot from is required"),
   timeSlotTo: z.string().min(1, "Time slot to is required"),
@@ -72,7 +71,6 @@ const formSchema = z.object({
   roomId: z.string().optional(),
   scheduleStatus: z.string().min(1, "Status is required"),
 }).refine((data) => {
-  // Ensure end slot is after start slot
   if (data.timeSlotFrom && data.timeSlotTo) {
     const fromIndex = TIME_SLOTS.indexOf(data.timeSlotFrom);
     const toIndex = TIME_SLOTS.indexOf(data.timeSlotTo);
@@ -102,7 +100,10 @@ interface QuickAddScheduleDialogProps {
   };
   defaultValues?: {
     roomId?: string;
-    [key: string]: any;
+    curriculumId?: string;
+    academicYear?: string;
+    semester?: string;
+    sectionId?: string;
   };
 }
 
@@ -120,7 +121,6 @@ export function QuickAddScheduleDialog({
     message: string;
   }>({ type: null, message: '' });
 
-  // Initialize the form
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     mode: "onChange",
@@ -140,10 +140,8 @@ export function QuickAddScheduleDialog({
     },
   });
 
-  // Track selected curriculum for course filtering
   const [selectedCurriculumId, setSelectedCurriculumId] = useState<string>(prefilledData?.curriculumId || "");
 
-  // Fetch data for dropdowns
   const { data: curriculums = [], isLoading: curriculumsLoading } = useCurriculumOptions();
   const { data: academicYears = [], isLoading: academicYearsLoading } = useAcademicYears();
   const { data: courses = [], isLoading: coursesLoading } =
@@ -153,20 +151,18 @@ export function QuickAddScheduleDialog({
   const { data: institutes = [], isLoading: institutesLoading } = useInstituteOptions();
 
 
-  // Update form when prefilled data changes
   useEffect(() => {
     if (open && prefilledData) {
       form.setValue("day", prefilledData.day.toUpperCase());
       
-      // Find the matching TIME_SLOTS entries
       const fromSlot = TIME_SLOTS.find(slot => {
         const { timeFrom } = parseTimeSlot(slot);
         return timeFrom === prefilledData.timeFrom;
       }) || "08:00 - 08:30 AM";
       
       const toSlot = TIME_SLOTS.find(slot => {
-        const { timeFrom } = parseTimeSlot(slot);
-        return timeFrom === prefilledData.timeTo;
+        const { timeTo } = parseTimeSlot(slot);
+        return timeTo === prefilledData.timeTo;
       }) || "08:30 - 09:00 AM";
       
       form.setValue("timeSlotFrom", fromSlot);
@@ -174,7 +170,6 @@ export function QuickAddScheduleDialog({
     }
   }, [open, prefilledData, form]);
 
-  // Reset form when dialog closes
   useEffect(() => {
     if (!open) {
       form.reset();
@@ -184,28 +179,24 @@ export function QuickAddScheduleDialog({
     }
   }, [open, form]);
 
-  // Watch curriculum changes
   useEffect(() => {
     const subscription = form.watch((value, { name }) => {
       if (name === "curriculumId" && value.curriculumId) {
         setSelectedCurriculumId(value.curriculumId);
-        form.setValue("courseId", ""); // Reset course when curriculum changes
+        form.setValue("courseId", "");
       }
     });
     return () => subscription.unsubscribe();
   }, [form]);
 
-  // Handle form submission
   async function onSubmit(values: FormValues) {
     setSubmitStatus({ type: null, message: '' });
     setIsSubmitting(true);
     
     try {
-      // Parse the time slots to get the actual times
       const { timeFrom: startTime } = parseTimeSlot(values.timeSlotFrom);
       const { timeTo: endTime } = parseTimeSlot(values.timeSlotTo);
       
-      // Clean up optional fields
       const cleanedValues = {
         ...values,
         timeFrom: startTime,
@@ -214,35 +205,28 @@ export function QuickAddScheduleDialog({
         roomId: values.roomId === "" ? undefined : values.roomId,
       };
       
-      // Find the names for display
       const selectedFaculty = faculty.find(f => f.value === cleanedValues.facultyId);
       const selectedRoom = rooms.find(r => r.value === cleanedValues.roomId);
       const selectedCourse = courses.find(c => c.value === cleanedValues.courseId);
 
       const scheduleData: CreateScheduleRequest = {
         ...cleanedValues,
-        // Add prefilled data
         curriculumId: prefilledData?.curriculumId || "",
         academicYear: prefilledData?.academicYear || new Date().getFullYear().toString(),
         semester: prefilledData?.semester || "CURRENT",
         sectionId: prefilledData?.sectionId || "",
-        // Ensure enum fields are properly formatted
         day: cleanedValues.day?.toString().toUpperCase(),
         modality: cleanedValues.modality?.toString().toUpperCase(),
         setType: cleanedValues.setType?.toString().toUpperCase(),
         scheduleStatus: cleanedValues.scheduleStatus?.toString().toUpperCase(),
-        // Set assignedTo based on room's institute or default
         assignedTo: selectedRoom?.institutePrimaryShortName || "FACULTY",
-        // Entity names - extract the actual name without the load info
         facultyName: selectedFaculty?.label?.split(' (')[0] || "",
         roomName: selectedRoom?.label || "",
         courseName: selectedCourse?.label || "",
-        // Course details with fallbacks
         units: selectedCourse?.units || 0,
         lec: 0,
         lab: 0,
         prep: 0,
-        // Time slot display fields
         timeSlotFrom: cleanedValues.timeFrom ? convertTo12Hour(cleanedValues.timeFrom) : undefined,
         timeSlotTo: cleanedValues.timeTo ? convertTo12Hour(cleanedValues.timeTo) : undefined,
       };
@@ -256,13 +240,11 @@ export function QuickAddScheduleDialog({
         message: 'Schedule created successfully!' 
       });
       
-      // Close dialog after a short delay to show success message
       setTimeout(() => {
         onOpenChange(false);
       }, 1500);
       
-    } catch (error: any) {
-      console.error("Form submission error:", error);
+    } catch (error) {
       const errorMessage = error.message || "Failed to create schedule";
       
       setSubmitStatus({ 
@@ -283,7 +265,7 @@ export function QuickAddScheduleDialog({
     badge: c.programName,
   }));
 
-  const academicYearOptions = academicYears.map((year: any) => ({
+  const academicYearOptions = academicYears.map((year) => ({
     value: year.toString(),
     label: year.toString(),
   }));

@@ -127,7 +127,7 @@ const formSchema = z.object({
   academicYear: z.string().min(1, "Academic year is required"),
   semester: z.string().min(1, "Semester is required"),
   courseId: z.string().min(1, "Course is required"),
-  facultyId: z.string().optional(),
+  facultyId: z.string().min(1, "Faculty is required"),
   sectionId: z.string().optional(),
   day: z.string().min(1, "Day is required"),
   timeSlotFrom: z.string().min(1, "Time slot from is required"),
@@ -292,21 +292,6 @@ export function EditScheduleDialog({
           lab: schedule.lab || 0,
           prep: schedule.prep || 0,
         });
-        
-        // Log for debugging
-        console.log("Edit Schedule Dialog - Form values set:", {
-          schedule,
-          curriculumId: schedule.curriculumId,
-          academicYear: schedule.academicYear,
-          courseId: schedule.courseId,
-          sectionId: schedule.sectionId,
-          curriculumsLoaded: curriculums.length,
-          coursesLoaded: courses.length,
-          sectionsLoaded: sections.length,
-          facultyLoaded: faculty.length,
-          roomsLoaded: rooms.length,
-        });
-        
         setIsInitializing(false);
       };
       
@@ -362,13 +347,6 @@ export function EditScheduleDialog({
 
   // Handle form submission
   async function onSubmit(values: FormValues) {
-    console.log("Form submission started with values:", values);
-    console.log("Form validation state:", {
-      isValid: form.formState.isValid,
-      errors: form.formState.errors,
-      isDirty: form.formState.isDirty
-    });
-    
     setSubmitStatus({ type: null, message: '' });
     setIsSubmitting(true);
     
@@ -387,7 +365,6 @@ export function EditScheduleDialog({
         roomId: values.roomId === "" ? undefined : values.roomId,
       };
       
-      console.log("Cleaned values:", cleanedValues);
       
       // Find the names for display
       const selectedFaculty = faculty.find(
@@ -400,11 +377,6 @@ export function EditScheduleDialog({
         (c) => c.value === cleanedValues.courseId
       );
 
-      console.log("Selected entities:", {
-        faculty: selectedFaculty,
-        room: selectedRoom,
-        course: selectedCourse
-      });
 
       const scheduleData: UpdateScheduleRequest = {
         ...cleanedValues,
@@ -430,8 +402,6 @@ export function EditScheduleDialog({
         timeSlotTo: cleanedValues.timeTo ? convertTo12Hour(cleanedValues.timeTo) : undefined,
       };
 
-      console.log("Final schedule data being sent:", scheduleData);
-
       // Call the parent's onUpdate function
       await onUpdate(scheduleData);
       setSubmitStatus({ 
@@ -444,8 +414,7 @@ export function EditScheduleDialog({
         onOpenChange(false);
       }, 1500);
       
-    } catch (error: any) {
-      console.error("Form submission error:", error);
+    } catch (error) {
       const errorMessage = error.message || "Failed to update schedule";
       
       setSubmitStatus({ 
@@ -568,7 +537,7 @@ export function EditScheduleDialog({
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {academicYears.map((year: any) => (
+                          {academicYears.map((year) => (
                             <SelectItem key={year.toString()} value={year.toString()}>
                               {year}
                             </SelectItem>

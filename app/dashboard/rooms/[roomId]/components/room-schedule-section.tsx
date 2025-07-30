@@ -1,7 +1,13 @@
 "use client";
 
 import { useState, useRef } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Calendar, Plus, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useScheduleData } from "@/components/schedule/hooks/use-schedule-data";
@@ -31,12 +37,21 @@ interface RoomScheduleSectionProps {
   roomCapacity?: number;
 }
 
-export function RoomScheduleSection({ roomId, roomName, roomCapacity }: RoomScheduleSectionProps) {
-  const [selectedSchedule, setSelectedSchedule] = useState<ScheduleData | null>(null);
+export function RoomScheduleSection({
+  roomId,
+  roomName,
+  roomCapacity,
+}: RoomScheduleSectionProps) {
+  const [selectedSchedule, setSelectedSchedule] = useState<ScheduleData | null>(
+    null
+  );
   const [viewSchedule, setViewSchedule] = useState<ScheduleData | null>(null);
   const [editSchedule, setEditSchedule] = useState<ScheduleData | null>(null);
-  const [duplicateSchedule, setDuplicateSchedule] = useState<ScheduleData | null>(null);
-  const [deleteSchedule, setDeleteSchedule] = useState<ScheduleData | null>(null);
+  const [duplicateSchedule, setDuplicateSchedule] =
+    useState<ScheduleData | null>(null);
+  const [deleteSchedule, setDeleteSchedule] = useState<ScheduleData | null>(
+    null
+  );
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [viewMode, setViewMode] = useState<"table" | "calendar">("calendar");
   const [filters, setFilters] = useState({});
@@ -45,13 +60,18 @@ export function RoomScheduleSection({ roomId, roomName, roomCapacity }: RoomSche
     timeFrom: string;
     timeTo: string;
   } | null>(null);
-  
+
   // Ref for the schedule grid to enable PDF export
   const scheduleGridRef = useRef<HTMLDivElement>(null);
 
   // Fetch schedule data for the room
-  const { data: scheduleData, isLoading, error, refetch } = useScheduleData({
-    type: 'room',
+  const {
+    data: scheduleData,
+    isLoading,
+    error,
+    refetch,
+  } = useScheduleData({
+    type: "room",
     entityId: roomId,
     filters: filters,
   });
@@ -132,46 +152,41 @@ export function RoomScheduleSection({ roomId, roomName, roomCapacity }: RoomSche
   };
 
   // Transform ScheduleViewItemDto to ScheduleData format
-  const schedules: ScheduleData[] = scheduleData?.schedules?.map((item: any) => {
-    // Get time slots from the raw time values
-    const { fromSlot, toSlot } = getTimeSlotFromRawTime(item.startTime, item.endTime);
-    
-    return {
-      id: item.id,
-      code: item.courseCode,
-      courseName: item.courseName,
-      day: item.day,
-      timeFrom: item.startTime,
-      timeTo: item.endTime,
-      timeSlotFrom: fromSlot,
-      timeSlotTo: toSlot,
-      roomId: roomId,
-      roomName: item.room || roomName,
-      facultyName: item.faculty,
-      sectionId: item.section,
-      sectionName: item.section, // Add sectionName field for display
-      deliveryMode: item.deliveryMode || 'REGULAR',
-      modality: 'FACE_TO_FACE',
-      setType: item.setType || 'NA',
-      semester: scheduleData?.semester || 'CURRENT',
-      scheduleStatus: 'CREATED',
-      studentGroup: item.studentGroup,
-      courseId: '', // This might need to be fetched separately
-      curriculumId: '', // This might need to be fetched separately
-      academicYear: new Date().getFullYear().toString(),
-      assignedTo: roomId,
-      units: 3, // Default value, should be fetched from course
-    };
-  }) || [];
+  const schedules: ScheduleData[] =
+    scheduleData?.schedules?.map((item: any) => {
+      // Get time slots from the raw time values
+      const { fromSlot, toSlot } = getTimeSlotFromRawTime(
+        item.startTime,
+        item.endTime
+      );
 
-  // Debug logging
-  console.log('Room Schedule Debug:', {
-    roomId,
-    isLoading,
-    error,
-    scheduleData,
-    schedules,
-  });
+      return {
+        id: item.id,
+        code: item.courseCode,
+        courseName: item.courseName,
+        day: item.day,
+        timeFrom: item.startTime,
+        timeTo: item.endTime,
+        timeSlotFrom: fromSlot,
+        timeSlotTo: toSlot,
+        roomId: roomId,
+        roomName: item.room || roomName,
+        facultyName: item.faculty,
+        sectionId: item.section,
+        sectionName: item.section, // Add sectionName field for display
+        deliveryMode: item.deliveryMode || "REGULAR",
+        modality: "FACE_TO_FACE",
+        setType: item.setType || "NA",
+        semester: scheduleData?.semester || "CURRENT",
+        scheduleStatus: "CREATED",
+        studentGroup: item.studentGroup,
+        courseId: "", // This might need to be fetched separately
+        curriculumId: "", // This might need to be fetched separately
+        academicYear: new Date().getFullYear().toString(),
+        assignedTo: roomId,
+        units: 3, // Default value, should be fetched from course
+      };
+    }) || [];
 
   if (isLoading) {
     return (
@@ -204,7 +219,9 @@ export function RoomScheduleSection({ roomId, roomName, roomCapacity }: RoomSche
           <CardDescription>Error loading schedules</CardDescription>
         </CardHeader>
         <CardContent>
-          <p className="text-destructive">Failed to load schedules. Please try again.</p>
+          <p className="text-destructive">
+            Failed to load schedules. Please try again.
+          </p>
         </CardContent>
       </Card>
     );
@@ -226,11 +243,12 @@ export function RoomScheduleSection({ roomId, roomName, roomCapacity }: RoomSche
               </CardDescription>
             </div>
             <div className="flex gap-2">
-              <ExportMenu schedules={schedules} entityName={roomName} gridRef={scheduleGridRef} />
-              <Button
-                size="sm"
-                onClick={() => setShowAddDialog(true)}
-              >
+              <ExportMenu
+                schedules={schedules}
+                entityName={roomName}
+                gridRef={scheduleGridRef}
+              />
+              <Button size="sm" onClick={() => setShowAddDialog(true)}>
                 <Plus className="mr-2 h-4 w-4" />
                 Add Schedule
               </Button>
@@ -241,45 +259,53 @@ export function RoomScheduleSection({ roomId, roomName, roomCapacity }: RoomSche
           {/* Schedule View */}
           {schedules.length > 0 && (
             <div className="space-y-4">
-                {/* View Toggle */}
-                <div className="flex justify-between items-center">
-                  <p className="text-sm text-muted-foreground">
-                    {schedules.length} schedule{schedules.length !== 1 ? 's' : ''} found
-                  </p>
-                  <ScheduleViewToggle view={viewMode} onViewChange={setViewMode} />
-                </div>
+              {/* View Toggle */}
+              <div className="flex justify-between items-center">
+                <p className="text-sm text-muted-foreground">
+                  {schedules.length} schedule{schedules.length !== 1 ? "s" : ""}{" "}
+                  found
+                </p>
+                <ScheduleViewToggle
+                  view={viewMode}
+                  onViewChange={setViewMode}
+                />
+              </div>
 
-                {/* Schedule Display */}
-                {viewMode === "table" ? (
-                  <ScheduleTable
+              {/* Schedule Display */}
+              {viewMode === "table" ? (
+                <ScheduleTable
+                  schedules={schedules}
+                  onView={handleView}
+                  onEdit={handleEdit}
+                  onDuplicate={handleDuplicate}
+                  onDelete={handleDelete}
+                  onToggleStatus={handleToggleStatus}
+                  hideColumns={["room"]}
+                />
+              ) : (
+                <div ref={scheduleGridRef}>
+                  <ScheduleTableGrid
                     schedules={schedules}
-                    onView={handleView}
-                    onEdit={handleEdit}
-                    onDuplicate={handleDuplicate}
-                    onDelete={handleDelete}
-                    onToggleStatus={handleToggleStatus}
-                    hideColumns={['room']}
+                    onScheduleClick={handleView}
+                    onCellClick={(day, timeFrom, timeTo) => {
+                      console.log("Calendar cell clicked:", {
+                        day,
+                        timeFrom,
+                        timeTo,
+                      });
+
+                      // Set the time slot data in the same format as the main schedule page
+                      // The AddScheduleDialog will convert these to TIME_SLOTS format
+                      setPrefilledTimeSlot({
+                        day,
+                        timeFrom, // Keep as 24-hour format (e.g., "10:00")
+                        timeTo, // Keep as 24-hour format (e.g., "10:30")
+                      });
+                      setShowAddDialog(true);
+                    }}
                   />
-                ) : (
-                  <div ref={scheduleGridRef}>
-                    <ScheduleTableGrid
-                      schedules={schedules}
-                      onScheduleClick={handleView}
-                      onCellClick={(day, timeFrom, timeTo) => {
-                        console.log('Calendar cell clicked:', { day, timeFrom, timeTo });
-                        
-                        // Set the time slot data in the same format as the main schedule page
-                        // The AddScheduleDialog will convert these to TIME_SLOTS format
-                        setPrefilledTimeSlot({ 
-                          day, 
-                          timeFrom, // Keep as 24-hour format (e.g., "10:00")
-                          timeTo   // Keep as 24-hour format (e.g., "10:30")
-                        });
-                        setShowAddDialog(true);
-                      }}
-                    />
-                  </div>
-                )}
+                </div>
+              )}
             </div>
           )}
 
@@ -316,11 +342,9 @@ export function RoomScheduleSection({ roomId, roomName, roomCapacity }: RoomSche
               timeTo: prefilledTimeSlot.timeTo,
             }),
           };
-          console.log('AddScheduleDialog defaultValues:', values);
           return values;
         })()}
       />
-
 
       {viewSchedule && (
         <ViewScheduleDialog

@@ -1,4 +1,13 @@
 import type { ScheduleData } from "../data/schema";
+import { 
+  DayEnum,
+  SemesterEnum,
+  ModalityEnum,
+  SetTypeEnum,
+  ScheduleStatusEnum,
+  ScheduleFormData,
+  ScheduleValidationError
+} from './shared-types';
 
 interface TimeConflict {
   schedule: ScheduleData;
@@ -129,4 +138,65 @@ export function formatConflictMessages(conflicts: TimeConflict[]): string[] {
   }
 
   return messages;
+}
+
+/**
+ * Validate all enum fields
+ */
+export function validateScheduleEnums(data: ScheduleFormData): {
+  isValid: boolean;
+  errors: ScheduleValidationError[];
+} {
+  const errors: ScheduleValidationError[] = [];
+
+  // Validate day
+  const dayResult = DayEnum.safeParse(data.day);
+  if (!dayResult.success) {
+    errors.push(new ScheduleValidationError('day', `Invalid day: ${data.day}`));
+  }
+
+  // Validate semester
+  const semesterResult = SemesterEnum.safeParse(data.semester);
+  if (!semesterResult.success) {
+    errors.push(new ScheduleValidationError('semester', `Invalid semester: ${data.semester}`));
+  }
+
+  // Validate modality
+  const modalityResult = ModalityEnum.safeParse(data.modality);
+  if (!modalityResult.success) {
+    errors.push(new ScheduleValidationError('modality', `Invalid modality: ${data.modality}`));
+  }
+
+  // Validate setType
+  const setTypeResult = SetTypeEnum.safeParse(data.setType);
+  if (!setTypeResult.success) {
+    errors.push(new ScheduleValidationError('setType', `Invalid set type: ${data.setType}`));
+  }
+
+  // Validate scheduleStatus
+  const statusResult = ScheduleStatusEnum.safeParse(data.scheduleStatus);
+  if (!statusResult.success) {
+    errors.push(new ScheduleValidationError('scheduleStatus', `Invalid status: ${data.scheduleStatus}`));
+  }
+
+  return {
+    isValid: errors.length === 0,
+    errors
+  };
+}
+
+/**
+ * Clean up optional fields (convert empty strings to undefined)
+ */
+export function cleanScheduleFormData(data: ScheduleFormData): ScheduleFormData {
+  return {
+    ...data,
+    facultyId: data.facultyId === "" ? undefined : data.facultyId,
+    sectionId: data.sectionId === "" ? undefined : data.sectionId,
+    roomId: data.roomId === "" ? undefined : data.roomId,
+    units: data.units === undefined || data.units === 0 ? undefined : data.units,
+    lec: data.lec === undefined || data.lec === 0 ? undefined : data.lec,
+    lab: data.lab === undefined || data.lab === 0 ? undefined : data.lab,
+    prep: data.prep === undefined || data.prep === 0 ? undefined : data.prep,
+  };
 }

@@ -139,7 +139,7 @@ const formSchema = z
     academicYear: z.string().min(1, "Academic year is required"),
     semester: z.string().min(1, "Semester is required"),
     courseId: z.string().min(1, "Course is required"),
-    facultyId: z.string().optional(),
+    facultyId: z.string().min(1, "Faculty is required"),
     sectionId: z.string().min(1, "Section is required"),
     day: z.string().min(1, "Day is required"),
     timeSlotFrom: z.string().min(1, "Time slot from is required"),
@@ -207,7 +207,6 @@ export function AddScheduleDialog({
   const router = useRouter();
 
   // Debug logging
-  console.log("AddScheduleDialog received defaultValues:", defaultValues);
 
   // Initialize the form first
   const form = useForm<FormValues>({
@@ -242,13 +241,6 @@ export function AddScheduleDialog({
     form.watch("semester")
   );
 
-  // Debug logging for course query
-  console.log("Course query params:", {
-    selectedCurriculumId,
-    semester: form.watch("semester"),
-    coursesLength: courses.length,
-    coursesLoading,
-  });
   const { data: faculty = [], isLoading: facultyLoading } = useFacultyOptions();
   const { data: rooms = [], isLoading: roomsLoading } = useRoomOptions();
   const { data: sections = [], isLoading: sectionsLoading } = useSectionOptions(
@@ -264,20 +256,16 @@ export function AddScheduleDialog({
   // Debug logging for faculty
   useEffect(() => {
     if (faculty) {
-      console.log("Faculty data in component:", faculty);
     }
     if (facultyLoading) {
-      console.log("Faculty loading...");
     }
   }, [faculty, facultyLoading]);
 
   // Debug logging for sections
   useEffect(() => {
     if (sections) {
-      console.log("Sections data in component:", sections);
     }
     if (sectionsLoading) {
-      console.log("Sections loading...");
     }
   }, [sections, sectionsLoading]);
 
@@ -352,7 +340,6 @@ export function AddScheduleDialog({
   // Update form when prefilled data changes (from calendar click)
   useEffect(() => {
     if (open && defaultValues?.timeFrom) {
-      console.log("Converting time slots from calendar:", defaultValues);
 
       // Set the day
       if (defaultValues.day) {
@@ -378,7 +365,6 @@ export function AddScheduleDialog({
         }
       }
 
-      console.log("Found time slots:", { fromSlot, toSlot });
 
       form.setValue("timeSlotFrom", fromSlot);
       form.setValue("timeSlotTo", toSlot);
@@ -387,13 +373,6 @@ export function AddScheduleDialog({
 
   // Handle form submission
   async function onSubmit(values: FormValues) {
-    console.log("Form submission started with values:", values);
-    console.log("Form validation state:", {
-      isValid: form.formState.isValid,
-      errors: form.formState.errors,
-      isDirty: form.formState.isDirty,
-    });
-
     setSubmitStatus({ type: null, message: "" });
     setIsSubmitting(true);
 
@@ -412,7 +391,6 @@ export function AddScheduleDialog({
         roomId: values.roomId === "" ? undefined : values.roomId,
       };
 
-      console.log("Cleaned values:", cleanedValues);
 
       // Find the names for display
       const selectedFaculty = faculty.find(
@@ -422,12 +400,6 @@ export function AddScheduleDialog({
       const selectedCourse = courses.find(
         (c) => c.value === cleanedValues.courseId
       );
-
-      console.log("Selected entities:", {
-        faculty: selectedFaculty,
-        room: selectedRoom,
-        course: selectedCourse,
-      });
 
       const scheduleData: CreateScheduleRequest = {
         ...cleanedValues,
@@ -457,22 +429,6 @@ export function AddScheduleDialog({
         assignedTo: selectedRoom?.institutePrimaryShortName || "FACULTY",
       };
 
-      console.log("=== FORM SUBMISSION DEBUG ===");
-      console.log("Raw form values:", values);
-      console.log("Cleaned values:", cleanedValues);
-      console.log("Day field transformation:", {
-        original: cleanedValues.day,
-        transformed: cleanedValues.day?.toString().toUpperCase(),
-        type: typeof cleanedValues.day,
-        isString: typeof cleanedValues.day === "string",
-        length: cleanedValues.day?.length,
-        isEmpty: cleanedValues.day === "",
-        isUndefined: cleanedValues.day === undefined,
-        isNull: cleanedValues.day === null,
-      });
-      console.log("Final schedule data being sent:", scheduleData);
-
-      // Validate enum fields before sending
       const validDays = [
         "MONDAY",
         "TUESDAY",
@@ -499,29 +455,6 @@ export function AddScheduleDialog({
         "FINAL",
       ];
 
-      console.log("Enum validation results:", {
-        day: {
-          value: scheduleData.day,
-          valid: validDays.includes(scheduleData.day),
-        },
-        modality: {
-          value: scheduleData.modality,
-          valid: validModalities.includes(scheduleData.modality),
-        },
-        semester: {
-          value: scheduleData.semester,
-          valid: validSemesters.includes(scheduleData.semester),
-        },
-        setType: {
-          value: scheduleData.setType,
-          valid: validSetTypes.includes(scheduleData.setType),
-        },
-        scheduleStatus: {
-          value: scheduleData.scheduleStatus,
-          valid: validStatuses.includes(scheduleData.scheduleStatus),
-        },
-      });
-
       // Check for invalid enum values
       if (!validDays.includes(scheduleData.day)) {
         throw new Error(
@@ -545,8 +478,6 @@ export function AddScheduleDialog({
         );
       }
 
-      console.log("All enum validations passed!");
-      console.log("============================");
 
       // Call the parent's onAdd function
       if (onAdd) {
@@ -561,8 +492,7 @@ export function AddScheduleDialog({
       setTimeout(() => {
         onOpenChange(false);
       }, 1500);
-    } catch (error: any) {
-      console.error("Form submission error:", error);
+    } catch (error) {
       const errorMessage = error.message || "Failed to create schedule";
 
       setSubmitStatus({
@@ -582,7 +512,7 @@ export function AddScheduleDialog({
     badge: c.programShortName,
   }));
 
-  const academicYearOptions = academicYears.map((year: any) => ({
+  const academicYearOptions = academicYears.map((year) => ({
     value: year.toString(),
     label: year.toString(),
   }));

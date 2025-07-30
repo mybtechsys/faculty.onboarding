@@ -73,7 +73,6 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
   });
   const scheduleGridRef = useRef<HTMLDivElement>(null);
 
-  // Fetch schedules for the selected section
   const scheduleFilters = {
     sectionId,
     academicYear: config.academicYear,
@@ -81,7 +80,6 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
     curriculumId: config.curriculumId,
   };
   
-  console.log("ScheduleDisplay filters:", scheduleFilters);
   
   const {
     data: schedules = [],
@@ -89,7 +87,6 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
     refetch,
   } = useSchedules(scheduleFilters);
 
-  // Fetch section details for export
   const { data: sectionData } = useSection(sectionId);
 
   const createScheduleMutation = useCreateSchedule();
@@ -103,40 +100,32 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
 
   const handleDelete = (scheduleOrId: ScheduleData | string) => {
     if (typeof scheduleOrId === 'string') {
-      // If we only have an ID, we need to find the full schedule object
       const schedule = schedules.find(s => s.id === scheduleOrId);
       if (schedule) {
         setScheduleToDelete(schedule);
         setIsDeleteDialogOpen(true);
       }
     } else {
-      // We have the full schedule object
       setScheduleToDelete(scheduleOrId);
       setIsDeleteDialogOpen(true);
     }
   };
 
   const handleDeleteConfirm = async () => {
-    console.log("handleDeleteConfirm called");
-    console.log("scheduleToDelete:", scheduleToDelete);
     
     if (!scheduleToDelete) {
-      console.log("No schedule to delete");
       return;
     }
     
     try {
-      console.log("Calling deleteScheduleMutation with ID:", scheduleToDelete.id);
       await deleteScheduleMutation.mutateAsync(scheduleToDelete.id);
       toast.success('Schedule deleted successfully!');
       setIsDeleteDialogOpen(false);
       setScheduleToDelete(null);
-      // Close all other dialogs
       setIsViewDialogOpen(false);
       setIsEditDialogOpen(false);
       setSelectedSchedule(null);
-    } catch (error: any) {
-      console.error("Delete failed:", error);
+    } catch (error) {
       toast.error(error?.message || 'Failed to delete schedule');
     }
   };
@@ -160,7 +149,6 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
     try {
       const result = await createScheduleMutation.mutateAsync(schedule);
       
-      // Check if the schedule has overload warning
       if (result?.overloadWarning) {
         toast.warning(result.overloadWarning, {
           duration: 5000,
@@ -171,7 +159,7 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
       }
       
       setIsAddDialogOpen(false);
-    } catch (error: any) {
+    } catch (error) {
       toast.error(error.message || "Failed to add schedule");
     }
   };
@@ -189,7 +177,7 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
       toast.success("Schedule updated successfully");
       setIsEditDialogOpen(false);
       setSelectedSchedule(null);
-    } catch (error: any) {
+    } catch (error) {
       toast.error(error.message || "Failed to update schedule");
     }
   };
@@ -205,11 +193,8 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
 
   const handleDuplicateSubmit = async (duplicateData: CreateScheduleRequest) => {
     try {
-      console.log("Sending duplicate request:", duplicateData);
       const result = await createScheduleMutation.mutateAsync(duplicateData);
-      console.log("Duplicate result:", result);
       
-      // Check if the schedule has overload warning
       if (result?.overloadWarning) {
         toast.warning(result.overloadWarning, {
           duration: 5000,
@@ -221,8 +206,7 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
       
       setIsDuplicateDialogOpen(false);
       setSelectedSchedule(null);
-    } catch (error: any) {
-      console.error("Duplicate error:", error);
+    } catch (error) {
       toast.error(error.message || "Failed to duplicate schedule");
     }
   };
@@ -234,7 +218,6 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
     }
 
     try {
-      // Convert schedules to ScheduleViewItem format
       const scheduleViewItems: ScheduleViewItem[] = schedules.map(
         (schedule) => ({
           id: schedule.id,
@@ -248,8 +231,8 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
           room: schedule.roomName || "TBA",
           section: sectionData.name,
           deliveryMode: schedule.deliveryMode || schedule.modality || "Regular",
-          enrolledStudents: 0, // You might want to fetch this from actual enrollment data
-          capacity: 40, // Default capacity, you might want to fetch from room data
+          enrolledStudents: 0,
+          capacity: 40,
           units: schedule.units || 0,
         })
       );
@@ -273,7 +256,6 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
         },
       };
 
-      // Get institute name from curriculum details
       const instituteName = config.curriculumDetails?.instituteName || "Institute of Arts and Sciences";
 
       const pdf = await generateSectionSchedulePDF({
@@ -291,7 +273,6 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
       );
       toast.success("Schedule exported as PDF");
     } catch (error) {
-      console.error("Error exporting PDF:", error);
       toast.error("Failed to export schedule as PDF");
     }
   };
@@ -328,7 +309,6 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
       );
       toast.success("Schedule exported as CSV");
     } catch (error) {
-      console.error("Error exporting CSV:", error);
       toast.error("Failed to export schedule as CSV");
     }
   };
@@ -364,7 +344,6 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
         `${config.semester.replace(/_/g, " ")} ${config.academicYear}`
       );
     } catch (error) {
-      console.error("Error generating printable schedule:", error);
       toast.error("Failed to generate printable schedule");
     }
   };
@@ -384,7 +363,6 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
 
   return (
     <div className="space-y-6">
-      {/* Header with actions */}
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-semibold">Section Schedule</h2>
         <div className="flex items-center gap-2">
@@ -421,7 +399,6 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
         </div>
       </div>
 
-      {/* View Toggle and Schedule Display */}
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
@@ -489,7 +466,6 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
         </CardContent>
       </Card>
 
-      {/* Dialogs */}
       <AddScheduleDialog
         open={isAddDialogOpen}
         onOpenChange={setIsAddDialogOpen}

@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { toast } from "sonner";
 import type { ScheduleData } from "@/app/dashboard/schedule/data/schema";
+import { handleScheduleError, getRoomIdByCode } from "@/lib/utils/schedule-error-handler";
 
 // Create schedule for faculty
 export function useCreateFacultySchedule(facultyId: string, facultyName: string) {
@@ -22,9 +23,20 @@ export function useCreateFacultySchedule(facultyId: string, facultyName: string)
       queryClient.invalidateQueries({ queryKey: ['/api/schedule'] });
       toast.success('Schedule created successfully');
     },
-    onError: (error: any) => {
-      const message = error.response?.data?.error || error.message || 'Failed to create schedule';
-      toast.error(message);
+    onError: async (error: any) => {
+      // Use custom error handler for schedule conflicts
+      handleScheduleError(error, {
+        onRoomClick: async (roomCode) => {
+          // Try to get room ID from room code
+          const roomId = await getRoomIdByCode(roomCode);
+          if (roomId) {
+            window.open(`/dashboard/rooms/${roomId}`, '_blank');
+          } else {
+            // If we can't find the room ID, just open the rooms page with search
+            window.open(`/dashboard/rooms?search=${roomCode}`, '_blank');
+          }
+        }
+      });
       throw error; // Re-throw to let dialog handle it
     },
   });
@@ -44,9 +56,20 @@ export function useUpdateFacultySchedule() {
       queryClient.invalidateQueries({ queryKey: ['/api/schedule'] });
       toast.success('Schedule updated successfully');
     },
-    onError: (error: any) => {
-      const message = error.response?.data?.error || error.message || 'Failed to update schedule';
-      toast.error(message);
+    onError: async (error: any) => {
+      // Use custom error handler for schedule conflicts
+      handleScheduleError(error, {
+        onRoomClick: async (roomCode) => {
+          // Try to get room ID from room code
+          const roomId = await getRoomIdByCode(roomCode);
+          if (roomId) {
+            window.open(`/dashboard/rooms/${roomId}`, '_blank');
+          } else {
+            // If we can't find the room ID, just open the rooms page with search
+            window.open(`/dashboard/rooms?search=${roomCode}`, '_blank');
+          }
+        }
+      });
     },
   });
 }

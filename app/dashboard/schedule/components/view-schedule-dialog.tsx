@@ -60,10 +60,10 @@ interface ViewScheduleDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   data?: ScheduleViewData | null;
-  schedule?: any; // For backward compatibility
-  onEdit?: (schedule: any) => void;
-  onDelete?: (schedule: any) => void;
-  onDuplicate?: (schedule: any) => void;
+  schedule?: ScheduleItem | null; // For backward compatibility
+  onEdit?: (schedule: ScheduleItem) => void;
+  onDelete?: (schedule: ScheduleItem) => void;
+  onDuplicate?: (schedule: ScheduleItem) => void;
 }
 
 export function ViewScheduleDialog({
