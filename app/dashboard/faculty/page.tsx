@@ -50,7 +50,6 @@ export default function FacultyPage() {
       setTimeout(() => {
         toast.error("Failed to fetch faculty members");
       }, 0);
-      console.error("Error fetching faculty:", error);
     }
   }, [error]);
 
@@ -67,7 +66,6 @@ export default function FacultyPage() {
       // Show specific error message from backend
       const errorMessage = error.message || "Failed to add faculty member";
       toast.error(errorMessage);
-      console.error("Error adding faculty:", error);
       // Don't close dialog on error so user can try again
     }
   };
@@ -86,7 +84,6 @@ export default function FacultyPage() {
       // Show specific error message from backend
       const errorMessage = error.message || "Failed to update faculty member";
       toast.error(errorMessage);
-      console.error("Error updating faculty:", error);
     }
   };
 
@@ -111,7 +108,6 @@ export default function FacultyPage() {
       // Show specific error message from backend
       const errorMessage = error.message || "Failed to delete faculty member";
       toast.error(errorMessage);
-      console.error("Error deleting faculty:", error);
     }
   };
 

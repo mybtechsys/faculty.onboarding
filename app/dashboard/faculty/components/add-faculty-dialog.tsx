@@ -103,15 +103,6 @@ export function AddFacultyDialog({
     error: directorsError 
   } = useProgramDirectors();
 
-  // Debug logging
-  useEffect(() => {
-    if (programDirectors) {
-      console.log("Program Directors in faculty component:", programDirectors);
-    }
-    if (directorsError) {
-      console.error("Error loading program directors:", directorsError);
-    }
-  }, [programDirectors, directorsError]);
 
   // Initialize the form
   const form = useForm<FormValues>({

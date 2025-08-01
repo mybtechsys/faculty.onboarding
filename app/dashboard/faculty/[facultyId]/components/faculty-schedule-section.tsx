@@ -259,7 +259,6 @@ export function FacultyScheduleSection({ facultyId, facultyName, department }: F
                       schedules={schedules}
                       onScheduleClick={handleView}
                       onCellClick={(day, timeFrom, timeTo) => {
-                        console.log('Calendar cell clicked:', { day, timeFrom, timeTo });
                         
                         // Set the time slot data in the same format as the main schedule page
                         // The AddScheduleDialog will convert these to TIME_SLOTS format
@@ -310,7 +309,6 @@ export function FacultyScheduleSection({ facultyId, facultyName, department }: F
               timeTo: prefilledTimeSlot.timeTo,
             }),
           };
-          console.log('AddScheduleDialog defaultValues:', values);
           return values;
         })()}
       />

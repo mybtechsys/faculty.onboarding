@@ -158,7 +158,7 @@ export default function DashboardPage() {
         { name: "Guest", value: stats.facultyByType.GUEST_LECTURER },
         { name: "Permanent", value: stats.facultyByType.PERMANENT },
         { name: "Casual", value: stats.facultyByType.CASUAL },
-      ].filter((item) => item.value > 0)
+      ].filter(item => item.value > 0)
     : [];
 
   const degreeData = stats
@@ -299,7 +299,7 @@ export default function DashboardPage() {
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis
                       dataKey="month"
-                      tickFormatter={(value) => {
+                      tickFormatter={value => {
                         const date = new Date(value);
                         return date.toLocaleDateString("en-US", {
                           month: "short",
@@ -308,7 +308,7 @@ export default function DashboardPage() {
                     />
                     <YAxis />
                     <Tooltip
-                      labelFormatter={(value) => {
+                      labelFormatter={value => {
                         return new Date(value).toLocaleDateString("en-US", {
                           month: "long",
                           year: "numeric",
@@ -540,7 +540,7 @@ export default function DashboardPage() {
                   ? Array.from({ length: 5 }).map((_, i) => (
                       <Skeleton key={i} className="h-12 w-full" />
                     ))
-                  : stats?.topInstitutes?.slice(0, 5).map((institute) => (
+                  : stats?.topInstitutes?.slice(0, 5).map(institute => (
                       <div
                         key={institute.id}
                         className="flex items-center justify-between p-2 rounded-lg hover:bg-muted/50 transition-colors"
@@ -655,7 +655,7 @@ export default function DashboardPage() {
                   className="w-full justify-start"
                   asChild
                 >
-                  <Link href="/dashboard/faculty/new">
+                  <Link href="/dashboard/faculty">
                     <UserPlus className="mr-2 h-4 w-4" />
                     Add New Faculty
                   </Link>
@@ -675,7 +675,7 @@ export default function DashboardPage() {
                   className="w-full justify-start"
                   asChild
                 >
-                  <Link href="/dashboard/programs/new">
+                  <Link href="/dashboard/programs">
                     <GraduationCap className="mr-2 h-4 w-4" />
                     Create Program
                   </Link>

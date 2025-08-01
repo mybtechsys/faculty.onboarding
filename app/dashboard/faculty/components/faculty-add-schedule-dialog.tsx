@@ -225,7 +225,6 @@ export function FacultyAddScheduleDialog({
       }, 1500);
       
     } catch (error: any) {
-      console.error("Form submission error:", error);
       const errorMessage = error.message || "Failed to create schedule";
       
       setSubmitStatus({ 

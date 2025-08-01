@@ -76,39 +76,60 @@ export function ViewScheduleDialog({
   onDuplicate,
 }: ViewScheduleDialogProps) {
   // Handle backward compatibility - convert old schedule format to new data format
-  const scheduleData = data || (schedule ? {
-    entityId: schedule.id || "",
-    entityName: schedule.roomName || schedule.facultyName || schedule.sectionName || "Schedule",
-    entityType: schedule.roomId ? "ROOM" : schedule.facultyId ? "FACULTY" : "SECTION",
-    semester: schedule.semester || "Current",
-    schedules: [{
-      id: schedule.id,
-      day: schedule.day,
-      timeSlot: `${schedule.timeSlotFrom || ""} - ${schedule.timeSlotTo || ""}`,
-      startTime: schedule.timeFrom || "",
-      endTime: schedule.timeTo || "",
-      courseCode: schedule.code || "",
-      courseName: schedule.courseName || "",
-      faculty: schedule.facultyName || "",
-      room: schedule.roomName || null,
-      section: schedule.sectionName || "",
-      studentGroup: null,
-      deliveryMode: schedule.modality === "FACE_TO_FACE" ? "Face to Face" : 
-                    schedule.modality === "ONLINE" ? "Online" : 
-                    schedule.modality === "HYBRID" ? "Hybrid" : "Face to Face",
-      enrolledStudents: null,
-      capacity: null
-    }],
-    metadata: {
-      totalClasses: 1,
-      totalHours: 1,
-      primaryLocation: schedule.roomName || "",
-      department: null
-    }
-  } : null);
+  const scheduleData =
+    data ||
+    (schedule
+      ? {
+          entityId: schedule.id || "",
+          entityName:
+            schedule.roomName ||
+            schedule.facultyName ||
+            schedule.sectionName ||
+            "Schedule",
+          entityType: schedule.roomId
+            ? "ROOM"
+            : schedule.facultyId
+            ? "FACULTY"
+            : "SECTION",
+          semester: schedule.semester || "Current",
+          schedules: [
+            {
+              id: schedule.id,
+              day: schedule.day,
+              timeSlot: `${schedule.timeSlotFrom || ""} - ${
+                schedule.timeSlotTo || ""
+              }`,
+              startTime: schedule.timeFrom || "",
+              endTime: schedule.timeTo || "",
+              courseCode: schedule.code || "",
+              courseName: schedule.courseName || "",
+              faculty: schedule.facultyName || "",
+              room: schedule.roomName || null,
+              section: schedule.sectionName || "",
+              studentGroup: null,
+              deliveryMode:
+                schedule.modality === "FACE_TO_FACE"
+                  ? "Face to Face"
+                  : schedule.modality === "ONLINE"
+                  ? "Online"
+                  : schedule.modality === "HYBRID"
+                  ? "Hybrid"
+                  : "Face to Face",
+              enrolledStudents: null,
+              capacity: null,
+            },
+          ],
+          metadata: {
+            totalClasses: 1,
+            totalHours: 1,
+            primaryLocation: schedule.roomName || "",
+            department: null,
+          },
+        }
+      : null);
 
   if (!scheduleData) return null;
-  
+
   // For single schedule display, use the first schedule
   const displaySchedule = scheduleData.schedules[0];
 
@@ -133,14 +154,14 @@ export function ViewScheduleDialog({
       THURSDAY: "Thursday",
       FRIDAY: "Friday",
       SATURDAY: "Saturday",
-      SUNDAY: "Sunday"
+      SUNDAY: "Sunday",
     };
     return days[day] || day;
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[700px]">
+      <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-xl font-semibold">
             Schedule Details
@@ -153,7 +174,9 @@ export function ViewScheduleDialog({
         <div className="space-y-6">
           {/* Entity Information */}
           <div className="rounded-lg border p-4 space-y-3">
-            <h3 className="font-semibold text-sm uppercase text-muted-foreground">Entity Information</h3>
+            <h3 className="font-semibold text-sm uppercase text-muted-foreground">
+              Entity Information
+            </h3>
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <p className="text-sm text-muted-foreground">Entity Name</p>
@@ -171,7 +194,9 @@ export function ViewScheduleDialog({
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Total Classes</p>
-                <p className="font-medium">{scheduleData.metadata.totalClasses}</p>
+                <p className="font-medium">
+                  {scheduleData.metadata.totalClasses}
+                </p>
               </div>
             </div>
           </div>
@@ -180,16 +205,28 @@ export function ViewScheduleDialog({
 
           {/* Schedule Information */}
           <div className="rounded-lg border p-4 space-y-3">
-            <h3 className="font-semibold text-sm uppercase text-muted-foreground">Schedule Information</h3>
+            <h3 className="font-semibold text-sm uppercase text-muted-foreground">
+              Schedule Information
+            </h3>
             <div className="grid grid-cols-2 gap-4">
               <div className="col-span-2">
                 <p className="text-sm text-muted-foreground">Course</p>
-                <p className="font-medium">{displaySchedule.courseCode} - {displaySchedule.courseName}</p>
+                <p className="font-medium">
+                  {displaySchedule.courseCode} - {displaySchedule.courseName}
+                </p>
               </div>
               <div className="col-span-2">
                 <p className="text-sm text-muted-foreground mb-2">Day</p>
                 <div className="flex gap-1">
-                  {['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'].map((day) => (
+                  {[
+                    "MONDAY",
+                    "TUESDAY",
+                    "WEDNESDAY",
+                    "THURSDAY",
+                    "FRIDAY",
+                    "SATURDAY",
+                    "SUNDAY",
+                  ].map(day => (
                     <div
                       key={day}
                       className={cn(
@@ -207,7 +244,10 @@ export function ViewScheduleDialog({
               <div>
                 <p className="text-sm text-muted-foreground">Time Slot</p>
                 <div className="flex items-center gap-2 mt-1">
-                  <Badge variant="secondary" className="flex items-center gap-2">
+                  <Badge
+                    variant="secondary"
+                    className="flex items-center gap-2"
+                  >
                     <Clock className="h-3 w-3" />
                     {displaySchedule.startTime} - {displaySchedule.endTime}
                   </Badge>
@@ -217,7 +257,9 @@ export function ViewScheduleDialog({
                 <p className="text-sm text-muted-foreground">Delivery Mode</p>
                 <div className="flex items-center gap-2 mt-1">
                   {getDeliveryModeIcon(displaySchedule.deliveryMode)}
-                  <Badge variant="secondary">{displaySchedule.deliveryMode}</Badge>
+                  <Badge variant="secondary">
+                    {displaySchedule.deliveryMode}
+                  </Badge>
                 </div>
               </div>
             </div>
@@ -227,7 +269,9 @@ export function ViewScheduleDialog({
 
           {/* Assignment Details */}
           <div className="rounded-lg border p-4 space-y-3">
-            <h3 className="font-semibold text-sm uppercase text-muted-foreground">Assignment Details</h3>
+            <h3 className="font-semibold text-sm uppercase text-muted-foreground">
+              Assignment Details
+            </h3>
             <div className="grid grid-cols-2 gap-4">
               {displaySchedule.faculty && (
                 <div>
@@ -261,7 +305,8 @@ export function ViewScheduleDialog({
                   <p className="text-sm text-muted-foreground">Capacity</p>
                   <p className="font-medium flex items-center gap-2">
                     <Hash className="h-4 w-4" />
-                    {displaySchedule.enrolledStudents || 0} / {displaySchedule.capacity || 0}
+                    {displaySchedule.enrolledStudents || 0} /{" "}
+                    {displaySchedule.capacity || 0}
                   </p>
                 </div>
               )}
@@ -269,20 +314,29 @@ export function ViewScheduleDialog({
           </div>
 
           {/* Metadata */}
-          {(scheduleData.metadata.totalHours > 0 || scheduleData.metadata.primaryLocation) && (
+          {(scheduleData.metadata.totalHours > 0 ||
+            scheduleData.metadata.primaryLocation) && (
             <>
               <Separator />
               <div className="rounded-lg border p-4 space-y-3">
-                <h3 className="font-semibold text-sm uppercase text-muted-foreground">Summary</h3>
+                <h3 className="font-semibold text-sm uppercase text-muted-foreground">
+                  Summary
+                </h3>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <p className="text-sm text-muted-foreground">Total Hours</p>
-                    <p className="font-medium">{scheduleData.metadata.totalHours} hours</p>
+                    <p className="font-medium">
+                      {scheduleData.metadata.totalHours} hours
+                    </p>
                   </div>
                   {scheduleData.metadata.primaryLocation && (
                     <div>
-                      <p className="text-sm text-muted-foreground">Primary Location</p>
-                      <p className="font-medium">{scheduleData.metadata.primaryLocation}</p>
+                      <p className="text-sm text-muted-foreground">
+                        Primary Location
+                      </p>
+                      <p className="font-medium">
+                        {scheduleData.metadata.primaryLocation}
+                      </p>
                     </div>
                   )}
                 </div>
