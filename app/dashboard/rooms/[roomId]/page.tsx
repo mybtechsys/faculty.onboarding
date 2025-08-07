@@ -145,6 +145,7 @@ export default function RoomDetailPage({ params }: PageProps) {
         roomId={resolvedParams.roomId}
         roomName={room.roomNumber}
         roomCapacity={room.capacity}
+        roomData={room}
       />
     </div>
   );

@@ -1,9 +1,39 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import html2canvas from 'html2canvas';
 import { ScheduleView, ScheduleViewItem } from '@/lib/types/schedule';
 import { SectionData } from '@/app/dashboard/sections/data/schema';
 import { TIME_SLOTS, parseTimeSlot, convertTo12Hour } from '@/lib/constants/time-slots';
 import { format24to12Hour } from './time-format';
+
+// Simplified image loading function
+async function loadImageAsBase64(url: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    
+    img.onload = function() {
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width;
+      canvas.height = img.height;
+      
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        reject(new Error('Failed to get canvas context'));
+        return;
+      }
+      
+      ctx.drawImage(img, 0, 0);
+      resolve(canvas.toDataURL());
+    };
+    
+    img.onerror = function() {
+      reject(new Error(`Failed to load image: ${url}`));
+    };
+    
+    // For Next.js public folder, ensure proper path
+    img.src = url.startsWith('/') ? url : `/${url}`;
+  });
+}
 
 interface SectionSchedulePDFData {
   section: SectionData;
@@ -13,10 +43,31 @@ interface SectionSchedulePDFData {
   programName?: string;
   leftLogo?: string;
   rightLogo?: string;
+  gridRef?: React.RefObject<HTMLDivElement>;
 }
 
 export async function generateSectionSchedulePDF(data: SectionSchedulePDFData) {
-  const { section, scheduleView, institutionName, departmentName, programName, leftLogo, rightLogo } = data;
+  const { section, scheduleView, institutionName, departmentName, programName, leftLogo, rightLogo, gridRef } = data;
+  
+  // Pre-load images before creating PDF
+  let leftLogoBase64 = '';
+  let rightLogoBase64 = '';
+  
+  if (leftLogo) {
+    try {
+      leftLogoBase64 = await loadImageAsBase64(leftLogo);
+    } catch (error) {
+      console.error('Failed to load left logo:', error);
+    }
+  }
+  
+  if (rightLogo) {
+    try {
+      rightLogoBase64 = await loadImageAsBase64(rightLogo);
+    } catch (error) {
+      console.error('Failed to load right logo:', error);
+    }
+  }
   
   // Create new PDF document
   const doc = new jsPDF({
@@ -31,50 +82,25 @@ export async function generateSectionSchedulePDF(data: SectionSchedulePDFData) {
   const margin = 20;
   const centerX = pageWidth / 2;
 
-  // Helper function to convert image URL to base64
-  const getImageBase64 = async (url: string): Promise<string> => {
-    try {
-      // Convert relative URL to absolute URL
-      const absoluteUrl = url.startsWith('http') ? url : `${window.location.origin}${url}`;
-      const response = await fetch(absoluteUrl);
-      const blob = await response.blob();
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onloadend = () => resolve(reader.result as string);
-        reader.onerror = reject;
-        reader.readAsDataURL(blob);
-      });
-    } catch (error) {
-      console.error(`Failed to load image ${url}:`, error);
-      return '';
-    }
-  };
-
   // Add logos
   const logoSize = 20;
   const logoY = 10;
   
   // Left logo
-  if (leftLogo) {
+  if (leftLogoBase64) {
     try {
-      const leftLogoBase64 = await getImageBase64(leftLogo);
-      if (leftLogoBase64) {
-        doc.addImage(leftLogoBase64, 'PNG', margin, logoY, logoSize, logoSize);
-      }
+      doc.addImage(leftLogoBase64, 'PNG', margin, logoY, logoSize, logoSize);
     } catch (error) {
-      console.error('Failed to add left logo:', error);
+      console.error('Failed to add left logo to PDF:', error);
     }
   }
   
   // Right logo
-  if (rightLogo) {
+  if (rightLogoBase64) {
     try {
-      const rightLogoBase64 = await getImageBase64(rightLogo);
-      if (rightLogoBase64) {
-        doc.addImage(rightLogoBase64, 'PNG', pageWidth - margin - logoSize, logoY, logoSize, logoSize);
-      }
+      doc.addImage(rightLogoBase64, 'PNG', pageWidth - margin - logoSize, logoY, logoSize, logoSize);
     } catch (error) {
-      console.error('Failed to add right logo:', error);
+      console.error('Failed to add right logo to PDF:', error);
     }
   }
 
@@ -172,6 +198,63 @@ export async function generateSectionSchedulePDF(data: SectionSchedulePDFData) {
   // Add weekly schedule grid on second page
   doc.addPage();
   addWeeklyScheduleGrid(doc, scheduleView.schedules, 20);
+
+  // Add captured grid view if available
+  if (gridRef?.current) {
+    try {
+      // Add new page for captured grid
+      doc.addPage();
+      
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
+      
+      // Find the table element within the grid (excluding the legend)
+      const tableElement = gridRef.current.querySelector('table');
+      const elementToCapture = tableElement || gridRef.current;
+      
+      // Capture the grid
+      const canvas = await html2canvas(elementToCapture, {
+        scale: 2,
+        logging: false,
+        useCORS: true,
+        backgroundColor: '#ffffff'
+      });
+      
+      const imgData = canvas.toDataURL('image/png');
+      
+      // Use full page dimensions with minimal margins
+      const fullPageMargin = 10; // Smaller margin for full screen effect
+      const availableWidth = pageWidth - (2 * fullPageMargin);
+      const availableHeight = pageHeight - (2 * fullPageMargin);
+      
+      // Calculate scaled dimensions to fill the page
+      const imgAspectRatio = canvas.width / canvas.height;
+      const pageAspectRatio = availableWidth / availableHeight;
+      
+      let finalWidth, finalHeight, xOffset, yOffset;
+      
+      if (imgAspectRatio > pageAspectRatio) {
+        // Image is wider than page ratio - fit to width
+        finalWidth = availableWidth;
+        finalHeight = finalWidth / imgAspectRatio;
+        xOffset = fullPageMargin;
+        yOffset = fullPageMargin + (availableHeight - finalHeight) / 2;
+      } else {
+        // Image is taller than page ratio - fit to height
+        finalHeight = availableHeight;
+        finalWidth = finalHeight * imgAspectRatio;
+        xOffset = fullPageMargin + (availableWidth - finalWidth) / 2;
+        yOffset = fullPageMargin;
+      }
+      
+      // Add the image full screen
+      doc.addImage(imgData, 'PNG', xOffset, yOffset, finalWidth, finalHeight);
+      
+    } catch (error) {
+      console.error('Error capturing schedule grid:', error);
+      // Continue without grid if capture fails
+    }
+  }
 
   return doc;
 }

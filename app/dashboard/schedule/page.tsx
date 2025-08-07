@@ -5,28 +5,34 @@ import { CalendarDays, ChevronRight, Settings } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { ScheduleConfiguration, type ScheduleConfig } from "./components/schedule-configuration";
+import {
+  ScheduleConfiguration,
+  type ScheduleConfig,
+} from "./components/schedule-configuration";
 import { SectionSelector } from "./components/section-selector";
 import { ScheduleDisplay } from "./components/schedule-display";
 
 export default function SchedulePage() {
-  const [scheduleConfig, setScheduleConfig] = useState<ScheduleConfig | null>(null);
+  const [scheduleConfig, setScheduleConfig] = useState<ScheduleConfig | null>(
+    null
+  );
   const [selectedSection, setSelectedSection] = useState<string>("");
   const [showSections, setShowSections] = useState(false);
 
   const handleConfigurationComplete = (config: ScheduleConfig) => {
     // Check if curriculum changed
-    const curriculumChanged = scheduleConfig && scheduleConfig.curriculumId !== config.curriculumId;
-    
+    const curriculumChanged =
+      scheduleConfig && scheduleConfig.curriculumId !== config.curriculumId;
+
     console.log("Schedule Configuration Complete:", {
       previousConfig: scheduleConfig,
       newConfig: config,
-      curriculumChanged
+      curriculumChanged,
     });
-    
+
     setScheduleConfig(config);
     setShowSections(true);
-    
+
     // Reset section when curriculum changes
     if (curriculumChanged) {
       setSelectedSection("");
@@ -50,8 +56,8 @@ export default function SchedulePage() {
             Schedule Management
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            {showSchedules 
-              ? "Viewing schedule for selected section" 
+            {showSchedules
+              ? "Viewing schedule for selected section"
               : "Select curriculum and section to view schedules"}
           </p>
         </div>
@@ -61,8 +67,10 @@ export default function SchedulePage() {
               {scheduleConfig.academicYear}
             </Badge>
             <Badge variant="outline" className="text-xs">
-              {scheduleConfig.semester.replace(/_/g, ' ').toLowerCase()
-                .replace(/\b\w/g, l => l.toUpperCase())}
+              {scheduleConfig.semester
+                .replace(/_/g, " ")
+                .toLowerCase()
+                .replace(/\b\w/g, (l) => l.toUpperCase())}
             </Badge>
           </div>
         )}
@@ -82,24 +90,24 @@ export default function SchedulePage() {
             </div>
           )}
         </div>
-        
+
         {/* Configuration Content */}
         <div className="p-4">
           <div className="space-y-3">
             {/* Step 1: Configuration */}
             <div className={showSections ? "opacity-60" : ""}>
-              <ScheduleConfiguration 
+              <ScheduleConfiguration
                 onConfigurationComplete={handleConfigurationComplete}
                 compact={true}
               />
             </div>
-            
+
             {/* Step 2: Section Selection */}
             {showSections && scheduleConfig && (
               <>
                 <Separator />
                 <div className="animate-in slide-in-from-top-2 duration-200">
-                  <SectionSelector 
+                  <SectionSelector
                     config={scheduleConfig}
                     onSectionSelect={handleSectionSelect}
                     compact={true}
@@ -120,7 +128,7 @@ export default function SchedulePage() {
           />
         </div>
       )}
-      
+
       {/* Show message when configuration is complete but no section selected */}
       {scheduleConfig && showSections && !selectedSection && (
         <Card className="border-dashed">
@@ -128,7 +136,8 @@ export default function SchedulePage() {
             <CalendarDays className="h-12 w-12 text-muted-foreground mb-4" />
             <h3 className="text-lg font-medium mb-2">No Section Selected</h3>
             <p className="text-sm text-muted-foreground max-w-md">
-              Please select a section from the configuration above to view and manage its schedules.
+              Please select a section from the configuration above to view and
+              manage its schedules.
             </p>
           </CardContent>
         </Card>

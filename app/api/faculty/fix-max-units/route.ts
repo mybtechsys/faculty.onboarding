@@ -1,11 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getBackendClient } from "@/app/api/utils/backend-client";
-import { withAPIHandler } from "@/app/api/utils/api-handler";
+import { backendApi } from "../../utils/backend-client";
+import { withAPIHandler } from "@/lib/utils/withAPIHandler";
 
-export async function POST(request: NextRequest) {
-  return withAPIHandler(async () => {
-    const backendClient = await getBackendClient();
-    const response = await backendClient.post("/faculty/fix-max-units");
-    return NextResponse.json(response.data);
-  });
-}
+export const POST = withAPIHandler(async (req: NextRequest) => {
+  const response = await backendApi.post(req, "/api/v1/faculty/fix-max-units");
+  return NextResponse.json(response.data, { status: 200 });
+});

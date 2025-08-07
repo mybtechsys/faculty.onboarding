@@ -169,6 +169,7 @@ export default function FacultyDetailClient({
         facultyId={facultyId}
         facultyName={faculty.name}
         department={faculty.department}
+        facultyData={faculty}
       />
     </div>
   );

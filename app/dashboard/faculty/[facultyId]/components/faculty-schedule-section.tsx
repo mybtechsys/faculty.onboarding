@@ -30,9 +30,10 @@ interface FacultyScheduleSectionProps {
   facultyId: string;
   facultyName: string;
   department?: string;
+  facultyData?: any; // Full faculty data for PDF export
 }
 
-export function FacultyScheduleSection({ facultyId, facultyName, department }: FacultyScheduleSectionProps) {
+export function FacultyScheduleSection({ facultyId, facultyName, department, facultyData }: FacultyScheduleSectionProps) {
   const [selectedSchedule, setSelectedSchedule] = useState<ScheduleData | null>(null);
   const [viewSchedule, setViewSchedule] = useState<ScheduleData | null>(null);
   const [editSchedule, setEditSchedule] = useState<ScheduleData | null>(null);
@@ -219,7 +220,19 @@ export function FacultyScheduleSection({ facultyId, facultyName, department }: F
               </CardDescription>
             </div>
             <div className="flex gap-2">
-              <ExportMenu schedules={schedules} entityName={facultyName} gridRef={scheduleGridRef} />
+              <ExportMenu 
+                schedules={schedules} 
+                entityName={facultyName} 
+                gridRef={scheduleGridRef}
+                entityType="FACULTY"
+                entityData={facultyData || { 
+                  id: facultyId, 
+                  name: facultyName, 
+                  department: department 
+                }}
+                academicYear={new Date().getFullYear().toString()}
+                semester="CURRENT"
+              />
               <Button
                 size="sm"
                 onClick={() => setShowAddDialog(true)}

@@ -35,12 +35,14 @@ interface RoomScheduleSectionProps {
   roomId: string;
   roomName: string;
   roomCapacity?: number;
+  roomData?: any; // Full room data for PDF export
 }
 
 export function RoomScheduleSection({
   roomId,
   roomName,
   roomCapacity,
+  roomData,
 }: RoomScheduleSectionProps) {
   const [selectedSchedule, setSelectedSchedule] = useState<ScheduleData | null>(
     null
@@ -247,6 +249,14 @@ export function RoomScheduleSection({
                 schedules={schedules}
                 entityName={roomName}
                 gridRef={scheduleGridRef}
+                entityType="ROOM"
+                entityData={roomData || {
+                  id: roomId,
+                  roomNumber: roomName,
+                  capacity: roomCapacity
+                }}
+                academicYear={new Date().getFullYear().toString()}
+                semester="CURRENT"
               />
               <Button size="sm" onClick={() => setShowAddDialog(true)}>
                 <Plus className="mr-2 h-4 w-4" />

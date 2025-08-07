@@ -70,7 +70,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   const { user } = useAuthStore();
   const { data: profile } = useProfile();
   const [documentTitle, setDocumentTitle] = React.useState(
-    typeof document !== 'undefined' ? document.title : ''
+    typeof document !== "undefined" ? document.title : ""
   );
 
   // Watch for document title changes
@@ -79,8 +79,8 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       setDocumentTitle(document.title);
     });
 
-    if (typeof document !== 'undefined') {
-      observer.observe(document.querySelector('title') as Node, {
+    if (typeof document !== "undefined") {
+      observer.observe(document.querySelector("title") as Node, {
         subtree: true,
         characterData: true,
         childList: true,
@@ -97,19 +97,20 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
     paths.forEach((path, index) => {
       const href = "/" + paths.slice(0, index + 1).join("/");
-      let label = path.charAt(0).toUpperCase() + path.slice(1).replace(/-/g, " ");
-      
+      let label =
+        path.charAt(0).toUpperCase() + path.slice(1).replace(/-/g, " ");
+
       // Special handling for dynamic IDs (UUIDs, numeric IDs, etc.)
       // Matches: UUIDs, numeric IDs, alphanumeric IDs
       if (index > 0 && (/^[a-f0-9-]+$/i.test(path) || /^\d+$/.test(path))) {
         const parentPath = paths[index - 1];
-        
+
         // For faculty pages with IDs
         if (parentPath === "faculty") {
           // Check if document title contains faculty name
           if (documentTitle) {
-            const titleParts = documentTitle.split(' - ');
-            if (titleParts.length > 1 && titleParts[0] !== 'Faculty Portal') {
+            const titleParts = documentTitle.split(" - ");
+            if (titleParts.length > 1 && titleParts[0] !== "Faculty Portal") {
               label = titleParts[0]; // Use the faculty name from document title
             } else {
               label = "Faculty Details"; // Fallback label
@@ -120,8 +121,8 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         }
         // For rooms pages with IDs
         else if (parentPath === "rooms") {
-          if (documentTitle && documentTitle.includes('Room')) {
-            const titleParts = documentTitle.split(' - ');
+          if (documentTitle && documentTitle.includes("Room")) {
+            const titleParts = documentTitle.split(" - ");
             if (titleParts.length > 1) {
               label = titleParts[0]; // Use the room info from document title
             } else {
@@ -133,8 +134,8 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         }
         // For sections pages with IDs
         else if (parentPath === "sections") {
-          if (documentTitle && documentTitle.includes('Section')) {
-            const titleParts = documentTitle.split(' - ');
+          if (documentTitle && documentTitle.includes("Section")) {
+            const titleParts = documentTitle.split(" - ");
             if (titleParts.length > 1) {
               label = titleParts[0]; // Use the section info from document title
             } else {
@@ -146,11 +147,13 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         }
         // For other entities, use a generic "Details" label
         else {
-          const entityName = parentPath.charAt(0).toUpperCase() + parentPath.slice(1).replace(/-/g, " ");
+          const entityName =
+            parentPath.charAt(0).toUpperCase() +
+            parentPath.slice(1).replace(/-/g, " ");
           label = `${entityName} Details`;
         }
       }
-      
+
       breadcrumbs.push({ label, href, isLast: index === paths.length - 1 });
     });
 
@@ -158,7 +161,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   };
 
   const mainNavigation = [
-    { name: "Dashboard", href: "/dashboard", icon: Home },
+    { name: "Dashboard", href: "/dashboard/overview", icon: Home },
     { name: "Reports", href: "/dashboard/reports", icon: BarChart3 },
   ];
 
@@ -185,7 +188,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   ];
 
   return (
-    <SidebarProvider defaultOpen={false}>
+    <SidebarProvider defaultOpen={true}>
       <Sidebar collapsible="icon">
         <SidebarHeader>
           <SidebarMenu>
@@ -411,7 +414,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                   <DropdownMenuItem className="p-0">
                     <LogoutButton
                       variant="ghost"
-                      className="w-full justify-start h-auto px-2 py-1.5 text-destructive hover:text-destructive hover:bg-destructive/10"
+                      className="w-full justify-start h-auto px-2 py-1.5 text-destructive hover:text-white hover:bg-destructive"
                       showIcon={true}
                       showText={true}
                     />
@@ -442,27 +445,41 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
               </div>
             </div>
 
-            {/* User Info */}
+            {/* User Info and Logout */}
             {user && (
-              <div className="flex items-center gap-4 ml-auto text-sm text-muted-foreground">
-                {profile?.position && (
-                  <div className="flex items-center gap-1.5">
-                    <UserCheck className="h-4 w-4" />
-                    <span className="truncate max-w-[150px]">{profile.position}</span>
-                  </div>
-                )}
-                {profile?.institute && (
-                  <div className="flex items-center gap-1.5">
-                    <Building className="h-4 w-4" />
-                    <span className="truncate max-w-[150px]">{profile.institute}</span>
-                  </div>
-                )}
-                {!profile?.position && !profile?.institute && (
-                  <div className="flex items-center gap-1.5">
-                    <User className="h-4 w-4" />
-                    <span>{user.role || "Member"}</span>
-                  </div>
-                )}
+              <div className="flex items-center gap-4 ml-auto">
+                <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                  {profile?.position && (
+                    <div className="flex items-center gap-1.5">
+                      <UserCheck className="h-4 w-4" />
+                      <span className="truncate max-w-[150px]">
+                        {profile.position}
+                      </span>
+                    </div>
+                  )}
+                  {profile?.institute && (
+                    <div className="flex items-center gap-1.5">
+                      <Building className="h-4 w-4" />
+                      <span className="truncate max-w-[150px]">
+                        {profile.institute}
+                      </span>
+                    </div>
+                  )}
+                  {!profile?.position && !profile?.institute && (
+                    <div className="flex items-center gap-1.5">
+                      <User className="h-4 w-4" />
+                      <span>{user.role || "Member"}</span>
+                    </div>
+                  )}
+                </div>
+                <div className="h-5 w-px bg-border" />
+                <LogoutButton
+                  variant="ghost"
+                  size="sm"
+                  className="text-destructive hover:text-white hover:bg-destructive border-destructive"
+                  showIcon={true}
+                  showText={true}
+                />
               </div>
             )}
           </div>

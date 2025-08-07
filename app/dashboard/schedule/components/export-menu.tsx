@@ -15,6 +15,7 @@ import {
   generatePrintableSchedule,
 } from "@/lib/utils/schedule-export";
 import { generateSectionSchedulePDF } from "@/lib/utils/section-schedule-pdf";
+import { generateEntitySchedulePDF } from "@/lib/utils/entity-schedule-pdf";
 import { toast } from "sonner";
 import type { ScheduleData } from "../data/schema";
 import type { ScheduleView, ScheduleViewItem } from "@/lib/types/schedule";
@@ -75,8 +76,116 @@ export function ExportMenu({
   };
 
   const handleExportPDF = async () => {
-    // Use the new PDF export with organization info
-    if (entityType === "SECTION" && entityData) {
+    // Check if we have entity data for organization header export
+    if (entityData && (entityType === "SECTION" || entityType === "FACULTY" || entityType === "ROOM")) {
+      try {
+        const scheduleViewItems: ScheduleViewItem[] = schedules.map(
+          (schedule) => ({
+            id: schedule.id,
+            day: schedule.day,
+            timeSlot: `${schedule.timeFrom}-${schedule.timeTo}`,
+            startTime: schedule.timeFrom,
+            endTime: schedule.timeTo,
+            courseCode: schedule.code || "",
+            courseName: schedule.courseName || "",
+            faculty: schedule.facultyName || "TBA",
+            room: schedule.roomName || "TBA",
+            section: schedule.sectionName || entityName,
+            deliveryMode: schedule.deliveryMode || schedule.modality || "Regular",
+            enrolledStudents: 0,
+            capacity: 40,
+            units: schedule.units || 0,
+          })
+        );
+
+        const scheduleView: ScheduleView = {
+          entityId: entityData.id,
+          entityName: entityName,
+          entityType: entityType,
+          semester: `${semester.replace(/_/g, " ")} ${academicYear || new Date().getFullYear()}`,
+          schedules: scheduleViewItems,
+          metadata: {
+            totalClasses: schedules.length,
+            totalHours: schedules.reduce((total, s) => {
+              const start = new Date(`2000-01-01T${s.timeFrom}`);
+              const end = new Date(`2000-01-01T${s.timeTo}`);
+              return total + (end.getTime() - start.getTime()) / (1000 * 60 * 60);
+            }, 0),
+            department: entityData.curriculum?.program?.name || entityData.department || "",
+          },
+        };
+
+        // Determine institution and department names based on entity type
+        let institutionName = "Dalubhasaang Politekniko ng Lungsod ng Baliwag";
+        let departmentName = "";
+        let programName = "";
+
+        switch (entityType) {
+          case "SECTION":
+            departmentName = curriculumDetails?.instituteName || entityData.curriculum?.program?.institute?.name || "Institute of Arts and Sciences";
+            programName = curriculumDetails?.programName || entityData.curriculum?.program?.name || "";
+            break;
+          case "FACULTY":
+            departmentName = entityData.department || entityData.institutePrimary?.name || "Department";
+            break;
+          case "ROOM":
+            departmentName = entityData.institutePrimary?.name || "Institute";
+            break;
+        }
+
+        // Use entity-specific PDF generator for sections, unified for others
+        if (entityType === "SECTION") {
+          const pdf = await generateSectionSchedulePDF({
+            section: entityData,
+            scheduleView,
+            institutionName,
+            departmentName,
+            programName,
+            leftLogo: "/brand/print-logo.png",
+            rightLogo: "/brand/btech-logo.png",
+            gridRef: elementRef,
+          });
+          pdf.save(`${entityName}_Schedule_${academicYear}_${semester}.pdf`);
+        } else {
+          const pdf = await generateEntitySchedulePDF({
+            entityType,
+            entityData,
+            scheduleView,
+            institutionName,
+            departmentName,
+            programName,
+            leftLogo: "/brand/print-logo.png",
+            rightLogo: "/brand/btech-logo.png",
+            gridRef: elementRef,
+          });
+          pdf.save(`${entityName}_Schedule_${academicYear || new Date().getFullYear()}_${semester}.pdf`);
+        }
+        
+        toast.success("Schedule exported as PDF");
+      } catch (error) {
+        console.error("Error exporting to PDF:", error);
+        toast.error("Failed to export schedule as PDF");
+      }
+    } else {
+      // Fallback to regular PDF export
+      if (!elementRef.current) {
+        toast.error("Schedule view not available for PDF export");
+        return;
+      }
+
+      try {
+        await exportScheduleToPDF(elementRef, entityName, semester, undefined, "Dalubhasaang Politekniko ng Lungsod ng Baliwag");
+        toast.success("Schedule exported to PDF successfully");
+      } catch (error) {
+        console.error("Error exporting to PDF:", error);
+        toast.error("Failed to export schedule to PDF");
+      }
+    }
+  };
+
+  const handlePrint = async () => {
+    // Use the same logic as Export PDF but open print dialog
+    if (entityData && (entityType === "SECTION" || entityType === "FACULTY" || entityType === "ROOM")) {
       try {
         const scheduleViewItems: ScheduleViewItem[] = schedules.map((schedule) => ({
           id: schedule.id,
@@ -88,7 +197,7 @@ export function ExportMenu({
           courseName: schedule.courseName || "",
           faculty: schedule.facultyName || "TBA",
           room: schedule.roomName || "TBA",
-          section: entityName,
+          section: schedule.sectionName || entityName,
           deliveryMode: schedule.deliveryMode || schedule.modality || "Regular",
           enrolledStudents: 0,
           capacity: 40,
@@ -98,8 +207,8 @@ export function ExportMenu({
         const scheduleView: ScheduleView = {
           entityId: entityData.id,
           entityName: entityName,
-          entityType: "SECTION",
-          semester: `${semester} ${academicYear || new Date().getFullYear()}`,
+          entityType: entityType,
+          semester: `${semester.replace(/_/g, " ")} ${academicYear || new Date().getFullYear()}`,
           schedules: scheduleViewItems,
           metadata: {
             totalClasses: schedules.length,
@@ -108,70 +217,93 @@ export function ExportMenu({
               const end = new Date(`2000-01-01T${s.timeTo}`);
               return total + (end.getTime() - start.getTime()) / (1000 * 60 * 60);
             }, 0),
-            department: entityData.curriculum?.program?.name || "",
+            department: entityData.curriculum?.program?.name || entityData.department || "",
           },
         };
 
-        const instituteName = curriculumDetails?.instituteName || "Institute of Arts and Sciences";
+        // Determine institution and department names based on entity type
+        let institutionName = "Dalubhasaang Politekniko ng Lungsod ng Baliwag";
+        let departmentName = "";
+        let programName = "";
 
-        const pdf = await generateSectionSchedulePDF({
-          section: entityData,
-          scheduleView,
-          institutionName: "Dalubhasaang Politekniko ng Lungsod ng Baliwag",
-          departmentName: instituteName,
-          programName: curriculumDetails?.programName || entityData.curriculum?.program?.name || "Program Name",
-          leftLogo: "/brand/print-logo.png",
-          rightLogo: "/brand/btech-logo.png",
-        });
+        switch (entityType) {
+          case "SECTION":
+            departmentName = curriculumDetails?.instituteName || entityData.curriculum?.program?.institute?.name || "Institute of Arts and Sciences";
+            programName = curriculumDetails?.programName || entityData.curriculum?.program?.name || "";
+            break;
+          case "FACULTY":
+            departmentName = entityData.department || entityData.institutePrimary?.name || "Department";
+            break;
+          case "ROOM":
+            departmentName = entityData.institutePrimary?.name || "Institute";
+            break;
+        }
 
-        pdf.save(`${entityName}_Schedule_${academicYear}_${semester}.pdf`);
-        toast.success("Schedule exported to PDF successfully");
+        let pdf;
+        
+        // Use entity-specific PDF generator for sections, unified for others
+        if (entityType === "SECTION") {
+          pdf = await generateSectionSchedulePDF({
+            section: entityData,
+            scheduleView,
+            institutionName,
+            departmentName,
+            programName,
+            leftLogo: "/brand/print-logo.png",
+            rightLogo: "/brand/btech-logo.png",
+            gridRef: elementRef,
+          });
+        } else {
+          pdf = await generateEntitySchedulePDF({
+            entityType,
+            entityData,
+            scheduleView,
+            institutionName,
+            departmentName,
+            programName,
+            leftLogo: "/brand/print-logo.png",
+            rightLogo: "/brand/btech-logo.png",
+            gridRef: elementRef,
+          });
+        }
+
+        // Open print dialog directly
+        pdf.autoPrint();
+        const pdfBlob = pdf.output('blob');
+        const pdfUrl = URL.createObjectURL(pdfBlob);
+        window.open(pdfUrl, '_blank');
+        
+        toast.success("Opening print preview...");
       } catch (error) {
-        console.error("Error exporting to PDF:", error);
-        toast.error("Failed to export schedule to PDF");
+        console.error("Error generating printable schedule:", error);
+        toast.error("Failed to generate printable schedule");
       }
     } else {
-      // Fallback to regular PDF export for non-section entities
-      if (!elementRef.current) {
-        toast.error("Schedule view not available for PDF export");
-        return;
-      }
-
+      // Fallback to regular print
       try {
-        await exportScheduleToPDF(elementRef, entityName, semester, undefined, "Rizal State University");
-        toast.success("Schedule exported to PDF successfully");
+        const scheduleViewItems = schedules.map(schedule => ({
+          id: schedule.id,
+          day: schedule.day,
+          startTime: schedule.timeFrom,
+          endTime: schedule.timeTo,
+          courseCode: schedule.code || "",
+          courseName: schedule.courseName || "",
+          section: schedule.sectionId || "",
+          room: schedule.roomName || "",
+          faculty: schedule.facultyName || "",
+          deliveryMode: schedule.deliveryMode || "",
+          enrolledStudents: 0,
+          capacity: 0,
+          units: schedule.units,
+          status: schedule.scheduleStatus,
+        }));
+
+        generatePrintableSchedule(scheduleViewItems, entityName, semester, "Dalubhasaang Politekniko ng Lungsod ng Baliwag");
+        toast.success("Opening print preview...");
       } catch (error) {
-        console.error("Error exporting to PDF:", error);
-        toast.error("Failed to export schedule to PDF");
+        console.error("Error generating printable schedule:", error);
+        toast.error("Failed to generate printable schedule");
       }
-    }
-  };
-
-  const handlePrint = () => {
-    try {
-      // Convert ScheduleData to ScheduleViewItem format for export
-      const scheduleViewItems = schedules.map(schedule => ({
-        id: schedule.id,
-        day: schedule.day,
-        startTime: schedule.timeFrom,
-        endTime: schedule.timeTo,
-        courseCode: schedule.code || "",
-        courseName: schedule.courseName || "",
-        section: schedule.sectionId || "",
-        room: schedule.roomName || "",
-        faculty: schedule.facultyName || "",
-        deliveryMode: schedule.deliveryMode || "",
-        enrolledStudents: 0, // Not available in Schedule interface
-        capacity: 0, // Not available in Schedule interface
-        units: schedule.units,
-        status: schedule.scheduleStatus,
-      }));
-
-      generatePrintableSchedule(scheduleViewItems, entityName, semester, "Rizal State University");
-      toast.success("Opening print preview...");
-    } catch (error) {
-      console.error("Error generating printable schedule:", error);
-      toast.error("Failed to generate printable schedule");
     }
   };
 
