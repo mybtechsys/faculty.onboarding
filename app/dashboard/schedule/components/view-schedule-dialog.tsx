@@ -22,6 +22,9 @@ import {
   Users,
   Monitor,
   Hash,
+  Edit,
+  Copy,
+  Trash2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -163,13 +166,66 @@ export function ViewScheduleDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-xl font-semibold">
-            Schedule Details
-          </DialogTitle>
-          <DialogDescription>
-            Viewing schedule information for {scheduleData.entityName}
-          </DialogDescription>
+          <div className="flex items-start justify-between">
+            <div className="flex-1">
+              <DialogTitle className="text-xl font-semibold">
+                Schedule Details
+              </DialogTitle>
+              <DialogDescription className="mt-1">
+                Viewing schedule information for {scheduleData.entityName}
+              </DialogDescription>
+            </div>
+            {/* Action buttons at the top */}
+            <div className="flex gap-2 ml-4">
+              {onEdit && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    onEdit(schedule || displaySchedule);
+                    onOpenChange(false);
+                  }}
+                  className="gap-1.5"
+                >
+                  <Edit className="h-3.5 w-3.5" />
+                  Edit
+                </Button>
+              )}
+              {onDuplicate && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    // Prefer the original schedule object over displaySchedule
+                    // as it contains all the necessary fields for duplication
+                    onDuplicate(schedule || displaySchedule);
+                    onOpenChange(false);
+                  }}
+                  className="gap-1.5"
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                  Duplicate
+                </Button>
+              )}
+              {onDelete && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    onDelete(schedule || displaySchedule);
+                    // Don't close the dialog here - let the delete confirmation handle it
+                  }}
+                  className="gap-1.5 text-destructive hover:text-destructive hover:bg-destructive/10"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Delete
+                </Button>
+              )}
+            </div>
+          </div>
         </DialogHeader>
+
+        <Separator className="my-4" />
 
         <div className="space-y-6">
           {/* Entity Information */}
@@ -346,41 +402,6 @@ export function ViewScheduleDialog({
         </div>
 
         <DialogFooter>
-          {onEdit && (
-            <Button
-              variant="outline"
-              onClick={() => {
-                onEdit(schedule || displaySchedule);
-                onOpenChange(false);
-              }}
-            >
-              Edit
-            </Button>
-          )}
-          {onDuplicate && (
-            <Button
-              variant="outline"
-              onClick={() => {
-                // Prefer the original schedule object over displaySchedule
-                // as it contains all the necessary fields for duplication
-                onDuplicate(schedule);
-                onOpenChange(false);
-              }}
-            >
-              Duplicate
-            </Button>
-          )}
-          {onDelete && (
-            <Button
-              variant="destructive"
-              onClick={() => {
-                onDelete(schedule || displaySchedule);
-                // Don't close the dialog here - let the delete confirmation handle it
-              }}
-            >
-              Delete
-            </Button>
-          )}
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Close
           </Button>
