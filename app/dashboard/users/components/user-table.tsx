@@ -1,15 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import {
-  ColumnDef,
-  flexRender,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
+import { ColumnDef } from "@tanstack/react-table";
 import {
   Edit,
   Eye,
@@ -34,7 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { DataTable } from "@/components/ui/data-table";
+import { DataTable } from "@/components/ui/data-table/data-table";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -45,7 +37,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { exportTableToCSV } from "@/lib/utils/export";
+import { exportToCSV } from "@/lib/utils/export";
 import type { UserData } from "../data/schema";
 import { USER_STATUS } from "../data/schema";
 import { EnumLabel } from "@/components/mappers";
@@ -59,6 +51,15 @@ interface UserTableProps {
   toggleStatusMutation?: any;
   onDelete: (id: string) => void;
   isLoading?: boolean;
+  pagination?: {
+    currentPage: number;
+    totalPages: number;
+    totalElements: number;
+    pageSize: number;
+    onPageChange: (page: number) => void;
+    onPageSizeChange: (size: number) => void;
+  };
+  onSortChange?: (sortBy: string, sortDirection: "ASC" | "DESC") => void;
 }
 
 export function UserTable({
@@ -70,6 +71,8 @@ export function UserTable({
   toggleStatusMutation,
   onDelete,
   isLoading = false,
+  pagination,
+  onSortChange,
 }: UserTableProps) {
   const [deleteUserId, setDeleteUserId] = useState<string | null>(null);
 
@@ -134,6 +137,10 @@ export function UserTable({
           </Badge>
         );
       },
+      filterFn: (row, id, value) => {
+        return value.includes(row.getValue(id));
+      },
+      enableColumnFilter: true,
     },
     {
       accessorKey: "status",
@@ -178,6 +185,10 @@ export function UserTable({
           </Select>
         );
       },
+      filterFn: (row, id, value) => {
+        return value.includes(row.getValue(id));
+      },
+      enableColumnFilter: true,
     },
     {
       id: "actions",
@@ -215,15 +226,6 @@ export function UserTable({
     },
   ];
 
-  const table = useReactTable({
-    data: users,
-    columns,
-    getCoreRowModel: getCoreRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-  });
-
   const handleConfirmDelete = () => {
     if (deleteUserId) {
       onDelete(deleteUserId);
@@ -231,37 +233,61 @@ export function UserTable({
     }
   };
 
-  const handleExport = () => {
-    const dataToExport = users.map((user) => ({
-      Username: user.username,
-      Email: user.email,
-      "First Name": user.firstName || "",
-      "Last Name": user.lastName || "",
-      Code: user.code || "",
-      Position: user.position || "",
-      Institute: user.institute || "",
-      Role: user.role,
-      Status: user.status,
-    }));
-    exportTableToCSV(dataToExport, "users");
+  const handleExport = (data: UserData[]) => {
+    const cleanedData = data.map(
+      ({ id, createdAt, updatedAt, ...rest }) => rest
+    );
+    exportToCSV(
+      cleanedData,
+      `users-export-${new Date().toISOString().split("T")[0]}`,
+      [
+        { key: "username", label: "Username" },
+        { key: "email", label: "Email" },
+        { key: "firstName", label: "First Name" },
+        { key: "lastName", label: "Last Name" },
+        { key: "code", label: "Code" },
+        { key: "position", label: "Position" },
+        { key: "institute", label: "Institute" },
+        { key: "role", label: "Role" },
+        { key: "status", label: "Status" },
+      ]
+    );
   };
+
+  const statusOptions = [
+    { label: "Active", value: "ACTIVE" },
+    { label: "Inactive", value: "INACTIVE" },
+  ];
+
+  const roleOptions = [
+    { label: "Admin", value: "ADMIN" },
+    { label: "Faculty", value: "FACULTY" },
+    { label: "Staff", value: "STAFF" },
+    { label: "User", value: "USER" },
+  ];
 
   return (
     <>
-      <div className="space-y-4">
-        <div className="flex justify-end">
-          <Button onClick={handleExport} variant="outline" size="sm">
-            <Download className="mr-2 h-4 w-4" />
-            Export
-          </Button>
-        </div>
-        <DataTable
-          columns={columns}
-          data={users}
-          searchKey="username"
-          loading={isLoading}
-        />
-      </div>
+      <DataTable
+        columns={columns}
+        data={users}
+        searchPlaceholder="Search users by username or email..."
+        filterableColumns={[
+          {
+            id: "status",
+            title: "Status",
+            options: statusOptions,
+          },
+          {
+            id: "role",
+            title: "Role",
+            options: roleOptions,
+          },
+        ]}
+        onExport={handleExport}
+        isLoading={isLoading}
+        pagination={pagination}
+      />
 
       <AlertDialog
         open={!!deleteUserId}

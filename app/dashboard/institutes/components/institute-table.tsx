@@ -33,6 +33,7 @@ import {
 import { StatusSwitch } from "@/components/mappers/status-switch";
 import { ServerPaginatedDataTable } from "@/components/ui/data-table/server-paginated-data-table";
 import { PaginatedResponse } from "@/lib/types/pagination";
+import { exportToCSV } from "@/lib/utils/export";
 
 interface InstituteTableProps {
   data: PaginatedResponse<InstituteData> | undefined;
@@ -174,6 +175,25 @@ export function InstituteTable({
     { label: "Inactive", value: "INACTIVE" },
   ];
 
+  const handleExport = (exportData: InstituteData[]) => {
+    const cleanedData = exportData.map(
+      ({ id, createdAt, updatedAt, ...rest }) => rest
+    );
+    exportToCSV(
+      cleanedData,
+      `institutes-export-${new Date().toISOString().split("T")[0]}`,
+      [
+        { key: "name", label: "Name" },
+        { key: "shortName", label: "Short Name" },
+        { key: "location", label: "Location" },
+        { key: "phone", label: "Phone" },
+        { key: "email", label: "Email" },
+        { key: "type", label: "Type" },
+        { key: "status", label: "Status" },
+      ]
+    );
+  };
+
   return (
     <>
       <ServerPaginatedDataTable
@@ -196,6 +216,7 @@ export function InstituteTable({
         onFilterChange={onFilterChange}
         searchQuery={searchQuery}
         onSearchChange={onSearchChange}
+        onExport={handleExport}
       />
 
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

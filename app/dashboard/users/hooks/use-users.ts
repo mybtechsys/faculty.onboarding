@@ -173,3 +173,41 @@ export function useToggleUserStatus() {
     },
   });
 }
+
+// Get paginated users
+export function useUsersPaginated(params?: any) {
+  return useQuery({
+    queryKey: [...QUERY_KEY, "paginated", params],
+    queryFn: async () => {
+      const queryParams = new URLSearchParams();
+      if (params?.page !== undefined) queryParams.append("page", params.page.toString());
+      if (params?.size !== undefined) queryParams.append("size", params.size.toString());
+      if (params?.sortBy) queryParams.append("sort", `${params.sortBy},${params.sortDirection || "ASC"}`);
+      
+      const response = await api.get(`${BASE_URL}?${queryParams.toString()}`);
+      
+      // Handle different response structures
+      const data = response.data?.data || response.data;
+      
+      // Transform the data
+      if (data && typeof data === 'object' && 'content' in data && Array.isArray(data.content)) {
+        return {
+          ...data,
+          content: data.content.map(transformUserData),
+        };
+      }
+      
+      // If not paginated, wrap in pagination structure
+      const users = Array.isArray(data) ? data : [];
+      return {
+        content: users.map(transformUserData),
+        totalElements: users.length,
+        totalPages: 1,
+        number: 0,
+        size: users.length,
+      };
+    },
+    staleTime: 1000 * 60 * 5,
+    retry: 1,
+  });
+}

@@ -9,21 +9,40 @@ import { UserTable } from "./components/user-table";
 import { AddUserDialog } from "./components/add-user-dialog";
 import { EditUserDialog } from "./components/edit-user-dialog";
 import {
-  useUsers,
+  useUsersPaginated,
   useCreateUser,
   useUpdateUser,
   useDeleteUser,
   useToggleUserStatus,
 } from "./hooks/use-users";
 import type { UserData, CreateUserRequest } from "./data/schema";
+import type { PaginationParams } from "@/lib/types/pagination";
 
 export default function UsersPage() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<UserData | null>(null);
+  
+  // Pagination state
+  const [paginationParams, setPaginationParams] = useState<PaginationParams>({
+    page: 0,
+    size: 10,
+    sortBy: "createdAt",
+    sortDirection: "DESC",
+  });
 
   // React Query hooks
-  const { data: users = [], isLoading, error } = useUsers();
+  const { 
+    data: paginatedData, 
+    isLoading, 
+    error 
+  } = useUsersPaginated(paginationParams);
+  
+  const users = paginatedData?.content || [];
+  const totalElements = paginatedData?.totalElements || 0;
+  const totalPages = paginatedData?.totalPages || 0;
+  const currentPage = paginatedData?.number || 0;
+  
   const createUserMutation = useCreateUser();
   const updateUserMutation = useUpdateUser();
   const deleteUserMutation = useDeleteUser();
@@ -99,6 +118,19 @@ export default function UsersPage() {
   const handleView = (user: UserData) => {
     toast.info(`Viewing ${user.username} details`);
   };
+  
+  // Pagination handlers
+  const handlePageChange = (page: number) => {
+    setPaginationParams((prev) => ({ ...prev, page }));
+  };
+
+  const handlePageSizeChange = (size: number) => {
+    setPaginationParams((prev) => ({ ...prev, size, page: 0 }));
+  };
+
+  const handleSortChange = (sortBy: string, sortDirection: "ASC" | "DESC") => {
+    setPaginationParams((prev) => ({ ...prev, sortBy, sortDirection, page: 0 }));
+  };
 
   return (
     <div className="space-y-6">
@@ -125,6 +157,15 @@ export default function UsersPage() {
         toggleStatusMutation={toggleStatusMutation}
         onDelete={handleDeleteUser}
         isLoading={isLoading}
+        pagination={{
+          currentPage,
+          totalPages,
+          totalElements,
+          pageSize: paginationParams.size,
+          onPageChange: handlePageChange,
+          onPageSizeChange: handlePageSizeChange,
+        }}
+        onSortChange={handleSortChange}
       />
 
       <AddUserDialog
