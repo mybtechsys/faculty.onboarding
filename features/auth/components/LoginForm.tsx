@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, Loader2, AlertCircle } from "lucide-react";
+import { Eye, EyeOff, Loader2, Info } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -20,6 +20,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { useAuthStore } from "@/lib/store";
+import { LoginErrorAlert } from "./LoginErrorAlert";
 
 // Form validation schema
 const loginFormSchema = z.object({
@@ -79,10 +80,10 @@ export function LoginForm() {
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         {error && (
-          <Alert variant="destructive">
-            <AlertCircle className="h-4 w-4" />
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
+          <LoginErrorAlert 
+            error={error} 
+            onRetry={() => form.handleSubmit(onSubmit)()} 
+          />
         )}
 
         <FormField
@@ -149,11 +150,24 @@ export function LoginForm() {
           )}
         />
 
-        <div className="rounded-lg bg-muted p-3 text-sm">
-          <p className="font-medium">Demo Credentials:</p>
-          <p className="text-muted-foreground">Admin: admin / admin123</p>
-          <p className="text-muted-foreground">Faculty: faculty / faculty123</p>
-        </div>
+        <Alert className="border-blue-200 bg-blue-50">
+          <Info className="h-4 w-4 text-blue-600" />
+          <AlertDescription className="text-sm">
+            <p className="font-semibold text-blue-900 mb-1">Demo Credentials:</p>
+            <div className="space-y-1 text-blue-800">
+              <p>
+                <span className="font-medium">Admin:</span>{" "}
+                <code className="bg-white px-1.5 py-0.5 rounded text-xs">admin</code> / 
+                <code className="bg-white px-1.5 py-0.5 rounded text-xs ml-1">admin123</code>
+              </p>
+              <p>
+                <span className="font-medium">Faculty:</span>{" "}
+                <code className="bg-white px-1.5 py-0.5 rounded text-xs">faculty</code> / 
+                <code className="bg-white px-1.5 py-0.5 rounded text-xs ml-1">faculty123</code>
+              </p>
+            </div>
+          </AlertDescription>
+        </Alert>
 
         <Button className="w-full" type="submit" disabled={isLoading}>
           {isLoading ? (

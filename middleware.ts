@@ -21,8 +21,13 @@ const authRoutes = ['/register', '/forgot-password'];
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   
-  // Handle API 404s
+  // Log API requests for debugging
   if (pathname.startsWith('/api/')) {
+    const method = request.method;
+    const token = request.cookies.get('access-token')?.value;
+    console.log(`\n🔵 [MIDDLEWARE] ${method} ${pathname}`);
+    console.log(`   JWT: ${token ? 'Present' : 'Not Present'}`);
+    
     // Check if it's a valid API route by checking common patterns
     const validApiPaths = [
       '/api/auth',
@@ -40,6 +45,7 @@ export function middleware(request: NextRequest) {
       '/api/dashboard',
       '/api/profile',
       '/api/schedules',
+      '/api/reports',  // Added reports endpoint
     ];
     
     const isValidApiPath = validApiPaths.some(path => pathname.startsWith(path));

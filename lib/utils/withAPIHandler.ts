@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { apiLogger } from "./api-logger";
 
 type ApiHandler = (
   req: NextRequest,
@@ -10,10 +11,27 @@ export function withAPIHandler(handler: ApiHandler) {
     req: NextRequest,
     context?: { params?: Promise<{ [key: string]: string }> }
   ) => {
+    const startTime = Date.now();
+    const endpoint = req.nextUrl.pathname;
+    
     try {
-      // Add any global middleware logic here (auth, logging, etc.)
-      return await handler(req, context);
+      // Log incoming request
+      await apiLogger.logRequest(req, endpoint);
+      
+      // Execute the handler
+      const response = await handler(req, context);
+      
+      // Parse response for logging
+      const responseClone = response.clone();
+      const responseData = await responseClone.json().catch(() => null);
+      
+      // Log successful response
+      await apiLogger.logResponse(req, endpoint, response.status, responseData, startTime);
+      
+      return response;
     } catch (error: any) {
+      // Log error
+      await apiLogger.logError(req, endpoint, error, startTime);
       console.error("API Error:", error);
 
       // Check if it's an error response from backend-client

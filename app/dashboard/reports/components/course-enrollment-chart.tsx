@@ -1,7 +1,6 @@
 "use client";
 
-import { TrendingUp } from "lucide-react";
-import { Bar, BarChart, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 
 import {
   Card,
@@ -17,94 +16,116 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
-
-const chartData = [
-  {
-    program: "computer-science",
-    enrolled: 120,
-    fill: "var(--color-computer-science)",
-  },
-  { program: "electrical", enrolled: 85, fill: "var(--color-electrical)" },
-  { program: "mechanical", enrolled: 75, fill: "var(--color-mechanical)" },
-  {
-    program: "business-admin",
-    enrolled: 60,
-    fill: "var(--color-business-admin)",
-  },
-  { program: "other", enrolled: 20, fill: "var(--color-other)" },
-];
+import { useCourseAnalytics } from "../hooks/use-reports";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const chartConfig = {
-  enrolled: {
-    label: "Enrolled Students",
-  },
-  "computer-science": {
-    label: "Computer Science",
+  enrollment: {
+    label: "Enrolled",
     color: "hsl(var(--chart-1))",
   },
-  electrical: {
-    label: "Electrical Engineering",
+  capacity: {
+    label: "Capacity",
     color: "hsl(var(--chart-2))",
-  },
-  mechanical: {
-    label: "Mechanical Engineering",
-    color: "hsl(var(--chart-3))",
-  },
-  "business-admin": {
-    label: "Business Administration",
-    color: "hsl(var(--chart-4))",
-  },
-  other: {
-    label: "Other Programs",
-    color: "hsl(var(--chart-5))",
   },
 } satisfies ChartConfig;
 
 export function CourseEnrollmentChart() {
+  const { data, isLoading } = useCourseAnalytics();
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardHeader>
+          <Skeleton className="h-6 w-40" />
+          <Skeleton className="h-4 w-60 mt-2" />
+        </CardHeader>
+        <CardContent>
+          <Skeleton className="h-[250px] w-full" />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const chartData = data?.enrollmentData?.slice(0, 8) || [];
+  const stats = data?.statistics || {};
+
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Course Enrollment</CardTitle>
+        <CardTitle>Course Enrollment Analysis</CardTitle>
         <CardDescription>
-          Students per Program - Current Semester
+          Top courses by enrollment with capacity utilization
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <ChartContainer config={chartConfig}>
-          <BarChart
-            accessibilityLayer
-            data={chartData}
-            layout="vertical"
-            margin={{
-              left: 0,
-            }}
-          >
-            <YAxis
-              dataKey="program"
-              type="category"
-              tickLine={false}
-              tickMargin={10}
-              axisLine={false}
-              tickFormatter={(value) =>
-                chartConfig[value as keyof typeof chartConfig]?.label
-              }
-            />
-            <XAxis dataKey="enrolled" type="number" hide />
-            <ChartTooltip
-              cursor={false}
-              content={<ChartTooltipContent hideLabel />}
-            />
-            <Bar dataKey="enrolled" layout="vertical" radius={5} />
-          </BarChart>
-        </ChartContainer>
+        {chartData.length > 0 ? (
+          <ChartContainer config={chartConfig} className="h-[250px] w-full">
+            <BarChart
+              accessibilityLayer
+              data={chartData}
+              margin={{
+                top: 20,
+                right: 12,
+                bottom: 60,
+                left: 12,
+              }}
+            >
+              <CartesianGrid vertical={false} />
+              <XAxis
+                dataKey="course"
+                tickLine={false}
+                axisLine={false}
+                tickMargin={8}
+                angle={-45}
+                textAnchor="end"
+                height={80}
+                interval={0}
+                tick={{ fontSize: 10 }}
+              />
+              <YAxis
+                tickLine={false}
+                axisLine={false}
+                tickMargin={8}
+                tick={{ fontSize: 10 }}
+              />
+              <ChartTooltip
+                cursor={false}
+                content={
+                  <ChartTooltipContent 
+                    formatter={(value, name) => {
+                      if (name === "enrollment") return [`Enrolled: ${value}`, ""];
+                      if (name === "capacity") return [`Capacity: ${value}`, ""];
+                      return [value, name];
+                    }}
+                  />
+                }
+              />
+              <Bar
+                dataKey="enrollment"
+                fill="var(--color-enrollment)"
+                radius={[4, 4, 0, 0]}
+              />
+              <Bar
+                dataKey="capacity"
+                fill="var(--color-capacity)"
+                radius={[4, 4, 0, 0]}
+                opacity={0.3}
+              />
+            </BarChart>
+          </ChartContainer>
+        ) : (
+          <div className="flex items-center justify-center h-[250px] text-muted-foreground">
+            No enrollment data available
+          </div>
+        )}
       </CardContent>
-      <CardFooter className="flex-col items-start gap-2 text-sm">
-        <div className="flex gap-2 leading-none font-medium">
-          Enrollment increased by 28.6% this semester{" "}
-          <TrendingUp className="h-4 w-4" />
+      <CardFooter className="flex-col gap-2 text-sm">
+        <div className="flex items-center gap-2 leading-none font-medium">
+          Overall Utilization: {stats.overallUtilization}%
         </div>
         <div className="text-muted-foreground leading-none">
-          Total of 360 students enrolled across all programs
+          {stats.totalEnrollment} students enrolled across {stats.totalSections} sections
         </div>
       </CardFooter>
     </Card>
