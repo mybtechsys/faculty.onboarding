@@ -88,8 +88,8 @@ export function useFacultyOptions() {
 
       return [];
     },
-    staleTime: 1000 * 60 * 30, // 30 minutes
-    gcTime: 1000 * 60 * 60, // 1 hour
+    staleTime: 1000 * 10, // 10 seconds - refresh frequently to show updated load
+    gcTime: 1000 * 60 * 5, // 5 minutes
   });
 }
 

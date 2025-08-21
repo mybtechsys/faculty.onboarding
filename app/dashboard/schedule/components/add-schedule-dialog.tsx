@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
+import { OverloadConfirmationDialog } from "./overload-confirmation-dialog";
+import api from "@/lib/api";
 import type {
   CreateScheduleRequest,
   CurriculumOption,
@@ -27,6 +29,12 @@ import type {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { MapPin, User, BookOpen } from "lucide-react";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { YearLevelLabels, FacultyTypeLabels } from "@/lib/constants/enums";
 import {
   Dialog,
@@ -205,6 +213,14 @@ export function AddScheduleDialog({
   const [showNoSectionsDialog, setShowNoSectionsDialog] = useState(false);
   const [hasShownNoSectionsDialog, setHasShownNoSectionsDialog] =
     useState(false);
+  const [showOverloadDialog, setShowOverloadDialog] = useState(false);
+  const [pendingScheduleData, setPendingScheduleData] = useState<CreateScheduleRequest | null>(null);
+  const [overloadInfo, setOverloadInfo] = useState<{
+    facultyName: string;
+    currentLoad: number;
+    maxLoad: number;
+    additionalUnits: number;
+  } | null>(null);
   const router = useRouter();
 
   // Debug logging
@@ -372,6 +388,35 @@ export function AddScheduleDialog({
     }
   }, [open, defaultValues, form]);
 
+  // Handle overload confirmation
+  const handleOverloadConfirm = async () => {
+    setShowOverloadDialog(false);
+    if (!pendingScheduleData) return;
+
+    setIsSubmitting(true);
+    try {
+      await onAdd(pendingScheduleData);
+      setSubmitStatus({
+        type: "success",
+        message: "Schedule created successfully (tagged as overload)",
+      });
+      form.reset();
+      setTimeout(() => {
+        onOpenChange(false);
+        setSubmitStatus({ type: null, message: "" });
+      }, 1500);
+    } catch (error: any) {
+      console.error("Failed to create schedule:", error);
+      setSubmitStatus({
+        type: "error",
+        message: error.message || "Failed to create schedule",
+      });
+    } finally {
+      setIsSubmitting(false);
+      setPendingScheduleData(null);
+    }
+  };
+
   // Handle form submission
   async function onSubmit(values: FormValues) {
     setSubmitStatus({ type: null, message: "" });
@@ -429,6 +474,46 @@ export function AddScheduleDialog({
         // Set assignedTo based on room's institute or default
         assignedTo: selectedRoom?.institutePrimaryShortName || "FACULTY",
       };
+
+      // Check for faculty overload if faculty is selected
+      if (scheduleData.facultyId && scheduleData.units) {
+        try {
+          console.log("Checking for overload:", { 
+            facultyId: scheduleData.facultyId, 
+            units: scheduleData.units,
+            currentLoad: selectedFaculty?.currentLoadUnits,
+            maxLoad: selectedFaculty?.maxRegularUnits
+          });
+          
+          const checkResponse = await api.post("/schedule/check-overload", {
+            facultyId: scheduleData.facultyId,
+            units: scheduleData.units,
+          });
+
+          console.log("Overload check response:", checkResponse.data);
+
+          if (checkResponse.data?.data === true) {
+            // Will cause overload - show confirmation dialog
+            console.log("Schedule will cause overload - showing confirmation dialog");
+            setPendingScheduleData(scheduleData);
+            setOverloadInfo({
+              facultyName: selectedFaculty?.label?.split(" (")[0] || "Faculty",
+              currentLoad: selectedFaculty?.currentLoadUnits || 0,
+              maxLoad: selectedFaculty?.maxRegularUnits || 24,
+              additionalUnits: scheduleData.units,
+            });
+            setShowOverloadDialog(true);
+            setIsSubmitting(false);
+            return; // Don't proceed with submission yet
+          } else {
+            console.log("No overload detected - proceeding with normal save");
+          }
+        } catch (error) {
+          console.error("Failed to check overload:", error);
+          // Continue with submission if check fails
+          console.log("Overload check failed - proceeding anyway");
+        }
+      }
 
       const validDays = [
         "MONDAY",
@@ -739,25 +824,50 @@ export function AddScheduleDialog({
                   <FormField
                     control={form.control}
                     name="facultyId"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Faculty</FormLabel>
-                        <FormControl>
-                          <SearchableSelect
-                            options={facultyOptions}
-                            value={field.value}
-                            onValueChange={field.onChange}
-                            placeholder={
-                              facultyLoading
-                                ? "Loading faculty..."
-                                : "Select faculty member..."
-                            }
-                            disabled={facultyLoading || !!defaultValues?.facultyId}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
+                    render={({ field }) => {
+                      // Check if selected faculty is at capacity or overloaded
+                      const selectedFaculty = faculty.find(f => f.value === field.value);
+                      const isAtCapacity = selectedFaculty && 
+                        selectedFaculty.currentLoadUnits >= selectedFaculty.maxRegularUnits;
+                      const isOverloaded = selectedFaculty?.isOverloaded;
+                      
+                      return (
+                        <FormItem>
+                          <FormLabel>Faculty</FormLabel>
+                          <FormControl>
+                            <SearchableSelect
+                              options={facultyOptions}
+                              value={field.value}
+                              onValueChange={field.onChange}
+                              placeholder={
+                                facultyLoading
+                                  ? "Loading faculty..."
+                                  : "Select faculty member..."
+                              }
+                              disabled={facultyLoading || !!defaultValues?.facultyId}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                          {field.value && (isAtCapacity || isOverloaded) && (
+                            <div className="mt-2">
+                              <Badge 
+                                variant={isOverloaded ? "destructive" : "warning"}
+                                className="flex items-center gap-1"
+                              >
+                                <AlertTriangle className="h-3 w-3" />
+                                Schedule Overload Warning
+                              </Badge>
+                              <p className="text-xs text-muted-foreground mt-1">
+                                {isOverloaded 
+                                  ? `Faculty is already overloaded by ${selectedFaculty.overloadUnits} units.`
+                                  : `Faculty is at maximum capacity (${selectedFaculty.maxRegularUnits} units).`}
+                                {' '}This schedule will be tagged as <strong className="text-red-600 dark:text-red-500">OVERLOAD SCHEDULE</strong>.
+                              </p>
+                            </div>
+                          )}
+                        </FormItem>
+                      );
+                    }}
                   />
 
                   <FormField
@@ -783,7 +893,13 @@ export function AddScheduleDialog({
                                     ? "No sections available"
                                     : "Select a section"
                                 }
-                              />
+                              >
+                                {field.value && sections && (
+                                  <span>
+                                    {sections.find(s => s.value === field.value)?.label || field.value}
+                                  </span>
+                                )}
+                              </SelectValue>
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
@@ -792,71 +908,63 @@ export function AddScheduleDialog({
                                 <SelectItem
                                   key={section.value}
                                   value={section.value}
+                                  className="cursor-pointer"
                                 >
-                                  <div className="flex flex-col gap-1 py-1">
-                                    <div className="flex items-center justify-between">
-                                      <div className="flex items-center gap-2">
-                                        <span className="font-medium">
-                                          {section.label}
-                                        </span>
-                                        {section.yearLevel && (
-                                          <Badge
-                                            variant="outline"
-                                            className="text-xs"
-                                          >
-                                            {YearLevelLabels[
-                                              section.yearLevel
-                                            ] || section.yearLevel}
-                                          </Badge>
-                                        )}
-                                      </div>
-                                      {section.scheduleCount !== undefined && (
-                                        <Badge
-                                          variant={
-                                            section.scheduleCount > 0
-                                              ? "default"
-                                              : "secondary"
-                                          }
-                                          className="text-xs ml-2"
-                                        >
-                                          {section.scheduleCount}{" "}
-                                          {section.scheduleCount === 1
-                                            ? "schedule"
-                                            : "schedules"}
-                                        </Badge>
-                                      )}
-                                    </div>
-                                    <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                                      {section.room && (
-                                        <div className="flex items-center gap-1">
-                                          <MapPin className="h-3 w-3" />
-                                          <span>
-                                            {section.room.roomNumber ||
-                                              "No room"}
-                                          </span>
+                                  <TooltipProvider>
+                                    <Tooltip>
+                                      <TooltipTrigger asChild>
+                                        <div className="flex items-center justify-between w-full">
+                                          <div className="flex items-center gap-2">
+                                            <span className="font-medium">
+                                              {section.label}
+                                            </span>
+                                            {section.yearLevel && (
+                                              <Badge variant="outline" className="text-xs">
+                                                {YearLevelLabels[section.yearLevel] || section.yearLevel}
+                                              </Badge>
+                                            )}
+                                          </div>
+                                          {section.scheduleCount !== undefined && section.scheduleCount > 0 && (
+                                            <Badge variant="secondary" className="text-xs">
+                                              {section.scheduleCount}
+                                            </Badge>
+                                          )}
                                         </div>
-                                      )}
-                                      {section.faculty && (
-                                        <div className="flex items-center gap-1">
-                                          <User className="h-3 w-3" />
-                                          <span>
-                                            {section.faculty.name ||
-                                              "No faculty"}
-                                          </span>
+                                      </TooltipTrigger>
+                                      <TooltipContent side="right" className="max-w-xs">
+                                        <div className="space-y-2">
+                                          <div className="font-semibold">{section.label}</div>
+                                          {(section.room || section.faculty || section.course) && (
+                                            <div className="space-y-1 text-xs">
+                                              {section.room && (
+                                                <div className="flex items-center gap-1">
+                                                  <MapPin className="h-3 w-3" />
+                                                  <span>Room: {section.room.roomNumber || "Not assigned"}</span>
+                                                </div>
+                                              )}
+                                              {section.faculty && (
+                                                <div className="flex items-center gap-1">
+                                                  <User className="h-3 w-3" />
+                                                  <span>Faculty: {section.faculty.name || "Not assigned"}</span>
+                                                </div>
+                                              )}
+                                              {section.course && (
+                                                <div className="flex items-center gap-1">
+                                                  <BookOpen className="h-3 w-3" />
+                                                  <span>Course: {section.course.code || section.course.name || "Not assigned"}</span>
+                                                </div>
+                                              )}
+                                            </div>
+                                          )}
+                                          {section.scheduleCount !== undefined && (
+                                            <div className="text-xs text-muted-foreground">
+                                              {section.scheduleCount} {section.scheduleCount === 1 ? "schedule" : "schedules"} assigned
+                                            </div>
+                                          )}
                                         </div>
-                                      )}
-                                      {section.course && (
-                                        <div className="flex items-center gap-1">
-                                          <BookOpen className="h-3 w-3" />
-                                          <span>
-                                            {section.course.code ||
-                                              section.course.name ||
-                                              "No course"}
-                                          </span>
-                                        </div>
-                                      )}
-                                    </div>
-                                  </div>
+                                      </TooltipContent>
+                                    </Tooltip>
+                                  </TooltipProvider>
                                 </SelectItem>
                               ))
                             ) : (
@@ -1216,6 +1324,16 @@ export function AddScheduleDialog({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <OverloadConfirmationDialog
+        open={showOverloadDialog}
+        onOpenChange={setShowOverloadDialog}
+        onConfirm={handleOverloadConfirm}
+        facultyName={overloadInfo?.facultyName}
+        currentLoad={overloadInfo?.currentLoad}
+        maxLoad={overloadInfo?.maxLoad}
+        additionalUnits={overloadInfo?.additionalUnits}
+      />
     </>
   );
 }

@@ -154,7 +154,7 @@ export function FacultyAddScheduleDialog({
       }
     });
     return () => subscription.unsubscribe();
-  }, [form, courses]);
+  }, [courses]); // Remove form from dependencies
 
   // Reset form when dialog closes
   useEffect(() => {
@@ -164,7 +164,7 @@ export function FacultyAddScheduleDialog({
       setSubmitStatus({ type: null, message: '' });
       setIsSubmitting(false);
     }
-  }, [open, form]);
+  }, [open]); // Remove form from dependencies
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     setSubmitStatus({ type: null, message: '' });

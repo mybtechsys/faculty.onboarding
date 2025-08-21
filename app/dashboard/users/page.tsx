@@ -14,39 +14,48 @@ import {
   useUpdateUser,
   useDeleteUser,
   useToggleUserStatus,
+  useUpdateUserStatus,
 } from "./hooks/use-users";
-import type { UserData, CreateUserRequest } from "./data/schema";
-import type { PaginationParams } from "@/lib/types/pagination";
+import type { UserData } from "./data/schema";
 
 export default function UsersPage() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<UserData | null>(null);
-  
-  // Pagination state
-  const [paginationParams, setPaginationParams] = useState<PaginationParams>({
-    page: 0,
-    size: 10,
-    sortBy: "createdAt",
-    sortDirection: "DESC",
-  });
 
-  // React Query hooks
-  const { 
-    data: paginatedData, 
-    isLoading, 
-    error 
-  } = useUsersPaginated(paginationParams);
-  
-  const users = paginatedData?.content || [];
-  const totalElements = paginatedData?.totalElements || 0;
-  const totalPages = paginatedData?.totalPages || 0;
-  const currentPage = paginatedData?.number || 0;
-  
+  // Pagination state
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(10);
+  const [sortBy, setSortBy] = useState<string>("createdAt");
+  const [sortDirection, setSortDirection] = useState<"ASC" | "DESC">("DESC");
+  const [filters, setFilters] = useState<Record<string, string[]>>({});
+  const [searchQuery, setSearchQuery] = useState<string>("");
+
+  // React Query hooks - using paginated version
+  const {
+    data: paginatedData,
+    isLoading,
+    error,
+  } = useUsersPaginated({
+    page,
+    size: pageSize,
+    sortBy,
+    sortDirection,
+    filters: {
+      ...filters,
+      ...(searchQuery && { search: searchQuery }),
+    },
+  });
   const createUserMutation = useCreateUser();
   const updateUserMutation = useUpdateUser();
   const deleteUserMutation = useDeleteUser();
   const toggleStatusMutation = useToggleUserStatus();
+  const updateStatusMutation = useUpdateUserStatus();
+
+  // Extract users array from paginatedData
+  const users: UserData[] = Array.isArray(paginatedData?.content)
+    ? paginatedData.content as UserData[]
+    : [];
 
   // Handle error
   useEffect(() => {
@@ -56,17 +65,43 @@ export default function UsersPage() {
     }
   }, [error]);
 
+  // Pagination handlers
+  const handlePageChange = (page: number) => {
+    setPage(page);
+  };
+
+  const handlePageSizeChange = (size: number) => {
+    setPageSize(size);
+    setPage(0); // Reset to first page when changing page size
+  };
+
+  const handleSortChange = (sortBy: string, sortDirection: "ASC" | "DESC") => {
+    setSortBy(sortBy);
+    setSortDirection(sortDirection);
+  };
+
+  const handleFilterChange = (filters: Record<string, string[]>) => {
+    setFilters(filters);
+    setPage(0); // Reset to first page when filtering
+  };
+
+  const handleSearchChange = (query: string) => {
+    setSearchQuery(query);
+    setPage(0); // Reset to first page when searching
+  };
+
   // Function to add a new user
-  const handleAddUser = async (user: CreateUserRequest) => {
+  const handleAddUser = async (user: any) => {
     try {
       await createUserMutation.mutateAsync(user);
       setIsAddDialogOpen(false);
-      toast.success("User created successfully");
+      toast.success("User added successfully");
+      // Form will be reset when dialog closes and reopens
     } catch (error: any) {
       // Show specific error message from backend
-      const errorMessage = error.message || "Failed to create user";
+      const errorMessage = error.message || "Failed to add user";
       toast.error(errorMessage);
-      console.error("Error creating user:", error);
+      console.error("Error adding user:", error);
       // Don't close dialog on error so user can try again
     }
   };
@@ -90,9 +125,40 @@ export default function UsersPage() {
   };
 
   // Function to toggle user status
+  // Function to update user status to a specific value
+  const handleStatusUpdate = (id: string, newStatus: string) => {
+    console.log('handleStatusUpdate called with:', { id, newStatus });
+    
+    toast.promise(
+      updateStatusMutation.mutateAsync({ id, status: newStatus }),
+      {
+        loading: `Updating status to ${newStatus.toLowerCase()}...`,
+        success: `User status updated to ${newStatus.toLowerCase()}`,
+        error: (error: any) => {
+          const errorMessage = error.message || "Failed to update user status";
+          console.error("Error updating user status:", error);
+          return errorMessage;
+        }
+      }
+    );
+  };
+
+  // Legacy function for backwards compatibility (simple toggle)
   const handleToggleStatus = (id: string) => {
-    // StatusSwitch component handles the mutation and toasts
-    toggleStatusMutation.mutate(id);
+    console.log('handleToggleStatus called with id:', id);
+    
+    toast.promise(
+      toggleStatusMutation.mutateAsync(id),
+      {
+        loading: "Toggling user status...",
+        success: "User status toggled successfully",
+        error: (error: any) => {
+          const errorMessage = error.message || "Failed to toggle user status";
+          console.error("Error toggling user status:", error);
+          return errorMessage;
+        }
+      }
+    );
   };
 
   // Function to open edit dialog
@@ -103,69 +169,53 @@ export default function UsersPage() {
 
   // Function to delete a user
   const handleDeleteUser = async (id: string) => {
-    try {
-      await deleteUserMutation.mutateAsync(id);
-      toast.success("User deleted successfully");
-    } catch (error: any) {
-      // Show specific error message from backend
-      const errorMessage = error.message || "Failed to delete user";
-      toast.error(errorMessage);
-      console.error("Error deleting user:", error);
-    }
-  };
-
-  // Function to view user details
-  const handleView = (user: UserData) => {
-    toast.info(`Viewing ${user.username} details`);
-  };
-  
-  // Pagination handlers
-  const handlePageChange = (page: number) => {
-    setPaginationParams((prev) => ({ ...prev, page }));
-  };
-
-  const handlePageSizeChange = (size: number) => {
-    setPaginationParams((prev) => ({ ...prev, size, page: 0 }));
-  };
-
-  const handleSortChange = (sortBy: string, sortDirection: "ASC" | "DESC") => {
-    setPaginationParams((prev) => ({ ...prev, sortBy, sortDirection, page: 0 }));
+    toast.promise(
+      deleteUserMutation.mutateAsync(id),
+      {
+        loading: "Deleting user...",
+        success: "User deleted successfully",
+        error: (error: any) => {
+          const errorMessage = error.message || "Failed to delete user";
+          console.error("Error deleting user:", error);
+          return errorMessage;
+        }
+      }
+    );
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">
-            User Management
-          </h1>
-          <p className="text-muted-foreground">
-            Manage system users and their access levels
+    <div className="space-y-4 p-4 md:p-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Users</h1>
+          <p className="text-sm text-muted-foreground sm:text-base">
+            Manage system users and their access levels.
           </p>
         </div>
-        <Button onClick={() => setIsAddDialogOpen(true)}>
+        <Button 
+          onClick={() => setIsAddDialogOpen(true)}
+          className="w-full sm:w-auto"
+        >
           <Plus className="mr-2 h-4 w-4" />
           Add User
         </Button>
       </div>
 
       <UserTable
-        users={users}
-        onView={handleView}
+        data={paginatedData}
+        loading={isLoading}
+        onPageChange={handlePageChange}
+        onPageSizeChange={handlePageSizeChange}
+        onSortChange={handleSortChange}
+        onFilterChange={handleFilterChange}
+        onSearchChange={handleSearchChange}
+        filters={filters}
+        searchQuery={searchQuery}
         onEdit={handleEdit}
         onToggleStatus={handleToggleStatus}
+        onStatusUpdate={handleStatusUpdate}
         toggleStatusMutation={toggleStatusMutation}
         onDelete={handleDeleteUser}
-        isLoading={isLoading}
-        pagination={{
-          currentPage,
-          totalPages,
-          totalElements,
-          pageSize: paginationParams.size,
-          onPageChange: handlePageChange,
-          onPageSizeChange: handlePageSizeChange,
-        }}
-        onSortChange={handleSortChange}
       />
 
       <AddUserDialog

@@ -14,7 +14,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SortableHeader } from "@/components/ui/data-table/sortable-header";
-import { Badge } from "@/components/ui/badge";
 import { StatusSwitch } from "@/components/mappers/status-switch";
 import {
   AlertDialog,
@@ -26,7 +25,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { DataTable } from "@/components/ui/data-table/data-table";
+import { ServerPaginatedDataTable } from "@/components/ui/data-table/server-paginated-data-table";
 import { exportToCSV } from "@/lib/utils/export";
 
 interface SubjectTableProps {
@@ -44,6 +43,11 @@ interface SubjectTableProps {
     onPageChange: (page: number) => void;
     onPageSizeChange: (size: number) => void;
   };
+  onSortChange?: (sortBy: string, sortDirection: "ASC" | "DESC") => void;
+  filters?: Record<string, string[]>;
+  onFilterChange?: (filters: Record<string, string[]>) => void;
+  searchQuery?: string;
+  onSearchChange?: (query: string) => void;
 }
 
 export function SubjectTable({
@@ -54,6 +58,11 @@ export function SubjectTable({
   onDelete,
   isLoading = false,
   pagination,
+  onSortChange,
+  filters = {},
+  onFilterChange,
+  searchQuery,
+  onSearchChange,
 }: SubjectTableProps) {
   const router = useRouter();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -84,9 +93,9 @@ export function SubjectTable({
         { key: "name", label: "Name" },
         { key: "description", label: "Description" },
         { key: "units", label: "Units" },
-        { key: "lec", label: "Lecture Hours" },
-        { key: "lab", label: "Laboratory Hours" },
-        { key: "prep", label: "Preparatory Hours" },
+        { key: "lec", label: "Lec Hours" },
+        { key: "lab", label: "Lab Hours" },
+        { key: "prep", label: "Prep Hours" },
         { key: "status", label: "Status" },
       ]
     );
@@ -137,21 +146,67 @@ export function SubjectTable({
     },
     {
       accessorKey: "units",
-      header: "Units",
+      header: ({ column }) => (
+        <SortableHeader column={column}>Units</SortableHeader>
+      ),
       cell: ({ row }) => (
         <span className="text-center">{row.getValue("units")}</span>
       ),
+      filterFn: (row, id, value) => {
+        const unitsValue = row.getValue(id) as number;
+        return value.some((v: string) => {
+          if (v === "5+") return unitsValue >= 5;
+          return unitsValue === parseInt(v);
+        });
+      },
     },
     {
-      id: "hours",
-      header: "Hours (Lec/Lab/Prep)",
-      cell: ({ row }) => (
-        <div className="text-sm">
-          <span className="font-medium">{row.original.lec}</span> / 
-          <span className="font-medium"> {row.original.lab}</span> / 
-          <span className="font-medium"> {row.original.prep}</span>
-        </div>
+      accessorKey: "lec",
+      header: ({ column }) => (
+        <SortableHeader column={column}>Lec</SortableHeader>
       ),
+      cell: ({ row }) => (
+        <span className="text-center">{row.getValue("lec") || 0}</span>
+      ),
+      filterFn: (row, id, value) => {
+        const lecValue = row.getValue(id) as number;
+        return value.some((v: string) => {
+          if (v === "4+") return lecValue >= 4;
+          return lecValue === parseInt(v);
+        });
+      },
+    },
+    {
+      accessorKey: "lab",
+      header: ({ column }) => (
+        <SortableHeader column={column}>Lab</SortableHeader>
+      ),
+      cell: ({ row }) => (
+        <span className="text-center">{row.getValue("lab") || 0}</span>
+      ),
+      filterFn: (row, id, value) => {
+        const labValue = row.getValue(id) as number;
+        return value.some((v: string) => {
+          if (v === "4+") return labValue >= 4;
+          return labValue === parseInt(v);
+        });
+      },
+    },
+    {
+      accessorKey: "prep",
+      header: ({ column }) => (
+        <SortableHeader column={column}>Prep</SortableHeader>
+      ),
+      cell: ({ row }) => (
+        <span className="text-center">{row.getValue("prep") || 0}</span>
+      ),
+      filterFn: (row, id, value) => {
+        const prepValue = row.getValue(id) as number;
+        return value.some((v: string) => {
+          if (v === "4+") return prepValue >= 4;
+          return prepValue === parseInt(v);
+        });
+      },
     },
     {
       accessorKey: "status",
@@ -222,22 +277,95 @@ export function SubjectTable({
     { label: "Inactive", value: "INACTIVE" },
   ];
 
+  // Create units range filter options
+  const unitsOptions = [
+    { label: "1 Unit", value: "1" },
+    { label: "2 Units", value: "2" },
+    { label: "3 Units", value: "3" },
+    { label: "4 Units", value: "4" },
+    { label: "5+ Units", value: "5+" },
+  ];
+
+  // Create lecture hours filter options
+  const lectureOptions = [
+    { label: "0 Hours", value: "0" },
+    { label: "1 Hour", value: "1" },
+    { label: "2 Hours", value: "2" },
+    { label: "3 Hours", value: "3" },
+    { label: "4+ Hours", value: "4+" },
+  ];
+
+  // Create lab hours filter options  
+  const labOptions = [
+    { label: "No Lab", value: "0" },
+    { label: "1 Hour", value: "1" },
+    { label: "2 Hours", value: "2" },
+    { label: "3 Hours", value: "3" },
+    { label: "4+ Hours", value: "4+" },
+  ];
+
+  // Create prep hours filter options
+  const prepOptions = [
+    { label: "No Prep", value: "0" },
+    { label: "1 Hour", value: "1" },
+    { label: "2 Hours", value: "2" },
+    { label: "3 Hours", value: "3" },
+    { label: "4+ Hours", value: "4+" },
+  ];
+
   return (
     <>
-      <DataTable
+      <ServerPaginatedDataTable
         columns={columns}
-        data={subjects}
-        searchPlaceholder="Search subjects by name or code..."
+        data={{
+          content: subjects,
+          totalElements: pagination?.totalElements || 0,
+          totalPages: pagination?.totalPages || 0,
+          number: pagination?.currentPage || 0,
+          size: pagination?.pageSize || 10,
+        }}
+        loading={isLoading}
+        onPageChange={pagination?.onPageChange}
+        onPageSizeChange={pagination?.onPageSizeChange}
+        onSortChange={onSortChange}
+        searchKey="name"
         filterableColumns={[
           {
             id: "status",
             title: "Status",
             options: statusOptions,
+            selectedValues: filters.status || [],
+          },
+          {
+            id: "units",
+            title: "Units",
+            options: unitsOptions,
+            selectedValues: filters.units || [],
+          },
+          {
+            id: "lec",
+            title: "Lecture Hours",
+            options: lectureOptions,
+            selectedValues: filters.lec || [],
+          },
+          {
+            id: "lab",
+            title: "Lab Hours",
+            options: labOptions,
+            selectedValues: filters.lab || [],
+          },
+          {
+            id: "prep",
+            title: "Prep Hours",
+            options: prepOptions,
+            selectedValues: filters.prep || [],
           },
         ]}
+        filters={filters}
+        onFilterChange={onFilterChange}
+        searchQuery={searchQuery}
+        onSearchChange={onSearchChange}
         onExport={handleExport}
-        isLoading={isLoading}
-        pagination={pagination}
       />
 
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

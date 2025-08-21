@@ -20,8 +20,17 @@ export const GET = withAPIHandler(async (req: NextRequest) => {
   if (sortBy) params.append('sortBy', sortBy);
   if (sortDirection) params.append('sortDirection', sortDirection);
   
+  // Add filter parameters - forward all query params except pagination ones
+  searchParams.forEach((value, key) => {
+    // Skip pagination params (already handled above)
+    if (!['page', 'size', 'sortBy', 'sortDirection'].includes(key)) {
+      params.append(key, value);
+    }
+  });
+  
   const queryString = params.toString();
   const endpoint = queryString ? `/api/v1/faculty?${queryString}` : '/api/v1/faculty';
+  
   
   const response = await backendApi.get(req, endpoint);
   

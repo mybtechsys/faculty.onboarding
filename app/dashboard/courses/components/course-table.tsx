@@ -9,6 +9,7 @@ import {
   Trash2,
   ArrowUpDown,
   Calendar,
+  BookOpen,
 } from "lucide-react";
 import type { CourseData } from "../data/schema";
 
@@ -37,7 +38,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { DataTable } from "@/components/ui/data-table/data-table";
+import { ServerPaginatedDataTable } from "@/components/ui/data-table/server-paginated-data-table";
 import { exportToCSV } from "@/lib/utils/export";
 interface CourseTableProps {
   courses: CourseData[];
@@ -55,6 +56,10 @@ interface CourseTableProps {
     onPageSizeChange: (size: number) => void;
   };
   onViewSummary: (course: CourseData) => void;
+  filters?: Record<string, string[]>;
+  onFilterChange?: (filters: Record<string, string[]>) => void;
+  searchQuery?: string;
+  onSearchChange?: (query: string) => void;
 }
 
 export function CourseTable({
@@ -66,6 +71,10 @@ export function CourseTable({
   isLoading = false,
   pagination,
   onViewSummary,
+  filters = {},
+  onFilterChange,
+  searchQuery,
+  onSearchChange,
 }: CourseTableProps) {
   const router = useRouter();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -122,27 +131,88 @@ export function CourseTable({
     {
       accessorKey: "lec",
       header: "Lecture",
-      cell: ({ row }) => row.original.lec || 0,
+      cell: ({ row }) => {
+        const course = row.original;
+        
+        // Use calculated total from backend first (most accurate)
+        if (course.totalLec !== undefined) {
+          return course.totalLec;
+        }
+        
+        // Calculate from multiple subjects if available
+        if (course.subjects && course.subjects.length > 0) {
+          return course.subjects.reduce((sum, subject) => sum + (subject.lec || 0), 0);
+        }
+        
+        // Fallback to legacy single subject or course's own value
+        return course.subject?.lec ?? course.lec ?? 0;
+      },
     },
     {
       accessorKey: "lab",
       header: ({ column }) => (
         <SortableHeader column={column}>Lab</SortableHeader>
       ),
-      cell: ({ row }) => row.original.lab || 0,
+      cell: ({ row }) => {
+        const course = row.original;
+        
+        // Use calculated total from backend first (most accurate)
+        if (course.totalLab !== undefined) {
+          return course.totalLab;
+        }
+        
+        // Calculate from multiple subjects if available
+        if (course.subjects && course.subjects.length > 0) {
+          return course.subjects.reduce((sum, subject) => sum + (subject.lab || 0), 0);
+        }
+        
+        // Fallback to legacy single subject or course's own value
+        return course.subject?.lab ?? course.lab ?? 0;
+      },
     },
     {
       accessorKey: "prep",
       header: ({ column }) => (
         <SortableHeader column={column}>Prep</SortableHeader>
       ),
-      cell: ({ row }) => row.original.prep || 0,
+      cell: ({ row }) => {
+        const course = row.original;
+        
+        // Use calculated total from backend first (most accurate)
+        if (course.totalPrep !== undefined) {
+          return course.totalPrep;
+        }
+        
+        // Calculate from multiple subjects if available
+        if (course.subjects && course.subjects.length > 0) {
+          return course.subjects.reduce((sum, subject) => sum + (subject.prep || 0), 0);
+        }
+        
+        // Fallback to legacy single subject or course's own value
+        return course.subject?.prep ?? course.prep ?? 0;
+      },
     },
     {
       accessorKey: "units",
       header: ({ column }) => (
         <SortableHeader column={column}>Units</SortableHeader>
       ),
+      cell: ({ row }) => {
+        const course = row.original;
+        
+        // Use calculated total from backend first (most accurate)
+        if (course.totalUnits !== undefined) {
+          return course.totalUnits;
+        }
+        
+        // Calculate from multiple subjects if available
+        if (course.subjects && course.subjects.length > 0) {
+          return course.subjects.reduce((sum, subject) => sum + (subject.units || 0), 0);
+        }
+        
+        // Fallback to legacy single subject or course's own value
+        return course.subject?.units ?? course.units ?? "-";
+      },
     },
     {
       accessorKey: "type",
@@ -219,6 +289,16 @@ export function CourseTable({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem
+                onClick={() => {
+                  // Navigate to subjects page with course filter
+                  const courseName = encodeURIComponent(course.name);
+                  router.push(`/dashboard/subjects?course=${courseName}`);
+                }}
+              >
+                <BookOpen className="mr-2 h-4 w-4" />
+                View Subjects
+              </DropdownMenuItem>
+              <DropdownMenuItem
                 onClick={() =>
                   router.push(`/dashboard/courses/${course.code}/schedule`)
                 }
@@ -265,30 +345,44 @@ export function CourseTable({
 
   return (
     <>
-      <DataTable
+      <ServerPaginatedDataTable
         columns={columns}
-        data={courses}
-        searchPlaceholder="Search courses by name..."
+        data={{
+          content: courses,
+          totalElements: pagination?.totalElements || 0,
+          totalPages: pagination?.totalPages || 0,
+          number: pagination?.currentPage || 0,
+          size: pagination?.pageSize || 10,
+        }}
+        loading={isLoading}
+        onPageChange={pagination?.onPageChange}
+        onPageSizeChange={pagination?.onPageSizeChange}
+        searchKey="name"
         filterableColumns={[
           {
             id: "status",
             title: "Status",
             options: statusOptions,
+            selectedValues: filters.status || [],
           },
           {
             id: "yearLevel",
             title: "Year Level",
             options: yearLevelOptions,
+            selectedValues: filters.yearLevel || [],
           },
           {
             id: "semester",
             title: "Semester",
             options: semesterOptions,
+            selectedValues: filters.semester || [],
           },
         ]}
+        filters={filters}
+        onFilterChange={onFilterChange}
+        searchQuery={searchQuery}
+        onSearchChange={onSearchChange}
         onExport={handleExport}
-        isLoading={isLoading}
-        pagination={pagination}
       />
 
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

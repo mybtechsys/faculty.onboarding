@@ -4,6 +4,7 @@ import { useState, useRef } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Calendar, Plus, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { useScheduleData } from "@/components/schedule/hooks/use-schedule-data";
 import { ScheduleTable } from "@/app/dashboard/schedule/components/schedule-table";
 import { ScheduleTableGrid } from "@/app/dashboard/schedule/components/schedule-table-grid";
@@ -164,6 +165,7 @@ export function FacultyScheduleSection({ facultyId, facultyName, department, fac
       academicYear: new Date().getFullYear().toString(),
       assignedTo: 'FACULTY',
       units: item.units || 3,
+      isOverload: item.isOverload || false,
     };
   }) || [];
 
@@ -247,11 +249,19 @@ export function FacultyScheduleSection({ facultyId, facultyName, department, fac
           {/* Schedule View */}
           {schedules.length > 0 && (
             <div className="space-y-4">
-                {/* View Toggle */}
+                {/* View Toggle and Legend */}
                 <div className="flex justify-between items-center">
-                  <p className="text-sm text-muted-foreground">
-                    {schedules.length} schedule{schedules.length !== 1 ? 's' : ''} found
-                  </p>
+                  <div className="flex items-center gap-4">
+                    <p className="text-sm text-muted-foreground">
+                      {schedules.length} schedule{schedules.length !== 1 ? 's' : ''} found
+                    </p>
+                    {schedules.some(s => s.isOverload) && (
+                      <div className="flex items-center gap-2 text-xs">
+                        <Badge variant="destructive" className="text-xs">OL</Badge>
+                        <span className="text-muted-foreground">= Overload Schedule</span>
+                      </div>
+                    )}
+                  </div>
                   <ScheduleViewToggle view={viewMode} onViewChange={setViewMode} />
                 </div>
 

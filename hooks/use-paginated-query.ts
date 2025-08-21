@@ -22,7 +22,7 @@ export function usePaginatedQuery<T>({
   staleTime = 1000 * 60 * 5, // 5 minutes
 }: UsePaginatedQueryOptions<T>) {
   return useQuery<PaginatedResponse<T>>({
-    queryKey: [...queryKey, JSON.stringify(params)],
+    queryKey: [...queryKey, params],
     queryFn: async () => {
       const queryParams = new URLSearchParams({
         page: params?.page?.toString() || '0',
@@ -31,20 +31,28 @@ export function usePaginatedQuery<T>({
         ...(params?.sortDirection && { sortDirection: params.sortDirection }),
       });
 
+
+      // Add search parameter
+      if (params?.search && params.search.trim()) {
+        queryParams.append('search', params.search.trim());
+      }
+
       // Add filter parameters
       if (params?.filters) {
         Object.entries(params.filters).forEach(([key, value]) => {
           if (Array.isArray(value) && value.length > 0) {
+            // Backend now supports multiple values for filters
             value.forEach(v => {
-              queryParams.append(`filter.${key}`, v);
+              queryParams.append(key, v);
             });
           } else if (value && !Array.isArray(value)) {
-            queryParams.append(`filter.${key}`, value);
+            queryParams.append(key, value);
           }
         });
       }
 
-      const response = await api.get<ApiPaginatedResponse<T>>(`${endpoint}?${queryParams}`);
+      const fullUrl = `${endpoint}?${queryParams}`;
+      const response = await api.get<ApiPaginatedResponse<T>>(fullUrl);
       const data = response.data;
 
       if (data?.success && data?.data) {

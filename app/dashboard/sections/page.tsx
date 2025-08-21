@@ -26,12 +26,13 @@ export default function SectionsPage() {
   );
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(10);
-  const [sortBy, setSortBy] = useState<string>("name");
-  const [sortDirection, setSortDirection] = useState<"ASC" | "DESC">("ASC");
+  const [sortBy, setSortBy] = useState<string>("createdAt");
+  const [sortDirection, setSortDirection] = useState<"ASC" | "DESC">("DESC");
   const [filters, setFilters] = useState<Record<string, string[]>>({});
   const [searchQuery, setSearchQuery] = useState<string>("");
 
   // React Query hooks - using paginated version
+  // Don't send search to backend - we'll handle it client-side
   const {
     data: paginatedData,
     isLoading,
@@ -43,7 +44,7 @@ export default function SectionsPage() {
     sortDirection,
     filters: {
       ...filters,
-      ...(searchQuery && { search: searchQuery }),
+      // Remove search from backend filters to handle it client-side
     },
   });
   const createSectionMutation = useCreateSection();

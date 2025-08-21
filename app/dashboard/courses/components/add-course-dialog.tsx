@@ -5,13 +5,16 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { Loader2, Info } from "lucide-react";
 import type { CourseData } from "../data/schema";
 import { COURSE_TYPES } from "../data/schema";
 import { YearLevelLabels, SemesterLabels } from "@/lib/constants/enums";
 import { useCurriculumList } from "@/app/dashboard/sections/hooks/use-curriculum-list";
 import { useSubjects } from "@/app/dashboard/subjects/hooks/use-subjects";
 import { Autocomplete } from "@/components/ui/autocomplete";
+import { MultiSelect } from "@/components/ui/multi-select";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@/components/ui/badge";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -29,6 +32,7 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
+  FormDescription,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import {
@@ -43,11 +47,17 @@ import { Textarea } from "@/components/ui/textarea";
 // Define the form schema
 const formSchema = z.object({
   curriculumId: z.string().min(1, "Curriculum is required"),
-  subjectId: z.string().min(1, "Subject is required"),
+  // New multiple subjects support
+  subjectIds: z.array(z.string()).min(1, "At least one subject is required"),
   type: z.string().min(1, "Course type is required"),
   yearLevel: z.string().optional(),
   semester: z.string().optional(),
   status: z.enum(["ACTIVE", "INACTIVE"]),
+  // Display calculated totals (read-only)
+  totalLec: z.number().optional(),
+  totalLab: z.number().optional(),
+  totalPrep: z.number().optional(),
+  totalUnits: z.number().optional(),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -74,11 +84,15 @@ export function AddCourseDialog({
     resolver: zodResolver(formSchema),
     defaultValues: {
       curriculumId: "",
-      subjectId: "",
+      subjectIds: [],
       type: "",
       yearLevel: "",
       semester: "",
       status: "ACTIVE",
+      totalLec: 0,
+      totalLab: 0,
+      totalPrep: 0,
+      totalUnits: 0,
     },
   });
 
@@ -88,6 +102,33 @@ export function AddCourseDialog({
       form.reset();
     }
   }, [open, form]);
+
+  // Watch for subject changes and calculate totals
+  const selectedSubjectIds = form.watch("subjectIds");
+  
+  useEffect(() => {
+    if (selectedSubjectIds && selectedSubjectIds.length > 0) {
+      const selectedSubjects = subjects.filter(s => selectedSubjectIds.includes(s.id));
+      
+      // Calculate totals from all selected subjects
+      const totalLec = selectedSubjects.reduce((sum, subject) => sum + (subject.lec || 0), 0);
+      const totalLab = selectedSubjects.reduce((sum, subject) => sum + (subject.lab || 0), 0);
+      const totalPrep = selectedSubjects.reduce((sum, subject) => sum + (subject.prep || 0), 0);
+      const totalUnits = selectedSubjects.reduce((sum, subject) => sum + (subject.units || 0), 0);
+      
+      // Update form with calculated totals
+      form.setValue("totalLec", totalLec);
+      form.setValue("totalLab", totalLab);
+      form.setValue("totalPrep", totalPrep);
+      form.setValue("totalUnits", totalUnits);
+    } else {
+      // Clear fields when no subjects are selected
+      form.setValue("totalLec", 0);
+      form.setValue("totalLab", 0);
+      form.setValue("totalPrep", 0);
+      form.setValue("totalUnits", 0);
+    }
+  }, [selectedSubjectIds, subjects, form]);
 
   // Handle form submission
   function onSubmit(values: FormValues) {
@@ -146,41 +187,160 @@ export function AddCourseDialog({
 
             {/* Course Details Section */}
             <div className="space-y-4">
-              {/* Subject Selection field */}
+              {/* Multiple Subjects Selection field */}
               <FormField
                 control={form.control}
-                name="subjectId"
+                name="subjectIds"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Subject</FormLabel>
+                    <FormLabel>Subjects</FormLabel>
+                    <FormDescription>
+                      Select one or more subjects. The course load will be calculated from all selected subjects.
+                    </FormDescription>
                     <FormControl>
-                      <Autocomplete
-                        options={
-                          subjects?.map(subject => ({
-                            value: subject.id,
-                            label: `${subject.code} - ${subject.name}`,
-                            code: subject.code,
-                            name: subject.name,
-                          })) || []
-                        }
-                        value={field.value}
-                        onValueChange={field.onChange}
-                        placeholder={isLoadingSubjects ? "Loading..." : "Search subject..."}
-                        searchPlaceholder="Type to search subject..."
-                        emptyText="No subject found."
-                        disabled={isLoadingSubjects}
-                        loading={isLoadingSubjects}
-                        renderOption={(option) => (
-                          <div className="flex flex-col">
-                            <span className="font-medium">{option.label}</span>
+                      <div className="space-y-2">
+                        {isLoadingSubjects ? (
+                          <div className="text-sm text-muted-foreground">Loading subjects...</div>
+                        ) : (
+                          <div className="max-h-48 overflow-y-auto border rounded-md p-3 space-y-2">
+                            {subjects?.map((subject) => {
+                              const isChecked = field.value?.includes(subject.id) || false;
+                              return (
+                                <div key={subject.id} className="flex items-start space-x-2">
+                                  <Checkbox
+                                    id={`subject-${subject.id}`}
+                                    checked={isChecked}
+                                    onCheckedChange={(checked) => {
+                                      const currentValues = field.value || [];
+                                      if (checked) {
+                                        field.onChange([...currentValues, subject.id]);
+                                      } else {
+                                        field.onChange(currentValues.filter(id => id !== subject.id));
+                                      }
+                                    }}
+                                  />
+                                  <div className="flex-1">
+                                    <label 
+                                      htmlFor={`subject-${subject.id}`}
+                                      className="text-sm font-medium cursor-pointer"
+                                    >
+                                      {subject.code} - {subject.name}
+                                    </label>
+                                    <div className="text-xs text-muted-foreground">
+                                      {subject.lec || 0} lec, {subject.lab || 0} lab, {subject.prep || 0} prep, {subject.units || 0} units
+                                    </div>
+                                  </div>
+                                </div>
+                              );
+                            })}
                           </div>
                         )}
-                      />
+                        
+                        {/* Display selected subjects */}
+                        {field.value && field.value.length > 0 && (
+                          <div className="flex flex-wrap gap-2 mt-2">
+                            {field.value.map((subjectId) => {
+                              const subject = subjects?.find(s => s.id === subjectId);
+                              return subject ? (
+                                <Badge key={subjectId} variant="secondary" className="text-xs">
+                                  {subject.code}
+                                </Badge>
+                              ) : null;
+                            })}
+                          </div>
+                        )}
+                      </div>
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
+              
+              {/* Display calculated totals when subjects are selected */}
+              {selectedSubjectIds && selectedSubjectIds.length > 0 && (
+                <div className="rounded-lg border p-4 bg-muted/10">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Info className="h-4 w-4 text-muted-foreground" />
+                    <span className="text-sm text-muted-foreground">
+                      Course totals calculated from {selectedSubjectIds.length} selected subject(s):
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-4 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="totalLec"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Total Lecture Hours</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              {...field}
+                              value={field.value || 0}
+                              disabled
+                              className="bg-muted"
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="totalLab"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Total Lab Hours</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              {...field}
+                              value={field.value || 0}
+                              disabled
+                              className="bg-muted"
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="totalPrep"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Total Prep Hours</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              {...field}
+                              value={field.value || 0}
+                              disabled
+                              className="bg-muted"
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="totalUnits"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Total Units</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              {...field}
+                              value={field.value || 0}
+                              disabled
+                              className="bg-muted"
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-4">
                 <FormField
                   control={form.control}

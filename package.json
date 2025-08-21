@@ -3,13 +3,20 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 3001",
+    "dev": "next dev -p 3001 -H 0.0.0.0",
+    "dev:turbo": "next dev -p 3001 -H 0.0.0.0 --turbo",
+    "dev:debug": "NODE_OPTIONS='--inspect' next dev -p 3001 -H 0.0.0.0",
+    "dev:clean": "rm -rf .next && next dev -p 3001 -H 0.0.0.0",
     "build": "next build",
-    "start": "next start -p 3001",
+    "start": "next start -p 3001 -H 0.0.0.0",
     "lint": "next lint",
+    "lint:fix": "next lint --fix",
+    "type-check": "tsc --noEmit",
     "cypress:open": "cypress open",
     "cypress:run": "cypress run",
-    "cypress:install": "cypress install"
+    "cypress:install": "cypress install",
+    "clean": "rm -rf .next node_modules/.cache",
+    "analyze": "ANALYZE=true next build"
   },
   "dependencies": {
     "@headlessui/react": "^2.2.0",

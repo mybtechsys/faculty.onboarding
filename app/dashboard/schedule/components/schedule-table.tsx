@@ -102,6 +102,33 @@ export function ScheduleTable({
 
   const columns: ColumnDef<ScheduleData>[] = [
     {
+      id: "course",
+      header: "Course",
+      cell: ({ row }) => {
+        const schedule = row.original;
+        const isOverload = schedule.isOverload || false;
+        return (
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-medium">
+                {schedule.courseName || schedule.code}
+              </span>
+              {isOverload && (
+                <Badge variant="destructive" className="text-xs">
+                  OL
+                </Badge>
+              )}
+            </div>
+            {schedule.code && schedule.courseName && (
+              <div className="text-xs text-muted-foreground">
+                {schedule.code} • {schedule.units || 0} units
+              </div>
+            )}
+          </div>
+        );
+      },
+    },
+    {
       id: "scheduleTime",
       header: "Schedule",
       cell: ({ row }) => {

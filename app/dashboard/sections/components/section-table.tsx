@@ -37,6 +37,7 @@ import {
 import { ServerPaginatedDataTable } from "@/components/ui/data-table/server-paginated-data-table";
 import { exportToCSV } from "@/lib/utils/export";
 import React from "react";
+import { useSections } from "../hooks/use-sections";
 
 interface SectionTableProps {
   paginatedData?: PaginatedResponse<SectionData>;
@@ -74,14 +75,88 @@ export function SectionTable({
   const [sectionToDelete, setSectionToDelete] = useState<SectionData | null>(
     null
   );
+  const [localSearchQuery, setLocalSearchQuery] = useState(searchQuery || "");
 
   // Fetch curriculum list for mapping IDs to names
   const { data: curriculumList = [] } = useCurriculumList();
+  
+  // Fetch all sections (unfiltered) to get all possible filter values
+  const { data: allSections = [] } = useSections();
 
   // Create a mapping from curriculum ID to curriculum details
   const curriculumMap = new Map(
     curriculumList.map((curriculum) => [curriculum.id, curriculum])
   );
+
+  // Helper function to get curriculum display name
+  const getCurriculumDisplayName = (curriculum: any) => {
+    if (curriculum && typeof curriculum === "object") {
+      const programName = curriculum.program?.name || "";
+      const effectivity = curriculum.effectivity || "";
+      return effectivity ? `${programName} (${effectivity})` : programName;
+    }
+
+    // If curriculum is an ID string, look it up in the curriculum map
+    if (typeof curriculum === "string") {
+      const curriculumData = curriculumMap.get(curriculum);
+      if (curriculumData) {
+        const programName = curriculumData.program?.name || "";
+        const effectivity = curriculumData.effectivity || "";
+        return effectivity ? `${programName} (${effectivity})` : programName;
+      }
+      return curriculum; // Return the ID if not found
+    }
+
+    return curriculum || "-";
+  };
+
+  // Sync local search query with parent
+  React.useEffect(() => {
+    setLocalSearchQuery(searchQuery || "");
+  }, [searchQuery]);
+
+  // Filter data locally to include both section name and curriculum search
+  const filteredData = React.useMemo(() => {
+    if (!paginatedData?.content) {
+      return paginatedData;
+    }
+
+    // If no search query, return all data
+    if (!localSearchQuery || localSearchQuery.trim() === "") {
+      return paginatedData;
+    }
+
+    const query = localSearchQuery.toLowerCase().trim();
+    const filtered = paginatedData.content.filter((section) => {
+      // Check section name
+      if (section.name?.toLowerCase().includes(query)) {
+        return true;
+      }
+      
+      // Check curriculum/program name
+      const curriculumName = getCurriculumDisplayName(section.curriculum).toLowerCase();
+      if (curriculumName.includes(query)) {
+        return true;
+      }
+      
+      // Check academic year
+      if (section.academicYear?.toLowerCase().includes(query)) {
+        return true;
+      }
+      
+      return false;
+    });
+
+    return {
+      ...paginatedData,
+      content: filtered,
+      totalElements: filtered.length,
+      numberOfElements: filtered.length,
+      // Update pagination info for filtered results
+      totalPages: Math.ceil(filtered.length / (paginatedData.size || 10)),
+      empty: filtered.length === 0,
+    };
+  }, [paginatedData, localSearchQuery, getCurriculumDisplayName]);
 
   const handleDeleteClick = (section: SectionData) => {
     setSectionToDelete(section);
@@ -118,28 +193,6 @@ export function SectionTable({
         { key: "status", label: "Status" },
       ]
     );
-  };
-
-  // Helper function to get curriculum display name
-  const getCurriculumDisplayName = (curriculum: any) => {
-    if (curriculum && typeof curriculum === "object") {
-      const programName = curriculum.program?.name || "";
-      const effectivity = curriculum.effectivity || "";
-      return effectivity ? `${programName} (${effectivity})` : programName;
-    }
-
-    // If curriculum is an ID string, look it up in the curriculum map
-    if (typeof curriculum === "string") {
-      const curriculumData = curriculumMap.get(curriculum);
-      if (curriculumData) {
-        const programName = curriculumData.program?.name || "";
-        const effectivity = curriculumData.effectivity || "";
-        return effectivity ? `${programName} (${effectivity})` : programName;
-      }
-      return curriculum; // Return the ID if not found
-    }
-
-    return curriculum || "-";
   };
 
   const columns: ColumnDef<SectionData>[] = [
@@ -235,6 +288,35 @@ export function SectionTable({
       },
     },
     {
+      accessorKey: "createdAt",
+      header: ({ column }) => (
+        <SortableHeader column={column}>Created</SortableHeader>
+      ),
+      cell: ({ row }) => {
+        const createdAt = row.getValue("createdAt") as string;
+        if (!createdAt) return "-";
+        
+        // Format the date to be more readable
+        const date = new Date(createdAt);
+        const formattedDate = date.toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric',
+        });
+        const formattedTime = date.toLocaleTimeString('en-US', {
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+        
+        return (
+          <div className="text-sm">
+            <div>{formattedDate}</div>
+            <div className="text-muted-foreground text-xs">{formattedTime}</div>
+          </div>
+        );
+      },
+    },
+    {
       accessorKey: "status",
       header: "Status",
       cell: ({ row }) => {
@@ -316,42 +398,74 @@ export function SectionTable({
     { label: "Fifth Year", value: "FIFTH_YEAR" },
   ];
 
-  // Get unique academic years from the data
+  // Get unique academic years from all sections (unfiltered)
   const academicYearOptions = React.useMemo(() => {
-    if (!paginatedData?.content) return [];
-    const years = new Set(
-      paginatedData.content
-        .map((section) => section.academicYear)
-        .filter(Boolean)
-    );
+    const years = new Set<string>();
+    
+    // Use all sections (unfiltered) to get complete list of academic years
+    allSections.forEach((section) => {
+      if (section.academicYear) {
+        years.add(section.academicYear);
+      }
+    });
+    
+    // If we don't have all sections yet, also include years from current data
+    if (years.size === 0 && paginatedData?.content) {
+      paginatedData.content.forEach((section) => {
+        if (section.academicYear) {
+          years.add(section.academicYear);
+        }
+      });
+    }
+    
+    // Convert to array, sort, and map to options
     return Array.from(years)
       .sort()
       .map((year) => ({
         label: year,
         value: year,
       }));
-  }, [paginatedData?.content]);
+  }, [allSections, paginatedData?.content]);
 
-  // Get curriculum options from the loaded curriculum list
+  // Get curriculum options from the loaded curriculum list - ensure unique by label
   const curriculumOptions = React.useMemo(() => {
-    return curriculumList.map((curriculum) => ({
-      label: getCurriculumDisplayName(curriculum),
-      value: curriculum.id,
-    }));
-  }, [curriculumList]);
+    // Use a Map to ensure unique options by label (display name)
+    // This prevents duplicate entries with the same display name
+    const uniqueOptionsByLabel = new Map();
+    
+    curriculumList.forEach((curriculum) => {
+      const label = getCurriculumDisplayName(curriculum);
+      const value = curriculum.id;
+      
+      // Only add if we haven't seen this label before
+      // This ensures each program/curriculum appears only once in the filter
+      if (!uniqueOptionsByLabel.has(label)) {
+        uniqueOptionsByLabel.set(label, { label, value });
+      }
+    });
+    
+    // Convert Map values to array and sort alphabetically by label
+    return Array.from(uniqueOptionsByLabel.values()).sort((a, b) => 
+      a.label.localeCompare(b.label)
+    );
+  }, [curriculumList, getCurriculumDisplayName]);
 
   return (
     <>
       <ServerPaginatedDataTable
         columns={columns}
-        data={paginatedData}
+        data={filteredData}
         loading={isLoading}
         onPageChange={onPageChange}
         onPageSizeChange={onPageSizeChange}
         onSortChange={onSortChange}
-        searchKey="name"
-        searchQuery={searchQuery}
-        onSearchChange={onSearchChange}
+        searchKey="section/curriculum"
+        searchQuery={localSearchQuery}
+        onSearchChange={(query) => {
+          setLocalSearchQuery(query);
+          // Don't call backend search - handle everything client-side
+          // This allows us to search through curriculum names properly
+        }}
         filters={filters}
         onFilterChange={onFilterChange}
         filterableColumns={[

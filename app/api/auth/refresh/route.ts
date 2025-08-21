@@ -1,78 +1,63 @@
-import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
+import { NextRequest, NextResponse } from "next/server";
+import backendClient from "@/app/api/utils/backend-client";
+import { withAPIHandler } from "@/app/api/utils/with-api-handler";
 
-const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5050";
-
-export async function POST() {
-  try {
-    const cookieStore = await cookies();
-    const refreshToken = cookieStore.get("refresh-token")?.value;
-
-    if (!refreshToken) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "No refresh token found",
-        },
-        { status: 401 }
-      );
-    }
-
-    // Forward request to Spring Boot backend
-    const response = await fetch(`${BACKEND_URL}/api/v1/auth/refresh`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${refreshToken}`,
-      },
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      // Clear invalid tokens
-      cookieStore.delete("access-token");
-      cookieStore.delete("refresh-token");
-
-      return NextResponse.json(data, { status: response.status });
-    }
-
-    // Extract new tokens from response
-    const { accessToken, refreshToken: newRefreshToken } = data.data;
-
-    // Update access token cookie
-    cookieStore.set("access-token", accessToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 60 * 60 * 24, // 24 hours
-      path: "/",
-    });
-
-    // Update refresh token if provided
-    if (newRefreshToken) {
-      cookieStore.set("refresh-token", newRefreshToken, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        maxAge: 60 * 60 * 24 * 7, // 7 days
-        path: "/",
-      });
-    }
-
-    // Return success without exposing tokens
-    return NextResponse.json({
-      success: true,
-      message: "Token refreshed successfully",
-    });
-  } catch (error) {
-    console.error("Token refresh error:", error);
+export const POST = withAPIHandler(async (req: NextRequest) => {
+  // Get refresh token from request body
+  const body = await req.json();
+  
+  if (!body.refreshToken) {
     return NextResponse.json(
       {
         success: false,
-        error: "Failed to refresh token",
-        message: error instanceof Error ? error.message : "Unknown error",
+        error: "Refresh token is required",
       },
-      { status: 500 }
+      { status: 400 }
     );
   }
-}
+  
+  // Call backend refresh endpoint
+  const response = await backendClient.post("/api/v1/auth/refresh", {
+    refreshToken: body.refreshToken
+  });
+  
+  // Extract new tokens from response
+  const { accessToken, refreshToken, expiresIn, refreshExpiresIn } = response.data?.data || response.data;
+  
+  // Create response with updated cookies
+  const res = NextResponse.json({
+    success: true,
+    data: {
+      accessToken,
+      refreshToken,
+      tokenType: "Bearer",
+      expiresIn,
+      refreshExpiresIn
+    },
+    message: "Token refreshed successfully"
+  });
+  
+  // Set new access token cookie
+  if (accessToken) {
+    res.cookies.set("access-token", accessToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: expiresIn || 900, // Use backend expiry or 15 minutes default
+      path: "/"
+    });
+  }
+  
+  // Set new refresh token cookie (rotated)
+  if (refreshToken) {
+    res.cookies.set("refresh-token", refreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: refreshExpiresIn || 604800, // Use backend expiry or 7 days default
+      path: "/"
+    });
+  }
+  
+  return res;
+});

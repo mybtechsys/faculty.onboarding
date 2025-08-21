@@ -69,18 +69,22 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   const pathname = usePathname();
   const { user } = useAuthStore();
   const { data: profile } = useProfile();
-  const [documentTitle, setDocumentTitle] = React.useState(
-    typeof document !== "undefined" ? document.title : ""
-  );
+  const [documentTitle, setDocumentTitle] = React.useState("");
 
   // Watch for document title changes
   React.useEffect(() => {
-    const observer = new MutationObserver(() => {
-      setDocumentTitle(document.title);
-    });
-
-    if (typeof document !== "undefined") {
-      observer.observe(document.querySelector("title") as Node, {
+    // Set initial title
+    setDocumentTitle(document.title || "");
+    
+    const handleTitleChange = () => {
+      setDocumentTitle(document.title || "");
+    };
+    
+    const observer = new MutationObserver(handleTitleChange);
+    const titleElement = document.querySelector("title");
+    
+    if (titleElement) {
+      observer.observe(titleElement, {
         subtree: true,
         characterData: true,
         childList: true,
@@ -429,12 +433,12 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       <SidebarInset>
         <header className="sticky top-0 z-40 bg-background">
           {/* First layer: User info, search, and settings */}
-          <div className="flex h-16 items-center border-b px-4 gap-4">
+          <div className="flex h-16 items-center border-b px-4 gap-2 sm:gap-4">
             <SidebarTrigger className="-ml-1" />
             <div className="h-5 w-px bg-border" />
 
             {/* Search Input */}
-            <div className="flex-1 max-w-md">
+            <div className="flex-1 max-w-md hidden sm:block">
               <div className="relative">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
@@ -444,11 +448,20 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                 />
               </div>
             </div>
+            
+            {/* Mobile Search Button */}
+            <div className="sm:hidden">
+              <button className="flex items-center justify-center w-9 h-9 rounded-md hover:bg-accent hover:text-accent-foreground">
+                <Search className="h-4 w-4" />
+                <span className="sr-only">Search</span>
+              </button>
+            </div>
 
             {/* User Info and Logout */}
             {user && (
-              <div className="flex items-center gap-4 ml-auto">
-                <div className="flex items-center gap-4 text-sm text-muted-foreground">
+              <div className="flex items-center gap-2 ml-auto">
+                {/* Desktop User Info */}
+                <div className="hidden lg:flex items-center gap-4 text-sm text-muted-foreground">
                   {profile?.position && (
                     <div className="flex items-center gap-1.5">
                       <UserCheck className="h-4 w-4" />
@@ -472,30 +485,71 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                     </div>
                   )}
                 </div>
-                <div className="h-5 w-px bg-border" />
+                
+                {/* Mobile User Info - Dropdown */}
+                <div className="lg:hidden">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+                        <UserCheck className="h-4 w-4" />
+                        <span className="sr-only">User info</span>
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-64">
+                      {profile?.position && (
+                        <div className="px-3 py-2">
+                          <div className="flex items-center gap-2">
+                            <UserCheck className="h-4 w-4" />
+                            <span className="text-sm">{profile.position}</span>
+                          </div>
+                        </div>
+                      )}
+                      {profile?.institute && (
+                        <div className="px-3 py-2">
+                          <div className="flex items-center gap-2">
+                            <Building className="h-4 w-4" />
+                            <span className="text-sm">{profile.institute}</span>
+                          </div>
+                        </div>
+                      )}
+                      {!profile?.position && !profile?.institute && (
+                        <div className="px-3 py-2">
+                          <div className="flex items-center gap-2">
+                            <User className="h-4 w-4" />
+                            <span className="text-sm">{user.role || "Member"}</span>
+                          </div>
+                        </div>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+                
+                <div className="h-5 w-px bg-border hidden sm:block" />
                 <LogoutButton
                   variant="ghost"
                   size="sm"
                   className="text-destructive hover:text-white hover:bg-destructive border-destructive"
                   showIcon={true}
-                  showText={true}
+                  showText={false}
                 />
               </div>
             )}
           </div>
 
           {/* Second layer: Breadcrumb */}
-          <div className="flex h-10 items-center border-b px-4">
+          <div className="flex h-10 items-center border-b px-4 overflow-hidden">
             <Breadcrumb>
-              <BreadcrumbList>
+              <BreadcrumbList className="flex-nowrap">
                 {generateBreadcrumbs().map((item, index) => (
                   <React.Fragment key={item.href}>
-                    {index > 0 && <BreadcrumbSeparator />}
-                    <BreadcrumbItem>
+                    {index > 0 && <BreadcrumbSeparator className="hidden sm:block" />}
+                    <BreadcrumbItem className={index === 0 ? "hidden sm:block" : ""}>
                       {item.isLast ? (
-                        <BreadcrumbPage>{item.label}</BreadcrumbPage>
+                        <BreadcrumbPage className="truncate max-w-[200px] sm:max-w-none">
+                          {item.label}
+                        </BreadcrumbPage>
                       ) : (
-                        <BreadcrumbLink href={item.href}>
+                        <BreadcrumbLink href={item.href} className="truncate max-w-[120px] sm:max-w-none">
                           {item.label}
                         </BreadcrumbLink>
                       )}

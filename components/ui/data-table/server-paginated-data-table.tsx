@@ -10,7 +10,7 @@ import {
   getCoreRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { Search } from "lucide-react";
+import { Search, ArrowUpDown, ArrowUp, ArrowDown, Download } from "lucide-react";
 
 import {
   Table,
@@ -21,6 +21,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { DataTablePagination } from "./data-table-pagination";
 import { DataTableViewOptions } from "./data-table-view-options";
 import { DataTableFacetedFilter } from "./data-table-faceted-filter";
@@ -48,6 +55,7 @@ interface ServerPaginatedDataTableProps<TData, TValue> {
   onFilterChange?: (filters: Record<string, string[]>) => void;
   searchQuery?: string;
   onSearchChange?: (query: string) => void;
+  onExport?: (data: TData[]) => void;
 }
 
 export function ServerPaginatedDataTable<TData, TValue>({
@@ -63,8 +71,11 @@ export function ServerPaginatedDataTable<TData, TValue>({
   onFilterChange,
   searchQuery = "",
   onSearchChange,
+  onExport,
 }: ServerPaginatedDataTableProps<TData, TValue>) {
-  const [sorting, setSorting] = React.useState<SortingState>([]);
+  const [sorting, setSorting] = React.useState<SortingState>([
+    { id: "createdAt", desc: true } // Default to newest first
+  ]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
     []
   );
@@ -93,6 +104,18 @@ export function ServerPaginatedDataTable<TData, TValue>({
       onSortChange(id, desc ? "DESC" : "ASC");
     }
   }, [sorting, onSortChange]);
+
+  // Set initial visibility to hide filter-only columns (only on mount)
+  React.useEffect(() => {
+    const visibility: VisibilityState = {};
+    columns.forEach(column => {
+      const meta = column.meta as any;
+      if (meta?.isFilterOnly && 'id' in column) {
+        visibility[column.id as string] = false;
+      }
+    });
+    setColumnVisibility(visibility);
+  }, []); // Empty dependency array - only run on mount
 
   const table = useReactTable({
     data: data?.content || [],
@@ -153,7 +176,57 @@ export function ServerPaginatedDataTable<TData, TValue>({
             );
           })}
         </div>
-        <DataTableViewOptions table={table} />
+        <div className="flex items-center space-x-2">
+          {onExport && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8"
+              onClick={() => onExport(data?.content || [])}
+              disabled={!data?.content || data.content.length === 0}
+            >
+              <Download className="mr-2 h-4 w-4" />
+              Export
+            </Button>
+          )}
+          {onSortChange && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" className="h-8">
+                  {sorting.length > 0 ? (
+                    sorting[0].desc ? (
+                      <ArrowDown className="mr-2 h-4 w-4" />
+                    ) : (
+                      <ArrowUp className="mr-2 h-4 w-4" />
+                    )
+                  ) : (
+                    <ArrowUpDown className="mr-2 h-4 w-4" />
+                  )}
+                  Sort
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  onClick={() => {
+                    setSorting([{ id: "createdAt", desc: true }]);
+                  }}
+                >
+                  <ArrowDown className="mr-2 h-4 w-4" />
+                  Newest First
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => {
+                    setSorting([{ id: "createdAt", desc: false }]);
+                  }}
+                >
+                  <ArrowUp className="mr-2 h-4 w-4" />
+                  Oldest First
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+          <DataTableViewOptions table={table} />
+        </div>
       </div>
       <div className="rounded-md border">
         <Table>

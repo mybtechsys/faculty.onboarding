@@ -125,7 +125,7 @@ export function AddFacultyDialog({
     if (!open) {
       form.reset();
     }
-  }, [open, form]);
+  }, [open]); // Remove form from dependencies to prevent infinite loop
 
   // Handle form submission
   function onSubmit(values: FormValues) {

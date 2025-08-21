@@ -229,6 +229,7 @@ export function ScheduleTableGrid({
   ) => {
     const duration = getScheduleDuration(schedule);
     const colorClass = getScheduleColor(schedule);
+    const isOverload = schedule.isOverload || false;
 
     const scheduleWidth = totalInCell > 1 ? `${100 / totalInCell}%` : "100%";
     const leftPosition =
@@ -238,9 +239,9 @@ export function ScheduleTableGrid({
       <div
         key={schedule.id}
         className={cn(
-          "absolute inset-0 p-2 rounded border cursor-pointer transition-all",
+          "absolute inset-0 p-2 rounded border cursor-pointer transition-all overflow-auto",
           "hover:shadow-md hover:z-10",
-          colorClass,
+          isOverload ? "border-2 border-orange-500 bg-orange-100" : colorClass,
           hoveredSchedule === schedule.id && "ring-2 ring-primary shadow-lg",
           selection.isDragging && "pointer-events-none"
         )}
@@ -261,13 +262,19 @@ export function ScheduleTableGrid({
           }
         }}
       >
-        <div className="flex flex-col h-full">
+        <div className="flex flex-col h-full relative">
+          {/* Overload Badge */}
+          {isOverload && (
+            <div className="absolute -top-1 -right-1 bg-orange-500 text-white text-xs font-bold px-1.5 py-0.5 rounded-full z-20">
+              OL
+            </div>
+          )}
           <div className="flex-1 min-w-0 space-y-1">
-            <div className="text-base font-bold truncate">
+            <div className="text-base font-bold break-words">
               {schedule.courseName || schedule.code}
             </div>
             {schedule.code && schedule.courseName && (
-              <div className="text-sm font-semibold opacity-90 truncate">
+              <div className="text-sm font-semibold opacity-90 break-words">
                 {schedule.code}
               </div>
             )}
@@ -297,12 +304,12 @@ export function ScheduleTableGrid({
               </div>
             )}
             {duration > 1 && schedule.facultyName && (
-              <div className="text-sm font-medium opacity-85 truncate">
+              <div className="text-sm font-medium opacity-85 break-words">
                 👨‍🏫 {schedule.facultyName}
               </div>
             )}
             {duration > 1 && schedule.roomName && (
-              <div className="text-sm font-medium opacity-85 truncate">
+              <div className="text-sm font-medium opacity-85 break-words">
                 📍 {schedule.roomName}
               </div>
             )}

@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import type { ProgramData } from "../data/schema";
 import { useProgramDirectors } from "../hooks/use-program-directors";
+import { usePrograms } from "../hooks/use-programs";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -72,6 +73,9 @@ export function ProgramTable({
 
   // Fetch program directors to resolve focal person IDs to names
   const { data: programDirectors } = useProgramDirectors();
+  
+  // Fetch all programs for filter options (not paginated)
+  const { data: allPrograms } = usePrograms();
 
   // Helper function to get faculty name by ID
   const getFacultyNameById = (facultyId: string): string => {
@@ -205,46 +209,46 @@ export function ProgramTable({
   ];
 
   const statusOptions = [
-    { label: "Active", value: "active" },
-    { label: "Inactive", value: "inactive" },
-  ];
+    { label: "Active", value: "ACTIVE" },
+    { label: "Inactive", value: "INACTIVE" },
+  ].sort((a, b) => a.label.localeCompare(b.label));
 
-  // Generate filter options from the current page data
+  // Generate filter options from ALL programs data (not just current page)
   const officeOptions = React.useMemo(() => {
-    if (!paginatedData?.content) return [];
+    if (!allPrograms) return [];
     const offices = new Set<string>();
-    paginatedData.content.forEach((program) => {
+    allPrograms.forEach((program) => {
       if (program.institute?.shortName) {
         offices.add(program.institute.shortName);
       }
     });
     return Array.from(offices)
-      .sort()
+      .sort((a, b) => a.localeCompare(b))
       .map((office) => ({
         label: office,
         value: office,
         icon: Building2Icon,
       }));
-  }, [paginatedData?.content]);
+  }, [allPrograms]);
 
   const focalPersonOptions = React.useMemo(() => {
-    if (!paginatedData?.content || !programDirectors) return [];
-    const focalPersons = new Set<string>();
-    paginatedData.content.forEach((program) => {
+    if (!allPrograms || !programDirectors) return [];
+    const focalPersons = new Map<string, string>(); // Map of ID to Name
+    allPrograms.forEach((program) => {
       if (program.focalPerson) {
         const facultyName = getFacultyNameById(program.focalPerson);
         if (facultyName !== "-") {
-          focalPersons.add(facultyName);
+          focalPersons.set(program.focalPerson, facultyName);
         }
       }
     });
-    return Array.from(focalPersons)
-      .sort()
-      .map((person) => ({
-        label: person,
-        value: person,
+    return Array.from(focalPersons.entries())
+      .sort((a, b) => a[1].localeCompare(b[1])) // Sort by name
+      .map(([id, name]) => ({
+        label: name,
+        value: id, // Use ID as value for filtering
       }));
-  }, [paginatedData?.content, programDirectors]);
+  }, [allPrograms, programDirectors]);
 
   const filterableColumns = [
     {

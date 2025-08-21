@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Extract tokens from response
-    const { accessToken, refreshToken, user } = data.data;
+    const { accessToken, refreshToken, user, expiresIn = 900 } = data.data;
 
     // Set cookies for tokens
     const cookieStore = await cookies();
@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
-      maxAge: 60 * 60 * 24, // 24 hours
+      maxAge: expiresIn, // Use backend-provided expiry
       path: "/",
     });
 
@@ -80,12 +80,15 @@ export async function POST(request: NextRequest) {
       path: "/",
     });
 
-    // Return user data without tokens (tokens are in httpOnly cookies)
+    // Return user data with token info (actual tokens are in httpOnly cookies)
     return NextResponse.json({
       success: true,
       data: {
         user,
         tokenType: "Bearer",
+        accessToken, // Include for client-side token manager
+        refreshToken, // Include for client-side token manager
+        expiresIn,
       },
       message: data.message,
     });

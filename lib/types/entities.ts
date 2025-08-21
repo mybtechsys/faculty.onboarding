@@ -235,7 +235,21 @@ export interface Course extends BaseEntity {
   yearLevel?: string;
   semester?: string;
   curriculumId?: string;
+  
+  // Legacy single subject support (backward compatibility)
   subjectId?: string;
+  subject?: Subject;
+  
+  // New multiple subjects support
+  subjectIds?: string[];
+  subjects?: Subject[];
+  
+  // Calculated totals from all subjects
+  totalLec?: number;
+  totalLab?: number;
+  totalPrep?: number;
+  totalUnits?: number;
+  
   // Legacy fields for backward compatibility
   facultyId?: string;
   sectionId?: string;

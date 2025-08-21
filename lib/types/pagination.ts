@@ -4,6 +4,7 @@ export interface PaginationParams {
   sortBy?: string;
   sortDirection?: 'ASC' | 'DESC';
   filters?: Record<string, string | string[]>;
+  search?: string;
 }
 
 export interface PaginatedResponse<T> {

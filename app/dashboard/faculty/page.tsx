@@ -1,9 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Plus, Calendar } from "lucide-react";
+import { useState, useMemo, useCallback } from "react";
+import { Plus } from "lucide-react";
 import { toast } from "sonner";
-import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { FacultyTable } from "./components/faculty-table";
@@ -28,13 +27,32 @@ export default function FacultyPage() {
   const [paginationParams, setPaginationParams] = useState<PaginationParams>({
     page: 0,
     size: 10,
-    sortBy: "name",
-    sortDirection: "ASC",
+    sortBy: "createdAt",
+    sortDirection: "DESC",
   });
-  const router = useRouter();
+
+  // Filter state
+  const [filters, setFilters] = useState<Record<string, string[]>>({});
+  const [searchQuery, setSearchQuery] = useState<string>("");
+
+  // Memoize the query parameters to prevent infinite loops
+  const queryParams = useMemo(
+    () => ({
+      ...paginationParams,
+      filters: {
+        ...filters,
+        ...(searchQuery && { search: searchQuery }),
+      },
+    }),
+    [paginationParams, filters, searchQuery]
+  );
 
   // React Query hooks
-  const { data: paginatedData, isLoading, error } = useFacultiesPaginated(paginationParams);
+  const {
+    data: paginatedData,
+    isLoading,
+    error,
+  } = useFacultiesPaginated(queryParams);
   const faculties = paginatedData?.content || [];
   const totalElements = paginatedData?.totalElements || 0;
   const totalPages = paginatedData?.totalPages || 0;
@@ -43,20 +61,50 @@ export default function FacultyPage() {
   const deleteFacultyMutation = useDeleteFaculty();
   const toggleStatusMutation = useToggleFacultyStatus();
 
-  // Handle error
-  useEffect(() => {
-    if (error) {
-      // Use setTimeout to ensure toast is called outside of render
-      setTimeout(() => {
-        toast.error("Failed to fetch faculty members");
-      }, 0);
-    }
-  }, [error]);
+  // Pagination handlers - using useCallback to prevent recreating functions
+  const handlePageChange = useCallback((page: number) => {
+    setPaginationParams((prev) => ({ ...prev, page }));
+  }, []);
+
+  const handlePageSizeChange = useCallback((size: number) => {
+    setPaginationParams((prev) => ({ ...prev, size, page: 0 }));
+  }, []);
+
+  const handleSortChange = useCallback((sortBy: string, sortDirection: "ASC" | "DESC") => {
+    setPaginationParams((prev) => ({
+      ...prev,
+      sortBy,
+      sortDirection,
+      page: 0,
+    }));
+  }, []);
+
+  // Filter handlers - using useCallback to prevent recreating functions
+  const handleFilterChange = useCallback((newFilters: Record<string, string[]>) => {
+    setFilters(newFilters);
+    setPaginationParams((prev) => ({ ...prev, page: 0 })); // Reset to first page when filtering
+  }, []);
+
+  const handleSearchChange = useCallback((query: string) => {
+    setSearchQuery(query);
+    setPaginationParams((prev) => ({ ...prev, page: 0 })); // Reset to first page when searching
+  }, []);
+
+  // Memoize pagination object to prevent infinite re-renders
+  const paginationProps = useMemo(
+    () => ({
+      currentPage: paginationParams.page,
+      totalPages: totalPages,
+      totalElements: totalElements,
+      pageSize: paginationParams.size,
+      onPageChange: handlePageChange,
+      onPageSizeChange: handlePageSizeChange,
+    }),
+    [paginationParams.page, paginationParams.size, totalPages, totalElements, handlePageChange, handlePageSizeChange]
+  );
 
   // Function to add a new faculty
-  const handleAddFaculty = async (
-    faculty: CreateFacultyRequest
-  ) => {
+  const handleAddFaculty = async (faculty: CreateFacultyRequest) => {
     try {
       await createFacultyMutation.mutateAsync(faculty);
       setIsAddDialogOpen(false);
@@ -88,9 +136,13 @@ export default function FacultyPage() {
   };
 
   // Function to toggle faculty status
-  const handleToggleStatus = (id: string) => {
-    // StatusSwitch component handles the mutation and toasts
-    toggleStatusMutation.mutate(id);
+  const handleToggleStatus = async (id: string) => {
+    try {
+      await toggleStatusMutation.mutateAsync(id);
+    } catch (error) {
+      // Error is already handled by the mutation hook
+      console.error("Failed to toggle status:", error);
+    }
   };
 
   // Function to open edit dialog
@@ -113,23 +165,7 @@ export default function FacultyPage() {
 
   // Function to view faculty details
   const handleView = (faculty: FacultyData) => {
-    // Use setTimeout to ensure toast is called outside of render
-    setTimeout(() => {
-      toast.info(`Viewing ${faculty.name} details`);
-    }, 0);
-  };
-
-  // Pagination handlers
-  const handlePageChange = (page: number) => {
-    setPaginationParams((prev) => ({ ...prev, page }));
-  };
-
-  const handlePageSizeChange = (size: number) => {
-    setPaginationParams((prev) => ({ ...prev, size, page: 0 }));
-  };
-
-  const handleSortChange = (sortBy: string, sortDirection: "ASC" | "DESC") => {
-    setPaginationParams((prev) => ({ ...prev, sortBy, sortDirection, page: 0 }));
+    console.log(`Viewing ${faculty.name} details`);
   };
 
   return (
@@ -144,37 +180,26 @@ export default function FacultyPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button 
-            variant="outline"
-            onClick={() => router.push('/dashboard/faculty/1/schedule')}
-          >
-            <Calendar className="mr-2 h-4 w-4" />
-            View Schedule
-          </Button>
           <Button onClick={() => setIsAddDialogOpen(true)}>
             <Plus className="mr-2 h-4 w-4" />
             Add Faculty
           </Button>
         </div>
       </div>
-
+      
       <FacultyTable
         faculties={faculties}
         onView={handleView}
         onEdit={handleEdit}
         onToggleStatus={handleToggleStatus}
-        toggleStatusMutation={toggleStatusMutation}
         onDelete={handleDeleteFaculty}
         isLoading={isLoading}
-        pagination={{
-          currentPage: paginationParams.page,
-          totalPages: totalPages,
-          totalElements: totalElements,
-          pageSize: paginationParams.size,
-          onPageChange: handlePageChange,
-          onPageSizeChange: handlePageSizeChange,
-        }}
+        pagination={paginationProps}
         onSortChange={handleSortChange}
+        filters={filters}
+        onFilterChange={handleFilterChange}
+        searchQuery={searchQuery}
+        onSearchChange={handleSearchChange}
       />
 
       <AddFacultyDialog

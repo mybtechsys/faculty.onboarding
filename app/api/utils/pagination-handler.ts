@@ -17,12 +17,13 @@ export function extractPaginationParams(req: NextRequest): string {
   if (sortBy) params.append('sortBy', sortBy);
   if (sortDirection) params.append('sortDirection', sortDirection);
   
-  // Extract filter parameters (all params that start with 'filter.')
-  // Strip the 'filter.' prefix when sending to backend
+  // Debug logging
+  console.log('API Route - Pagination params:', { page, size, sortBy, sortDirection });
+  // Add all other parameters (filters, search, etc.)
+  // Skip pagination params that were already handled
   searchParams.forEach((value, key) => {
-    if (key.startsWith('filter.')) {
-      const filterKey = key.replace('filter.', '');
-      params.append(filterKey, value);
+    if (!['page', 'size', 'sortBy', 'sortDirection'].includes(key)) {
+      params.append(key, value);
     }
   });
   

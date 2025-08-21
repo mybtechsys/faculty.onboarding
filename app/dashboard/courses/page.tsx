@@ -1,9 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Plus, Calendar } from "lucide-react";
+import { Plus } from "lucide-react";
 import { toast } from "sonner";
-import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { CourseTable } from "./components/course-table";
@@ -26,7 +25,8 @@ export default function CoursesPage() {
   const [isSummaryDialogOpen, setIsSummaryDialogOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(0);
   const [pageSize, setPageSize] = useState(10);
-  const router = useRouter();
+  const [filters, setFilters] = useState<Record<string, string[]>>({});
+  const [searchQuery, setSearchQuery] = useState<string>("");
 
   // React Query hooks
   const { 
@@ -36,6 +36,10 @@ export default function CoursesPage() {
   } = useCoursesPaginated({
     page: currentPage,
     size: pageSize,
+    filters: {
+      ...filters,
+      ...(searchQuery && { search: searchQuery }),
+    },
   });
   const createCourseMutation = useCreateCourse();
   const updateCourseMutation = useUpdateCourse();
@@ -150,14 +154,6 @@ export default function CoursesPage() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button
-            variant="outline"
-            onClick={() => router.push("/dashboard/courses/CS101/schedule")}
-          >
-            <Calendar className="mr-2 h-4 w-4" />
-            View Schedule
-          </Button>
-         
           <Button onClick={() => setIsAddDialogOpen(true)}>
             <Plus className="mr-2 h-4 w-4" />
             Add Course
@@ -177,6 +173,10 @@ export default function CoursesPage() {
           setSelectedCourse(course);
           setIsSummaryDialogOpen(true);
         }}
+        filters={filters}
+        onFilterChange={setFilters}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
       />
 
       <AddCourseDialog

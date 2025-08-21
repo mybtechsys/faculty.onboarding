@@ -145,7 +145,8 @@ export function CurriculumTable({
         );
       },
       filterFn: (row, id, value) => {
-        return value.includes(row.getValue(id));
+        const status = row.getValue(id) as string;
+        return value.includes(status?.toUpperCase());
       },
     },
     {
@@ -182,8 +183,8 @@ export function CurriculumTable({
   ];
 
   const statusOptions = [
-    { label: "Active", value: "active" },
-    { label: "Inactive", value: "inactive" },
+    { label: "Active", value: "ACTIVE" },
+    { label: "Inactive", value: "INACTIVE" },
   ];
 
   return (

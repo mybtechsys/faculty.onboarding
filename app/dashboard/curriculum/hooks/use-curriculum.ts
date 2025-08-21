@@ -20,7 +20,7 @@ export function useCurriculum() {
       if (data && data.data && Array.isArray(data.data.content)) {
         return data.data.content.map((curriculum: any) => ({
           ...curriculum,
-          status: curriculum.status?.toLowerCase() || "inactive",
+          status: curriculum.status?.toUpperCase() || "INACTIVE",
         }));
       }
 
@@ -28,7 +28,7 @@ export function useCurriculum() {
       if (Array.isArray(data)) {
         return data.map((curriculum: any) => ({
           ...curriculum,
-          status: curriculum.status?.toLowerCase() || "inactive",
+          status: curriculum.status?.toUpperCase() || "INACTIVE",
         }));
       }
 
@@ -144,7 +144,7 @@ export function useCurriculumPaginated(params?: PaginationParams) {
     params,
     transformData: (curriculum: any) => ({
       ...curriculum,
-      status: curriculum.status?.toLowerCase() || "inactive",
+      status: curriculum.status?.toUpperCase() || "INACTIVE",
     }),
   });
 }

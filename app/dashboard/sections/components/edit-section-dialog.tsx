@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { useEffect } from "react";
+import React, { useEffect } from "react";
 import { Loader2 } from "lucide-react";
 import type {
   SectionData,
@@ -89,6 +89,32 @@ export function EditSectionDialog({
   // Fetch curriculum list
   const { data: curriculumList, isLoading: isLoadingCurriculum } =
     useCurriculumList();
+  
+  // Remove duplicate curricula based on display label
+  const uniqueCurriculumOptions = React.useMemo(() => {
+    if (!curriculumList) return [];
+    
+    const seen = new Map();
+    return curriculumList
+      .map(curriculum => {
+        const label = `${curriculum.program.name} - ${curriculum.effectivity}`;
+        const option = {
+          value: curriculum.id,
+          label,
+          program: curriculum.program.name,
+          effectivity: curriculum.effectivity,
+        };
+        
+        // Only keep the first occurrence of each unique label
+        if (!seen.has(label)) {
+          seen.set(label, option);
+          return option;
+        }
+        return null;
+      })
+      .filter(Boolean)
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, [curriculumList]);
 
   // Initialize the form
   const form = useForm<FormValues>({
@@ -141,14 +167,7 @@ export function EditSectionDialog({
                   <FormLabel>Curriculum</FormLabel>
                   <FormControl>
                     <Autocomplete
-                      options={
-                        curriculumList?.map((curriculum) => ({
-                          value: curriculum.id,
-                          label: `${curriculum.program.name} - ${curriculum.effectivity}`,
-                          program: curriculum.program.name,
-                          effectivity: curriculum.effectivity,
-                        })) || []
-                      }
+                      options={uniqueCurriculumOptions}
                       value={field.value}
                       onValueChange={field.onChange}
                       placeholder={
@@ -203,65 +222,63 @@ export function EditSectionDialog({
               )}
             />
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="semester"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Semester</FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select semester" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="FIRST_SEMESTER">
-                          First Semester
-                        </SelectItem>
-                        <SelectItem value="SECOND_SEMESTER">
-                          Second Semester
-                        </SelectItem>
-                        <SelectItem value="SUMMER">Summer</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+            <FormField
+              control={form.control}
+              name="semester"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Semester</FormLabel>
+                  <Select
+                    onValueChange={field.onChange}
+                    defaultValue={field.value}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select semester" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="FIRST_SEMESTER">
+                        First Semester
+                      </SelectItem>
+                      <SelectItem value="SECOND_SEMESTER">
+                        Second Semester
+                      </SelectItem>
+                      <SelectItem value="SUMMER">Summer</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-              <FormField
-                control={form.control}
-                name="yearLevel"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Year Level</FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select year level" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="FIRST_YEAR">First Year</SelectItem>
-                        <SelectItem value="SECOND_YEAR">Second Year</SelectItem>
-                        <SelectItem value="THIRD_YEAR">Third Year</SelectItem>
-                        <SelectItem value="FOURTH_YEAR">Fourth Year</SelectItem>
-                        <SelectItem value="FIFTH_YEAR">Fifth Year</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
+            <FormField
+              control={form.control}
+              name="yearLevel"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Year Level</FormLabel>
+                  <Select
+                    onValueChange={field.onChange}
+                    defaultValue={field.value}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select year level" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="FIRST_YEAR">First Year</SelectItem>
+                      <SelectItem value="SECOND_YEAR">Second Year</SelectItem>
+                      <SelectItem value="THIRD_YEAR">Third Year</SelectItem>
+                      <SelectItem value="FOURTH_YEAR">Fourth Year</SelectItem>
+                      <SelectItem value="FIFTH_YEAR">Fifth Year</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
             <FormField
               control={form.control}

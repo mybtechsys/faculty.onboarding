@@ -2,23 +2,13 @@
 
 import { useFacultyById } from "../hooks/use-faculty";
 import { FacultyScheduleSection } from "./components/faculty-schedule-section";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Progress } from "@/components/ui/progress";
 import {
   AlertCircle,
-  User,
   Mail,
-  Building,
-  Phone,
-  Calendar,
-  Award,
   FileQuestion,
   Home,
   ArrowLeft,
@@ -27,6 +17,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { getMaxRegularUnits, getLoadStatusMessage } from "@/lib/utils/faculty-load";
 
 interface FacultyDetailClientProps {
   facultyId: string;
@@ -45,11 +36,36 @@ export default function FacultyDetailClient({
   if (facultyLoading) {
     return (
       <div className="space-y-6">
-        <Skeleton className="h-8 w-64" />
-        <div className="grid gap-4 md:grid-cols-2">
-          <Skeleton className="h-48" />
-          <Skeleton className="h-48" />
-        </div>
+        {/* Concise Faculty Info Skeleton */}
+        <Card className="overflow-hidden">
+          <div className="bg-gradient-to-r from-primary/5 to-primary/10 px-6 py-4">
+            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+              <div className="flex-1">
+                <div className="flex items-center gap-3">
+                  <Skeleton className="h-8 w-48" />
+                  <Skeleton className="h-5 w-16" />
+                </div>
+                <div className="flex items-center gap-4 mt-2">
+                  <Skeleton className="h-4 w-32" />
+                  <Skeleton className="h-4 w-40" />
+                  <Skeleton className="h-4 w-20" />
+                </div>
+              </div>
+              <div className="flex items-center gap-6">
+                <div>
+                  <Skeleton className="h-8 w-16" />
+                  <Skeleton className="h-3 w-20 mt-1" />
+                </div>
+              </div>
+            </div>
+            <div className="mt-4">
+              <Skeleton className="h-2 w-full" />
+              <Skeleton className="h-3 w-32 mt-1" />
+            </div>
+          </div>
+        </Card>
+        
+        {/* Schedule Section Skeleton */}
         <Skeleton className="h-96" />
       </div>
     );
@@ -120,48 +136,70 @@ export default function FacultyDetailClient({
     notFound();
   }
 
+  const currentUnits = faculty.currentLoadUnits || 0;
+  const maxRegularUnits = faculty.maxRegularUnits || getMaxRegularUnits(faculty.type || "FULL_TIME");
+  const overloadUnits = faculty.overloadUnits || 0;
+  const loadPercentage = (currentUnits / maxRegularUnits) * 100;
+  const isOverloaded = faculty.isOverloaded || currentUnits > maxRegularUnits;
+
   return (
     <div className="space-y-6">
-      {/* Faculty Information Card */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle className="text-2xl font-semibold">{faculty.name}</CardTitle>
-              {faculty.designation && (
-                <CardDescription className="mt-1">
-                  {faculty.designation}
-                  {faculty.department && ` • ${faculty.department}`}
-                </CardDescription>
+      {/* Concise Faculty Info with Teaching Load */}
+      <Card className="overflow-hidden">
+        <div className="bg-gradient-to-r from-primary/5 to-primary/10 px-6 py-4">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div className="flex-1">
+              <div className="flex items-center gap-3">
+                <h1 className="text-2xl font-bold">{faculty.name}</h1>
+                <Badge variant={faculty.status === "ACTIVE" ? "success" : "destructive"}>
+                  {faculty.status}
+                </Badge>
+              </div>
+              <div className="flex flex-wrap items-center gap-4 mt-2 text-sm text-muted-foreground">
+                {faculty.designation && <span>{faculty.designation}</span>}
+                {faculty.email && (
+                  <div className="flex items-center gap-1">
+                    <Mail className="h-3 w-3" />
+                    <span>{faculty.email}</span>
+                  </div>
+                )}
+                {faculty.type && (
+                  <Badge variant="outline" className="text-xs">
+                    {faculty.type === "FULL_TIME" ? "Full Time" : 
+                     faculty.type === "PART_TIME" ? "Part Time" : 
+                     faculty.type?.replace(/_/g, " ")}
+                  </Badge>
+                )}
+              </div>
+            </div>
+            
+            {/* Teaching Load Summary */}
+            <div className="flex items-center gap-6">
+              <div className="text-right">
+                <p className="text-2xl font-bold">
+                  {currentUnits}/{maxRegularUnits}
+                </p>
+                <p className="text-xs text-muted-foreground">Teaching Units</p>
+              </div>
+              {isOverloaded && (
+                <Badge variant="warning" className="h-fit">
+                  +{overloadUnits} Overload
+                </Badge>
               )}
             </div>
-            <Badge variant={faculty.status === "ACTIVE" ? "success" : "destructive"}>
-              {faculty.status}
-            </Badge>
           </div>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-2 md:grid-cols-2 text-sm">
-            <div className="flex items-center gap-2">
-              <Mail className="h-4 w-4 text-muted-foreground" />
-              <span>{faculty.email}</span>
-            </div>
-            
-            {faculty.phone && (
-              <div className="flex items-center gap-2">
-                <Phone className="h-4 w-4 text-muted-foreground" />
-                <span>{faculty.phone}</span>
-              </div>
-            )}
-            
-            {faculty.type && (
-              <div className="flex items-center gap-2">
-                <User className="h-4 w-4 text-muted-foreground" />
-                <span>{faculty.type === "FULL_TIME" ? "Full Time" : "Part Time"}</span>
-              </div>
-            )}
+          
+          {/* Progress Bar */}
+          <div className="mt-4">
+            <Progress 
+              value={Math.min(loadPercentage, 100)} 
+              className={`h-2 ${isOverloaded ? "[&>div]:bg-warning" : ""}`}
+            />
+            <p className="text-xs text-muted-foreground mt-1">
+              {getLoadStatusMessage(currentUnits, faculty.type || "FULL_TIME")}
+            </p>
           </div>
-        </CardContent>
+        </div>
       </Card>
 
       {/* Schedule Section */}

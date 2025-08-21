@@ -156,11 +156,12 @@ export function useToggleUserStatus() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
-      const response = await api.patch(`${BASE_URL}/${id}/toggle-status`);
+      const response = await api.put(`${BASE_URL}/${id}/toggle-status`, {});
       return response.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+      // Simple invalidation to refetch data
+      queryClient.invalidateQueries({ queryKey: [...QUERY_KEY, "paginated"] });
     },
     onError: (error: any) => {
       console.error("Failed to toggle user status:", error);
@@ -174,6 +175,28 @@ export function useToggleUserStatus() {
   });
 }
 
+export function useUpdateUserStatus() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: string }) => {
+      // Use the new status endpoint to set specific status
+      const response = await api.put(`${BASE_URL}/${id}/status`, { status });
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [...QUERY_KEY, "paginated"] });
+    },
+    onError: (error: any) => {
+      console.error("Failed to update user status:", error);
+      const errorMessage = 
+        error.response?.data?.message || 
+        error.message || 
+        "Failed to update user status";
+      throw new Error(errorMessage);
+    },
+  });
+}
+
 // Get paginated users
 export function useUsersPaginated(params?: any) {
   return useQuery({
@@ -182,7 +205,21 @@ export function useUsersPaginated(params?: any) {
       const queryParams = new URLSearchParams();
       if (params?.page !== undefined) queryParams.append("page", params.page.toString());
       if (params?.size !== undefined) queryParams.append("size", params.size.toString());
-      if (params?.sortBy) queryParams.append("sort", `${params.sortBy},${params.sortDirection || "ASC"}`);
+      if (params?.sortBy) {
+        queryParams.append("sortBy", params.sortBy);
+        queryParams.append("sortDirection", params.sortDirection || "ASC");
+      }
+      
+      // Add filters
+      if (params?.filters) {
+        Object.entries(params.filters).forEach(([key, value]) => {
+          if (key === 'search') {
+            queryParams.append("search", value as string);
+          } else if (Array.isArray(value) && value.length > 0) {
+            value.forEach(v => queryParams.append(key, v));
+          }
+        });
+      }
       
       const response = await api.get(`${BASE_URL}?${queryParams.toString()}`);
       

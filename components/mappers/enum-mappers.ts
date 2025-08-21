@@ -111,17 +111,23 @@ export function mapEnumValue(type: EnumType, value: string | null | undefined): 
 }
 
 // Helper function to get enum options for select dropdowns
-export function getEnumOptions(enumLabels: Record<string, string>) {
-  return Object.entries(enumLabels).map(([value, label]) => ({
+export function getEnumOptions(enumLabels: Record<string, string>, sortAlphabetically = false) {
+  const options = Object.entries(enumLabels).map(([value, label]) => ({
     value,
     label,
   }));
+  
+  if (sortAlphabetically) {
+    return options.sort((a, b) => a.label.localeCompare(b.label));
+  }
+  
+  return options;
 }
 
 // Pre-configured enum options for dropdowns
 export const dayOfWeekOptions = getEnumOptions(DayOfWeekLabels);
 export const degreeLevelOptions = getEnumOptions(DegreeLevelLabels);
-export const designationOptions = getEnumOptions(DesignationLabels);
+export const designationOptions = getEnumOptions(DesignationLabels, true); // Sort alphabetically
 export const facultyTypeOptions = getEnumOptions(FacultyTypeLabels);
 export const modalityOptions = getEnumOptions(ModalityLabels);
 export const roomTypeOptions = getEnumOptions(RoomTypeLabels);

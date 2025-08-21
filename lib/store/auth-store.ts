@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { devtools, persist } from "zustand/middleware";
+import tokenManager from "../auth/token-manager";
 
 // User type based on backend response
 export interface User {
@@ -90,6 +91,12 @@ export const useAuthStore = create<AuthState>()(
               });
               return; // Don't throw, just return
             }
+            
+            // Store tokens in token manager
+            const { accessToken, refreshToken, expiresIn } = data.data;
+            if (accessToken && refreshToken) {
+              tokenManager.setTokens(accessToken, refreshToken, expiresIn || 900);
+            }
 
             set({
               user: data.data.user,
@@ -141,7 +148,17 @@ export const useAuthStore = create<AuthState>()(
         logout: async () => {
           set({ isLoading: true });
           try {
-            await fetch("/api/auth/logout", { method: "POST" });
+            // Get refresh token for logout
+            const tokens = tokenManager.getTokens();
+            
+            await fetch("/api/auth/logout", { 
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ refreshToken: tokens?.refreshToken })
+            });
+            
+            // Clear tokens from manager
+            tokenManager.clearTokens();
 
             set({
               user: null,
@@ -151,7 +168,8 @@ export const useAuthStore = create<AuthState>()(
             });
           } catch (error) {
             console.error("Logout error:", error);
-            // Even if logout fails, clear local state
+            // Even if logout fails, clear local state and tokens
+            tokenManager.clearTokens();
             set({
               user: null,
               isAuthenticated: false,

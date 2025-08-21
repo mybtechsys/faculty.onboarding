@@ -154,7 +154,7 @@ export function EditFacultyDialog({
       status: faculty.status,
       reportsTo: faculty.reportsTo,
     });
-  }, [form, faculty]);
+  }, [faculty]); // Remove form from dependencies to prevent infinite loop
 
   // Handle form submission
   function onSubmit(values: FormValues) {

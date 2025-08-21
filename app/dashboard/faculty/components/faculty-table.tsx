@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { ColumnDef } from "@tanstack/react-table";
 import {
@@ -32,7 +32,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { DataTable } from "@/components/ui/data-table/data-table";
+import { ServerPaginatedDataTable } from "@/components/ui/data-table/server-paginated-data-table";
 import { exportToCSV } from "@/lib/utils/export";
 import {
   FacultyTypeLabel,
@@ -51,7 +51,6 @@ interface FacultyTableProps {
   onView: (faculty: FacultyData) => void;
   onEdit: (faculty: FacultyData) => void;
   onToggleStatus: (id: string) => void;
-  toggleStatusMutation?: any;
   onDelete: (id: string) => void;
   isLoading?: boolean;
   pagination?: {
@@ -63,6 +62,10 @@ interface FacultyTableProps {
     onPageSizeChange: (size: number) => void;
   };
   onSortChange?: (sortBy: string, sortDirection: "ASC" | "DESC") => void;
+  filters?: Record<string, string[]>;
+  onFilterChange?: (filters: Record<string, string[]>) => void;
+  searchQuery?: string;
+  onSearchChange?: (query: string) => void;
 }
 
 export function FacultyTable({
@@ -70,11 +73,14 @@ export function FacultyTable({
   onView,
   onEdit,
   onToggleStatus,
-  toggleStatusMutation,
   onDelete,
   isLoading = false,
   pagination,
   onSortChange,
+  filters = {},
+  onFilterChange,
+  searchQuery,
+  onSearchChange,
 }: FacultyTableProps) {
   const router = useRouter();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -96,9 +102,24 @@ export function FacultyTable({
   };
 
   const handleExport = (data: FacultyData[]) => {
-    const exportData = data.map(
-      ({ id, createdAt, updatedAt, ...rest }) => rest
-    );
+    const exportData = data.map((faculty) => ({
+      name: faculty.name,
+      email: faculty.email,
+      type: faculty.type,
+      designation: faculty.designation,
+      degreeLevel: faculty.degreeLevel,
+      citation: faculty.citation,
+      reportsTo: faculty.reportsTo,
+      status: faculty.status,
+      registerDate: faculty.createdAt ? new Date(faculty.createdAt).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric"
+      }) : "N/A",
+      currentLoadUnits: faculty.currentLoadUnits,
+      maxRegularUnits: faculty.maxRegularUnits,
+      isOverloaded: faculty.isOverloaded ? "Yes" : "No"
+    }));
     exportToCSV(
       exportData,
       `faculty-export-${new Date().toISOString().split("T")[0]}`,
@@ -111,11 +132,15 @@ export function FacultyTable({
         { key: "citation", label: "Citation" },
         { key: "reportsTo", label: "Reports To" },
         { key: "status", label: "Status" },
+        { key: "registerDate", label: "Register Date" },
+        { key: "currentLoadUnits", label: "Current Load (Units)" },
+        { key: "maxRegularUnits", label: "Max Regular Units" },
+        { key: "isOverloaded", label: "Overloaded" },
       ]
     );
   };
 
-  const columns: ColumnDef<FacultyData>[] = [
+  const columns: ColumnDef<FacultyData>[] = useMemo(() => [
     {
       id: "schedules",
       header: "Schedules",
@@ -213,11 +238,6 @@ export function FacultyTable({
           <StatusSwitch
             checked={faculty.status === "ACTIVE"}
             onToggle={() => onToggleStatus(faculty.id)}
-            mutationFn={
-              toggleStatusMutation
-                ? () => toggleStatusMutation.mutateAsync(faculty.id)
-                : undefined
-            }
             entityName="Faculty"
           />
         );
@@ -261,6 +281,35 @@ export function FacultyTable({
       },
     },
     {
+      accessorKey: "createdAt",
+      header: ({ column }) => (
+        <SortableHeader column={column}>Register Date</SortableHeader>
+      ),
+      cell: ({ row }) => {
+        const createdAt = row.getValue("createdAt") as string;
+        if (!createdAt) return "N/A";
+        
+        const date = new Date(createdAt);
+        const formattedDate = date.toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric"
+        });
+        
+        return (
+          <div className="flex flex-col">
+            <span className="text-sm">{formattedDate}</span>
+            <span className="text-xs text-muted-foreground">
+              {date.toLocaleTimeString("en-US", {
+                hour: "2-digit",
+                minute: "2-digit"
+              })}
+            </span>
+          </div>
+        );
+      },
+    },
+    {
       id: "actions",
       enableHiding: false,
       cell: ({ row }) => {
@@ -291,35 +340,49 @@ export function FacultyTable({
         );
       },
     },
-  ];
+  ], [router, onToggleStatus, onEdit, onDelete, onView]);
 
   return (
     <>
-      <DataTable
+      <ServerPaginatedDataTable
         columns={columns}
-        data={faculties}
-        searchPlaceholder="Search faculty by name or email..."
-        enableColumnFilters={true}
+        data={{
+          content: faculties,
+          totalElements: pagination?.totalElements || 0,
+          totalPages: pagination?.totalPages || 0,
+          number: pagination?.currentPage || 0,
+          size: pagination?.pageSize || 10,
+        }}
+        loading={isLoading}
+        onPageChange={pagination?.onPageChange}
+        onPageSizeChange={pagination?.onPageSizeChange}
+        onSortChange={onSortChange}
+        searchKey="name"
         filterableColumns={[
           {
             id: "type",
             title: "Type",
             options: facultyTypeOptions,
+            selectedValues: filters.type || [],
           },
           {
             id: "status",
             title: "Status",
             options: statusOptions,
+            selectedValues: filters.status || [],
           },
           {
             id: "designation",
             title: "Designation",
             options: designationOptions,
+            selectedValues: filters.designation || [],
           },
         ]}
+        filters={filters}
+        onFilterChange={onFilterChange}
+        searchQuery={searchQuery}
+        onSearchChange={onSearchChange}
         onExport={handleExport}
-        isLoading={isLoading}
-        pagination={pagination}
       />
 
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

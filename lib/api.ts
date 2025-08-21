@@ -3,7 +3,8 @@ import axios, {
   AxiosError,
   InternalAxiosRequestConfig,
 } from "axios";
-import { useAuthStore } from "./store";
+import { useAuthStore } from "./store/auth-store";
+import tokenManager from "./auth/token-manager";
 
 interface ErrorResponse {
   message: string;
@@ -22,11 +23,33 @@ const api = axios.create({
   withCredentials: true, // Important for cookies
 });
 
-// Add request interceptor
+// Add request interceptor with automatic token refresh
 api.interceptors.request.use(
-  (config: InternalAxiosRequestConfig) => {
+  async (config: InternalAxiosRequestConfig) => {
     // Ensure cookies are sent with requests
     config.withCredentials = true;
+    
+    // Skip token check for auth endpoints
+    if (config.url?.includes("/auth/")) {
+      return config;
+    }
+    
+    // Check if token needs refresh before making request
+    if (typeof window !== "undefined" && tokenManager.isTokenExpired()) {
+      try {
+        await tokenManager.refreshToken();
+      } catch (error) {
+        console.error("Failed to refresh token before request:", error);
+        // Continue with request anyway, will handle 401 in response interceptor
+      }
+    }
+    
+    // Add access token to header if available
+    const tokens = tokenManager.getTokens();
+    if (tokens?.accessToken) {
+      config.headers.Authorization = `Bearer ${tokens.accessToken}`;
+    }
+    
     return config;
   },
   (error: AxiosError) => {
@@ -42,18 +65,30 @@ api.interceptors.response.use(
       _retry?: boolean;
     };
 
-    // Handle 401 errors
+    // Handle 401 errors with token refresh
     if (error.response?.status === 401 && !originalRequest._retry) {
+      // Skip refresh for auth endpoints
+      if (originalRequest.url?.includes("/auth/")) {
+        return Promise.reject(error);
+      }
+      
       originalRequest._retry = true;
 
       try {
-        // Try to refresh token
-        await api.post("/auth/refresh");
+        // Try to refresh token using token manager
+        const tokenData = await tokenManager.refreshToken();
         
-        // Retry original request
+        // Update authorization header with new token
+        if (tokenData.accessToken) {
+          originalRequest.headers.Authorization = `Bearer ${tokenData.accessToken}`;
+        }
+        
+        // Retry original request with new token
         return api(originalRequest);
       } catch (refreshError) {
-        // Refresh failed, logout user
+        // Refresh failed, clear tokens and redirect to login
+        tokenManager.clearTokens();
+        
         // Use setTimeout to avoid state update during render
         if (typeof window !== "undefined") {
           setTimeout(() => {
@@ -80,14 +115,36 @@ api.interceptors.response.use(
     const errorMessage = error.response.data?.message || error.message;
     
     // Enhanced error logging for debugging
+    let parsedPayload = null;
+    if (error?.config?.data) {
+      if (typeof error.config.data === "string") {
+        try {
+          parsedPayload = JSON.parse(error.config.data);
+        } catch {
+          parsedPayload = error.config.data; // Keep as string if parsing fails
+        }
+      } else {
+        parsedPayload = error.config.data;
+      }
+    }
+    
+    const debugObject = {
+      url: error?.config?.url || "N/A",
+      method: error?.config?.method?.toUpperCase() || "N/A",
+      payload: parsedPayload,
+      response: {
+        status: error?.response?.status || "No response",
+        message:
+          error?.response?.data?.message || error?.message || "Unknown error",
+        data: error?.response?.data || null,
+      },
+      currentPage:
+        typeof window !== "undefined" ? window.location.pathname : "N/A",
+      timestamp: new Date().toISOString(),
+    };
+    
     console.error("=== API ERROR DETAILS ===");
-    console.error("Status:", error.response?.status);
-    console.error("URL:", error.config?.url);
-    console.error("Method:", error.config?.method?.toUpperCase());
-    console.error("Request Data:", error.config?.data);
-    console.error("Response Data:", error.response?.data);
-    console.error("Error Message:", errorMessage);
-    console.error("Full Error:", error);
+    console.error(JSON.stringify(debugObject, null, 2));
     console.error("========================");
     
     return Promise.reject(new Error(errorMessage));

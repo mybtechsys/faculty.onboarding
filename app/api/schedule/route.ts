@@ -7,8 +7,8 @@ const VALID_ENUMS = {
   days: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'],
   modalities: ['MODULAR', 'ONLINE', 'FACE_TO_FACE', 'BLENDED_FLEXIBLE', 'HYBRID'],
   semesters: ['FIRST_SEMESTER', 'SECOND_SEMESTER', 'SUMMER'],
-  setTypes: ['NA', 'SET_A', 'SET_B'],
-  statuses: ['CREATED', 'CANCELLED', 'FORWARDED', 'DISSOLVED', 'FINAL']
+  setTypes: ['NA', 'SET_A', 'SET_B', 'REGULAR', 'MAKEUP'],
+  statuses: ['CREATED', 'PENDING', 'APPROVED', 'CANCELLED', 'FORWARDED', 'DISSOLVED', 'FINAL']
 } as const;
 
 /**

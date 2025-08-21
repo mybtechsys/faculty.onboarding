@@ -153,7 +153,7 @@ export function FacultyQuickAddScheduleDialog({
       form.setValue("timeSlotFrom", fromSlot);
       form.setValue("timeSlotTo", toSlot);
     }
-  }, [open, prefilledData, form]);
+  }, [open, prefilledData]); // Remove form from dependencies
 
   // Reset form when dialog closes
   useEffect(() => {
@@ -162,7 +162,7 @@ export function FacultyQuickAddScheduleDialog({
       setSubmitStatus({ type: null, message: '' });
       setIsSubmitting(false);
     }
-  }, [open, form]);
+  }, [open]); // Remove form from dependencies
 
   // Handle form submission
   async function onSubmit(values: FormValues) {

@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useEffect, useState } from "react";
-import { Loader2, CheckCircle, AlertCircle, Trash2 } from "lucide-react";
+import { Loader2, CheckCircle, AlertCircle, Trash2, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import type { ScheduleData, UpdateScheduleRequest } from "../data/schema";
 import { useSchedule } from "../hooks/use-schedules";
@@ -618,21 +618,46 @@ export function EditScheduleDialog({
                 <FormField
                   control={form.control}
                   name="facultyId"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Faculty</FormLabel>
-                      <FormControl>
-                        <SearchableSelect
-                          options={facultyOptions}
-                          value={field.value}
-                          onValueChange={field.onChange}
-                          placeholder={facultyLoading ? "Loading faculty..." : "Select faculty member"}
-                          disabled={facultyLoading}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
+                  render={({ field }) => {
+                    // Check if selected faculty is at capacity or overloaded
+                    const selectedFaculty = faculty.find(f => f.value === field.value);
+                    const isAtCapacity = selectedFaculty && 
+                      selectedFaculty.currentLoadUnits >= selectedFaculty.maxRegularUnits;
+                    const isOverloaded = selectedFaculty?.isOverloaded;
+                    
+                    return (
+                      <FormItem>
+                        <FormLabel>Faculty</FormLabel>
+                        <FormControl>
+                          <SearchableSelect
+                            options={facultyOptions}
+                            value={field.value}
+                            onValueChange={field.onChange}
+                            placeholder={facultyLoading ? "Loading faculty..." : "Select faculty member"}
+                            disabled={facultyLoading}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                        {field.value && (isAtCapacity || isOverloaded) && (
+                          <div className="mt-2">
+                            <Badge 
+                              variant={isOverloaded ? "destructive" : "warning"}
+                              className="flex items-center gap-1"
+                            >
+                              <AlertTriangle className="h-3 w-3" />
+                              Schedule Overload Warning
+                            </Badge>
+                            <p className="text-xs text-muted-foreground mt-1">
+                              {isOverloaded 
+                                ? `Faculty is already overloaded by ${selectedFaculty.overloadUnits} units.`
+                                : `Faculty is at maximum capacity (${selectedFaculty.maxRegularUnits} units).`}
+                              {' '}This schedule will be tagged as <strong className="text-red-600 dark:text-red-500">OVERLOAD SCHEDULE</strong>.
+                            </p>
+                          </div>
+                        )}
+                      </FormItem>
+                    );
+                  }}
                 />
 
                 <FormField

@@ -1,32 +1,27 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { ColumnDef } from "@tanstack/react-table";
 import {
   Edit,
-  Eye,
   MoreHorizontal,
   Trash2,
-  Download,
+  Loader2,
+  User,
+  Search,
 } from "lucide-react";
+import type { UserData } from "../data/schema";
 
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { SortableHeader } from "@/components/ui/data-table/sortable-header";
+import { Input } from "@/components/ui/input";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { DataTable } from "@/components/ui/data-table/data-table";
+import { SortableHeader } from "@/components/ui/data-table/sortable-header";
+import { Badge } from "@/components/ui/badge";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -37,46 +32,65 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+} from "@/components/ui/card";
+import { ServerPaginatedDataTable } from "@/components/ui/data-table/server-paginated-data-table";
+import { PaginatedResponse } from "@/lib/types/pagination";
 import { exportToCSV } from "@/lib/utils/export";
-import type { UserData } from "../data/schema";
-import { USER_STATUS } from "../data/schema";
-import { EnumLabel } from "@/components/mappers";
 
 interface UserTableProps {
-  users: UserData[];
-  onView: (user: UserData) => void;
+  data: PaginatedResponse<UserData> | undefined;
+  loading?: boolean;
+  onPageChange: (page: number) => void;
+  onPageSizeChange: (size: number) => void;
+  onSortChange?: (sortBy: string, sortDirection: "ASC" | "DESC") => void;
+  filters?: Record<string, string[]>;
+  onFilterChange?: (filters: Record<string, string[]>) => void;
+  searchQuery?: string;
+  onSearchChange?: (query: string) => void;
   onEdit: (user: UserData) => void;
   onToggleStatus: (id: string) => void;
-  onUpdateStatus?: (id: string, status: UserData["status"]) => void;
+  onStatusUpdate?: (id: string, newStatus: string) => void;
   toggleStatusMutation?: any;
   onDelete: (id: string) => void;
-  isLoading?: boolean;
-  pagination?: {
-    currentPage: number;
-    totalPages: number;
-    totalElements: number;
-    pageSize: number;
-    onPageChange: (page: number) => void;
-    onPageSizeChange: (size: number) => void;
-  };
-  onSortChange?: (sortBy: string, sortDirection: "ASC" | "DESC") => void;
 }
 
 export function UserTable({
-  users,
-  onView,
+  data,
+  loading = false,
+  onPageChange,
+  onPageSizeChange,
+  onSortChange,
+  filters = {},
+  onFilterChange,
+  searchQuery,
+  onSearchChange,
   onEdit,
   onToggleStatus,
-  onUpdateStatus,
+  onStatusUpdate,
   toggleStatusMutation,
   onDelete,
-  isLoading = false,
-  pagination,
-  onSortChange,
 }: UserTableProps) {
   const [deleteUserId, setDeleteUserId] = useState<string | null>(null);
 
-  const columns: ColumnDef<UserData>[] = [
+  const statusOptions = useMemo(() => [
+    { label: "Active", value: "ACTIVE" },
+    { label: "Inactive", value: "INACTIVE" },
+    { label: "Pending", value: "PENDING" },
+    { label: "Suspended", value: "SUSPENDED" },
+  ], []);
+
+  const columns: ColumnDef<UserData>[] = useMemo(() => [
     {
       accessorKey: "username",
       header: ({ column }) => (
@@ -104,30 +118,13 @@ export function UserTable({
       cell: ({ row }) => row.getValue("code") || "-",
     },
     {
-      accessorKey: "position",
-      header: "Position",
-      cell: ({ row }) => {
-        const position = row.getValue("position") as string | undefined;
-        return position ? (
-          <EnumLabel type="userPosition" value={position} />
-        ) : (
-          "-"
-        );
-      },
-    },
-    {
-      accessorKey: "institute",
-      header: "Institute",
-      cell: ({ row }) => row.getValue("institute") || "-",
-    },
-    {
       accessorKey: "role",
       header: "Role",
       cell: ({ row }) => {
         const role = row.getValue("role") as string;
         const roleColors = {
           ADMIN: "destructive",
-          FACULTY: "default",
+          FACULTY: "default", 
           STAFF: "secondary",
           USER: "outline",
         } as const;
@@ -149,32 +146,44 @@ export function UserTable({
         const user = row.original;
         const status = row.getValue("status") as UserData["status"];
         
-        const handleStatusChange = (newStatus: UserData["status"]) => {
-          if (onUpdateStatus) {
-            onUpdateStatus(user.id, newStatus);
+        const handleStatusChange = (newStatus: string) => {
+          // Don't change if it's the same status
+          if (newStatus === status) return;
+          
+          // Use the new status update function if available, otherwise fallback to toggle
+          console.log('Status change requested:', { userId: user.id, from: status, to: newStatus });
+          if (onStatusUpdate) {
+            onStatusUpdate(user.id, newStatus);
           } else {
-            // Fallback to toggle for backward compatibility
             onToggleStatus(user.id);
           }
         };
         
+        const getStatusBadgeVariant = (status: string) => {
+          switch (status) {
+            case "ACTIVE": return "default";
+            case "INACTIVE": return "secondary"; 
+            case "PENDING": return "outline";
+            case "SUSPENDED": return "destructive";
+            default: return "outline";
+          }
+        };
+        
         return (
-          <Select value={status} onValueChange={handleStatusChange}>
+          <Select key={`${user.id}-${status}`} defaultValue={status} onValueChange={handleStatusChange}>
             <SelectTrigger className="w-32">
-              <SelectValue placeholder="Select status" />
+              <SelectValue>
+                <Badge variant={getStatusBadgeVariant(status)}>
+                  {status.charAt(0).toUpperCase() + status.slice(1).toLowerCase()}
+                </Badge>
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
-              {USER_STATUS.map((statusOption) => (
+              {statusOptions.map((statusOption) => (
                 <SelectItem key={statusOption.value} value={statusOption.value}>
                   <div className="flex items-center gap-2">
                     <Badge 
-                      variant={
-                        statusOption.value === "ACTIVE" ? "default" :
-                        statusOption.value === "INACTIVE" ? "secondary" :
-                        statusOption.value === "PENDING" ? "outline" :
-                        statusOption.value === "SUSPENDED" ? "destructive" :
-                        "outline"
-                      }
+                      variant={getStatusBadgeVariant(statusOption.value)}
                       className="h-2 w-2 rounded-full p-0"
                     />
                     {statusOption.label}
@@ -204,10 +213,6 @@ export function UserTable({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => onView(user)}>
-                <Eye className="mr-2 h-4 w-4" />
-                View
-              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onEdit(user)}>
                 <Edit className="mr-2 h-4 w-4" />
                 Edit
@@ -224,7 +229,7 @@ export function UserTable({
         );
       },
     },
-  ];
+  ], [onEdit, onToggleStatus, toggleStatusMutation, statusOptions]);
 
   const handleConfirmDelete = () => {
     if (deleteUserId) {
@@ -246,54 +251,288 @@ export function UserTable({
         { key: "firstName", label: "First Name" },
         { key: "lastName", label: "Last Name" },
         { key: "code", label: "Code" },
-        { key: "position", label: "Position" },
-        { key: "institute", label: "Institute" },
         { key: "role", label: "Role" },
         { key: "status", label: "Status" },
       ]
     );
   };
 
-  const statusOptions = [
-    { label: "Active", value: "ACTIVE" },
-    { label: "Inactive", value: "INACTIVE" },
-  ];
-
-  const roleOptions = [
+  const roleOptions = useMemo(() => [
     { label: "Admin", value: "ADMIN" },
     { label: "Faculty", value: "FACULTY" },
     { label: "Staff", value: "STAFF" },
     { label: "User", value: "USER" },
-  ];
+  ], []);
+
+  // Mobile Card Component
+  const MobileUserCard = ({ user }: { user: UserData }) => {
+    const getStatusBadgeVariant = (status: string) => {
+      switch (status) {
+        case "ACTIVE": return "default";
+        case "INACTIVE": return "secondary"; 
+        case "PENDING": return "outline";
+        case "SUSPENDED": return "destructive";
+        default: return "outline";
+      }
+    };
+
+    const handleStatusChange = (newStatus: string) => {
+      if (newStatus === user.status) return;
+      console.log('Mobile status change requested:', { userId: user.id, from: user.status, to: newStatus });
+      if (onStatusUpdate) {
+        onStatusUpdate(user.id, newStatus);
+      } else {
+        onToggleStatus(user.id);
+      }
+    };
+
+    return (
+      <Card className="w-full">
+        <CardHeader className="pb-3">
+          <div className="flex items-start justify-between">
+            <div className="space-y-1">
+              <h3 className="font-semibold">{user.username}</h3>
+              <p className="text-sm text-muted-foreground">{user.email}</p>
+              {(user.firstName || user.lastName) && (
+                <p className="text-sm">
+                  {`${user.firstName || ""} ${user.lastName || ""}`.trim()}
+                </p>
+              )}
+            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="h-8 w-8 p-0">
+                  <span className="sr-only">Open menu</span>
+                  <MoreHorizontal className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => onEdit(user)}>
+                  <Edit className="mr-2 h-4 w-4" />
+                  Edit
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => setDeleteUserId(user.id)}
+                  className="text-red-600"
+                >
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </CardHeader>
+        <CardContent className="pt-0">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {user.code && (
+              <div>
+                <p className="text-xs font-medium text-muted-foreground">Code</p>
+                <p className="text-sm">{user.code}</p>
+              </div>
+            )}
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">Role</p>
+              <Badge variant={
+                user.role === "ADMIN" ? "destructive" :
+                user.role === "FACULTY" ? "default" :
+                user.role === "STAFF" ? "secondary" : "outline"
+              }>
+                {user.role.charAt(0).toUpperCase() + user.role.slice(1).toLowerCase()}
+              </Badge>
+            </div>
+            <div className="sm:col-span-2">
+              <p className="text-xs font-medium text-muted-foreground mb-2">Status</p>
+              <Select 
+                key={`mobile-${user.id}-${user.status}`} 
+                defaultValue={user.status} 
+                onValueChange={handleStatusChange}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue>
+                    <Badge variant={getStatusBadgeVariant(user.status)}>
+                      {user.status.charAt(0).toUpperCase() + user.status.slice(1).toLowerCase()}
+                    </Badge>
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {statusOptions.map((statusOption) => (
+                    <SelectItem key={statusOption.value} value={statusOption.value}>
+                      <div className="flex items-center gap-2">
+                        <Badge 
+                          variant={getStatusBadgeVariant(statusOption.value)}
+                          className="h-2 w-2 rounded-full p-0"
+                        />
+                        {statusOption.label}
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  };
+
+  const users = data?.content || [];
 
   return (
     <>
-      <DataTable
-        columns={columns}
-        data={users}
-        searchPlaceholder="Search users by username or email..."
-        filterableColumns={[
-          {
-            id: "status",
-            title: "Status",
-            options: statusOptions,
-          },
-          {
-            id: "role",
-            title: "Role",
-            options: roleOptions,
-          },
-        ]}
-        onExport={handleExport}
-        isLoading={isLoading}
-        pagination={pagination}
-      />
+      {/* Desktop Table View */}
+      <div className="hidden md:block">
+        <ServerPaginatedDataTable
+          columns={columns}
+          data={data}
+          loading={loading}
+          onPageChange={onPageChange}
+          onPageSizeChange={onPageSizeChange}
+          onSortChange={onSortChange}
+          searchKey="username"
+          filterableColumns={[
+            {
+              id: "status",
+              title: "Status",
+              options: statusOptions,
+            },
+            {
+              id: "role", 
+              title: "Role",
+              options: roleOptions,
+            },
+          ]}
+          filters={filters}
+          onFilterChange={onFilterChange}
+          searchQuery={searchQuery}
+          onSearchChange={onSearchChange}
+          onExport={handleExport}
+        />
+      </div>
+
+      {/* Mobile Card View */}
+      <div className="md:hidden">
+        <div className="space-y-4">
+          {/* Mobile Search and Filters */}
+          <div className="flex flex-col gap-2">
+            <div className="relative">
+              <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search users..."
+                value={searchQuery || ""}
+                onChange={(e) => onSearchChange?.(e.target.value)}
+                className="pl-8"
+              />
+            </div>
+            <div className="flex gap-2 overflow-x-auto pb-2">
+              {/* Status Filter */}
+              <Select 
+                value={filters.status?.[0] || "all"} 
+                onValueChange={(value) => {
+                  const newFilters = { ...filters };
+                  if (value === "all") {
+                    delete newFilters.status;
+                  } else {
+                    newFilters.status = [value];
+                  }
+                  onFilterChange?.(newFilters);
+                }}
+              >
+                <SelectTrigger className="w-32">
+                  <SelectValue placeholder="Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Status</SelectItem>
+                  {statusOptions.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              
+              {/* Role Filter */}
+              <Select 
+                value={filters.role?.[0] || "all"} 
+                onValueChange={(value) => {
+                  const newFilters = { ...filters };
+                  if (value === "all") {
+                    delete newFilters.role;
+                  } else {
+                    newFilters.role = [value];
+                  }
+                  onFilterChange?.(newFilters);
+                }}
+              >
+                <SelectTrigger className="w-32">
+                  <SelectValue placeholder="Role" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Roles</SelectItem>
+                  {roleOptions.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          {/* Loading State */}
+          {loading && (
+            <div className="flex justify-center py-8">
+              <Loader2 className="h-6 w-6 animate-spin" />
+            </div>
+          )}
+
+          {/* User Cards */}
+          {!loading && users.length === 0 && (
+            <div className="flex flex-col items-center justify-center py-8 text-center">
+              <User className="h-12 w-12 text-muted-foreground mb-2" />
+              <p className="text-muted-foreground">No users found</p>
+            </div>
+          )}
+
+          {!loading && users.length > 0 && (
+            <div className="space-y-3">
+              {users.map((user) => (
+                <MobileUserCard key={user.id} user={user} />
+              ))}
+            </div>
+          )}
+
+          {/* Mobile Pagination */}
+          {data && data.totalPages > 1 && (
+            <div className="flex items-center justify-center space-x-2 py-4">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onPageChange(Math.max(0, (data.number || 0) - 1))}
+                disabled={data.number === 0}
+              >
+                Previous
+              </Button>
+              <span className="text-sm text-muted-foreground">
+                Page {(data.number || 0) + 1} of {data.totalPages}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onPageChange((data.number || 0) + 1)}
+                disabled={(data.number || 0) >= (data.totalPages - 1)}
+              >
+                Next
+              </Button>
+            </div>
+          )}
+        </div>
+      </div>
 
       <AlertDialog
         open={!!deleteUserId}
         onOpenChange={(open) => !open && setDeleteUserId(null)}
       >
-        <AlertDialogContent>
+        <AlertDialogContent className="mx-4 max-w-md">
           <AlertDialogHeader>
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -301,9 +540,9 @@ export function UserTable({
               user account.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleConfirmDelete}>
+          <AlertDialogFooter className="flex-col gap-2 sm:flex-row">
+            <AlertDialogCancel className="w-full sm:w-auto">Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleConfirmDelete} className="w-full sm:w-auto">
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>
