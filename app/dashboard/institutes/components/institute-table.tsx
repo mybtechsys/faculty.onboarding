@@ -136,6 +136,35 @@ export function InstituteTable({
         },
       },
       {
+        accessorKey: "createdAt",
+        header: ({ column }) => (
+          <SortableHeader column={column}>Created Date</SortableHeader>
+        ),
+        cell: ({ row }) => {
+          const createdAt = row.getValue("createdAt") as string;
+          if (!createdAt) return "N/A";
+          
+          const date = new Date(createdAt);
+          const formattedDate = date.toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric"
+          });
+          
+          return (
+            <div className="flex flex-col">
+              <span className="text-sm">{formattedDate}</span>
+              <span className="text-xs text-muted-foreground">
+                {date.toLocaleTimeString("en-US", {
+                  hour: "2-digit",
+                  minute: "2-digit"
+                })}
+              </span>
+            </div>
+          );
+        },
+      },
+      {
         id: "actions",
         enableHiding: false,
         cell: ({ row }) => {
@@ -176,9 +205,20 @@ export function InstituteTable({
   ];
 
   const handleExport = (exportData: InstituteData[]) => {
-    const cleanedData = exportData.map(
-      ({ id, createdAt, updatedAt, ...rest }) => rest
-    );
+    const cleanedData = exportData.map((institute) => ({
+      name: institute.name,
+      shortName: institute.shortName,
+      location: institute.location,
+      phone: institute.phone,
+      email: institute.email,
+      type: institute.type,
+      status: institute.status,
+      createdDate: institute.createdAt ? new Date(institute.createdAt).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric"
+      }) : "N/A",
+    }));
     exportToCSV(
       cleanedData,
       `institutes-export-${new Date().toISOString().split("T")[0]}`,
@@ -190,6 +230,7 @@ export function InstituteTable({
         { key: "email", label: "Email" },
         { key: "type", label: "Type" },
         { key: "status", label: "Status" },
+        { key: "createdDate", label: "Created Date" },
       ]
     );
   };

@@ -172,15 +172,22 @@ export function SectionTable({
   };
 
   const handleExport = (data: SectionData[]) => {
-    const exportData = data.map(
-      ({ id, createdAt, updatedAt, curriculum, ...rest }) => ({
-        ...rest,
-        curriculum:
-          curriculum && typeof curriculum === "object"
-            ? `${curriculum.program.name} - ${curriculum.effectivity}`
-            : curriculum,
-      })
-    );
+    const exportData = data.map((section) => ({
+      name: section.name,
+      curriculum:
+        section.curriculum && typeof section.curriculum === "object"
+          ? `${section.curriculum.program.name} - ${section.curriculum.effectivity}`
+          : section.curriculum,
+      academicYear: section.academicYear,
+      semester: section.semester,
+      yearLevel: section.yearLevel,
+      status: section.status,
+      createdDate: section.createdAt ? new Date(section.createdAt).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric"
+      }) : "N/A",
+    }));
     exportToCSV(
       exportData,
       `sections-export-${new Date().toISOString().split("T")[0]}`,
@@ -191,6 +198,7 @@ export function SectionTable({
         { key: "semester", label: "Semester" },
         { key: "yearLevel", label: "Year Level" },
         { key: "status", label: "Status" },
+        { key: "createdDate", label: "Created Date" },
       ]
     );
   };
@@ -290,28 +298,28 @@ export function SectionTable({
     {
       accessorKey: "createdAt",
       header: ({ column }) => (
-        <SortableHeader column={column}>Created</SortableHeader>
+        <SortableHeader column={column}>Created Date</SortableHeader>
       ),
       cell: ({ row }) => {
         const createdAt = row.getValue("createdAt") as string;
-        if (!createdAt) return "-";
+        if (!createdAt) return "N/A";
         
-        // Format the date to be more readable
         const date = new Date(createdAt);
-        const formattedDate = date.toLocaleDateString('en-US', {
-          year: 'numeric',
-          month: 'short',
-          day: 'numeric',
-        });
-        const formattedTime = date.toLocaleTimeString('en-US', {
-          hour: '2-digit',
-          minute: '2-digit',
+        const formattedDate = date.toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric"
         });
         
         return (
-          <div className="text-sm">
-            <div>{formattedDate}</div>
-            <div className="text-muted-foreground text-xs">{formattedTime}</div>
+          <div className="flex flex-col">
+            <span className="text-sm">{formattedDate}</span>
+            <span className="text-xs text-muted-foreground">
+              {date.toLocaleTimeString("en-US", {
+                hour: "2-digit",
+                minute: "2-digit"
+              })}
+            </span>
           </div>
         );
       },

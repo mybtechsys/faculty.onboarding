@@ -16,7 +16,6 @@ import {
   BarChart3,
   GraduationCap,
   CreditCard,
-  Settings,
 } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/ui/logo";
@@ -337,18 +336,6 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton
-                asChild
-                tooltip="Settings"
-                isActive={pathname === "/dashboard/settings"}
-              >
-                <Link href="/dashboard/settings">
-                  <Settings />
-                  <span>Settings</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <SidebarMenuButton
@@ -406,12 +393,6 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                     <Link href="/dashboard/profile">
                       <User className="mr-2 h-4 w-4" />
                       Profile
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/dashboard/settings">
-                      <Settings className="mr-2 h-4 w-4" />
-                      Settings
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />

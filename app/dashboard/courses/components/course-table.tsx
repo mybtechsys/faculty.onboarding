@@ -55,6 +55,7 @@ interface CourseTableProps {
     onPageChange: (page: number) => void;
     onPageSizeChange: (size: number) => void;
   };
+  onSortChange?: (sortBy: string, sortDirection: "ASC" | "DESC") => void;
   onViewSummary: (course: CourseData) => void;
   filters?: Record<string, string[]>;
   onFilterChange?: (filters: Record<string, string[]>) => void;
@@ -70,6 +71,7 @@ export function CourseTable({
   onDelete,
   isLoading = false,
   pagination,
+  onSortChange,
   onViewSummary,
   filters = {},
   onFilterChange,
@@ -94,9 +96,23 @@ export function CourseTable({
   };
 
   const handleExport = (data: CourseData[]) => {
-    const exportData = data.map(
-      ({ id, createdAt, updatedAt, ...rest }) => rest
-    );
+    const exportData = data.map((course) => ({
+      code: course.code,
+      name: course.name,
+      lec: course.totalLec ?? course.lec ?? 0,
+      lab: course.totalLab ?? course.lab ?? 0,
+      prep: course.totalPrep ?? course.prep ?? 0,
+      units: course.totalUnits ?? course.units ?? 0,
+      type: course.type,
+      yearLevel: course.yearLevel,
+      semester: course.semester,
+      status: course.status,
+      createdDate: course.createdAt ? new Date(course.createdAt).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric"
+      }) : "N/A",
+    }));
     exportToCSV(
       exportData,
       `courses-export-${new Date().toISOString().split("T")[0]}`,
@@ -111,6 +127,7 @@ export function CourseTable({
         { key: "yearLevel", label: "Year Level" },
         { key: "semester", label: "Semester" },
         { key: "status", label: "Status" },
+        { key: "createdDate", label: "Created Date" },
       ]
     );
   };
@@ -274,6 +291,35 @@ export function CourseTable({
       },
     },
     {
+      accessorKey: "createdAt",
+      header: ({ column }) => (
+        <SortableHeader column={column}>Created Date</SortableHeader>
+      ),
+      cell: ({ row }) => {
+        const createdAt = row.getValue("createdAt") as string;
+        if (!createdAt) return "N/A";
+        
+        const date = new Date(createdAt);
+        const formattedDate = date.toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric"
+        });
+        
+        return (
+          <div className="flex flex-col">
+            <span className="text-sm">{formattedDate}</span>
+            <span className="text-xs text-muted-foreground">
+              {date.toLocaleTimeString("en-US", {
+                hour: "2-digit",
+                minute: "2-digit"
+              })}
+            </span>
+          </div>
+        );
+      },
+    },
+    {
       id: "actions",
       enableHiding: false,
       cell: ({ row }) => {
@@ -357,6 +403,7 @@ export function CourseTable({
         loading={isLoading}
         onPageChange={pagination?.onPageChange}
         onPageSizeChange={pagination?.onPageSizeChange}
+        onSortChange={onSortChange}
         searchKey="name"
         filterableColumns={[
           {

@@ -24,6 +24,10 @@ export default function RoomsPage() {
   const [selectedRoom, setSelectedRoom] = useState<RoomData | null>(null);
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(10);
+  const [sortBy, setSortBy] = useState<string>("createdAt");
+  const [sortDirection, setSortDirection] = useState<"ASC" | "DESC">("DESC");
+  const [filters, setFilters] = useState<Record<string, string[]>>({});
+  const [searchQuery, setSearchQuery] = useState<string>("");
   const router = useRouter();
 
   // React Query hooks
@@ -33,7 +37,13 @@ export default function RoomsPage() {
     error 
   } = useRoomsPaginated({ 
     page, 
-    size: pageSize 
+    size: pageSize,
+    sortBy,
+    sortDirection,
+    filters: {
+      ...filters,
+      ...(searchQuery && { search: searchQuery }),
+    },
   });
   
   const rooms = (paginatedData?.content || []) as RoomData[];
@@ -97,6 +107,13 @@ export default function RoomsPage() {
     setIsEditDialogOpen(true);
   };
 
+  // Function to handle sort change
+  const handleSortChange = (sortBy: string, sortDirection: "ASC" | "DESC") => {
+    setSortBy(sortBy);
+    setSortDirection(sortDirection);
+    setPage(0); // Reset to first page when sorting
+  };
+
   // Function to delete a room
   const handleDeleteRoom = async (id: string) => {
     try {
@@ -142,6 +159,11 @@ export default function RoomsPage() {
           onPageChange: setPage,
           onPageSizeChange: setPageSize,
         }}
+        onSortChange={handleSortChange}
+        filters={filters}
+        onFilterChange={setFilters}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
       />
 
       <AddRoomDialog

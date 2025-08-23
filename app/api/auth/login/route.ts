@@ -6,6 +6,9 @@ const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5050";
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
+    
+    console.log('Login request body:', body);
+    console.log('Backend URL:', `${BACKEND_URL}/api/v1/auth/login`);
 
     // Forward request to Spring Boot backend
     const response = await fetch(`${BACKEND_URL}/api/v1/auth/login`, {
@@ -20,6 +23,8 @@ export async function POST(request: NextRequest) {
     });
 
     const data = await response.json();
+    console.log('Backend response status:', response.status);
+    console.log('Backend response data:', data);
 
     if (!response.ok) {
       // Handle specific error cases

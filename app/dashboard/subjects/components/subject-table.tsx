@@ -82,9 +82,21 @@ export function SubjectTable({
   };
 
   const handleExport = (data: SubjectData[]) => {
-    const exportData = data.map(
-      ({ id, createdAt, updatedAt, ...rest }) => rest
-    );
+    const exportData = data.map((subject) => ({
+      code: subject.code,
+      name: subject.name,
+      description: subject.description,
+      units: subject.units,
+      lec: subject.lec,
+      lab: subject.lab,
+      prep: subject.prep,
+      status: subject.status,
+      createdDate: subject.createdAt ? new Date(subject.createdAt).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric"
+      }) : "N/A",
+    }));
     exportToCSV(
       exportData,
       `subjects-export-${new Date().toISOString().split('T')[0]}`,
@@ -97,6 +109,7 @@ export function SubjectTable({
         { key: "lab", label: "Lab Hours" },
         { key: "prep", label: "Prep Hours" },
         { key: "status", label: "Status" },
+        { key: "createdDate", label: "Created Date" },
       ]
     );
   };
@@ -229,6 +242,35 @@ export function SubjectTable({
       },
       filterFn: (row, id, value) => {
         return value.includes(row.getValue(id));
+      },
+    },
+    {
+      accessorKey: "createdAt",
+      header: ({ column }) => (
+        <SortableHeader column={column}>Created Date</SortableHeader>
+      ),
+      cell: ({ row }) => {
+        const createdAt = row.getValue("createdAt") as string;
+        if (!createdAt) return "N/A";
+        
+        const date = new Date(createdAt);
+        const formattedDate = date.toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric"
+        });
+        
+        return (
+          <div className="flex flex-col">
+            <span className="text-sm">{formattedDate}</span>
+            <span className="text-xs text-muted-foreground">
+              {date.toLocaleTimeString("en-US", {
+                hour: "2-digit",
+                minute: "2-digit"
+              })}
+            </span>
+          </div>
+        );
       },
     },
     {

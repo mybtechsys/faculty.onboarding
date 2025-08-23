@@ -1,9 +1,8 @@
-"use client";              
+"use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
-import { PaginationParams } from "@/lib/types/pagination";
 
 import { Button } from "@/components/ui/button";
 import { CurriculumTable } from "./components/curriculum-table";
@@ -17,42 +16,36 @@ import {
   useToggleCurriculumStatus,
 } from "./hooks/use-curriculum";
 import type { CurriculumData, CurriculumFormData } from "./data/schema";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function CurriculumPage() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedCurriculum, setSelectedCurriculum] = useState<CurriculumData | null>(null);
-  const [paginationParams, setPaginationParams] = useState<PaginationParams>({
-    page: 0,
-    size: 10,
-    sortBy: "effectivity",
-    sortDirection: "DESC",
-  });
+  
+  // Simplified pagination state
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(10);
+  const [sortBy, setSortBy] = useState("createdAt");
+  const [sortDirection, setSortDirection] = useState<"ASC" | "DESC">("DESC");
+  const [filters, setFilters] = useState<Record<string, string[]>>({});
+  const [searchQuery, setSearchQuery] = useState<string>("");
 
   // React Query hooks
-  const { data: paginatedData, isLoading, error } = useCurriculumPaginated(paginationParams);
+  const { data: paginatedData, isLoading } = useCurriculumPaginated({
+    page,
+    size: pageSize,
+    sortBy,
+    sortDirection,
+    filters: {
+      ...filters,
+      ...(searchQuery && { search: searchQuery }),
+    },
+  });
+  
   const createCurriculumMutation = useCreateCurriculum();
   const updateCurriculumMutation = useUpdateCurriculum();
   const deleteCurriculumMutation = useDeleteCurriculum();
   const toggleStatusMutation = useToggleCurriculumStatus();
-
-  // Handle error
-  useEffect(() => {
-    if (error) {
-      toast.error("Failed to fetch curricula");
-      console.error("Error fetching curricula:", error);
-    }
-  }, [error]);
-
-  // Pagination handlers
-  const handlePageChange = (page: number) => {
-    setPaginationParams(prev => ({ ...prev, page }));
-  };
-
-  const handlePageSizeChange = (size: number) => {
-    setPaginationParams(prev => ({ ...prev, size, page: 0 }));
-  };
 
   // Function to add a new curriculum
   const handleAddCurriculum = async (curriculum: CurriculumFormData) => {
@@ -61,11 +54,9 @@ export default function CurriculumPage() {
       setIsAddDialogOpen(false);
       toast.success("Curriculum added successfully");
     } catch (error: any) {
-      // Show specific error message from backend
       const errorMessage = error.message || "Failed to add curriculum";
       toast.error(errorMessage);
       console.error("Error adding curriculum:", error);
-      // Don't close dialog on error so user can try again
     }
   };
 
@@ -85,7 +76,6 @@ export default function CurriculumPage() {
       setSelectedCurriculum(null);
       toast.success("Curriculum updated successfully");
     } catch (error: any) {
-      // Show specific error message from backend
       const errorMessage = error.message || "Failed to update curriculum";
       toast.error(errorMessage);
       console.error("Error updating curriculum:", error);
@@ -117,33 +107,26 @@ export default function CurriculumPage() {
       await deleteCurriculumMutation.mutateAsync(id);
       toast.success("Curriculum deleted successfully");
     } catch (error: any) {
-      // Show specific error message from backend
       const errorMessage = error.message || "Failed to delete curriculum";
       toast.error(errorMessage);
       console.error("Error deleting curriculum:", error);
     }
   };
 
-  // Get curricula from paginated data
-  const curricula = (paginatedData?.content || []) as CurriculumData[];
-  
-  // Get unique effectivity years and sort them
-  const effectivityYears = Array.from(
-    new Set(curricula.map(curriculum => curriculum.effectivity))
-  ).sort((a, b) => {
-    const yearA = parseInt(a.split('-')[0]);
-    const yearB = parseInt(b.split('-')[0]);
-    return yearB - yearA; // Sort in descending order (newest first)
-  });
-  
-  // Add "All" tab
-  const allTabs = ["All", ...effectivityYears];
-  const [selectedTab, setSelectedTab] = useState("All");
-  
-  // Filter curricula based on selected tab
-  const filteredCurricula = selectedTab === "All" 
-    ? curricula 
-    : curricula.filter(c => c.effectivity === selectedTab);
+  // Handle filter changes
+  const handleFilterChange = (filters: Record<string, string[]>) => {
+    setFilters(filters);
+    setPage(0); // Reset to first page when filtering
+  };
+
+  // Handle search changes
+  const handleSearchChange = (query: string) => {
+    setSearchQuery(query);
+    setPage(0); // Reset to first page when searching
+  };
+
+  // Get curricula from paginated data - simple extraction
+  const curricula = paginatedData?.content || [];
 
   return (
     <div className="space-y-6">
@@ -160,33 +143,27 @@ export default function CurriculumPage() {
         </Button>
       </div>
 
-      <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-4">
-        <TabsList>
-          {allTabs.map((year) => (
-            <TabsTrigger key={year} value={year}>
-              {year}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-        <TabsContent value={selectedTab} className="space-y-4">
-          <CurriculumTable
-            curricula={filteredCurricula}
-            onEdit={handleEdit}
-            onToggleStatus={handleToggleStatus}
-            toggleStatusMutation={toggleStatusMutation}
-            onDelete={handleDeleteCurriculum}
-            isLoading={isLoading}
-            pagination={paginatedData ? {
-              currentPage: paginatedData.number,
-              totalPages: paginatedData.totalPages,
-              totalElements: paginatedData.totalElements,
-              pageSize: paginatedData.size,
-              onPageChange: handlePageChange,
-              onPageSizeChange: handlePageSizeChange,
-            } : undefined}
-          />
-        </TabsContent>
-      </Tabs>
+      <CurriculumTable
+        data={paginatedData}
+        loading={isLoading}
+        onPageChange={setPage}
+        onPageSizeChange={(size: number) => {
+          setPageSize(size);
+          setPage(0);
+        }}
+        onSortChange={(newSortBy: string, newSortDirection: "ASC" | "DESC") => {
+          setSortBy(newSortBy);
+          setSortDirection(newSortDirection);
+        }}
+        filters={filters}
+        onFilterChange={handleFilterChange}
+        searchQuery={searchQuery}
+        onSearchChange={handleSearchChange}
+        onEdit={handleEdit}
+        onToggleStatus={handleToggleStatus}
+        toggleStatusMutation={toggleStatusMutation}
+        onDelete={handleDeleteCurriculum}
+      />
 
       <AddCurriculumDialog
         open={isAddDialogOpen}

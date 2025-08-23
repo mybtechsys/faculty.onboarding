@@ -76,13 +76,24 @@ export function ScheduleTable({
   };
 
   const handleExport = (data: ScheduleData[]) => {
-    const exportData = data.map(({ id, createdAt, updatedAt, ...rest }) => ({
-      ...rest,
-      day: mapDayOfWeek(rest.day),
-      modality: mapModality(rest.modality),
-      semester: mapSemester(rest.semester),
-      scheduleStatus: mapScheduleStatus(rest.scheduleStatus),
-      setType: mapSetType(rest.setType),
+    const exportData = data.map((schedule) => ({
+      academicYear: schedule.academicYear,
+      semester: mapSemester(schedule.semester),
+      courseName: schedule.courseName,
+      facultyName: schedule.facultyName,
+      roomName: schedule.roomName,
+      day: mapDayOfWeek(schedule.day),
+      timeFrom: schedule.timeFrom,
+      timeTo: schedule.timeTo,
+      modality: mapModality(schedule.modality),
+      setType: mapSetType(schedule.setType),
+      scheduleStatus: mapScheduleStatus(schedule.scheduleStatus),
+      assignedTo: schedule.assignedTo,
+      createdDate: schedule.createdAt ? new Date(schedule.createdAt).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric"
+      }) : "N/A",
     }));
     exportToCSV(exportData, `schedules-export-${new Date().toISOString().split('T')[0]}`, [
       { key: "academicYear", label: "Academic Year" },
@@ -97,6 +108,7 @@ export function ScheduleTable({
       { key: "setType", label: "Set" },
       { key: "scheduleStatus", label: "Status" },
       { key: "assignedTo", label: "Assigned To" },
+      { key: "createdDate", label: "Created Date" },
     ]);
   };
 
@@ -221,6 +233,35 @@ export function ScheduleTable({
       },
       filterFn: (row, id, value) => {
         return value.includes(row.getValue(id));
+      },
+    },
+    {
+      accessorKey: "createdAt",
+      header: ({ column }) => (
+        <SortableHeader column={column}>Created Date</SortableHeader>
+      ),
+      cell: ({ row }) => {
+        const createdAt = row.getValue("createdAt") as string;
+        if (!createdAt) return "N/A";
+        
+        const date = new Date(createdAt);
+        const formattedDate = date.toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric"
+        });
+        
+        return (
+          <div className="flex flex-col">
+            <span className="text-sm">{formattedDate}</span>
+            <span className="text-xs text-muted-foreground">
+              {date.toLocaleTimeString("en-US", {
+                hour: "2-digit",
+                minute: "2-digit"
+              })}
+            </span>
+          </div>
+        );
       },
     },
     {

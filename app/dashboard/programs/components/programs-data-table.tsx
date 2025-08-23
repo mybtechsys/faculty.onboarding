@@ -112,6 +112,15 @@ export function ProgramsDataTable<TData, TValue>({
         filters={filters}
         onFilterChange={onFilterChange}
         isLoading={loading}
+        onSortChange={onSortChange}
+        currentSort={
+          sorting.length > 0
+            ? {
+                sortBy: sorting[0].id,
+                sortDirection: sorting[0].desc ? "DESC" : "ASC",
+              }
+            : undefined
+        }
       />
       <div className="rounded-md border">
         <Table>

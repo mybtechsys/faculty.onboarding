@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import backendClient from "@/app/api/utils/backend-client";
-import { withAPIHandler } from "@/app/api/utils/with-api-handler";
+import { withAPIHandler } from "@/lib/utils/withAPIHandler";
 
 export const POST = withAPIHandler(async (req: NextRequest) => {
   // Get refresh token from request body

@@ -27,6 +27,8 @@ export default function CoursesPage() {
   const [pageSize, setPageSize] = useState(10);
   const [filters, setFilters] = useState<Record<string, string[]>>({});
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const [sortBy, setSortBy] = useState<string>("createdAt");
+  const [sortDirection, setSortDirection] = useState<"ASC" | "DESC">("DESC");
 
   // React Query hooks
   const { 
@@ -36,6 +38,8 @@ export default function CoursesPage() {
   } = useCoursesPaginated({
     page: currentPage,
     size: pageSize,
+    sortBy,
+    sortDirection,
     filters: {
       ...filters,
       ...(searchQuery && { search: searchQuery }),
@@ -144,6 +148,13 @@ export default function CoursesPage() {
     }
   };
 
+  // Function to handle sort change
+  const handleSortChange = (sortBy: string, sortDirection: "ASC" | "DESC") => {
+    setSortBy(sortBy);
+    setSortDirection(sortDirection);
+    setCurrentPage(0); // Reset to first page when sorting
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -169,6 +180,7 @@ export default function CoursesPage() {
         onDelete={handleDeleteCourse}
         isLoading={isLoading}
         pagination={paginationConfig}
+        onSortChange={handleSortChange}
         onViewSummary={(course) => {
           setSelectedCourse(course);
           setIsSummaryDialogOpen(true);

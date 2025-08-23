@@ -1,9 +1,15 @@
 "use client";
 
 import { Table } from "@tanstack/react-table";
-import { Download, XIcon } from "lucide-react";
+import { Download, XIcon, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { DataTableViewOptions } from "@/components/ui/data-table/data-table-view-options";
 import { ServerFacetedFilter } from "./server-faceted-filter";
@@ -26,6 +32,8 @@ interface ProgramTableToolbarProps<TData> {
   filters?: Record<string, string[]>;
   onFilterChange?: (filters: Record<string, string[]>) => void;
   isLoading?: boolean;
+  onSortChange?: (sortBy: string, sortDirection: "ASC" | "DESC") => void;
+  currentSort?: { sortBy: string; sortDirection: "ASC" | "DESC" };
 }
 
 export function ProgramTableToolbar<TData>({
@@ -37,6 +45,8 @@ export function ProgramTableToolbar<TData>({
   filters = {},
   onFilterChange,
   isLoading = false,
+  onSortChange,
+  currentSort,
 }: ProgramTableToolbarProps<TData>) {
   const isFiltered = Object.keys(filters).length > 0;
 
@@ -107,6 +117,38 @@ export function ProgramTableToolbar<TData>({
             <Download className="mr-2 h-4 w-4" />
             Export
           </Button>
+        )}
+        {onSortChange && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="h-8">
+                {currentSort?.sortBy === "createdAt" ? (
+                  currentSort.sortDirection === "DESC" ? (
+                    <ArrowDown className="mr-2 h-4 w-4" />
+                  ) : (
+                    <ArrowUp className="mr-2 h-4 w-4" />
+                  )
+                ) : (
+                  <ArrowUpDown className="mr-2 h-4 w-4" />
+                )}
+                Sort
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                onClick={() => onSortChange("createdAt", "DESC")}
+              >
+                <ArrowDown className="mr-2 h-4 w-4" />
+                Newest First
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => onSortChange("createdAt", "ASC")}
+              >
+                <ArrowUp className="mr-2 h-4 w-4" />
+                Oldest First
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
         <DataTableViewOptions table={table} />
       </div>

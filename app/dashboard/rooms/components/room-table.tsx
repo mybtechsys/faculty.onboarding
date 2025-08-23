@@ -33,7 +33,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { DataTable } from "@/components/ui/data-table/data-table";
+import { ServerPaginatedDataTable } from "@/components/ui/data-table/server-paginated-data-table";
 import { exportToCSV } from "@/lib/utils/export";
 
 interface RoomTableProps {
@@ -51,6 +51,11 @@ interface RoomTableProps {
     onPageChange: (page: number) => void;
     onPageSizeChange: (size: number) => void;
   };
+  onSortChange?: (sortBy: string, sortDirection: "ASC" | "DESC") => void;
+  filters?: Record<string, string[]>;
+  onFilterChange?: (filters: Record<string, string[]>) => void;
+  searchQuery?: string;
+  onSearchChange?: (query: string) => void;
 }
 
 export function RoomTable({
@@ -61,6 +66,11 @@ export function RoomTable({
   onDelete,
   isLoading = false,
   pagination,
+  onSortChange,
+  filters = {},
+  onFilterChange,
+  searchQuery,
+  onSearchChange,
 }: RoomTableProps) {
   const router = useRouter();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -80,35 +90,35 @@ export function RoomTable({
   };
 
   const handleExport = (data: RoomData[]) => {
-    const exportData = data.map(
-      ({
-        id,
-        createdAt,
-        updatedAt,
-        institutePrimary,
-        instituteSecondary,
-        ...rest
-      }) => ({
-        ...rest,
-        isLecture: rest.isLecture ? "Yes" : "No",
-        isLaboratory: rest.isLaboratory ? "Yes" : "No",
-        institutes:
-          [
-            institutePrimary
-              ? `Primary: ${
-                  institutePrimary.shortName || institutePrimary.name
-                }`
-              : "",
-            instituteSecondary
-              ? `Secondary: ${
-                  instituteSecondary.shortName || instituteSecondary.name
-                }`
-              : "",
-          ]
-            .filter(Boolean)
-            .join(" | ") || "-",
-      })
-    );
+    const exportData = data.map((room) => ({
+      roomNumber: room.roomNumber,
+      isLecture: room.isLecture ? "Yes" : "No",
+      isLaboratory: room.isLaboratory ? "Yes" : "No",
+      capacity: room.capacity,
+      location: room.location,
+      equipment: room.equipment,
+      institutes:
+        [
+          room.institutePrimary
+            ? `Primary: ${
+                room.institutePrimary.shortName || room.institutePrimary.name
+              }`
+            : "",
+          room.instituteSecondary
+            ? `Secondary: ${
+                room.instituteSecondary.shortName || room.instituteSecondary.name
+              }`
+            : "",
+        ]
+          .filter(Boolean)
+          .join(" | ") || "-",
+      status: room.status,
+      createdDate: room.createdAt ? new Date(room.createdAt).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric"
+      }) : "N/A",
+    }));
     exportToCSV(
       exportData,
       `rooms-export-${new Date().toISOString().split("T")[0]}`,
@@ -120,6 +130,8 @@ export function RoomTable({
         { key: "location", label: "Location" },
         { key: "equipment", label: "Equipment" },
         { key: "institutes", label: "Institutes" },
+        { key: "status", label: "Status" },
+        { key: "createdDate", label: "Created Date" },
       ]
     );
   };
@@ -256,6 +268,35 @@ export function RoomTable({
       },
     },
     {
+      accessorKey: "createdAt",
+      header: ({ column }) => (
+        <SortableHeader column={column}>Created Date</SortableHeader>
+      ),
+      cell: ({ row }) => {
+        const createdAt = row.getValue("createdAt") as string;
+        if (!createdAt) return "N/A";
+        
+        const date = new Date(createdAt);
+        const formattedDate = date.toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric"
+        });
+        
+        return (
+          <div className="flex flex-col">
+            <span className="text-sm">{formattedDate}</span>
+            <span className="text-xs text-muted-foreground">
+              {date.toLocaleTimeString("en-US", {
+                hour: "2-digit",
+                minute: "2-digit"
+              })}
+            </span>
+          </div>
+        );
+      },
+    },
+    {
       id: "actions",
       enableHiding: false,
       cell: ({ row }) => {
@@ -311,30 +352,45 @@ export function RoomTable({
 
   return (
     <>
-      <DataTable
+      <ServerPaginatedDataTable
         columns={columns}
-        data={rooms}
-        searchPlaceholder="Search rooms by number or location..."
+        data={{
+          content: rooms,
+          totalElements: pagination?.totalElements || 0,
+          totalPages: pagination?.totalPages || 0,
+          number: pagination?.currentPage || 0,
+          size: pagination?.pageSize || 10,
+        }}
+        loading={isLoading}
+        onPageChange={pagination?.onPageChange}
+        onPageSizeChange={pagination?.onPageSizeChange}
+        onSortChange={onSortChange}
+        searchKey="roomNumber"
         filterableColumns={[
           {
             id: "status",
             title: "Status",
             options: statusOptions,
+            selectedValues: filters.status || [],
           },
           {
             id: "isLecture",
             title: "Lecture",
             options: lectureOptions,
+            selectedValues: filters.isLecture || [],
           },
           {
             id: "isLaboratory",
             title: "Laboratory",
             options: laboratoryOptions,
+            selectedValues: filters.isLaboratory || [],
           },
         ]}
+        filters={filters}
+        onFilterChange={onFilterChange}
+        searchQuery={searchQuery}
+        onSearchChange={onSearchChange}
         onExport={handleExport}
-        isLoading={isLoading}
-        pagination={pagination}
       />
 
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

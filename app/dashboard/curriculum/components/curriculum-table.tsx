@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { ColumnDef } from "@tanstack/react-table";
 import { Edit, MoreHorizontal, Trash2 } from "lucide-react";
 import type { CurriculumData } from "../data/schema";
@@ -24,65 +24,43 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { DataTable } from "@/components/ui/data-table/data-table";
+import { ServerPaginatedDataTable } from "@/components/ui/data-table/server-paginated-data-table";
+import { PaginatedResponse } from "@/lib/types/pagination";
 import { exportToCSV } from "@/lib/utils/export";
 
 interface CurriculumTableProps {
-  curricula: CurriculumData[];
+  data: PaginatedResponse<CurriculumData> | undefined;
+  loading?: boolean;
+  onPageChange: (page: number) => void;
+  onPageSizeChange: (size: number) => void;
+  onSortChange?: (sortBy: string, sortDirection: "ASC" | "DESC") => void;
+  filters?: Record<string, string[]>;
+  onFilterChange?: (filters: Record<string, string[]>) => void;
+  searchQuery?: string;
+  onSearchChange?: (query: string) => void;
   onEdit: (curriculum: CurriculumData) => void;
   onToggleStatus: (id: string) => void;
   toggleStatusMutation?: any;
   onDelete: (id: string) => void;
-  isLoading?: boolean;
-  pagination?: {
-    currentPage: number;
-    totalPages: number;
-    totalElements: number;
-    pageSize: number;
-    onPageChange: (page: number) => void;
-    onPageSizeChange: (size: number) => void;
-  };
 }
 
 export function CurriculumTable({
-  curricula,
+  data,
+  loading = false,
+  onPageChange,
+  onPageSizeChange,
+  onSortChange,
+  filters = {},
+  onFilterChange,
+  searchQuery = "",
+  onSearchChange,
   onEdit,
   onToggleStatus,
   toggleStatusMutation,
   onDelete,
-  isLoading = false,
-  pagination,
 }: CurriculumTableProps) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [curriculumToDelete, setCurriculumToDelete] = useState<CurriculumData | null>(null);
-
-  // Calculate current academic year
-  const getCurrentAcademicYear = () => {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = now.getMonth();
-    // Academic year typically starts in August/September
-    if (month >= 7) { // August or later
-      return `${year}-${year + 1}`;
-    } else {
-      return `${year - 1}-${year}`;
-    }
-  };
-
-  // Extract unique effectivity values for filter and sort them by year (newest first)
-  const effectivityOptions = Array.from(
-    new Set(curricula.map(curriculum => curriculum.effectivity))
-  )
-    .sort((a, b) => {
-      // Extract the first year from the effectivity string (e.g., "2024" from "2024-2025")
-      const yearA = parseInt(a.split('-')[0]);
-      const yearB = parseInt(b.split('-')[0]);
-      return yearB - yearA; // Descending order (newest first)
-    })
-    .map(effectivity => ({
-      label: effectivity,
-      value: effectivity,
-    }));
 
   const handleDeleteClick = (curriculum: CurriculumData) => {
     setCurriculumToDelete(curriculum);
@@ -97,112 +75,190 @@ export function CurriculumTable({
     }
   };
 
-  const handleExport = (data: CurriculumData[]) => {
-    const exportData = data.map(({ id, createdAt, updatedAt, ...rest }) => ({
-      ...rest,
-      program: rest.program?.name || 'Unknown Program',
-    }));
-    exportToCSV(exportData, `curriculum-export-${new Date().toISOString().split('T')[0]}`, [
-      { key: "program", label: "Program" },
-      { key: "effectivity", label: "Effectivity" },
-      { key: "status", label: "Status" },
-    ]);
-  };
+  const columns: ColumnDef<CurriculumData>[] = useMemo(
+    () => [
+      {
+        accessorKey: "program.name",
+        header: ({ column }) => (
+          <SortableHeader column={column}>Program</SortableHeader>
+        ),
+        cell: ({ row }) => {
+          const program = row.original.program;
+          return program?.name || 'Unknown Program';
+        }
+      },
+      {
+        accessorKey: "effectivity",
+        header: ({ column }) => (
+          <SortableHeader column={column}>Effectivity</SortableHeader>
+        ),
+        filterFn: (row, id, value) => {
+          return value.includes(row.getValue(id));
+        },
+      },
+      {
+        accessorKey: "status",
+        header: "Status",
+        cell: ({ row }) => {
+          const curriculum = row.original;
+          return (
+            <StatusSwitch
+              checked={curriculum.status?.toUpperCase() === "ACTIVE"}
+              onToggle={() => onToggleStatus(curriculum.id)}
+              mutationFn={
+                toggleStatusMutation
+                  ? () => toggleStatusMutation.mutateAsync(curriculum.id)
+                  : undefined
+              }
+              id={`status-switch-${curriculum.id}`}
+              entityName={`${curriculum.program?.name || 'Unknown Program'} - ${curriculum.effectivity}`}
+            />
+          );
+        },
+        filterFn: (row, id, value) => {
+          const status = row.getValue(id);
+          return value.includes(status?.toString().toUpperCase());
+        },
+      },
+      {
+        accessorKey: "createdAt",
+        header: ({ column }) => (
+          <SortableHeader column={column}>Created Date</SortableHeader>
+        ),
+        cell: ({ row }) => {
+          const createdAt = row.getValue("createdAt") as string;
+          if (!createdAt) return "N/A";
+          
+          const date = new Date(createdAt);
+          const formattedDate = date.toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric"
+          });
+          
+          return (
+            <div className="flex flex-col">
+              <span className="text-sm">{formattedDate}</span>
+              <span className="text-xs text-muted-foreground">
+                {date.toLocaleTimeString("en-US", {
+                  hour: "2-digit",
+                  minute: "2-digit"
+                })}
+              </span>
+            </div>
+          );
+        },
+      },
+      {
+        id: "actions",
+        enableHiding: false,
+        cell: ({ row }) => {
+          const curriculum = row.original;
 
-  const columns: ColumnDef<CurriculumData>[] = [
-    {
-      accessorKey: "program.name",
-      header: ({ column }) => (
-        <SortableHeader column={column}>Program</SortableHeader>
-      ),
-    },
-    {
-      accessorKey: "effectivity",
-      header: ({ column }) => (
-        <SortableHeader column={column}>Effectivity</SortableHeader>
-      ),
-      filterFn: (row, id, value) => {
-        return value.includes(row.getValue(id));
+          return (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="h-8 w-8 p-0">
+                  <span className="sr-only">Open menu</span>
+                  <MoreHorizontal className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => onEdit(curriculum)}>
+                  <Edit className="mr-2 h-4 w-4" />
+                  Edit
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className="text-destructive"
+                  onClick={() => handleDeleteClick(curriculum)}
+                >
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          );
+        },
       },
-    },
-    {
-      accessorKey: "status",
-      header: "Status",
-      cell: ({ row }) => {
-        const curriculum = row.original;
-        return (
-                                <StatusSwitch
-            checked={curriculum.status?.toUpperCase() === "ACTIVE"}
-            onToggle={() => onToggleStatus(curriculum.id)}
-            mutationFn={
-              toggleStatusMutation
-                ? () => toggleStatusMutation.mutateAsync(curriculum.id)
-                : undefined
-            }
-            id={`status-switch-${curriculum.id}`}
-            entityName={`${curriculum.program?.name || 'Unknown Program'} - ${curriculum.effectivity}`}
-          />
-        );
-      },
-      filterFn: (row, id, value) => {
-        const status = row.getValue(id) as string;
-        return value.includes(status?.toUpperCase());
-      },
-    },
-    {
-      id: "actions",
-      enableHiding: false,
-      cell: ({ row }) => {
-        const curriculum = row.original;
-
-        return (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="h-8 w-8 p-0">
-                <span className="sr-only">Open menu</span>
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => onEdit(curriculum)}>
-                <Edit className="mr-2 h-4 w-4" />
-                Edit
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                className="text-destructive"
-                onClick={() => handleDeleteClick(curriculum)}
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Delete
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        );
-      },
-    },
-  ];
+    ],
+    [onToggleStatus, onEdit, toggleStatusMutation]
+  );
 
   const statusOptions = [
     { label: "Active", value: "ACTIVE" },
     { label: "Inactive", value: "INACTIVE" },
   ];
 
+  // Extract unique effectivity values from data for filter options
+  const effectivityOptions = useMemo(() => {
+    const effectivities = new Set<string>();
+    if (data?.content) {
+      data.content.forEach((curriculum) => {
+        if (curriculum.effectivity) {
+          effectivities.add(curriculum.effectivity);
+        }
+      });
+    }
+    return Array.from(effectivities)
+      .sort()
+      .map((effectivity) => ({
+        label: effectivity,
+        value: effectivity,
+      }));
+  }, [data]);
+
+  const handleExport = (exportData: CurriculumData[]) => {
+    const cleanedData = exportData.map((curriculum) => ({
+      program: curriculum.program?.name || 'Unknown Program',
+      effectivity: curriculum.effectivity,
+      status: curriculum.status,
+      createdDate: curriculum.createdAt ? new Date(curriculum.createdAt).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric"
+      }) : "N/A",
+    }));
+    exportToCSV(
+      cleanedData,
+      `curriculum-export-${new Date().toISOString().split('T')[0]}`,
+      [
+        { key: "program", label: "Program" },
+        { key: "effectivity", label: "Effectivity" },
+        { key: "status", label: "Status" },
+        { key: "createdDate", label: "Created Date" },
+      ]
+    );
+  };
+
   return (
     <>
-      <DataTable
+      <ServerPaginatedDataTable
         columns={columns}
-        data={curricula}
-        searchPlaceholder="Search curricula by program or effectivity..."
+        data={data}
+        loading={loading}
+        onPageChange={onPageChange}
+        onPageSizeChange={onPageSizeChange}
+        onSortChange={onSortChange}
+        searchKey="program.name"
         filterableColumns={[
           {
             id: "status",
             title: "Status",
             options: statusOptions,
+            selectedValues: filters.status || [],
+          },
+          {
+            id: "effectivity",
+            title: "Effectivity",
+            options: effectivityOptions,
+            selectedValues: filters.effectivity || [],
           },
         ]}
+        filters={filters}
+        onFilterChange={onFilterChange}
+        searchQuery={searchQuery}
+        onSearchChange={onSearchChange}
         onExport={handleExport}
-        isLoading={isLoading}
-        pagination={pagination}
       />
 
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

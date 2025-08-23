@@ -119,17 +119,8 @@ export const useDashboardKpi = () => {
   return useQuery({
     queryKey: ["dashboard", "stats", "kpi"],
     queryFn: async () => {
-      const response = await api.get<{
-        totalFaculty: number;
-        activeFaculty: number;
-        totalPrograms: number;
-        activePrograms: number;
-        totalSections: number;
-        activeSections: number;
-        totalRooms: number;
-        roomUtilization: number;
-      }>("/dashboard/stats/kpi");
-      return response.data;
+      const response = await api.get("/dashboard/stats/kpi");
+      return response.data?.data || response.data;
     },
     staleTime: 5 * 60 * 1000,
   });
@@ -139,12 +130,8 @@ export const useFacultyAnalytics = () => {
   return useQuery({
     queryKey: ["dashboard", "stats", "faculty-analytics"],
     queryFn: async () => {
-      const response = await api.get<{
-        facultyByType: Record<string, number>;
-        facultyByDegree: Record<string, number>;
-        totalFaculty: number;
-      }>("/dashboard/stats/faculty-analytics");
-      return response.data;
+      const response = await api.get("/dashboard/stats/faculty-analytics");
+      return response.data?.data || response.data;
     },
     staleTime: 5 * 60 * 1000,
   });
@@ -154,13 +141,8 @@ export const usePerformanceMetrics = () => {
   return useQuery({
     queryKey: ["dashboard", "stats", "performance"],
     queryFn: async () => {
-      const response = await api.get<{
-        studentRetention: number;
-        graduateEmployment: number;
-        roomUtilization: number;
-        budgetUtilized: number;
-      }>("/dashboard/stats/performance");
-      return response.data;
+      const response = await api.get("/dashboard/stats/performance");
+      return response.data?.data || response.data;
     },
     staleTime: 5 * 60 * 1000,
   });
@@ -186,16 +168,9 @@ export const useTopInstitutes = () => {
   return useQuery({
     queryKey: ["dashboard", "stats", "top-institutes"],
     queryFn: async () => {
-      const response = await api.get<
-        Array<{
-          id: string;
-          name: string;
-          shortName: string;
-          programCount: number;
-          facultyCount: number;
-        }>
-      >("/dashboard/stats/top-institutes");
-      return response.data;
+      const response = await api.get("/dashboard/stats/top-institutes");
+      const data = response.data?.data || response.data;
+      return Array.isArray(data) ? data : [];
     },
     staleTime: 5 * 60 * 1000,
   });
@@ -205,15 +180,10 @@ export const useEnrollmentTrends = () => {
   return useQuery({
     queryKey: ["dashboard", "trends", "enrollment"],
     queryFn: async () => {
-      const response = await api.get<
-        Array<{
-          month: string;
-          btech: number;
-          ie: number;
-          total: number;
-        }>
-      >("/dashboard/trends/enrollment");
-      return response.data;
+      const response = await api.get("/dashboard/trends/enrollment");
+      // Handle wrapped response
+      const data = response.data?.data || response.data;
+      return Array.isArray(data) ? data : [];
     },
     staleTime: 5 * 60 * 1000,
   });

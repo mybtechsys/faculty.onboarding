@@ -10,6 +10,7 @@ import {
   Building,
   Building2Icon,
   Download,
+  Calendar,
 } from "lucide-react";
 import type { ProgramData } from "../data/schema";
 import { useProgramDirectors } from "../hooks/use-program-directors";
@@ -101,10 +102,15 @@ export function ProgramTable({
     if (!paginatedData?.content) return;
 
     const exportData = paginatedData.content.map(
-      ({ id, createdAt, updatedAt, institute, focalPerson, ...rest }) => ({
+      ({ id, updatedAt, institute, focalPerson, createdAt, ...rest }) => ({
         ...rest,
         office: institute?.shortName || "N/A",
         focalPerson: getFacultyNameById(focalPerson || ""),
+        createdAt: createdAt ? new Date(createdAt).toLocaleDateString("en-US", {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+        }) : "-",
       })
     );
     exportToCSV(
@@ -115,6 +121,7 @@ export function ProgramTable({
         { key: "name", label: "Name" },
         { key: "office", label: "Office" },
         { key: "focalPerson", label: "Program Director" },
+        { key: "createdAt", label: "Created At" },
         { key: "status", label: "Status" },
       ]
     );
@@ -153,6 +160,30 @@ export function ProgramTable({
       cell: ({ row }) => {
         const focalPerson = row.getValue("focalPerson") as string;
         return getFacultyNameById(focalPerson);
+      },
+    },
+    {
+      accessorKey: "createdAt",
+      header: ({ column }) => (
+        <SortableHeader column={column}>Created At</SortableHeader>
+      ),
+      cell: ({ row }) => {
+        const createdAt = row.getValue("createdAt") as string;
+        if (!createdAt) return "-";
+        
+        const date = new Date(createdAt);
+        return (
+          <div className="flex items-center gap-2">
+            <Calendar className="h-4 w-4 text-muted-foreground" />
+            <span className="text-sm">
+              {date.toLocaleDateString("en-US", {
+                year: "numeric",
+                month: "short",
+                day: "numeric",
+              })}
+            </span>
+          </div>
+        );
       },
     },
     {
