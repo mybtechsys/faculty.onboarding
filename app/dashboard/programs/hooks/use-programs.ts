@@ -21,7 +21,8 @@ export function usePrograms() {
     queryKey: QUERY_KEY,
     queryFn: async () => {
       try {
-        const response = await api.get(BASE_URL);
+        // Use query params to get all programs
+        const response = await api.get(`${BASE_URL}?size=100&sortBy=name&sortDirection=ASC`);
         const data = response.data;
 
         // Handle wrapped response with data.content property (Spring Boot Page)
@@ -48,9 +49,10 @@ export function usePrograms() {
         throw error;
       }
     },
-    staleTime: 1000 * 60 * 5, // 5 minutes
+    refetchOnWindowFocus: true,
+    refetchOnMount: true,
+    staleTime: 1000 * 30, // 30 seconds - shorter for better updates
     retry: 1,
-    refetchOnWindowFocus: false,
   });
 }
 

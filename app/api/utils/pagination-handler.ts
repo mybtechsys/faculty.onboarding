@@ -19,13 +19,24 @@ export function extractPaginationParams(req: NextRequest): string {
   
   // Debug logging
   console.log('API Route - Pagination params:', { page, size, sortBy, sortDirection });
+  
+  // Collect all filter parameters
+  const filters: Record<string, string[]> = {};
+  
   // Add all other parameters (filters, search, etc.)
   // Skip pagination params that were already handled
   searchParams.forEach((value, key) => {
     if (!['page', 'size', 'sortBy', 'sortDirection'].includes(key)) {
+      // Handle multiple values for the same key (e.g., multiple effectivity filters)
+      if (!filters[key]) {
+        filters[key] = [];
+      }
+      filters[key].push(value);
       params.append(key, value);
     }
   });
+  
+  console.log('API Route - All filters:', filters);
   
   return params.toString();
 }

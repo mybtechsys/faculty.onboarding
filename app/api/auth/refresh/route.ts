@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import backendClient from "@/app/api/utils/backend-client";
+import { backendApi } from "@/app/api/utils/backend-client";
 import { withAPIHandler } from "@/lib/utils/withAPIHandler";
 
 export const POST = withAPIHandler(async (req: NextRequest) => {
@@ -17,7 +17,7 @@ export const POST = withAPIHandler(async (req: NextRequest) => {
   }
   
   // Call backend refresh endpoint
-  const response = await backendClient.post("/api/v1/auth/refresh", {
+  const response = await backendApi.post(req, "/api/v1/auth/refresh", {
     refreshToken: body.refreshToken
   });
   

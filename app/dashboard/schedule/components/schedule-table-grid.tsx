@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { cn } from "@/lib/utils";
-import { Plus } from "lucide-react";
+import { Plus, MapPin } from "lucide-react";
 import {
   groupSchedulesByDay,
   getTimeSlots,
@@ -33,6 +33,7 @@ interface GridCell {
   timeValue: string;
   schedules: ScheduleData[];
   isOccupied: boolean;
+  occupyingSchedule?: ScheduleData;
 }
 
 interface SelectionState {
@@ -91,6 +92,14 @@ export function ScheduleTableGrid({
       .padStart(2, "0")}`;
   };
 
+  // Convert military time to 12-hour format with AM/PM
+  const formatTimeToSlot = (militaryTime: string): string => {
+    const [hours, minutes] = militaryTime.split(":").map(Number);
+    const period = hours >= 12 ? "PM" : "AM";
+    const displayHours = hours === 0 ? 12 : hours > 12 ? hours - 12 : hours;
+    return `${displayHours}:${minutes.toString().padStart(2, "0")} ${period}`;
+  };
+
   const createGridData = (): GridCell[][] => {
     const grid: GridCell[][] = [];
 
@@ -103,14 +112,19 @@ export function ScheduleTableGrid({
 
         const schedulesInSlot = daySchedules.filter((schedule) => {
           const startTime = parseTime(schedule.timeFrom);
+          // Only show the schedule in its START time slot for rendering
+          // This prevents duplicate rendering of the same schedule
           return startTime === slotTime;
         });
 
-        const isOccupied = daySchedules.some((schedule) => {
+        // Find which schedule (if any) occupies this time slot
+        const occupyingSchedule = daySchedules.find((schedule) => {
           const startTime = parseTime(schedule.timeFrom);
           const endTime = parseTime(schedule.timeTo);
           return slotTime >= startTime && slotTime < endTime;
         });
+
+        const isOccupied = !!occupyingSchedule;
 
         row.push({
           day,
@@ -118,6 +132,7 @@ export function ScheduleTableGrid({
           timeValue: timeSlot.value,
           schedules: schedulesInSlot,
           isOccupied,
+          occupyingSchedule, // Add reference to the schedule that occupies this slot
         });
       }
 
@@ -225,7 +240,9 @@ export function ScheduleTableGrid({
   const renderScheduleCard = (
     schedule: ScheduleData,
     cellIndex: number,
-    totalInCell: number
+    totalInCell: number,
+    cell: GridCell,
+    rowIndex: number
   ) => {
     const duration = getScheduleDuration(schedule);
     const colorClass = getScheduleColor(schedule);
@@ -234,21 +251,26 @@ export function ScheduleTableGrid({
     const scheduleWidth = totalInCell > 1 ? `${100 / totalInCell}%` : "100%";
     const leftPosition =
       totalInCell > 1 ? `${(cellIndex * 100) / totalInCell}%` : "0%";
+    
+    // Calculate the height to span multiple rows (each row is 80px)
+    const scheduleHeight = duration * 80; // 80px per 30-minute slot
 
+    // For the starting cell, show the schedule information
     return (
       <div
         key={schedule.id}
         className={cn(
-          "absolute inset-0 p-2 rounded border cursor-pointer transition-all overflow-auto",
-          "hover:shadow-md hover:z-10",
-          isOverload ? "border-2 border-orange-500 bg-orange-100" : colorClass,
+          "absolute p-1 cursor-pointer transition-all rounded-md overflow-hidden",
+          colorClass,
+          "hover:shadow-md hover:z-10 border-2",
           hoveredSchedule === schedule.id && "ring-2 ring-primary shadow-lg",
           selection.isDragging && "pointer-events-none"
         )}
         style={{
-          width: scheduleWidth,
+          width: `calc(${scheduleWidth} - 4px)`, // Subtract for borders
           left: leftPosition,
-          height: `${duration * 100}%`,
+          height: `${scheduleHeight - 4}px`, // Subtract 4px for borders
+          top: '2px',
           zIndex: hoveredSchedule === schedule.id ? 15 : 10,
         }}
         onMouseEnter={() =>
@@ -262,63 +284,25 @@ export function ScheduleTableGrid({
           }
         }}
       >
-        <div className="flex flex-col h-full relative">
+        <div className="flex flex-col h-full relative overflow-hidden p-2 justify-center items-center text-center">
           {/* Overload Badge */}
           {isOverload && (
-            <div className="absolute -top-1 -right-1 bg-orange-500 text-white text-xs font-bold px-1.5 py-0.5 rounded-full z-20">
+            <div className="absolute top-1 right-1 bg-orange-500 text-white text-xs font-bold px-2 py-1 rounded-full z-20">
               OL
             </div>
           )}
-          <div className="flex-1 min-w-0 space-y-1">
-            <div className="text-base font-bold break-words">
-              {schedule.courseName || schedule.code}
-            </div>
-            {schedule.code && schedule.courseName && (
-              <div className="text-sm font-semibold opacity-90 break-words">
-                {schedule.code}
-              </div>
-            )}
-            <div className="text-sm font-medium">
-              {(() => {
-                const modality =
-                  schedule.modality?.toUpperCase() || "FACE_TO_FACE";
-                switch (modality) {
-                  case "FACE_TO_FACE":
-                    return "🏫 Face to Face";
-                  case "ONLINE":
-                    return "💻 Online";
-                  case "HYBRID":
-                    return "🔄 Hybrid";
-                  case "BLENDED_FLEXIBLE":
-                    return "📱 Blended Flexible";
-                  case "MODULAR":
-                    return "📚 Modular";
-                  default:
-                    return "🏫 Face to Face";
-                }
-              })()}
-            </div>
-            {schedule.setType && schedule.setType !== "NA" && (
-              <div className="text-sm font-medium opacity-90">
-                📋 {mapSetType(schedule.setType)}
-              </div>
-            )}
-            {duration > 1 && schedule.facultyName && (
-              <div className="text-sm font-medium opacity-85 break-words">
-                👨‍🏫 {schedule.facultyName}
-              </div>
-            )}
-            {duration > 1 && schedule.roomName && (
-              <div className="text-sm font-medium opacity-85 break-words">
-                📍 {schedule.roomName}
-              </div>
-            )}
-            {duration > 2 && (
-              <div className="text-sm opacity-75">
-                🕐 {schedule.timeFrom} - {schedule.timeTo}
-              </div>
-            )}
+          <div className="text-sm font-bold mb-1">
+            {schedule.code || schedule.courseName}
           </div>
+          <div className="text-xs opacity-90 mb-1">
+            {formatTimeToSlot(schedule.timeFrom)} - {formatTimeToSlot(schedule.timeTo)}
+          </div>
+          {schedule.roomName && (
+            <div className="text-xs opacity-75 flex items-center gap-1">
+              <MapPin className="h-3 w-3" />
+              {schedule.roomName}
+            </div>
+          )}
         </div>
       </div>
     );
@@ -343,9 +327,9 @@ export function ScheduleTableGrid({
           </tr>
         </thead>
 
-        <tbody>
+        <tbody className="relative">
           {gridData.map((row, rowIndex) => (
-            <tr key={timeSlots[rowIndex].value} className="h-20">
+            <tr key={timeSlots[rowIndex].value} className="h-20" style={{ height: '80px' }}>
               <td className="border border-gray-300 bg-muted/50 p-2 text-sm font-medium text-center pointer-events-none select-none">
                 {timeSlots[rowIndex].label}
               </td>
@@ -360,20 +344,22 @@ export function ScheduleTableGrid({
                   selection.endCell?.timeValue === cell.timeValue &&
                   !isStartCell;
 
+
                 return (
                   <td
                     key={`${cell.day}-${cell.timeValue}`}
                     className={cn(
-                      "border border-gray-300 p-0 relative",
+                      "border border-gray-300 p-0 relative overflow-visible h-20",
                       !cell.isOccupied && isAddMode && "cursor-pointer",
                       !cell.isOccupied &&
                         !selection.isDragging &&
                         "hover:bg-muted/50",
                       isInRange && !cell.isOccupied && "bg-primary/20",
-                      isInRange && cell.isOccupied && "bg-orange-100",
+                      isInRange && cell.isOccupied && "bg-orange-200",
                       isStartCell && "bg-primary/30 ring-2 ring-primary",
                       isEndCell && "bg-primary/40 ring-2 ring-primary"
                     )}
+                    style={{ height: '80px' }}
                     onMouseDown={() =>
                       handleCellMouseDown(
                         cell.day,
@@ -396,13 +382,17 @@ export function ScheduleTableGrid({
                       </div>
                     )}
 
+                    {/* Show schedule card only in the starting time slot */}
                     {cell.schedules.map((schedule, scheduleIndex) =>
                       renderScheduleCard(
                         schedule,
                         scheduleIndex,
-                        cell.schedules.length
+                        cell.schedules.length,
+                        cell,
+                        rowIndex
                       )
                     )}
+                    
 
                     {isStartCell && (
                       <div className="absolute top-1 left-1 bg-primary text-primary-foreground text-xs px-1 py-0.5 rounded z-30">

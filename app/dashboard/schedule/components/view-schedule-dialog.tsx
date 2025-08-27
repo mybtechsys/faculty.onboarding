@@ -69,6 +69,15 @@ interface ViewScheduleDialogProps {
   onDuplicate?: (schedule: ScheduleItem) => void;
 }
 
+// Convert military time to 12-hour format with AM/PM
+const formatTimeToSlot = (militaryTime: string): string => {
+  if (!militaryTime) return "";
+  const [hours, minutes] = militaryTime.split(":").map(Number);
+  const period = hours >= 12 ? "PM" : "AM";
+  const displayHours = hours === 0 ? 12 : hours > 12 ? hours - 12 : hours;
+  return `${displayHours}:${minutes.toString().padStart(2, "0")} ${period}`;
+};
+
 export function ViewScheduleDialog({
   open,
   onOpenChange,
@@ -166,63 +175,12 @@ export function ViewScheduleDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <div className="flex items-start justify-between">
-            <div className="flex-1">
-              <DialogTitle className="text-xl font-semibold">
-                Schedule Details
-              </DialogTitle>
-              <DialogDescription className="mt-1">
-                Viewing schedule information for {scheduleData.entityName}
-              </DialogDescription>
-            </div>
-            {/* Action buttons at the top */}
-            <div className="flex gap-2 ml-4">
-              {onEdit && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    onEdit(schedule || displaySchedule);
-                    onOpenChange(false);
-                  }}
-                  className="gap-1.5"
-                >
-                  <Edit className="h-3.5 w-3.5" />
-                  Edit
-                </Button>
-              )}
-              {onDuplicate && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    // Prefer the original schedule object over displaySchedule
-                    // as it contains all the necessary fields for duplication
-                    onDuplicate(schedule || displaySchedule);
-                    onOpenChange(false);
-                  }}
-                  className="gap-1.5"
-                >
-                  <Copy className="h-3.5 w-3.5" />
-                  Duplicate
-                </Button>
-              )}
-              {onDelete && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    onDelete(schedule || displaySchedule);
-                    // Don't close the dialog here - let the delete confirmation handle it
-                  }}
-                  className="gap-1.5 text-destructive hover:text-destructive hover:bg-destructive/10"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  Delete
-                </Button>
-              )}
-            </div>
-          </div>
+          <DialogTitle className="text-xl font-semibold">
+            Schedule Details
+          </DialogTitle>
+          <DialogDescription className="mt-1">
+            Viewing schedule information for {scheduleData.entityName}
+          </DialogDescription>
         </DialogHeader>
 
         <Separator className="my-4" />
@@ -305,7 +263,7 @@ export function ViewScheduleDialog({
                     className="flex items-center gap-2"
                   >
                     <Clock className="h-3 w-3" />
-                    {displaySchedule.startTime} - {displaySchedule.endTime}
+                    {formatTimeToSlot(displaySchedule.startTime)} - {formatTimeToSlot(displaySchedule.endTime)}
                   </Badge>
                 </div>
               </div>
@@ -369,42 +327,60 @@ export function ViewScheduleDialog({
             </div>
           </div>
 
-          {/* Metadata */}
-          {(scheduleData.metadata.totalHours > 0 ||
-            scheduleData.metadata.primaryLocation) && (
-            <>
-              <Separator />
-              <div className="rounded-lg border p-4 space-y-3">
-                <h3 className="font-semibold text-sm uppercase text-muted-foreground">
-                  Summary
-                </h3>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <p className="text-sm text-muted-foreground">Total Hours</p>
-                    <p className="font-medium">
-                      {scheduleData.metadata.totalHours} hours
-                    </p>
-                  </div>
-                  {scheduleData.metadata.primaryLocation && (
-                    <div>
-                      <p className="text-sm text-muted-foreground">
-                        Primary Location
-                      </p>
-                      <p className="font-medium">
-                        {scheduleData.metadata.primaryLocation}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </>
-          )}
         </div>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Close
-          </Button>
+        <DialogFooter className="flex-row justify-between">
+          <div className="flex gap-2">
+            {onDelete && (
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={() => {
+                  onDelete(schedule || displaySchedule);
+                  // Don't close the dialog here - let the delete confirmation handle it
+                }}
+                className="gap-1.5"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Delete
+              </Button>
+            )}
+          </div>
+          <div className="flex gap-2">
+            {onDuplicate && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  // Prefer the original schedule object over displaySchedule
+                  // as it contains all the necessary fields for duplication
+                  onDuplicate(schedule || displaySchedule);
+                  onOpenChange(false);
+                }}
+                className="gap-1.5"
+              >
+                <Copy className="h-3.5 w-3.5" />
+                Duplicate
+              </Button>
+            )}
+            {onEdit && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  onEdit(schedule || displaySchedule);
+                  onOpenChange(false);
+                }}
+                className="gap-1.5"
+              >
+                <Edit className="h-3.5 w-3.5" />
+                Edit
+              </Button>
+            )}
+            <Button variant="outline" onClick={() => onOpenChange(false)}>
+              Close
+            </Button>
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>

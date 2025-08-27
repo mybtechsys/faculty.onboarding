@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -26,6 +26,7 @@ export interface ScheduleConfig {
 interface ScheduleConfigurationProps {
   onConfigurationComplete: (config: ScheduleConfig) => void;
   compact?: boolean;
+  initialConfig?: ScheduleConfig | null;
 }
 
 const semesters = [
@@ -35,15 +36,29 @@ const semesters = [
   { value: 'INTERSESSION', label: 'Intersession' }
 ];
 
-export function ScheduleConfiguration({ onConfigurationComplete, compact = false }: ScheduleConfigurationProps) {
-  // Default values for faster testing
-  const [curriculumId, setCurriculumId] = useState<string>("");
-  const [academicYear, setAcademicYear] = useState<string>("");
-  const [semester, setSemester] = useState<string>("");
+export function ScheduleConfiguration({ onConfigurationComplete, compact = false, initialConfig }: ScheduleConfigurationProps) {
+  // Initialize with URL params or default values
+  const [curriculumId, setCurriculumId] = useState<string>(initialConfig?.curriculumId || "");
+  const [academicYear, setAcademicYear] = useState<string>(initialConfig?.academicYear || "");
+  const [semester, setSemester] = useState<string>(initialConfig?.semester || "");
   const [isLoading, setIsLoading] = useState(false);
 
   const { data: curriculums = [], isLoading: curriculumsLoading } = useCurriculumOptions();
   const { data: academicYears = [], isLoading: yearsLoading } = useAcademicYears();
+  
+  // Auto-load when initial config is provided and data is loaded
+  useEffect(() => {
+    if (initialConfig && curriculums.length > 0 && academicYears.length > 0 && !isLoading) {
+      // Check if all initial values are still valid
+      const curriculumExists = curriculums.some(c => c.value === initialConfig.curriculumId);
+      const yearExists = academicYears.includes(parseInt(initialConfig.academicYear));
+      
+      if (curriculumExists && yearExists && isValid) {
+        // Trigger automatic loading with initial config
+        handleGetSections();
+      }
+    }
+  }, [initialConfig, curriculums.length, academicYears.length]);
 
   // Convert curriculum options for combobox
   const curriculumComboboxOptions: ComboboxOption[] = curriculums.map((c) => ({

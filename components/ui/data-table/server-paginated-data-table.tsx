@@ -32,6 +32,7 @@ import { DataTablePagination } from "./data-table-pagination";
 import { DataTableViewOptions } from "./data-table-view-options";
 import { DataTableFacetedFilter } from "./data-table-faceted-filter";
 import { PaginatedResponse } from "@/lib/types/pagination";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface ServerPaginatedDataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
@@ -250,14 +251,16 @@ export function ServerPaginatedDataTable<TData, TValue>({
           </TableHeader>
           <TableBody>
             {loading ? (
-              <TableRow>
-                <TableCell
-                  colSpan={columns.length}
-                  className="h-24 text-center"
-                >
-                  Loading...
-                </TableCell>
-              </TableRow>
+              // Show skeleton rows while loading
+              Array.from({ length: 5 }).map((_, index) => (
+                <TableRow key={index}>
+                  {columns.map((_, cellIndex) => (
+                    <TableCell key={cellIndex}>
+                      <Skeleton className="h-8 w-full" />
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
             ) : table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map((row) => (
                 <TableRow
@@ -287,15 +290,25 @@ export function ServerPaginatedDataTable<TData, TValue>({
           </TableBody>
         </Table>
       </div>
-      <DataTablePagination
-        table={table}
-        onPageChange={onPageChange}
-        onPageSizeChange={onPageSizeChange}
-        currentPage={data?.number}
-        totalPages={data?.totalPages}
-        totalElements={data?.totalElements}
-        pageSize={data?.size}
-      />
+      {loading ? (
+        <div className="flex items-center justify-between px-2 py-4">
+          <Skeleton className="h-8 w-[200px]" />
+          <div className="flex items-center space-x-2">
+            <Skeleton className="h-8 w-[100px]" />
+            <Skeleton className="h-8 w-[70px]" />
+          </div>
+        </div>
+      ) : (
+        <DataTablePagination
+          table={table}
+          onPageChange={onPageChange}
+          onPageSizeChange={onPageSizeChange}
+          currentPage={data?.number}
+          totalPages={data?.totalPages}
+          totalElements={data?.totalElements}
+          pageSize={data?.size}
+        />
+      )}
     </div>
   );
 }

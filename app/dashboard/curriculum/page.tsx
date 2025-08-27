@@ -36,10 +36,8 @@ export default function CurriculumPage() {
     size: pageSize,
     sortBy,
     sortDirection,
-    filters: {
-      ...filters,
-      ...(searchQuery && { search: searchQuery }),
-    },
+    filters: filters,
+    search: searchQuery,
   });
   
   const createCurriculumMutation = useCreateCurriculum();
@@ -115,6 +113,7 @@ export default function CurriculumPage() {
 
   // Handle filter changes
   const handleFilterChange = (filters: Record<string, string[]>) => {
+    console.log('Curriculum Page - Setting filters:', filters);
     setFilters(filters);
     setPage(0); // Reset to first page when filtering
   };

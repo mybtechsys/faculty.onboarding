@@ -8,9 +8,6 @@ import {
   TableIcon,
   CalendarDays,
   Plus,
-  Download,
-  FileText,
-  Printer,
 } from "lucide-react";
 import { ScheduleTable } from "./schedule-table";
 import { ScheduleTableGrid } from "./schedule-table-grid";
@@ -20,6 +17,7 @@ import { QuickAddScheduleDialog } from "./quick-add-schedule-dialog";
 import { ViewScheduleDialog } from "./view-schedule-dialog";
 import { DuplicateScheduleDialog } from "./duplicate-schedule-dialog";
 import { DeleteScheduleDialog } from "./delete-schedule-dialog";
+import { ExportMenu } from "./export-menu";
 import {
   useSchedules,
   useCreateSchedule,
@@ -27,25 +25,13 @@ import {
   useDeleteSchedule,
 } from "../hooks/use-schedules";
 import { toast } from "sonner";
-import { generateSectionSchedulePDF } from "@/lib/utils/section-schedule-pdf";
-import {
-  exportScheduleToCSV,
-  generatePrintableSchedule,
-} from "@/lib/utils/schedule-export";
 import { useSection } from "../../sections/hooks/use-sections";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import type {
   ScheduleData,
   CreateScheduleRequest,
   UpdateScheduleRequest,
 } from "../data/schema";
 import type { ScheduleConfig } from "./schedule-configuration";
-import type { ScheduleViewItem, ScheduleView } from "@/lib/types/schedule";
 
 interface ScheduleDisplayProps {
   config: ScheduleConfig;
@@ -211,142 +197,7 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
     }
   };
 
-  const handleExportPDF = async () => {
-    if (!sectionData) {
-      toast.error("Section data not loaded");
-      return;
-    }
-
-    try {
-      const scheduleViewItems: ScheduleViewItem[] = schedules.map(
-        (schedule) => ({
-          id: schedule.id,
-          day: schedule.day,
-          timeSlot: `${schedule.timeFrom}-${schedule.timeTo}`,
-          startTime: schedule.timeFrom,
-          endTime: schedule.timeTo,
-          courseCode: schedule.code || "",
-          courseName: schedule.courseName || "",
-          faculty: schedule.facultyName || "TBA",
-          room: schedule.roomName || "TBA",
-          section: sectionData.name,
-          deliveryMode: schedule.deliveryMode || schedule.modality || "Regular",
-          enrolledStudents: 0,
-          capacity: 40,
-          units: schedule.units || 0,
-        })
-      );
-
-      const scheduleView: ScheduleView = {
-        entityId: sectionData.id,
-        entityName: sectionData.name,
-        entityType: "SECTION",
-        semester: `${config.semester.replace(/_/g, " ")} ${
-          config.academicYear
-        }`,
-        schedules: scheduleViewItems,
-        metadata: {
-          totalClasses: schedules.length,
-          totalHours: schedules.reduce((total, s) => {
-            const start = new Date(`2000-01-01T${s.timeFrom}`);
-            const end = new Date(`2000-01-01T${s.timeTo}`);
-            return total + (end.getTime() - start.getTime()) / (1000 * 60 * 60);
-          }, 0),
-          department: sectionData.curriculum?.program?.name || "",
-        },
-      };
-
-      const instituteName = config.curriculumDetails?.instituteName || "Institute of Arts and Sciences";
-
-      const pdf = await generateSectionSchedulePDF({
-        section: sectionData,
-        scheduleView,
-        institutionName: "Dalubhasaang Politekniko ng Lungsod ng Baliwag",
-        departmentName: instituteName,
-        programName: config.curriculumDetails?.programName || sectionData.curriculum?.program?.name || "Program Name",
-        leftLogo: "/brand/print-logo.png",
-        rightLogo: "/brand/btech-logo.png",
-      });
-
-      pdf.save(
-        `${sectionData.name}_Schedule_${config.academicYear}_${config.semester}.pdf`
-      );
-      toast.success("Schedule exported as PDF");
-    } catch (error) {
-      toast.error("Failed to export schedule as PDF");
-    }
-  };
-
-  const handleExportCSV = () => {
-    if (!sectionData) {
-      toast.error("Section data not loaded");
-      return;
-    }
-
-    try {
-      const scheduleViewItems: ScheduleViewItem[] = schedules.map(
-        (schedule) => ({
-          id: schedule.id,
-          day: schedule.day,
-          timeSlot: `${schedule.timeFrom}-${schedule.timeTo}`,
-          startTime: schedule.timeFrom,
-          endTime: schedule.timeTo,
-          courseCode: schedule.code || "",
-          courseName: schedule.courseName || "",
-          faculty: schedule.facultyName || "TBA",
-          room: schedule.roomName || "TBA",
-          section: sectionData.name,
-          deliveryMode: schedule.deliveryMode || schedule.modality || "Regular",
-          enrolledStudents: 0,
-          capacity: 40,
-        })
-      );
-
-      exportScheduleToCSV(
-        scheduleViewItems,
-        sectionData.name,
-        `${config.semester.replace(/_/g, " ")} ${config.academicYear}`
-      );
-      toast.success("Schedule exported as CSV");
-    } catch (error) {
-      toast.error("Failed to export schedule as CSV");
-    }
-  };
-
-  const handlePrint = () => {
-    if (!sectionData) {
-      toast.error("Section data not loaded");
-      return;
-    }
-
-    try {
-      const scheduleViewItems: ScheduleViewItem[] = schedules.map(
-        (schedule) => ({
-          id: schedule.id,
-          day: schedule.day,
-          timeSlot: `${schedule.timeFrom}-${schedule.timeTo}`,
-          startTime: schedule.timeFrom,
-          endTime: schedule.timeTo,
-          courseCode: schedule.code || "",
-          courseName: schedule.courseName || "",
-          faculty: schedule.facultyName || "TBA",
-          room: schedule.roomName || "TBA",
-          section: sectionData.name,
-          deliveryMode: schedule.deliveryMode || schedule.modality || "Regular",
-          enrolledStudents: 0,
-          capacity: 40,
-        })
-      );
-
-      generatePrintableSchedule(
-        scheduleViewItems,
-        sectionData.name,
-        `${config.semester.replace(/_/g, " ")} ${config.academicYear}`
-      );
-    } catch (error) {
-      toast.error("Failed to generate printable schedule");
-    }
-  };
+  // Export handlers are now managed by ExportMenu component
 
   if (isLoading) {
     return (
@@ -366,32 +217,18 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-semibold">Section Schedule</h2>
         <div className="flex items-center gap-2">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={schedules.length === 0}
-              >
-                <Download className="mr-2 h-4 w-4" />
-                Export
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={handleExportPDF}>
-                <FileText className="mr-2 h-4 w-4" />
-                Export as PDF (with organization info)
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={handleExportCSV}>
-                <Download className="mr-2 h-4 w-4" />
-                Export as CSV
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={handlePrint}>
-                <Printer className="mr-2 h-4 w-4" />
-                Print Schedule
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <ExportMenu
+            schedules={schedules}
+            entityName={sectionData?.name || "Section"}
+            semester={config.semester}
+            entityType="SECTION"
+            entityData={sectionData}
+            academicYear={config.academicYear}
+            curriculumDetails={{
+              programName: config.curriculumDetails?.programName || sectionData?.curriculum?.program?.name,
+              instituteName: config.curriculumDetails?.instituteName || sectionData?.curriculum?.program?.institute?.name
+            }}
+          />
           <Button onClick={handleOpenAddDialog} size="sm">
             <Plus className="mr-2 h-4 w-4" />
             Add Schedule
@@ -478,24 +315,36 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
         }}
       />
 
-      {selectedSchedule && (
+      {selectedSchedule && isEditDialogOpen && (
         <EditScheduleDialog
           open={isEditDialogOpen}
-          onOpenChange={setIsEditDialogOpen}
+          onOpenChange={(open) => {
+            setIsEditDialogOpen(open);
+            if (!open) {
+              setSelectedSchedule(null);
+            }
+          }}
           scheduleId={selectedSchedule.id}
           onUpdate={handleUpdateSchedule}
           onDelete={handleDelete}
         />
       )}
 
-      <ViewScheduleDialog
-        open={isViewDialogOpen}
-        onOpenChange={setIsViewDialogOpen}
-        schedule={selectedSchedule}
-        onEdit={handleEdit}
-        onDelete={handleDelete}
-        onDuplicate={handleDuplicateSchedule}
-      />
+      {isViewDialogOpen && selectedSchedule && (
+        <ViewScheduleDialog
+          open={isViewDialogOpen}
+          onOpenChange={(open) => {
+            setIsViewDialogOpen(open);
+            if (!open) {
+              setSelectedSchedule(null);
+            }
+          }}
+          schedule={selectedSchedule}
+          onEdit={handleEdit}
+          onDelete={handleDelete}
+          onDuplicate={handleDuplicateSchedule}
+        />
+      )}
 
       <QuickAddScheduleDialog
         open={isQuickAddDialogOpen}
@@ -512,14 +361,21 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
         }}
       />
 
-      <DuplicateScheduleDialog
-        open={isDuplicateDialogOpen}
-        onOpenChange={setIsDuplicateDialogOpen}
-        originalSchedule={selectedSchedule}
-        scheduleId={selectedSchedule?.id}
-        onDuplicate={handleDuplicateSubmit}
-        isLoading={createScheduleMutation.isPending}
-      />
+      {isDuplicateDialogOpen && selectedSchedule && (
+        <DuplicateScheduleDialog
+          open={isDuplicateDialogOpen}
+          onOpenChange={(open) => {
+            setIsDuplicateDialogOpen(open);
+            if (!open) {
+              setSelectedSchedule(null);
+            }
+          }}
+          originalSchedule={selectedSchedule}
+          scheduleId={selectedSchedule?.id}
+          onDuplicate={handleDuplicateSubmit}
+          isLoading={createScheduleMutation.isPending}
+        />
+      )}
 
       <DeleteScheduleDialog
         open={isDeleteDialogOpen}

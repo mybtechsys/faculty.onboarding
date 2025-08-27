@@ -10,7 +10,7 @@ async function forwardRequest(
   pathSegments: string[]
 ) {
   try {
-    const cookieStore = cookies();
+    const cookieStore = await cookies();
     const accessToken = cookieStore.get("access-token")?.value;
 
     // Build the backend URL
@@ -63,7 +63,8 @@ async function forwardRequest(
 
       if (refreshResponse.ok) {
         // Retry the original request with new token
-        const newAccessToken = cookieStore.get("access-token")?.value;
+        const updatedCookieStore = await cookies();
+        const newAccessToken = updatedCookieStore.get("access-token")?.value;
         if (newAccessToken) {
           headers.set("Authorization", `Bearer ${newAccessToken}`);
           const retryResponse = await fetch(url.toString(), options);

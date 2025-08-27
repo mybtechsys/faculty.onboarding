@@ -74,7 +74,7 @@ const formSchema = z.object({
   name: z.string().min(3, "Name must be at least 3 characters"),
   citation: z.string().min(1, "Citation is required"),
   status: z.enum(["ACTIVE", "INACTIVE"]),
-  reportsTo: z.string().min(1, "Reports to is required"),
+  reportsTo: z.string().optional(),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -102,6 +102,7 @@ export function AddFacultyDialog({
     isLoading: isLoadingProgramDirectors,
     error: directorsError 
   } = useProgramDirectors();
+  
 
 
   // Initialize the form
@@ -116,7 +117,7 @@ export function AddFacultyDialog({
       name: "",
       citation: "",
       status: "ACTIVE",
-      reportsTo: "",
+      reportsTo: undefined,
     },
   });
 
@@ -129,7 +130,12 @@ export function AddFacultyDialog({
 
   // Handle form submission
   function onSubmit(values: FormValues) {
-    onAdd(values);
+    // Convert "none" to undefined for reportsTo field
+    const submitData = {
+      ...values,
+      reportsTo: values.reportsTo === "none" ? undefined : values.reportsTo
+    };
+    onAdd(submitData);
     // Don't reset form here - let the parent handle it on success
   }
 
@@ -354,7 +360,7 @@ export function AddFacultyDialog({
               name="reportsTo"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Reports To</FormLabel>
+                  <FormLabel>Reports To (Optional)</FormLabel>
                   <Select
                     onValueChange={field.onChange}
                     value={field.value}
@@ -365,27 +371,28 @@ export function AddFacultyDialog({
                         <SelectValue 
                           placeholder={
                             isLoadingProgramDirectors 
-                              ? "Loading directors..." 
+                              ? "Loading program directors..." 
                               : directorsError
-                              ? "Error loading directors"
+                              ? "Error loading program directors"
                               : programDirectors && programDirectors.length === 0
                               ? "No program directors available"
-                              : "Select supervisor"
+                              : "Select program director (optional)"
                           } 
                         />
                       </SelectTrigger>
                     </FormControl>
-                    <SelectContent>
+                    <SelectContent className="max-h-[200px] overflow-y-auto">
+                      <SelectItem value="none">None</SelectItem>
                       {programDirectors && programDirectors.length > 0 ? (
                         programDirectors.map((director: any) => (
                           <SelectItem key={director.id} value={director.name}>
-                            {director.name}
+                            {director.name} - {director.institutePrimary?.name || 'No Institute'}
                           </SelectItem>
                         ))
                       ) : (
-                        !isLoadingProgramDirectors && (
+                        !isLoadingProgramDirectors && !directorsError && (
                           <SelectItem value="no-directors" disabled>
-                            {directorsError ? "Error loading directors" : "No program directors found"}
+                            No program directors found
                           </SelectItem>
                         )
                       )}

@@ -74,4 +74,12 @@ export interface ScheduleViewItemDto {
   deliveryMode: string;
   enrolledStudents: number;
   capacity: number;
+  isOverload?: boolean;
+  modality?: string;
+  roomId?: string;
+  facultyId?: string;
+  sectionId?: string;
+  courseId?: string;
+  units?: number;
+  setType?: string;
 }

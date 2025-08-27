@@ -89,8 +89,11 @@ export function DuplicateScheduleDialog({
     message: string;
   }>({ type: null, message: "" });
 
-  // Fetch full schedule data if scheduleId is provided
-  const { data: fetchedSchedule, isLoading: isLoadingSchedule } = useSchedule(scheduleId || "");
+  // Fetch full schedule data only when dialog is open and scheduleId is provided
+  const { data: fetchedSchedule, isLoading: isLoadingSchedule } = useSchedule(
+    open && scheduleId ? scheduleId : "",
+    { enabled: open && !!scheduleId }
+  );
   
   // Use fetched schedule if available, otherwise use the passed schedule
   const schedule = scheduleId && fetchedSchedule ? fetchedSchedule : originalSchedule;

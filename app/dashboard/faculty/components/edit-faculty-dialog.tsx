@@ -66,7 +66,7 @@ const formSchema = z.object({
   name: z.string().min(3, "Name must be at least 3 characters"),
   citation: z.string().min(1, "Citation is required"),
   status: z.enum(["ACTIVE", "INACTIVE"]),
-  reportsTo: z.string().min(1, "Reports to is required"),
+  reportsTo: z.string().optional(),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -152,7 +152,7 @@ export function EditFacultyDialog({
       name: faculty.name,
       citation: faculty.citation,
       status: faculty.status,
-      reportsTo: faculty.reportsTo,
+      reportsTo: faculty.reportsTo || "none",
     });
   }, [faculty]); // Remove form from dependencies to prevent infinite loop
 
@@ -161,9 +161,13 @@ export function EditFacultyDialog({
     // Convert form values to FacultyData format
     const { institutePrimaryId, ...restValues } = values;
     
+    // Convert "none" to undefined for reportsTo field
+    const reportsTo = restValues.reportsTo === "none" ? undefined : restValues.reportsTo;
+    
     // Send the update request with institutePrimaryId
     const updateData = {
       ...restValues,
+      reportsTo,
       institutePrimaryId: institutePrimaryId,
       institutePrimary: faculty.institutePrimary, // Keep for backward compatibility
       createdAt: faculty.createdAt,
@@ -390,26 +394,27 @@ export function EditFacultyDialog({
               name="reportsTo"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Reports To</FormLabel>
+                  <FormLabel>Reports To (Optional)</FormLabel>
                   <Select
                     onValueChange={field.onChange}
                     defaultValue={field.value}
                   >
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select supervisor" />
+                        <SelectValue placeholder="Select reporting manager (optional)" />
                       </SelectTrigger>
                     </FormControl>
-                    <SelectContent>
+                    <SelectContent className="max-h-[200px] overflow-y-auto">
+                      <SelectItem value="none">None</SelectItem>
                       {isLoadingProgramDirectors ? (
                         <SelectItem value="loading" disabled>
                           <Loader2 className="mr-2 h-4 w-4 animate-spin inline" />
                           Loading program directors...
                         </SelectItem>
                       ) : programDirectors.length > 0 ? (
-                        programDirectors.map((director) => (
+                        programDirectors.map((director: any) => (
                           <SelectItem key={director.id} value={director.name}>
-                            {director.name} - {director.institutePrimary?.shortName || director.institutePrimary?.name || 'No Institute'}
+                            {director.name} - {director.institutePrimary?.name || 'No Institute'}
                           </SelectItem>
                         ))
                       ) : (

@@ -16,6 +16,8 @@ import {
   BarChart3,
   GraduationCap,
   CreditCard,
+  ChevronDown,
+  DoorOpen,
 } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/ui/logo";
@@ -24,6 +26,7 @@ import * as React from "react";
 import { useAuthStore } from "@/lib/store";
 import { LogoutButton } from "@/features/auth/components";
 import { Input } from "@/components/ui/input";
+import { SearchCommand } from "@/components/search-command";
 import { useProfile } from "@/app/dashboard/profile/hooks/use-profile";
 import {
   Breadcrumb,
@@ -69,19 +72,21 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   const { user } = useAuthStore();
   const { data: profile } = useProfile();
   const [documentTitle, setDocumentTitle] = React.useState("");
+  const [searchOpen, setSearchOpen] = React.useState(false);
+  const [searchType, setSearchType] = React.useState<"faculty" | "sections" | "rooms">("faculty");
 
   // Watch for document title changes
   React.useEffect(() => {
     // Set initial title
     setDocumentTitle(document.title || "");
-    
+
     const handleTitleChange = () => {
       setDocumentTitle(document.title || "");
     };
-    
+
     const observer = new MutationObserver(handleTitleChange);
     const titleElement = document.querySelector("title");
-    
+
     if (titleElement) {
       observer.observe(titleElement, {
         subtree: true,
@@ -91,6 +96,19 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
     }
 
     return () => observer.disconnect();
+  }, []);
+
+  // Keyboard shortcut for search
+  React.useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        setSearchOpen(true);
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
   }, []);
 
   // Generate breadcrumb items from pathname
@@ -418,23 +436,56 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
             <SidebarTrigger className="-ml-1" />
             <div className="h-5 w-px bg-border" />
 
-            {/* Search Input */}
+            {/* Search Trigger */}
             <div className="flex-1 max-w-md hidden sm:block">
-              <div className="relative">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                  type="search"
-                  placeholder="Search..."
-                  className="pl-8 h-9"
-                />
+              <div className="flex items-center gap-1">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button className="flex items-center gap-1 h-9 px-2 text-sm text-muted-foreground bg-background border border-input rounded-l-md hover:bg-accent hover:text-accent-foreground">
+                      {searchType === "faculty" && <Users className="h-4 w-4" />}
+                      {searchType === "sections" && <Layers className="h-4 w-4" />}
+                      {searchType === "rooms" && <DoorOpen className="h-4 w-4" />}
+                      <ChevronDown className="h-3 w-3" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start">
+                    <DropdownMenuItem onClick={() => setSearchType("faculty")}>
+                      <Users className="mr-2 h-4 w-4" />
+                      Faculty
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setSearchType("sections")}>
+                      <Layers className="mr-2 h-4 w-4" />
+                      Sections
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setSearchType("rooms")}>
+                      <DoorOpen className="mr-2 h-4 w-4" />
+                      Rooms
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <button
+                  onClick={() => setSearchOpen(true)}
+                  className="flex items-center flex-1 h-9 px-3 py-2 text-sm text-muted-foreground bg-background border border-l-0 border-input rounded-r-md hover:bg-accent hover:text-accent-foreground"
+                >
+                  <Search className="mr-2 h-4 w-4" />
+                  <span>
+                    Search {searchType === "faculty" ? "faculty" : searchType === "sections" ? "sections" : "rooms"}...
+                  </span>
+                  <kbd className="ml-auto pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground opacity-100">
+                    <span className="text-xs">⌘</span>K
+                  </kbd>
+                </button>
               </div>
             </div>
-            
+
             {/* Mobile Search Button */}
             <div className="sm:hidden">
-              <button className="flex items-center justify-center w-9 h-9 rounded-md hover:bg-accent hover:text-accent-foreground">
+              <button 
+                onClick={() => setSearchOpen(true)}
+                className="flex items-center justify-center w-9 h-9 rounded-md hover:bg-accent hover:text-accent-foreground"
+              >
                 <Search className="h-4 w-4" />
-                <span className="sr-only">Search</span>
+                <span className="sr-only">Search faculty</span>
               </button>
             </div>
 
@@ -466,7 +517,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                     </div>
                   )}
                 </div>
-                
+
                 {/* Mobile User Info - Dropdown */}
                 <div className="lg:hidden">
                   <DropdownMenu>
@@ -497,14 +548,16 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                         <div className="px-3 py-2">
                           <div className="flex items-center gap-2">
                             <User className="h-4 w-4" />
-                            <span className="text-sm">{user.role || "Member"}</span>
+                            <span className="text-sm">
+                              {user.role || "Member"}
+                            </span>
                           </div>
                         </div>
                       )}
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </div>
-                
+
                 <div className="h-5 w-px bg-border hidden sm:block" />
                 <LogoutButton
                   variant="ghost"
@@ -523,14 +576,21 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
               <BreadcrumbList className="flex-nowrap">
                 {generateBreadcrumbs().map((item, index) => (
                   <React.Fragment key={item.href}>
-                    {index > 0 && <BreadcrumbSeparator className="hidden sm:block" />}
-                    <BreadcrumbItem className={index === 0 ? "hidden sm:block" : ""}>
+                    {index > 0 && (
+                      <BreadcrumbSeparator className="hidden sm:block" />
+                    )}
+                    <BreadcrumbItem
+                      className={index === 0 ? "hidden sm:block" : ""}
+                    >
                       {item.isLast ? (
                         <BreadcrumbPage className="truncate max-w-[200px] sm:max-w-none">
                           {item.label}
                         </BreadcrumbPage>
                       ) : (
-                        <BreadcrumbLink href={item.href} className="truncate max-w-[120px] sm:max-w-none">
+                        <BreadcrumbLink
+                          href={item.href}
+                          className="truncate max-w-[120px] sm:max-w-none"
+                        >
                           {item.label}
                         </BreadcrumbLink>
                       )}
@@ -543,6 +603,13 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         </header>
         <div className="flex flex-1 flex-col gap-4 p-4">{children}</div>
       </SidebarInset>
+      
+      {/* Search Command Dialog */}
+      <SearchCommand 
+        open={searchOpen} 
+        onOpenChange={setSearchOpen} 
+        searchType={searchType}
+      />
     </SidebarProvider>
   );
 }

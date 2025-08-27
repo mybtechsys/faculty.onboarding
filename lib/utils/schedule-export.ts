@@ -117,6 +117,84 @@ export async function exportScheduleToPDF(
 
     pdf.save(`${entityName.replace(/\s+/g, '_')}_${semester.replace(/\s+/g, '_')}_schedule.pdf`);
   } catch (error) {
+    console.error('Error exporting to PDF:', error);
+    throw error;
+  }
+}
+
+export async function exportScheduleToPDFWithPreview(
+  elementRef: React.RefObject<HTMLDivElement>,
+  entityName: string,
+  semester: string,
+  settings?: any,
+  organizationName: string = "Rizal State University"
+) {
+  if (!elementRef.current) return;
+
+  try {
+    const canvas = await html2canvas(elementRef.current, {
+      scale: 2,
+      logging: false,
+      useCORS: true,
+      backgroundColor: '#ffffff'
+    });
+
+    const imgData = canvas.toDataURL('image/png');
+    const pdf = new jsPDF({
+      orientation: 'landscape',
+      unit: 'mm',
+      format: 'a4'
+    });
+
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+    const margin = 10;
+
+    const imgWidth = pageWidth - (2 * margin);
+    const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+    let position = margin;
+
+    // Add organization header
+    pdf.setFontSize(12);
+    pdf.text(organizationName, pageWidth / 2, position, { align: 'center' });
+    position += 8;
+    
+    // Add header
+    pdf.setFontSize(16);
+    pdf.text(`${entityName} - ${semester} Schedule`, pageWidth / 2, position, { align: 'center' });
+    position += 10;
+
+    // Add timestamp
+    pdf.setFontSize(10);
+    pdf.text(`Generated on: ${new Date().toLocaleString()}`, pageWidth / 2, position, { align: 'center' });
+    position += 10;
+
+    // Add the schedule image
+    if (imgHeight <= pageHeight - position - margin) {
+      pdf.addImage(imgData, 'PNG', margin, position, imgWidth, imgHeight);
+    } else {
+      // Scale down if too tall
+      const scaledHeight = pageHeight - position - margin;
+      const scaledWidth = (scaledHeight * canvas.width) / canvas.height;
+      const xOffset = (pageWidth - scaledWidth) / 2;
+      pdf.addImage(imgData, 'PNG', xOffset, position, scaledWidth, scaledHeight);
+    }
+
+    // Open in new window for print preview instead of downloading
+    const pdfBlob = pdf.output('blob');
+    const pdfUrl = URL.createObjectURL(pdfBlob);
+    const printWindow = window.open(pdfUrl, '_blank');
+    
+    if (printWindow) {
+      printWindow.addEventListener('load', () => {
+        // Automatically trigger print dialog after PDF loads
+        setTimeout(() => {
+          printWindow.print();
+        }, 100);
+      });
+    }
+  } catch (error) {
     console.error('Error generating PDF:', error);
     throw error;
   }

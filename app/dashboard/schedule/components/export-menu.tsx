@@ -1,7 +1,5 @@
 "use client";
 
-import { useRef } from "react";
-import { Download, FileText, Printer, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -9,18 +7,18 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import type { ScheduleView, ScheduleViewItem } from "@/lib/types/schedule";
+import { generateEntitySchedulePDF } from "@/lib/utils/entity-schedule-pdf";
+import { generateRoomSchedulePDF } from "@/lib/utils/room-schedule-pdf";
 import {
   exportScheduleToCSV,
-  exportScheduleToPDF,
   generatePrintableSchedule,
 } from "@/lib/utils/schedule-export";
 import { generateSectionSchedulePDF } from "@/lib/utils/section-schedule-pdf";
-import { generateEntitySchedulePDF } from "@/lib/utils/entity-schedule-pdf";
-import { generateRoomSchedulePDF } from "@/lib/utils/room-schedule-pdf";
-import { printScheduleBoard } from "@/lib/utils/print-schedule-board";
+import { Printer } from "lucide-react";
+import { useRef } from "react";
 import { toast } from "sonner";
 import type { ScheduleData } from "../data/schema";
-import type { ScheduleView, ScheduleViewItem } from "@/lib/types/schedule";
 
 interface ExportMenuProps {
   schedules: ScheduleData[];
@@ -36,23 +34,31 @@ interface ExportMenuProps {
   };
 }
 
-export function ExportMenu({ 
-  schedules, 
-  entityName, 
-  semester = "Current", 
+export function ExportMenu({
+  schedules,
+  entityName,
+  semester = "Current",
   gridRef,
   entityType = "SECTION",
   entityData,
   academicYear,
-  curriculumDetails
+  curriculumDetails,
 }: ExportMenuProps) {
   const defaultGridRef = useRef<HTMLDivElement>(null);
   const elementRef = gridRef || defaultGridRef;
 
+  // Debug log to check entity type
+  console.log(
+    "ExportMenu - entityType:",
+    entityType,
+    "entityData:",
+    entityData
+  );
+
   const handleExportCSV = () => {
     try {
       // Convert ScheduleData to ScheduleViewItem format for export
-      const scheduleViewItems = schedules.map(schedule => ({
+      const scheduleViewItems = schedules.map((schedule) => ({
         id: schedule.id,
         day: schedule.day,
         startTime: schedule.timeFrom,
@@ -77,7 +83,7 @@ export function ExportMenu({
     }
   };
 
-  const handleExportRoomPDF = async (format: 'weekly-grid' | 'table') => {
+  const handleExportRoomPDF = async (format: "weekly-grid" | "table") => {
     if (entityData && entityType === "ROOM") {
       try {
         const scheduleViewItems: ScheduleViewItem[] = schedules.map(
@@ -97,6 +103,9 @@ export function ExportMenu({
             enrolledStudents: 0,
             capacity: 40,
             units: schedule.units || 0,
+            isOverload: schedule.isOverload || false,
+            modality: schedule.modality || "FACE_TO_FACE",
+            setType: schedule.setType,
           })
         );
 
@@ -104,14 +113,18 @@ export function ExportMenu({
           entityId: entityData.id,
           entityName: entityData.roomNumber || entityName,
           entityType: "ROOM",
-          semester: `${semester.replace(/_/g, " ")} ${academicYear || new Date().getFullYear()}`,
+          semester: `${semester.replace(/_/g, " ")} ${
+            academicYear || new Date().getFullYear()
+          }`,
           schedules: scheduleViewItems,
           metadata: {
             totalClasses: schedules.length,
             totalHours: schedules.reduce((total, s) => {
               const start = new Date(`2000-01-01T${s.timeFrom}`);
               const end = new Date(`2000-01-01T${s.timeTo}`);
-              return total + (end.getTime() - start.getTime()) / (1000 * 60 * 60);
+              return (
+                total + (end.getTime() - start.getTime()) / (1000 * 60 * 60)
+              );
             }, 0),
             department: "",
           },
@@ -127,9 +140,17 @@ export function ExportMenu({
           format: format,
         });
 
-        const filename = `Room_${entityData.roomNumber || entityName}_Schedule_${format}_${academicYear || new Date().getFullYear()}_${semester}.pdf`;
+        const filename = `Room_${
+          entityData.roomNumber || entityName
+        }_Schedule_${format}_${
+          academicYear || new Date().getFullYear()
+        }_${semester}.pdf`;
         pdf.save(filename);
-        toast.success(`Room schedule exported as PDF (${format === 'weekly-grid' ? 'Weekly Grid' : 'Table'} format)`);
+        toast.success(
+          `Room schedule exported as PDF (${
+            format === "weekly-grid" ? "Weekly Grid" : "Table"
+          } format)`
+        );
       } catch (error) {
         console.error("Error exporting room schedule:", error);
         toast.error("Failed to export room schedule to PDF");
@@ -139,26 +160,35 @@ export function ExportMenu({
 
   const handleExportPDF = async (includeOverload: boolean = true) => {
     // Check if we have entity data for organization header export
-    if (entityData && (entityType === "SECTION" || entityType === "FACULTY" || entityType === "ROOM")) {
+    if (
+      entityData &&
+      (entityType === "SECTION" ||
+        entityType === "FACULTY" ||
+        entityType === "ROOM")
+    ) {
       try {
         // Filter schedules for faculty if needed
         let filteredSchedules = schedules;
         if (entityType === "FACULTY" && !includeOverload) {
           // Calculate faculty's max regular units based on type
-          const maxRegularUnits = entityData.maxRegularUnits || 
+          const maxRegularUnits =
+            entityData.maxRegularUnits ||
             (entityData.type === "PART_TIME" ? 9 : 24);
-          
+
           // Sort schedules by loadSequence or creation date
           const sortedSchedules = [...schedules].sort((a, b) => {
             if (a.loadSequence !== undefined && b.loadSequence !== undefined) {
               return a.loadSequence - b.loadSequence;
             }
-            return new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime();
+            return (
+              new Date(a.createdAt || 0).getTime() -
+              new Date(b.createdAt || 0).getTime()
+            );
           });
-          
+
           // Keep only regular load schedules (up to max units)
           let totalUnits = 0;
-          filteredSchedules = sortedSchedules.filter(schedule => {
+          filteredSchedules = sortedSchedules.filter((schedule) => {
             const scheduleUnits = schedule.units || 0;
             if (totalUnits + scheduleUnits <= maxRegularUnits) {
               totalUnits += scheduleUnits;
@@ -167,7 +197,7 @@ export function ExportMenu({
             return false;
           });
         }
-        
+
         const scheduleViewItems: ScheduleViewItem[] = filteredSchedules.map(
           (schedule) => ({
             id: schedule.id,
@@ -180,7 +210,8 @@ export function ExportMenu({
             faculty: schedule.facultyName || "TBA",
             room: schedule.roomName || "TBA",
             section: schedule.sectionName || entityName,
-            deliveryMode: schedule.deliveryMode || schedule.modality || "Regular",
+            deliveryMode:
+              schedule.deliveryMode || schedule.modality || "Regular",
             enrolledStudents: 0,
             capacity: 40,
             units: schedule.units || 0,
@@ -191,31 +222,48 @@ export function ExportMenu({
           entityId: entityData.id,
           entityName: entityName,
           entityType: entityType,
-          semester: `${semester.replace(/_/g, " ")} ${academicYear || new Date().getFullYear()}`,
+          semester: `${semester.replace(/_/g, " ")} ${
+            academicYear || new Date().getFullYear()
+          }`,
           schedules: scheduleViewItems,
           metadata: {
             totalClasses: filteredSchedules.length,
             totalHours: filteredSchedules.reduce((total, s) => {
               const start = new Date(`2000-01-01T${s.timeFrom}`);
               const end = new Date(`2000-01-01T${s.timeTo}`);
-              return total + (end.getTime() - start.getTime()) / (1000 * 60 * 60);
+              return (
+                total + (end.getTime() - start.getTime()) / (1000 * 60 * 60)
+              );
             }, 0),
-            department: entityData.curriculum?.program?.name || entityData.department || "",
+            department:
+              entityData.curriculum?.program?.name ||
+              entityData.department ||
+              "",
           },
         };
 
         // Determine institution and department names based on entity type
-        const institutionName = "Dalubhasaang Politekniko ng Lungsod ng Baliwag";
+        const institutionName =
+          "Dalubhasaang Politekniko ng Lungsod ng Baliwag";
         let departmentName = "";
         let programName = "";
 
         switch (entityType) {
           case "SECTION":
-            departmentName = curriculumDetails?.instituteName || entityData.curriculum?.program?.institute?.name || "Institute of Arts and Sciences";
-            programName = curriculumDetails?.programName || entityData.curriculum?.program?.name || "";
+            departmentName =
+              curriculumDetails?.instituteName ||
+              entityData.curriculum?.program?.institute?.name ||
+              "Institute of Arts and Sciences";
+            programName =
+              curriculumDetails?.programName ||
+              entityData.curriculum?.program?.name ||
+              "";
             break;
           case "FACULTY":
-            departmentName = entityData.department || entityData.institutePrimary?.name || "Department";
+            departmentName =
+              entityData.department ||
+              entityData.institutePrimary?.name ||
+              "Department";
             break;
           case "ROOM":
             departmentName = entityData.institutePrimary?.name || "Institute";
@@ -223,8 +271,9 @@ export function ExportMenu({
         }
 
         // Use entity-specific PDF generator for sections, unified for others
+        let pdf;
         if (entityType === "SECTION") {
-          const pdf = await generateSectionSchedulePDF({
+          pdf = await generateSectionSchedulePDF({
             section: entityData,
             scheduleView,
             institutionName,
@@ -232,11 +281,10 @@ export function ExportMenu({
             programName,
             leftLogo: "/brand/print-logo.png",
             rightLogo: "/brand/btech-logo.png",
-            gridRef: elementRef,
+            gridRef: null, // Don't include grid
           });
-          pdf.save(`${entityName}_Schedule_${academicYear}_${semester}.pdf`);
         } else {
-          const pdf = await generateEntitySchedulePDF({
+          pdf = await generateEntitySchedulePDF({
             entityType,
             entityData,
             scheduleView,
@@ -245,13 +293,29 @@ export function ExportMenu({
             programName,
             leftLogo: "/brand/print-logo.png",
             rightLogo: "/brand/btech-logo.png",
-            gridRef: elementRef,
+            gridRef: null, // Don't include grid
           });
-          const fileSuffix = entityType === "FACULTY" && !includeOverload ? "_RegularLoad" : "";
-          pdf.save(`${entityName}_Schedule_${academicYear || new Date().getFullYear()}_${semester}${fileSuffix}.pdf`);
         }
-        
-        toast.success("Schedule exported as PDF");
+
+        // Open in new window for print preview instead of downloading
+        const pdfBlob = pdf.output("blob");
+        const pdfUrl = URL.createObjectURL(pdfBlob);
+        const printWindow = window.open(pdfUrl, "_blank");
+
+        if (printWindow) {
+          printWindow.addEventListener("load", () => {
+            // Automatically trigger print dialog after PDF loads
+            setTimeout(() => {
+              printWindow.print();
+            }, 100);
+          });
+        }
+
+        const overloadText =
+          entityType === "FACULTY" && !includeOverload
+            ? " (Regular Load Only)"
+            : "";
+        toast.success(`Print preview opened${overloadText}`);
       } catch (error) {
         console.error("Error exporting to PDF:", error);
         toast.error("Failed to export schedule as PDF");
@@ -264,16 +328,26 @@ export function ExportMenu({
       }
 
       try {
-        await exportScheduleToPDF(elementRef, entityName, semester, undefined, "Dalubhasaang Politekniko ng Lungsod ng Baliwag");
-        toast.success("Schedule exported to PDF successfully");
+        // Generate PDF and open in print preview
+        const { exportScheduleToPDFWithPreview } = await import(
+          "@/lib/utils/export-pdf"
+        );
+        await exportScheduleToPDFWithPreview(
+          elementRef,
+          entityName,
+          semester,
+          undefined,
+          "Dalubhasaang Politekniko ng Lungsod ng Baliwag"
+        );
+        toast.success("Print preview opened");
       } catch (error) {
         console.error("Error exporting to PDF:", error);
-        toast.error("Failed to export schedule to PDF");
+        toast.error("Failed to generate print preview");
       }
     }
   };
 
-  const handlePrintRoom = async (format: 'weekly-grid' | 'table') => {
+  const handlePrintRoom = async (format: "weekly-grid" | "table") => {
     if (entityData && entityType === "ROOM") {
       try {
         const scheduleViewItems: ScheduleViewItem[] = schedules.map(
@@ -293,6 +367,9 @@ export function ExportMenu({
             enrolledStudents: 0,
             capacity: 40,
             units: schedule.units || 0,
+            isOverload: schedule.isOverload || false,
+            modality: schedule.modality || "FACE_TO_FACE",
+            setType: schedule.setType,
           })
         );
 
@@ -300,14 +377,18 @@ export function ExportMenu({
           entityId: entityData.id,
           entityName: entityData.roomNumber || entityName,
           entityType: "ROOM",
-          semester: `${semester.replace(/_/g, " ")} ${academicYear || new Date().getFullYear()}`,
+          semester: `${semester.replace(/_/g, " ")} ${
+            academicYear || new Date().getFullYear()
+          }`,
           schedules: scheduleViewItems,
           metadata: {
             totalClasses: schedules.length,
             totalHours: schedules.reduce((total, s) => {
               const start = new Date(`2000-01-01T${s.timeFrom}`);
               const end = new Date(`2000-01-01T${s.timeTo}`);
-              return total + (end.getTime() - start.getTime()) / (1000 * 60 * 60);
+              return (
+                total + (end.getTime() - start.getTime()) / (1000 * 60 * 60)
+              );
             }, 0),
             department: "",
           },
@@ -324,17 +405,21 @@ export function ExportMenu({
         });
 
         // Open print dialog
-        const pdfBlob = pdf.output('blob');
+        const pdfBlob = pdf.output("blob");
         const pdfUrl = URL.createObjectURL(pdfBlob);
         const printWindow = window.open(pdfUrl);
-        
+
         if (printWindow) {
           printWindow.onload = () => {
             printWindow.print();
           };
         }
-        
-        toast.success(`Preparing room schedule for printing (${format === 'weekly-grid' ? 'Weekly Grid' : 'Table'} format)`);
+
+        toast.success(
+          `Preparing room schedule for printing (${
+            format === "weekly-grid" ? "Weekly Grid" : "Table"
+          } format)`
+        );
       } catch (error) {
         console.error("Error printing room schedule:", error);
         toast.error("Failed to print room schedule");
@@ -342,80 +427,34 @@ export function ExportMenu({
     }
   };
 
-  const handlePrintScheduleBoard = async () => {
-    if (entityData && (entityType === "ROOM" || entityType === "FACULTY")) {
-      try {
-        const scheduleViewItems: ScheduleViewItem[] = schedules.map(
-          (schedule) => ({
-            id: schedule.id,
-            day: schedule.day,
-            timeSlot: `${schedule.timeFrom}-${schedule.timeTo}`,
-            startTime: schedule.timeFrom,
-            endTime: schedule.timeTo,
-            courseCode: schedule.code || schedule.courseName,
-            courseName: schedule.courseName,
-            faculty: schedule.facultyName,
-            room: schedule.roomName,
-            section: schedule.sectionName,
-            studentGroup: schedule.studentGroup,
-            deliveryMode: schedule.deliveryMode || "Face to Face",
-            enrolledStudents: 0,
-            capacity: 40,
-            units: schedule.units || 0,
-          })
-        );
-
-        const scheduleView: ScheduleView = {
-          entityId: entityData.id,
-          entityName: entityType === "ROOM" ? (entityData.roomNumber || entityName) : entityName,
-          entityType: entityType,
-          semester: `${semester.replace(/_/g, " ")} ${academicYear || new Date().getFullYear()}`,
-          schedules: scheduleViewItems,
-          metadata: {
-            totalClasses: schedules.length,
-            totalHours: schedules.reduce((total, s) => {
-              const start = new Date(`2000-01-01T${s.timeFrom}`);
-              const end = new Date(`2000-01-01T${s.timeTo}`);
-              return total + (end.getTime() - start.getTime()) / (1000 * 60 * 60);
-            }, 0),
-            department: "",
-          },
-        };
-
-        await printScheduleBoard({
-          scheduleView,
-          roomData: entityData,
-          semester: semester.replace(/_/g, " "),
-          academicYear: academicYear || new Date().getFullYear().toString(),
-        });
-        
-        toast.success("Preparing schedule board for printing (2-page split format)");
-      } catch (error) {
-        console.error("Error printing schedule board:", error);
-        toast.error("Failed to print schedule board");
-      }
-    }
-  };
-
   const handlePrint = async (includeOverload: boolean = true) => {
     // Use the same logic as Export PDF but open print dialog
-    if (entityData && (entityType === "SECTION" || entityType === "FACULTY" || entityType === "ROOM")) {
+    if (
+      entityData &&
+      (entityType === "SECTION" ||
+        entityType === "FACULTY" ||
+        entityType === "ROOM")
+    ) {
       try {
         // Filter schedules for faculty if needed (same logic as PDF export)
         let filteredSchedules = schedules;
         if (entityType === "FACULTY" && !includeOverload) {
-          const maxRegularUnits = entityData.maxRegularUnits || 
+          const maxRegularUnits =
+            entityData.maxRegularUnits ||
             (entityData.type === "PART_TIME" ? 9 : 24);
-          
+
           const sortedSchedules = [...schedules].sort((a, b) => {
             if (a.loadSequence !== undefined && b.loadSequence !== undefined) {
               return a.loadSequence - b.loadSequence;
             }
-            return new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime();
+            return (
+              new Date(a.createdAt || 0).getTime() -
+              new Date(b.createdAt || 0).getTime()
+            );
           });
-          
+
           let totalUnits = 0;
-          filteredSchedules = sortedSchedules.filter(schedule => {
+          filteredSchedules = sortedSchedules.filter((schedule) => {
             const scheduleUnits = schedule.units || 0;
             if (totalUnits + scheduleUnits <= maxRegularUnits) {
               totalUnits += scheduleUnits;
@@ -424,53 +463,73 @@ export function ExportMenu({
             return false;
           });
         }
-        
-        const scheduleViewItems: ScheduleViewItem[] = filteredSchedules.map((schedule) => ({
-          id: schedule.id,
-          day: schedule.day,
-          timeSlot: `${schedule.timeFrom}-${schedule.timeTo}`,
-          startTime: schedule.timeFrom,
-          endTime: schedule.timeTo,
-          courseCode: schedule.code || "",
-          courseName: schedule.courseName || "",
-          faculty: schedule.facultyName || "TBA",
-          room: schedule.roomName || "TBA",
-          section: schedule.sectionName || entityName,
-          deliveryMode: schedule.deliveryMode || schedule.modality || "Regular",
-          enrolledStudents: 0,
-          capacity: 40,
-          units: schedule.units || 0,
-        }));
+
+        const scheduleViewItems: ScheduleViewItem[] = filteredSchedules.map(
+          (schedule) => ({
+            id: schedule.id,
+            day: schedule.day,
+            timeSlot: `${schedule.timeFrom}-${schedule.timeTo}`,
+            startTime: schedule.timeFrom,
+            endTime: schedule.timeTo,
+            courseCode: schedule.code || "",
+            courseName: schedule.courseName || "",
+            faculty: schedule.facultyName || "TBA",
+            room: schedule.roomName || "TBA",
+            section: schedule.sectionName || entityName,
+            deliveryMode:
+              schedule.deliveryMode || schedule.modality || "Regular",
+            enrolledStudents: 0,
+            capacity: 40,
+            units: schedule.units || 0,
+          })
+        );
 
         const scheduleView: ScheduleView = {
           entityId: entityData.id,
           entityName: entityName,
           entityType: entityType,
-          semester: `${semester.replace(/_/g, " ")} ${academicYear || new Date().getFullYear()}`,
+          semester: `${semester.replace(/_/g, " ")} ${
+            academicYear || new Date().getFullYear()
+          }`,
           schedules: scheduleViewItems,
           metadata: {
             totalClasses: filteredSchedules.length,
             totalHours: filteredSchedules.reduce((total, s) => {
               const start = new Date(`2000-01-01T${s.timeFrom}`);
               const end = new Date(`2000-01-01T${s.timeTo}`);
-              return total + (end.getTime() - start.getTime()) / (1000 * 60 * 60);
+              return (
+                total + (end.getTime() - start.getTime()) / (1000 * 60 * 60)
+              );
             }, 0),
-            department: entityData.curriculum?.program?.name || entityData.department || "",
+            department:
+              entityData.curriculum?.program?.name ||
+              entityData.department ||
+              "",
           },
         };
 
         // Determine institution and department names based on entity type
-        const institutionName = "Dalubhasaang Politekniko ng Lungsod ng Baliwag";
+        const institutionName =
+          "Dalubhasaang Politekniko ng Lungsod ng Baliwag";
         let departmentName = "";
         let programName = "";
 
         switch (entityType) {
           case "SECTION":
-            departmentName = curriculumDetails?.instituteName || entityData.curriculum?.program?.institute?.name || "Institute of Arts and Sciences";
-            programName = curriculumDetails?.programName || entityData.curriculum?.program?.name || "";
+            departmentName =
+              curriculumDetails?.instituteName ||
+              entityData.curriculum?.program?.institute?.name ||
+              "Institute of Arts and Sciences";
+            programName =
+              curriculumDetails?.programName ||
+              entityData.curriculum?.program?.name ||
+              "";
             break;
           case "FACULTY":
-            departmentName = entityData.department || entityData.institutePrimary?.name || "Department";
+            departmentName =
+              entityData.department ||
+              entityData.institutePrimary?.name ||
+              "Department";
             break;
           case "ROOM":
             departmentName = entityData.institutePrimary?.name || "Institute";
@@ -478,7 +537,7 @@ export function ExportMenu({
         }
 
         let pdf;
-        
+
         // Use entity-specific PDF generator for sections, unified for others
         if (entityType === "SECTION") {
           pdf = await generateSectionSchedulePDF({
@@ -507,10 +566,10 @@ export function ExportMenu({
 
         // Open print dialog directly
         pdf.autoPrint();
-        const pdfBlob = pdf.output('blob');
+        const pdfBlob = pdf.output("blob");
         const pdfUrl = URL.createObjectURL(pdfBlob);
-        window.open(pdfUrl, '_blank');
-        
+        window.open(pdfUrl, "_blank");
+
         toast.success("Opening print preview...");
       } catch (error) {
         console.error("Error generating printable schedule:", error);
@@ -519,7 +578,7 @@ export function ExportMenu({
     } else {
       // Fallback to regular print
       try {
-        const scheduleViewItems = schedules.map(schedule => ({
+        const scheduleViewItems = schedules.map((schedule) => ({
           id: schedule.id,
           day: schedule.day,
           startTime: schedule.timeFrom,
@@ -536,7 +595,12 @@ export function ExportMenu({
           status: schedule.scheduleStatus,
         }));
 
-        generatePrintableSchedule(scheduleViewItems, entityName, semester, "Dalubhasaang Politekniko ng Lungsod ng Baliwag");
+        generatePrintableSchedule(
+          scheduleViewItems,
+          entityName,
+          semester,
+          "Dalubhasaang Politekniko ng Lungsod ng Baliwag"
+        );
         toast.success("Opening print preview...");
       } catch (error) {
         console.error("Error generating printable schedule:", error);
@@ -549,96 +613,23 @@ export function ExportMenu({
     return null;
   }
 
-  // For room or faculty schedules, return both buttons in a fragment
-  if (entityType === "ROOM" || entityType === "FACULTY") {
-    return (
-      <>
-        <Button variant="outline" size="sm" onClick={handlePrintScheduleBoard}>
-          <Calendar className="mr-2 h-4 w-4" />
-          Print Schedule Board
-        </Button>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm">
-              <Download className="mr-2 h-4 w-4" />
-              Export
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {entityType === "FACULTY" ? (
-              <>
-                <DropdownMenuItem onClick={() => handleExportPDF(true)}>
-                  <FileText className="mr-2 h-4 w-4" />
-                  Export Full Schedule PDF (with Overload)
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handleExportPDF(false)}>
-                  <FileText className="mr-2 h-4 w-4" />
-                  Export Regular Load PDF (without Overload)
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleExportCSV}>
-                  <Download className="mr-2 h-4 w-4" />
-                  Export as CSV
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handlePrint(true)}>
-                  <Printer className="mr-2 h-4 w-4" />
-                  Print Full Schedule (with Overload)
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handlePrint(false)}>
-                  <Printer className="mr-2 h-4 w-4" />
-                  Print Regular Load (without Overload)
-                </DropdownMenuItem>
-              </>
-            ) : (
-              <>
-                <DropdownMenuItem onClick={() => handleExportRoomPDF('weekly-grid')}>
-                  <FileText className="mr-2 h-4 w-4" />
-                  Export Weekly Grid PDF (for posting)
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handleExportRoomPDF('table')}>
-                  <FileText className="mr-2 h-4 w-4" />
-                  Export Table Format PDF
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleExportCSV}>
-                  <Download className="mr-2 h-4 w-4" />
-                  Export as CSV
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handlePrintRoom('weekly-grid')}>
-                  <Printer className="mr-2 h-4 w-4" />
-                  Print Weekly Grid (for posting)
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handlePrintRoom('table')}>
-                  <Printer className="mr-2 h-4 w-4" />
-                  Print Table Format
-                </DropdownMenuItem>
-              </>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </>
-    );
-  }
-
-  // For other entity types (SECTION), return the standard dropdown menu
+  // Simplified menu for all entity types
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" size="sm">
-          <Download className="mr-2 h-4 w-4" />
-          Export
+          <Printer className="mr-2 h-4 w-4" />
+          Print Schedule
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={() => handleExportPDF(true)}>
-          <FileText className="mr-2 h-4 w-4" />
-          Export as PDF (with organization info)
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={handleExportCSV}>
-          <Download className="mr-2 h-4 w-4" />
-          Export as CSV
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => handlePrint(true)}>
           <Printer className="mr-2 h-4 w-4" />
-          Print Schedule
+          Print Schedule (with Overload)
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => handleExportPDF(false)}>
+          <Printer className="mr-2 h-4 w-4" />
+          Print Schedule (without Overload)
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

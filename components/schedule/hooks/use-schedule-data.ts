@@ -16,11 +16,17 @@ export function useScheduleData({
   filters,
   semester,
 }: UseScheduleDataParams) {
-  // For entity-specific views, use the unified view endpoint
-  if (type !== 'main' && entityId) {
-    return useQuery({
-      queryKey: ['/api/schedules/view', type, entityId, semester],
-      queryFn: async () => {
+  // Determine if we should use entity view or main view
+  const isEntityView = type !== 'main' && !!entityId;
+  
+  // Always call useQuery, but configure it based on the view type
+  return useQuery({
+    queryKey: isEntityView 
+      ? ['/api/schedules/view', type, entityId, semester]
+      : ['/api/schedules', filters],
+    queryFn: async () => {
+      if (isEntityView) {
+        // Entity-specific view
         const params = new URLSearchParams();
         if (semester) params.set('semester', semester);
         
@@ -29,30 +35,36 @@ export function useScheduleData({
         );
         // The backend wraps the response in ApiResponse with data field
         return response.data.data as ScheduleViewDto;
-      },
-      enabled: !!entityId,
-    });
-  }
-
-  // For main schedule view, use the regular endpoint with filters
-  return useQuery({
-    queryKey: ['/api/schedules', filters],
-    queryFn: async () => {
-      const params = new URLSearchParams();
-      
-      // Add filters to params
-      if (filters) {
-        Object.entries(filters).forEach(([key, value]) => {
-          if (value !== undefined && value !== null && value !== '') {
-            params.set(key, String(value));
+      } else {
+        // Main schedule view
+        const params = new URLSearchParams();
+        
+        // Add filters to params
+        if (filters) {
+          Object.entries(filters).forEach(([key, value]) => {
+            if (value !== undefined && value !== null && value !== '') {
+              params.set(key, String(value));
+            }
+          });
+        }
+        
+        const response = await axios.get(
+          `/api/schedule${params.toString() ? `?${params}` : ''}`
+        );
+        
+        // Transform regular schedules to view format
+        const schedules = response.data?.data?.content || response.data?.content || [];
+        return {
+          schedules: schedules as Schedule[],
+          metadata: {
+            totalElements: response.data?.data?.totalElements || schedules.length,
+            totalPages: response.data?.data?.totalPages || 1,
+            pageNumber: response.data?.data?.pageNumber || 0,
+            pageSize: response.data?.data?.pageSize || schedules.length,
           }
-        });
+        } as ScheduleViewDto;
       }
-      
-      const response = await axios.get(
-        `/api/schedule${params.toString() ? `?${params}` : ''}`
-      );
-      return response.data.data as Schedule[];
     },
+    enabled: isEntityView ? !!entityId : true,
   });
 }

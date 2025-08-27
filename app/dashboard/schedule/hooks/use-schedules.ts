@@ -150,7 +150,7 @@ export function useSchedulesSimple() {
 }
 
 // Get single schedule
-export function useSchedule(id: string) {
+export function useSchedule(id: string, options?: { enabled?: boolean }) {
   return useQuery<ScheduleData>({
     queryKey: [...QUERY_KEY, id],
     queryFn: async () => {
@@ -182,10 +182,11 @@ export function useSchedule(id: string) {
       
       return schedule;
     },
-    enabled: !!id,
+    enabled: !!id && options?.enabled !== false,
     staleTime: 1000 * 60 * 5,
     retry: 1,
     refetchOnWindowFocus: false,
+    ...options,
   });
 }
 
@@ -286,16 +287,49 @@ export function useDeleteSchedule() {
       console.log("Delete response:", response);
       return response.data;
     },
+    onMutate: async (deletedId) => {
+      // Cancel any outgoing refetches so they don't overwrite our optimistic update
+      await queryClient.cancelQueries({ queryKey: QUERY_KEY });
+      
+      // Remove the schedule from all cached queries immediately
+      queryClient.setQueriesData({ queryKey: QUERY_KEY }, (old: any) => {
+        if (!old) return old;
+        
+        // Handle array of schedules
+        if (Array.isArray(old)) {
+          return old.filter((schedule: ScheduleData) => schedule.id !== deletedId);
+        }
+        
+        // Handle paginated response
+        if (old.content && Array.isArray(old.content)) {
+          return {
+            ...old,
+            content: old.content.filter((schedule: ScheduleData) => schedule.id !== deletedId),
+            totalElements: old.totalElements ? old.totalElements - 1 : 0
+          };
+        }
+        
+        return old;
+      });
+      
+      // Also cancel queries for the specific schedule
+      await queryClient.cancelQueries({ queryKey: [...QUERY_KEY, deletedId] });
+      // Remove the specific schedule from cache
+      queryClient.removeQueries({ queryKey: [...QUERY_KEY, deletedId] });
+    },
     onSuccess: (_, id) => {
       console.log("Delete successful for ID:", id);
+      // Invalidate to ensure fresh data from server
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
       // Also invalidate faculty queries to refresh their load units
       queryClient.invalidateQueries({ queryKey: ["faculty"] });
       queryClient.invalidateQueries({ queryKey: ["options", "faculty"] });
     },
-    onError: (error: any) => {
+    onError: (error: any, deletedId) => {
       console.error("Failed to delete schedule:", error);
       console.error("Error response:", error.response);
+      // Revert the optimistic update by invalidating the queries
+      queryClient.invalidateQueries({ queryKey: QUERY_KEY });
     },
   });
 }

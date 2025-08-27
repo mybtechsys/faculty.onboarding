@@ -150,8 +150,54 @@ export function useProgramDirectors() {
   return useQuery({
     queryKey: [FACULTY_ENDPOINT, "program-directors"],
     queryFn: async () => {
-      const response = await apiClient.get<{ success: boolean; data: FacultyData[]; message: string }>(`/${FACULTY_ENDPOINT}/program-directors`);
-      return response.data;
+      try {
+        // Get program directors from the dedicated endpoint
+        const response = await apiClient.get<FacultyData[]>(`/${FACULTY_ENDPOINT}/program-directors`);
+        // The API returns the data array directly, not wrapped
+        return response.data || [];
+      } catch (error) {
+        // If that fails, get all faculty and filter by designation
+        console.log('Failed to fetch program directors, fetching all faculty and filtering...');
+        const response = await apiClient.get<any>(
+          `/${FACULTY_ENDPOINT}?size=100&sortBy=name&sortDirection=ASC`
+        );
+        
+        // Handle paginated response
+        const allFaculty = response.data?.content || [];
+        const programDirectors = allFaculty.filter((f: any) => 
+          f.designation === 'PROGRAM_DIRECTOR' && f.status === 'ACTIVE'
+        );
+        
+        return programDirectors;
+      }
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+// Get all faculty for Reports To dropdown
+export function useFacultyForReportsTo() {
+  return useQuery({
+    queryKey: [FACULTY_ENDPOINT, "reports-to-list"],
+    queryFn: async () => {
+      const response = await apiClient.get<any>(
+        `/${FACULTY_ENDPOINT}?size=500&sortBy=name&sortDirection=ASC`
+      );
+      
+      // Handle paginated response
+      if (response.data?.content) {
+        // Paginated response structure
+        const allFaculty = response.data.content || [];
+        const activeFaculty = allFaculty.filter((f: any) => f.status === 'ACTIVE');
+        return activeFaculty;
+      } else if (response.data) {
+        // Direct array response
+        const allFaculty = Array.isArray(response.data) ? response.data : [];
+        const activeFaculty = allFaculty.filter((f: any) => f.status === 'ACTIVE');
+        return activeFaculty;
+      }
+      
+      return [];
     },
     staleTime: 5 * 60 * 1000,
   });

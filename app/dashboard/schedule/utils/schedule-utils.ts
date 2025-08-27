@@ -33,8 +33,22 @@ export function getScheduleDuration(schedule: ScheduleData): number {
   
   const startTime = parseTime(schedule.timeFrom);
   const endTime = parseTime(schedule.timeTo);
+  const durationInMinutes = endTime - startTime;
+  const slots = Math.ceil(durationInMinutes / 30);
   
-  return Math.ceil((endTime - startTime) / 30);
+  // Debug log for problematic schedules
+  if (schedule.timeFrom === "11:00" && schedule.timeTo === "13:00") {
+    console.log("Duration Calculation:", {
+      timeFrom: schedule.timeFrom,
+      timeTo: schedule.timeTo,
+      startMinutes: startTime,
+      endMinutes: endTime,
+      durationInMinutes,
+      slots
+    });
+  }
+  
+  return slots;
 }
 
 export function getScheduleColor(schedule: ScheduleData): string {

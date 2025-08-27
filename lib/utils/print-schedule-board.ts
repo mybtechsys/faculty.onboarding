@@ -106,14 +106,14 @@ function generateGridPage(
   
   // Entity name and title
   doc.setTextColor(255, 255, 255);
-  doc.setFontSize(16); // Slightly smaller
+  doc.setFontSize(20); // Bigger header font
   doc.setFont('helvetica', 'bold');
   const headerText = scheduleView.entityType === 'ROOM' 
     ? `ROOM ${scheduleView.entityName}` 
     : scheduleView.entityName;
   doc.text(headerText, centerX, margin + 7, { align: 'center' });
   
-  doc.setFontSize(10); // Smaller subtitle
+  doc.setFontSize(12); // Bigger subtitle
   doc.setFont('helvetica', 'normal');
   doc.text(title, centerX, margin + 13, { align: 'center' });
   
@@ -121,7 +121,7 @@ function generateGridPage(
   doc.setTextColor(0, 0, 0);
   
   // Subtitle info below header
-  doc.setFontSize(9); // Smaller
+  doc.setFontSize(11); // Increased from 9
   doc.setFont('helvetica', 'normal');
   let subtitle = `${semester} ${academicYear}`;
   if (scheduleView.entityType === 'ROOM' && roomData?.capacity) {
@@ -134,37 +134,40 @@ function generateGridPage(
   // Generate time slots for this page
   const timeSlots = generateTimeSlots(startTime, endTime);
   
-  // Grid dimensions - adjusted for 7 days with optimal column width
+  // Grid dimensions - adjusted for 7 days with much larger time column
   const gridStartY = margin + 30; // Reduced header space
-  const timeColWidth = 15; // Minimal time column
-  // Use 92% of available width for optimal fit
-  const maxGridWidth = usableWidth * 0.92; // Use 92% of available width
+  const timeColWidth = 30; // Much bigger time column for better readability
+  // Use 85% of available width to accommodate much larger time column
+  const maxGridWidth = usableWidth * 0.85; // Further reduced to give more space to time
   const remainingWidth = maxGridWidth - timeColWidth;
   const dayColWidth = Math.floor(remainingWidth / days.length * 100) / 100; // Round down to 2 decimals
   const actualGridWidth = timeColWidth + (dayColWidth * days.length); // Actual width used
-  const headerHeight = 8; // Smaller header
-  const availableGridHeight = usableHeight - 30; // Subtract header space
+  const headerHeight = 12; // Increased header height for more padding
+  const availableGridHeight = usableHeight - 34; // Adjusted for larger header
   const rowHeight = (availableGridHeight - headerHeight) / timeSlots.length;
   
-  // Draw header with days - use actual grid width
+  // Calculate horizontal centering offset
+  const gridStartX = margin + (usableWidth - actualGridWidth) / 2; // Center the grid horizontally
+  
+  // Draw header with days - use actual grid width and centered position
   doc.setFillColor(240, 240, 240);
-  doc.rect(margin, gridStartY, actualGridWidth, headerHeight, 'F');
+  doc.rect(gridStartX, gridStartY, actualGridWidth, headerHeight, 'F');
   doc.setDrawColor(180, 180, 180);
-  doc.rect(margin, gridStartY, actualGridWidth, headerHeight, 'S');
+  doc.rect(gridStartX, gridStartY, actualGridWidth, headerHeight, 'S');
   
   doc.setTextColor(0, 0, 0);
-  doc.setFontSize(8);
+  doc.setFontSize(14); // Much bigger for TIME header
   doc.setFont('helvetica', 'bold');
   
-  // Time header
-  doc.text('TIME', margin + timeColWidth/2, gridStartY + 5, { align: 'center' });
+  // Time header - centered vertically in the taller header
+  doc.text('TIME', gridStartX + timeColWidth/2, gridStartY + 7.5, { align: 'center' });
   
   // Day headers - use 3-letter abbreviations
-  doc.setFontSize(7);
+  doc.setFontSize(12); // Bigger font for day headers too
   days.forEach((day, index) => {
-    const x = margin + timeColWidth + (index * dayColWidth) + dayColWidth/2;
+    const x = gridStartX + timeColWidth + (index * dayColWidth) + dayColWidth/2;
     const dayName = formatDay(day).substring(0, 3).toUpperCase(); // MON, TUE, WED, etc.
-    doc.text(dayName, x, gridStartY + 5, { align: 'center' });
+    doc.text(dayName, x, gridStartY + 7.5, { align: 'center' });
   });
   
   let currentY = gridStartY + headerHeight;
@@ -174,40 +177,40 @@ function generateGridPage(
     // Check if this is 2:00 PM or 2:30 PM slot
     const is2PM = timeSlot === '14:00';
     const is230PM = timeSlot === '14:30';
-    const isTransitionSlot = is2PM || is230PM;
     
-    // Alternate row colors, but highlight transition slots
-    if (isTransitionSlot) {
-      doc.setFillColor(255, 239, 213); // Light orange/peach for transition
-      doc.rect(margin, currentY, actualGridWidth, rowHeight, 'F');
-    } else if (timeIndex % 2 === 0) {
+    // Alternate row colors for better readability
+    if (timeIndex % 2 === 0) {
       doc.setFillColor(250, 250, 250);
-      doc.rect(margin, currentY, actualGridWidth, rowHeight, 'F');
+      doc.rect(gridStartX, currentY, actualGridWidth, rowHeight, 'F');
     }
     
     // Draw grid lines - skip for 2:30 PM to merge with 2:00 PM
     doc.setDrawColor(200, 200, 200);
     if (!is230PM) {
-      doc.rect(margin, currentY, timeColWidth, rowHeight, 'S');
+      doc.rect(gridStartX, currentY, timeColWidth, rowHeight, 'S');
     } else {
       // Draw only vertical lines for 2:30 PM, no horizontal separator
-      doc.line(margin, currentY, margin, currentY + rowHeight);
-      doc.line(margin + timeColWidth, currentY, margin + timeColWidth, currentY + rowHeight);
+      doc.line(gridStartX, currentY, gridStartX, currentY + rowHeight);
+      doc.line(gridStartX + timeColWidth, currentY, gridStartX + timeColWidth, currentY + rowHeight);
     }
     
     // Time label - normal for all slots including 2:00 PM and 2:30 PM
-    doc.setFontSize(7);
-    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(14); // Even bigger for maximum visibility
+    doc.setFont('helvetica', 'bold'); // Made bold for better readability
     const timeText = format24to12Hour(timeSlot).replace(' ', '');
-    doc.text(timeText, margin + timeColWidth/2, currentY + (rowHeight/2) + 1, { align: 'center' });
+    doc.text(timeText, gridStartX + timeColWidth/2, currentY + (rowHeight/2) + 1, { align: 'center' });
     
     // Check each day for schedules at this time
     days.forEach((day, dayIndex) => {
-      const x = margin + timeColWidth + (dayIndex * dayColWidth);
+      const x = gridStartX + timeColWidth + (dayIndex * dayColWidth);
       // Make sure we don't exceed the grid width
       const cellWidth = (dayIndex === days.length - 1) 
-        ? actualGridWidth - (x - margin) // Last column takes remaining space
+        ? actualGridWidth - (x - gridStartX) // Last column takes remaining space
         : dayColWidth;
+      
+      // Draw the cell border first with default gray color
+      doc.setDrawColor(200, 200, 200);
+      doc.setLineWidth(0.25);
       
       // For 2:30 PM slot, only draw vertical lines, no horizontal top line
       if (is230PM) {
@@ -230,62 +233,65 @@ function generateGridPage(
       if (daySchedules.length > 0) {
         const schedule = daySchedules[0]; // Take first if multiple
         
-        // Only draw at the start time of the schedule
-        if (schedule.startTime === timeSlot) {
-          // Calculate how many slots this schedule spans
-          const duration = Math.min(
-            (timeToMinutes(schedule.endTime) - timeToMinutes(schedule.startTime)) / 30,
-            timeSlots.length - timeIndex // Don't exceed page boundary
-          );
-          const cellHeight = rowHeight * duration;
+        // Check if this is a continuation of the schedule (not the start)
+        const isContinuation = schedule.startTime !== timeSlot;
+        
+        // Check if this is an overload schedule
+        const isOverload = schedule.isOverload || false;
+        
+        // Choose color based on overload status first, then modality
+        if (isOverload) {
+          doc.setFillColor(255, 204, 153); // More solid orange for overload (less transparent)
+        } else {
+          // Choose color based on modality for regular schedules
+          const modality = schedule.modality || 'FACE_TO_FACE';
+          switch(modality) {
+            case 'ONLINE':
+              doc.setFillColor(144, 238, 144); // Light green for online
+              break;
+            case 'HYBRID':
+              doc.setFillColor(221, 160, 221); // Light purple for hybrid
+              break;
+            case 'BLENDED_FLEXIBLE':
+              doc.setFillColor(255, 218, 185); // Light peach for blended
+              break;
+            default:
+              doc.setFillColor(173, 216, 230); // Light blue for face-to-face (default)
+          }
+        }
+        
+        // Fill cell with color (this will cover the gray border we drew earlier)
+        doc.rect(x, currentY, cellWidth, rowHeight, 'F');
+        
+        // For overload schedules only, redraw the border with orange
+        if (isOverload) {
+          doc.setDrawColor(255, 140, 0); // Orange border for overload
+          doc.setLineWidth(0.5); // Thicker border for overload
           
-          // Check if this schedule starts at 2:00 PM and spans to 2:30 PM or beyond
-          const startsAt2PM = schedule.startTime === '14:00';
-          const spans230PM = startsAt2PM && timeToMinutes(schedule.endTime) > timeToMinutes('14:30');
-          
-          // Fill cell with light color
-          doc.setFillColor(173, 216, 230); // Light blue
-          doc.rect(x, currentY, cellWidth, cellHeight, 'F');
-          doc.rect(x, currentY, cellWidth, cellHeight, 'S'); // Redraw border
-          
-          // Add schedule text - ultra compact for 7-day layout
-          doc.setFontSize(6); // Very small font
-          doc.setFont('helvetica', 'bold');
-          
-          // For schedules spanning 2:00-2:30 PM, center text across the merged area
-          let textYPosition = currentY + 2.5;
-          if (startsAt2PM && spans230PM) {
-            // Center vertically in the merged cell area
-            textYPosition = currentY + rowHeight; // Position in middle of merged area
+          if (!isContinuation) {
+            // For start cell, draw all borders
+            doc.rect(x, currentY, cellWidth, rowHeight, 'S');
+          } else {
+            // For continuation cells, skip the top border to create seamless block
+            // Draw left, right, and bottom borders only
+            doc.line(x, currentY, x, currentY + rowHeight); // Left
+            doc.line(x + cellWidth, currentY, x + cellWidth, currentY + rowHeight); // Right
+            doc.line(x, currentY + rowHeight, x + cellWidth, currentY + rowHeight); // Bottom
           }
           
-          // Course code - abbreviated if needed
-          const courseText = schedule.courseCode || 'N/A';
-          const courseAbbrev = courseText.length > 10 ? courseText.substring(0, 10) : courseText;
-          doc.text(courseAbbrev, x + cellWidth/2, textYPosition, { align: 'center' });
-          
-          // Section - only if space allows
-          if (duration > 1.5) {
-            doc.setFontSize(5); // Tiny font
-            doc.setFont('helvetica', 'normal');
-            const sectionText = schedule.section ? schedule.section.substring(0, 6) : '';
-            if (sectionText) {
-              const sectionY = startsAt2PM && spans230PM ? textYPosition + 3 : currentY + 5.5;
-              doc.text(sectionText, x + cellWidth/2, sectionY, { align: 'center' });
-            }
-          }
-          
-          // Faculty name - only initials or very short
-          if (duration > 2.5 && schedule.faculty) {
-            doc.setFontSize(5); // Tiny font
-            // Get initials or first 8 chars of last name
-            const parts = schedule.faculty.split(' ');
-            const facultyText = parts.length > 1 
-              ? parts.map(p => p[0]).join('.') + '.' // Initials like "J.S."
-              : parts[0].substring(0, 8);
-            const facultyY = startsAt2PM && spans230PM ? textYPosition + 6 : currentY + 8.5;
-            doc.text(facultyText, x + cellWidth/2, facultyY, { align: 'center' });
-          }
+          // Reset after drawing overload border
+          doc.setLineWidth(0.25);
+          doc.setDrawColor(200, 200, 200);
+        } else if (!isContinuation) {
+          // For regular schedules, only redraw if it's the start cell (to ensure border is on top of fill)
+          doc.setDrawColor(200, 200, 200);
+          doc.rect(x, currentY, cellWidth, rowHeight, 'S');
+        } else {
+          // For continuation cells of regular schedules, redraw borders without top
+          doc.setDrawColor(200, 200, 200);
+          doc.line(x, currentY, x, currentY + rowHeight); // Left
+          doc.line(x + cellWidth, currentY, x + cellWidth, currentY + rowHeight); // Right
+          doc.line(x, currentY + rowHeight, x + cellWidth, currentY + rowHeight); // Bottom
         }
       }
     });
@@ -293,8 +299,107 @@ function generateGridPage(
     currentY += rowHeight;
   });
   
+  // Second pass: Draw text on top of the colored cells
+  currentY = gridStartY + headerHeight;
+  timeSlots.forEach((timeSlot, timeIndex) => {
+    days.forEach((day, dayIndex) => {
+      const x = gridStartX + timeColWidth + (dayIndex * dayColWidth);
+      // Recalculate cellWidth for this pass
+      const cellWidth = (dayIndex === days.length - 1) 
+        ? actualGridWidth - (x - gridStartX) // Last column takes remaining space
+        : dayColWidth;
+      
+      // Find schedules that START at this time slot
+      const startingSchedule = scheduleView.schedules.find(s => {
+        return s.day === day && s.startTime === timeSlot;
+      });
+      
+      if (startingSchedule) {
+        // Calculate the total height of the schedule block
+        const duration = (timeToMinutes(startingSchedule.endTime) - timeToMinutes(startingSchedule.startTime)) / 30;
+        const totalHeight = rowHeight * duration;
+        
+        // Center text vertically in the entire schedule block
+        const centerY = currentY + (totalHeight / 2);
+        
+        // Check if this is an overload schedule
+        const isOverload = startingSchedule.isOverload || false;
+        
+        // Set text color for good contrast
+        doc.setTextColor(0, 0, 0); // Black text on light backgrounds
+        
+        // Add overload indicator if needed
+        if (isOverload) {
+          // Draw OL badge in top-right corner
+          doc.setFillColor(255, 140, 0); // Orange background
+          doc.setDrawColor(255, 140, 0);
+          const badgeX = x + cellWidth - 10;
+          const badgeY = currentY + 3;
+          doc.roundedRect(badgeX, badgeY, 8, 5, 1, 1, 'F');
+          
+          doc.setTextColor(255, 255, 255); // White text
+          doc.setFontSize(6);
+          doc.setFont('helvetica', 'bold');
+          doc.text('OL', badgeX + 4, badgeY + 3.5, { align: 'center' });
+          
+          // Reset text color for main text
+          doc.setTextColor(0, 0, 0);
+        }
+        
+        // Add schedule text - properly spaced for readability
+        doc.setFontSize(10); // Slightly smaller for better fit
+        doc.setFont('helvetica', 'bold');
+        
+        // Course code - split if too long
+        const courseText = startingSchedule.courseCode || 'N/A';
+        const maxCharsPerLine = 12; // Maximum characters that fit comfortably
+        
+        if (courseText.length > maxCharsPerLine) {
+          // Split long course codes into two lines
+          const splitPoint = courseText.lastIndexOf('-', maxCharsPerLine);
+          if (splitPoint > 0) {
+            // Split at last hyphen before max chars
+            const line1 = courseText.substring(0, splitPoint);
+            const line2 = courseText.substring(splitPoint + 1);
+            doc.text(line1, x + cellWidth/2, centerY - 8, { align: 'center' });
+            doc.text(line2, x + cellWidth/2, centerY - 3, { align: 'center' });
+          } else {
+            // No hyphen, just truncate or wrap
+            const line1 = courseText.substring(0, maxCharsPerLine);
+            const line2 = courseText.substring(maxCharsPerLine);
+            doc.text(line1, x + cellWidth/2, centerY - 8, { align: 'center' });
+            if (line2) {
+              doc.setFontSize(9); // Smaller for second line
+              doc.text(line2, x + cellWidth/2, centerY - 3, { align: 'center' });
+            }
+          }
+        } else {
+          // Short enough to fit on one line
+          doc.text(courseText, x + cellWidth/2, centerY - 5, { align: 'center' });
+        }
+        
+        // Section - in the middle
+        doc.setFontSize(8); // Smaller
+        doc.setFont('helvetica', 'normal');
+        const sectionText = startingSchedule.section || '';
+        if (sectionText) {
+          doc.text(sectionText, x + cellWidth/2, centerY + 2, { align: 'center' });
+        }
+        
+        // Time range - at bottom
+        doc.setFontSize(7); // Smaller
+        const startTimeStr = format24to12Hour(startingSchedule.startTime).replace(' ', '');
+        const endTimeStr = format24to12Hour(startingSchedule.endTime).replace(' ', '');
+        const timeText = `${startTimeStr}-${endTimeStr}`;
+        doc.text(timeText, x + cellWidth/2, centerY + 7, { align: 'center' });
+      }
+    });
+    
+    currentY += rowHeight;
+  });
+  
   // Minimal footer
-  doc.setFontSize(6);
+  doc.setFontSize(10); // Bigger footer text
   doc.setTextColor(150, 150, 150);
   const footerY = margin + usableHeight - 1;
   doc.text(`${new Date().toLocaleDateString()}`, centerX, footerY, { align: 'center' });

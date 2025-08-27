@@ -55,7 +55,7 @@ export function AddCurriculumDialog({
   onAdd,
   isLoading = false,
 }: AddCurriculumDialogProps) {
-  const { data: programs = [] } = usePrograms();
+  const { data: programs = [], isLoading: isLoadingPrograms, error: programsError } = usePrograms();
 
   // Initialize the form
   const form = useForm<FormValues>({
@@ -114,12 +114,23 @@ export function AddCurriculumDialog({
                         <SelectValue placeholder="Select program" />
                       </SelectTrigger>
                     </FormControl>
-                    <SelectContent>
-                      {programs.map((program) => (
-                        <SelectItem key={program.id} value={program.id}>
-                          {program.name}
+                    <SelectContent className="max-h-[200px] overflow-y-auto">
+                      {isLoadingPrograms ? (
+                        <SelectItem value="loading" disabled>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin inline" />
+                          Loading programs...
                         </SelectItem>
-                      ))}
+                      ) : programs && programs.length > 0 ? (
+                        programs.map((program) => (
+                          <SelectItem key={program.id} value={program.id}>
+                            {program.name}
+                          </SelectItem>
+                        ))
+                      ) : (
+                        <SelectItem value="no-programs" disabled>
+                          No programs available. Please create a program first.
+                        </SelectItem>
+                      )}
                     </SelectContent>
                   </Select>
                   <FormMessage />

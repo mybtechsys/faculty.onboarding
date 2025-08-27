@@ -181,8 +181,11 @@ export function EditScheduleDialog({
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [isInitializing, setIsInitializing] = useState(false);
   
-  // Fetch the full schedule data
-  const { data: schedule, isLoading: isLoadingSchedule } = useSchedule(scheduleId || "");
+  // Fetch the full schedule data only when dialog is open and scheduleId exists
+  const { data: schedule, isLoading: isLoadingSchedule } = useSchedule(
+    open && scheduleId ? scheduleId : "",
+    { enabled: open && !!scheduleId }
+  );
   
   // Initialize the form first
   const form = useForm<FormValues>({

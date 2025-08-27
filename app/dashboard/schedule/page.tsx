@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { CalendarDays, ChevronRight, Settings } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -13,11 +14,47 @@ import { SectionSelector } from "./components/section-selector";
 import { ScheduleDisplay } from "./components/schedule-display";
 
 export default function SchedulePage() {
-  const [scheduleConfig, setScheduleConfig] = useState<ScheduleConfig | null>(
-    null
-  );
-  const [selectedSection, setSelectedSection] = useState<string>("");
-  const [showSections, setShowSections] = useState(false);
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  
+  // Initialize state from URL params
+  const [scheduleConfig, setScheduleConfig] = useState<ScheduleConfig | null>(() => {
+    const curriculumId = searchParams.get("curriculum");
+    const academicYear = searchParams.get("year");
+    const semester = searchParams.get("semester");
+    
+    if (curriculumId && academicYear && semester) {
+      return {
+        curriculumId,
+        academicYear,
+        semester,
+      };
+    }
+    return null;
+  });
+  
+  const [selectedSection, setSelectedSection] = useState<string>(() => {
+    return searchParams.get("section") || "";
+  });
+  
+  const [showSections, setShowSections] = useState(() => {
+    return !!scheduleConfig;
+  });
+
+  // Function to update URL parameters
+  const updateURLParams = (params: Record<string, string | null>) => {
+    const url = new URL(window.location.href);
+    
+    Object.entries(params).forEach(([key, value]) => {
+      if (value) {
+        url.searchParams.set(key, value);
+      } else {
+        url.searchParams.delete(key);
+      }
+    });
+    
+    router.push(url.pathname + url.search);
+  };
 
   const handleConfigurationComplete = (config: ScheduleConfig) => {
     // Check if curriculum changed
@@ -33,6 +70,14 @@ export default function SchedulePage() {
     setScheduleConfig(config);
     setShowSections(true);
 
+    // Update URL with new configuration
+    updateURLParams({
+      curriculum: config.curriculumId,
+      year: config.academicYear,
+      semester: config.semester,
+      section: curriculumChanged ? null : selectedSection || null,
+    });
+
     // Reset section when curriculum changes
     if (curriculumChanged) {
       setSelectedSection("");
@@ -42,6 +87,16 @@ export default function SchedulePage() {
   const handleSectionSelect = (sectionId: string) => {
     console.log("Section selected:", sectionId);
     setSelectedSection(sectionId);
+    
+    // Update URL with section
+    if (scheduleConfig) {
+      updateURLParams({
+        curriculum: scheduleConfig.curriculumId,
+        year: scheduleConfig.academicYear,
+        semester: scheduleConfig.semester,
+        section: sectionId,
+      });
+    }
   };
 
   const showSchedules = scheduleConfig && selectedSection;
@@ -99,6 +154,7 @@ export default function SchedulePage() {
               <ScheduleConfiguration
                 onConfigurationComplete={handleConfigurationComplete}
                 compact={true}
+                initialConfig={scheduleConfig}
               />
             </div>
 
@@ -111,6 +167,7 @@ export default function SchedulePage() {
                     config={scheduleConfig}
                     onSectionSelect={handleSectionSelect}
                     compact={true}
+                    initialSection={selectedSection}
                   />
                 </div>
               </>

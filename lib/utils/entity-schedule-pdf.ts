@@ -132,7 +132,7 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
   doc.text(scheduleView.semester || 'Current Semester', centerX, programName ? 29 : 24, { align: 'center' });
 
   // Add entity-specific header
-  let headerY = programName ? 36 : 31;
+  const headerY = programName ? 36 : 31;
   doc.setFontSize(14);
   doc.setFont('helvetica', 'bold');
   

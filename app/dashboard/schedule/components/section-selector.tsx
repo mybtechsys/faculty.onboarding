@@ -14,11 +14,14 @@ interface SectionSelectorProps {
   config: ScheduleConfig;
   onSectionSelect: (sectionId: string) => void;
   compact?: boolean;
+  initialSection?: string;
 }
 
-export function SectionSelector({ config, onSectionSelect, compact = false }: SectionSelectorProps) {
-  // Default section for faster testing
-  const [selectedSection, setSelectedSection] = useState<string>("99c136a6-6141-4641-a046-10b364d7c5d6");
+export function SectionSelector({ config, onSectionSelect, compact = false, initialSection }: SectionSelectorProps) {
+  // Initialize with URL param or default for testing
+  const [selectedSection, setSelectedSection] = useState<string>(
+    initialSection || "99c136a6-6141-4641-a046-10b364d7c5d6"
+  );
   
   const { data: sections = [], isLoading } = useSectionOptions(
     config.academicYear,
@@ -26,18 +29,15 @@ export function SectionSelector({ config, onSectionSelect, compact = false }: Se
     config.curriculumId
   );
 
-  // Trigger initial selection on mount and reset when config changes
+  // Trigger initial selection when provided through URL
   useEffect(() => {
-    // Only reset if config actually changed (not on initial mount)
-    if (selectedSection === "99c136a6-6141-4641-a046-10b364d7c5d6") {
-      // Initial mount - trigger the default selection
-      onSectionSelect(selectedSection);
-    } else {
-      // Config changed - reset selection
-      setSelectedSection("");
-      onSectionSelect("");
+    if (initialSection && sections.length > 0) {
+      const sectionExists = sections.some(s => s.value === initialSection);
+      if (sectionExists && selectedSection === initialSection) {
+        onSectionSelect(initialSection);
+      }
     }
-  }, [config.curriculumId, config.academicYear, config.semester]);
+  }, [initialSection, sections]);
 
   const handleSectionChange = (sectionId: string) => {
     setSelectedSection(sectionId);
@@ -78,12 +78,12 @@ export function SectionSelector({ config, onSectionSelect, compact = false }: Se
               value={selectedSection}
               onValueChange={handleSectionChange}
             >
-              <SelectTrigger className="h-9 flex-1">
+              <SelectTrigger className="h-auto min-h-[2.5rem] py-2 flex-1">
                 <SelectValue placeholder="Select a section" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="max-h-[400px]">
                 {sections.map((section) => (
-                  <SelectItem key={section.value} value={section.value}>
+                  <SelectItem key={section.value} value={section.value} className="py-2">
                     <div className="flex flex-col gap-1 py-1">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
@@ -170,12 +170,12 @@ export function SectionSelector({ config, onSectionSelect, compact = false }: Se
               value={selectedSection}
               onValueChange={handleSectionChange}
             >
-              <SelectTrigger id="section">
+              <SelectTrigger id="section" className="h-auto min-h-[2.5rem] py-2">
                 <SelectValue placeholder="Select a section" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="max-h-[400px]">
                 {sections.map((section) => (
-                  <SelectItem key={section.value} value={section.value}>
+                  <SelectItem key={section.value} value={section.value} className="py-2">
                     <div className="flex flex-col gap-1 py-1">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">

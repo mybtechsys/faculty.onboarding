@@ -8,4 +8,5 @@ export {
   useToggleFacultyStatus,
   useFacultiesPaginated,
   useProgramDirectors,
+  useFacultyForReportsTo,
 } from "./use-faculty";
