@@ -4,7 +4,7 @@ import type { NextRequest } from 'next/server';
 // Define protected routes
 const protectedRoutes = [
   '/dashboard',
-  '/faculty',
+  '/faculty/dashboard', // Faculty dashboard is protected
   '/programs',
   '/courses',
   '/subjects',
@@ -77,8 +77,9 @@ export function middleware(request: NextRequest) {
   // Check if accessing root path
   const isRootPath = pathname === '/';
 
-  // Get access token from cookies
+  // Get access token and user role from cookies
   const accessToken = request.cookies.get('access-token');
+  const userRole = request.cookies.get('user-role')?.value;
 
   // Redirect to login if accessing protected route without token
   if (isProtectedRoute && !accessToken) {
@@ -88,10 +89,34 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // Redirect to dashboard if accessing auth route or root with token
+  // Handle role-based access control
+  if (accessToken && userRole) {
+    const url = request.nextUrl.clone();
+    
+    // Faculty users should not access admin dashboard
+    if (userRole === 'FACULTY' && pathname.startsWith('/dashboard') && !pathname.startsWith('/dashboard/faculty')) {
+      url.pathname = '/faculty/dashboard';
+      return NextResponse.redirect(url);
+    }
+    
+    // Non-faculty users should not access faculty dashboard
+    if (userRole !== 'FACULTY' && pathname.startsWith('/faculty/dashboard')) {
+      url.pathname = '/dashboard';
+      return NextResponse.redirect(url);
+    }
+  }
+
+  // Redirect to appropriate dashboard if accessing auth route or root with token
   if ((isAuthRoute || isRootPath) && accessToken) {
     const url = request.nextUrl.clone();
-    url.pathname = '/dashboard';
+    
+    // Route based on user role
+    if (userRole === 'FACULTY') {
+      url.pathname = '/faculty/dashboard';
+    } else {
+      url.pathname = '/dashboard';
+    }
+    
     return NextResponse.redirect(url);
   }
 

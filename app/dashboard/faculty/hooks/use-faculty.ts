@@ -203,5 +203,32 @@ export function useFacultyForReportsTo() {
   });
 }
 
+// Get faculty by email
+export function useFacultyByEmail(email: string) {
+  return useQuery({
+    queryKey: [FACULTY_ENDPOINT, "by-email", email],
+    queryFn: async () => {
+      if (!email) return null;
+      
+      // First try to get all faculty and find by email
+      const response = await apiClient.get<any>(
+        `/${FACULTY_ENDPOINT}?size=500&sortBy=name&sortDirection=ASC`
+      );
+      
+      // Handle paginated response
+      const allFaculty = response.data?.content || [];
+      const faculty = allFaculty.find((f: any) => f.email === email);
+      
+      if (!faculty) {
+        throw new Error("Faculty not found");
+      }
+      
+      return faculty;
+    },
+    enabled: !!email,
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
 // Export useFaculties as an alias for useFaculty to match component expectations
 export const useFaculties = useFaculty;

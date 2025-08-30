@@ -44,10 +44,32 @@ interface SectionSchedulePDFData {
   leftLogo?: string;
   rightLogo?: string;
   gridRef?: React.RefObject<HTMLDivElement>;
+  preparedBy?: {
+    name: string;
+    title: string;
+  };
+  endorsedBy?: {
+    name: string;
+    title: string;
+  };
 }
 
 export async function generateSectionSchedulePDF(data: SectionSchedulePDFData) {
-  const { section, scheduleView, institutionName, departmentName, programName, leftLogo, rightLogo, gridRef } = data;
+  const { section, scheduleView, institutionName, departmentName, programName, leftLogo, rightLogo, gridRef, preparedBy, endorsedBy } = data;
+  
+  console.log("📄 Starting section schedule PDF generation", {
+    operation: "SECTION_SCHEDULE_PDF_GENERATION",
+    sectionName: section.name,
+    sectionId: section.id,
+    programName: section.curriculum?.program?.name,
+    semester: section.semester,
+    academicYear: section.academicYear,
+    scheduleCount: scheduleView.schedules.length,
+    institutionName,
+    departmentName,
+    hasSignatures: !!(preparedBy || endorsedBy),
+    timestamp: new Date().toISOString()
+  });
   
   // Pre-load images before creating PDF
   let leftLogoBase64 = '';
@@ -193,7 +215,7 @@ export async function generateSectionSchedulePDF(data: SectionSchedulePDFData) {
   doc.text(`TOTAL LOAD HOURS: ${totalHours}`, pageWidth - margin - 50, finalY + 12);
 
   // Add signature section at the bottom of first page
-  addSignatureSection(doc, finalY + 25);
+  addSignatureSection(doc, finalY + 25, preparedBy, endorsedBy);
 
   // Add weekly schedule grid on second page
   doc.addPage();
@@ -255,6 +277,16 @@ export async function generateSectionSchedulePDF(data: SectionSchedulePDFData) {
       // Continue without grid if capture fails
     }
   }
+
+  console.log("✅ Section schedule PDF generation completed", {
+    operation: "SECTION_SCHEDULE_PDF_GENERATION",
+    sectionName: section.name,
+    scheduleCount: scheduleView.schedules.length,
+    totalPages: doc.internal.pages.length - 1,
+    totalUnits: scheduleData.reduce((sum, row) => sum + parseInt(row[6]), 0),
+    totalHours: scheduleData.reduce((sum, row) => sum + parseInt(row[7]), 0),
+    status: "SUCCESS"
+  });
 
   return doc;
 }
@@ -525,7 +557,7 @@ function formatTimeRange(startTime: string, endTime: string): string {
   return `${startLabel} - ${endLabel}`;
 }
 
-function addSignatureSection(doc: jsPDF, startY: number) {
+function addSignatureSection(doc: jsPDF, startY: number, preparedBy?: { name: string; title: string }, endorsedBy?: { name: string; title: string }) {
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
   const margin = 20;
@@ -561,10 +593,12 @@ function addSignatureSection(doc: jsPDF, startY: number) {
   doc.line(col1X + 20, row1LineY, col1X + columnWidth - 20, row1LineY);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9);
-  doc.text('JADE MILGRACE ENRIQUEZ', col1X + columnWidth/2, row1NameY, { align: 'center' });
+  const preparedName = preparedBy?.name || 'JADE MILGRACE ENRIQUEZ';
+  doc.text(preparedName, col1X + columnWidth/2, row1NameY, { align: 'center' });
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
-  doc.text('Administrative Assistant', col1X + columnWidth/2, row1TitleY, { align: 'center' });
+  const preparedTitle = preparedBy?.title || 'Administrative Assistant';
+  doc.text(preparedTitle, col1X + columnWidth/2, row1TitleY, { align: 'center' });
   
   // Right column - Endorsed by
   doc.setFont('helvetica', 'normal');
@@ -573,10 +607,12 @@ function addSignatureSection(doc: jsPDF, startY: number) {
   doc.line(col2X + 20, row1LineY, col2X + columnWidth - 20, row1LineY);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9);
-  doc.text('REINA T. PAYONGAYONG, MIT', col2X + columnWidth/2, row1NameY, { align: 'center' });
+  const endorsedName = endorsedBy?.name || 'REINA T. PAYONGAYONG, MIT';
+  doc.text(endorsedName, col2X + columnWidth/2, row1NameY, { align: 'center' });
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
-  doc.text('Dean', col2X + columnWidth/2, row1TitleY, { align: 'center' });
+  const endorsedTitle = endorsedBy?.title || 'Dean';
+  doc.text(endorsedTitle, col2X + columnWidth/2, row1TitleY, { align: 'center' });
   
   // Row 2 - Approved by (centered, spanning full width)
   const row2LabelY = row1TitleY + 20;

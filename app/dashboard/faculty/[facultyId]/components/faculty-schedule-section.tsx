@@ -32,9 +32,10 @@ interface FacultyScheduleSectionProps {
   facultyName: string;
   department?: string;
   facultyData?: any; // Full faculty data for PDF export
+  readOnly?: boolean; // Hide edit/delete actions for faculty users
 }
 
-export function FacultyScheduleSection({ facultyId, facultyName, department, facultyData }: FacultyScheduleSectionProps) {
+export function FacultyScheduleSection({ facultyId, facultyName, department, facultyData, readOnly = false }: FacultyScheduleSectionProps) {
   const [selectedSchedule, setSelectedSchedule] = useState<ScheduleData | null>(null);
   const [viewSchedule, setViewSchedule] = useState<ScheduleData | null>(null);
   const [editSchedule, setEditSchedule] = useState<ScheduleData | null>(null);
@@ -235,13 +236,15 @@ export function FacultyScheduleSection({ facultyId, facultyName, department, fac
                 academicYear={new Date().getFullYear().toString()}
                 semester="CURRENT"
               />
-              <Button
-                size="sm"
-                onClick={() => setShowAddDialog(true)}
-              >
-                <Plus className="mr-2 h-4 w-4" />
-                Add Schedule
-              </Button>
+              {!readOnly && (
+                <Button
+                  size="sm"
+                  onClick={() => setShowAddDialog(true)}
+                >
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add Schedule
+                </Button>
+              )}
             </div>
           </div>
         </CardHeader>
@@ -270,10 +273,10 @@ export function FacultyScheduleSection({ facultyId, facultyName, department, fac
                   <ScheduleTable
                     schedules={schedules}
                     onView={handleView}
-                    onEdit={handleEdit}
-                    onDuplicate={handleDuplicate}
-                    onDelete={handleDelete}
-                    onToggleStatus={handleToggleStatus}
+                    onEdit={!readOnly ? handleEdit : undefined}
+                    onDuplicate={!readOnly ? handleDuplicate : undefined}
+                    onDelete={!readOnly ? handleDelete : undefined}
+                    onToggleStatus={!readOnly ? handleToggleStatus : undefined}
                     hideColumns={['faculty']}
                   />
                 ) : (
@@ -281,7 +284,7 @@ export function FacultyScheduleSection({ facultyId, facultyName, department, fac
                     <ScheduleTableGrid
                       schedules={schedules}
                       onScheduleClick={handleView}
-                      onCellClick={(day, timeFrom, timeTo) => {
+                      onCellClick={!readOnly ? (day, timeFrom, timeTo) => {
                         
                         // Set the time slot data in the same format as the main schedule page
                         // The AddScheduleDialog will convert these to TIME_SLOTS format
@@ -291,7 +294,7 @@ export function FacultyScheduleSection({ facultyId, facultyName, department, fac
                           timeTo   // Keep as 24-hour format (e.g., "10:30")
                         });
                         setShowAddDialog(true);
-                      }}
+                      } : undefined}
                     />
                   </div>
                 )}
@@ -303,12 +306,16 @@ export function FacultyScheduleSection({ facultyId, facultyName, department, fac
             <div className="text-center py-12">
               <Calendar className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
               <p className="text-muted-foreground mb-4">
-                No schedules assigned to this faculty member yet.
+                {readOnly 
+                  ? "You don't have any scheduled classes yet."
+                  : "No schedules assigned to this faculty member yet."}
               </p>
-              <Button onClick={() => setShowAddDialog(true)}>
-                <Plus className="mr-2 h-4 w-4" />
-                Add First Schedule
-              </Button>
+              {!readOnly && (
+                <Button onClick={() => setShowAddDialog(true)}>
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add First Schedule
+                </Button>
+              )}
             </div>
           )}
         </CardContent>

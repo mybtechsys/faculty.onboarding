@@ -1,35 +1,36 @@
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
-import html2canvas from 'html2canvas';
-import { ScheduleView, ScheduleViewItem } from '@/lib/types/schedule';
-import { format24to12Hour } from './time-format';
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
+import html2canvas from "html2canvas";
+import { ScheduleView, ScheduleViewItem } from "@/lib/types/schedule";
+import { format24to12Hour } from "./time-format";
+import { TIME_SLOTS, parseTimeSlot } from "@/lib/constants/time-slots";
 
 // Simplified image loading function
 async function loadImageAsBase64(url: string): Promise<string> {
   return new Promise((resolve, reject) => {
     const img = new Image();
-    
-    img.onload = function() {
-      const canvas = document.createElement('canvas');
+
+    img.onload = function () {
+      const canvas = document.createElement("canvas");
       canvas.width = img.width;
       canvas.height = img.height;
-      
-      const ctx = canvas.getContext('2d');
+
+      const ctx = canvas.getContext("2d");
       if (!ctx) {
-        reject(new Error('Failed to get canvas context'));
+        reject(new Error("Failed to get canvas context"));
         return;
       }
-      
+
       ctx.drawImage(img, 0, 0);
       resolve(canvas.toDataURL());
     };
-    
-    img.onerror = function() {
+
+    img.onerror = function () {
       reject(new Error(`Failed to load image: ${url}`));
     };
-    
+
     // For Next.js public folder, ensure proper path
-    img.src = url.startsWith('/') ? url : `/${url}`;
+    img.src = url.startsWith("/") ? url : `/${url}`;
   });
 }
 
@@ -43,285 +44,480 @@ interface EntitySchedulePDFData {
   leftLogo?: string;
   rightLogo?: string;
   gridRef?: React.RefObject<HTMLDivElement>;
+  preparedBy?: {
+    name: string;
+    title: string;
+  };
+  endorsedBy?: {
+    name: string;
+    title: string;
+  };
 }
 
 export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
-  const { 
-    entityType, 
-    entityData, 
-    scheduleView, 
-    institutionName, 
-    departmentName, 
-    programName, 
-    leftLogo, 
+  const {
+    entityType,
+    entityData,
+    scheduleView,
+    institutionName,
+    departmentName,
+    programName,
+    leftLogo,
     rightLogo,
-    gridRef 
+    gridRef,
+    preparedBy,
+    endorsedBy,
   } = data;
-  
+
+  console.log("📄 Starting entity schedule PDF generation", {
+    operation: "ENTITY_SCHEDULE_PDF_GENERATION",
+    entityType,
+    entityName: scheduleView.entityName,
+    entityId: scheduleView.entityId,
+    scheduleCount: scheduleView.schedules.length,
+    institutionName,
+    departmentName,
+    programName,
+    hasSignatures: !!(preparedBy || endorsedBy),
+    timestamp: new Date().toISOString(),
+  });
+
   // Pre-load images before creating PDF
-  let leftLogoBase64 = '';
-  let rightLogoBase64 = '';
-  
+  let leftLogoBase64 = "";
+  let rightLogoBase64 = "";
+
   if (leftLogo) {
     try {
       leftLogoBase64 = await loadImageAsBase64(leftLogo);
     } catch (error) {
-      console.error('Failed to load left logo:', error);
+      console.error("Failed to load left logo:", error);
     }
   }
-  
+
   if (rightLogo) {
     try {
       rightLogoBase64 = await loadImageAsBase64(rightLogo);
     } catch (error) {
-      console.error('Failed to load right logo:', error);
+      console.error("Failed to load right logo:", error);
     }
   }
-  
+
   // Create new PDF document
   const doc = new jsPDF({
-    orientation: 'portrait',
-    unit: 'mm',
-    format: 'a4'
+    orientation: "portrait",
+    unit: "mm",
+    format: "a4",
   });
 
   // Set up constants
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
-  const margin = 20;
+  const margin = 10; // Reduced margin for more table width
   const centerX = pageWidth / 2;
 
   // Add logos
   const logoSize = 20;
   const logoY = 10;
-  
+
   // Left logo
   if (leftLogoBase64) {
     try {
-      doc.addImage(leftLogoBase64, 'PNG', margin, logoY, logoSize, logoSize);
+      doc.addImage(leftLogoBase64, "PNG", margin, logoY, logoSize, logoSize);
     } catch (error) {
-      console.error('Failed to add left logo to PDF:', error);
+      console.error("Failed to add left logo to PDF:", error);
     }
   }
-  
+
   // Right logo
   if (rightLogoBase64) {
     try {
-      doc.addImage(rightLogoBase64, 'PNG', pageWidth - margin - logoSize, logoY, logoSize, logoSize);
+      doc.addImage(
+        rightLogoBase64,
+        "PNG",
+        pageWidth - margin - logoSize,
+        logoY,
+        logoSize,
+        logoSize
+      );
     } catch (error) {
-      console.error('Failed to add right logo to PDF:', error);
+      console.error("Failed to add right logo to PDF:", error);
     }
   }
 
-  // Add institution header
+  // Add detailed institution header (same as section format)
   doc.setFontSize(12);
-  doc.setFont('helvetica', 'bold');
-  doc.text(institutionName || 'Dalubhasaang Politekniko ng Lungsod ng Baliwag', centerX, 14, { align: 'center' });
-  
-  doc.setFontSize(10);
-  doc.setFont('helvetica', 'normal');
-  doc.text(departmentName || 'Department Name', centerX, 19, { align: 'center' });
-  
-  if (programName) {
-    doc.setFontSize(9);
-    doc.text(programName, centerX, 24, { align: 'center' });
-  }
-  
-  // Add semester info
-  doc.setFontSize(9);
-  doc.text(scheduleView.semester || 'Current Semester', centerX, programName ? 29 : 24, { align: 'center' });
-
-  // Add entity-specific header
-  const headerY = programName ? 36 : 31;
-  doc.setFontSize(14);
-  doc.setFont('helvetica', 'bold');
-  
-  switch (entityType) {
-    case "SECTION":
-      doc.text(`Section: ${scheduleView.entityName}`, centerX, headerY, { align: 'center' });
-      break;
-    case "FACULTY":
-      doc.text(`Faculty Schedule`, centerX, headerY, { align: 'center' });
-      doc.setFontSize(12);
-      doc.setFont('helvetica', 'normal');
-      doc.text(scheduleView.entityName, centerX, headerY + 6, { align: 'center' });
-      if (entityData.designation) {
-        doc.setFontSize(10);
-        doc.text(entityData.designation, centerX, headerY + 11, { align: 'center' });
-      }
-      break;
-    case "ROOM":
-      doc.text(`Room Schedule`, centerX, headerY, { align: 'center' });
-      doc.setFontSize(12);
-      doc.setFont('helvetica', 'normal');
-      doc.text(`Room ${scheduleView.entityName}`, centerX, headerY + 6, { align: 'center' });
-      if (entityData.capacity) {
-        doc.setFontSize(10);
-        doc.text(`Capacity: ${entityData.capacity} students`, centerX, headerY + 11, { align: 'center' });
-      }
-      break;
-  }
-
-  // Calculate start position for table
-  const tableStartY = headerY + (entityType === "SECTION" ? 10 : 20);
-
-  // Group schedules by day for better organization
-  const schedulesByDay = scheduleView.schedules.reduce((acc: Record<string, ScheduleViewItem[]>, schedule) => {
-    if (!acc[schedule.day]) {
-      acc[schedule.day] = [];
-    }
-    acc[schedule.day].push(schedule);
-    return acc;
-  }, {});
-
-  // Sort days in order
-  const dayOrder = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
-  const sortedDays = Object.keys(schedulesByDay).sort((a, b) => 
-    dayOrder.indexOf(a) - dayOrder.indexOf(b)
+  doc.setFont("helvetica", "bold");
+  doc.text(
+    institutionName || "Dalubhasaang Politekniko ng Lungsod ng Baliwag",
+    centerX,
+    14,
+    { align: "center" }
   );
 
-  // Prepare table data
-  const tableData: any[] = [];
-  
-  sortedDays.forEach(day => {
-    // Add day header
-    tableData.push([{
-      content: formatDay(day),
-      colSpan: entityType === "ROOM" ? 6 : 5,
-      styles: { 
-        fillColor: [240, 240, 240], 
-        fontStyle: 'bold',
-        halign: 'center' 
-      }
-    }]);
-    
-    // Sort schedules by time
-    const daySchedules = schedulesByDay[day].sort((a, b) => 
-      a.startTime.localeCompare(b.startTime)
-    );
-    
-    // Add schedule rows
-    daySchedules.forEach(schedule => {
-      const row = [
-        `${format24to12Hour(schedule.startTime)} - ${format24to12Hour(schedule.endTime)}`,
-        schedule.courseCode || 'N/A',
-        schedule.courseName || 'N/A',
-      ];
-      
-      switch (entityType) {
-        case "SECTION":
-          row.push(schedule.faculty || 'TBA');
-          row.push(schedule.room || 'TBA');
-          break;
-        case "FACULTY":
-          row.push(schedule.section || 'N/A');
-          row.push(schedule.room || 'TBA');
-          break;
-        case "ROOM":
-          row.push(schedule.section || 'N/A');
-          row.push(schedule.faculty || 'TBA');
-          row.push(String(schedule.units || 3));
-          break;
-      }
-      
-      tableData.push(row);
-    });
+  doc.setFontSize(10);
+  doc.setFont("helvetica", "normal");
+  doc.text(departmentName || "INSTITUTE OF ARTS AND SCIENCES", centerX, 19, {
+    align: "center",
   });
 
-  // Define headers based on entity type
+  doc.setFontSize(9);
+  doc.text(
+    programName || entityData.curriculum?.program?.name || "PROGRAM NAME",
+    centerX,
+    24,
+    { align: "center" }
+  );
+
+  // Add semester info
+  doc.setFontSize(9);
+  const semester = scheduleView.semester.includes("A.Y.")
+    ? scheduleView.semester
+    : `${formatSemester(
+        scheduleView.semester
+      )} A.Y. ${new Date().getFullYear()}`;
+  doc.text(semester, centerX, 29, { align: "center" });
+
+  // Add entity name in larger font
+  doc.setFontSize(14);
+  doc.setFont("helvetica", "bold");
+  doc.text(scheduleView.entityName, centerX, 36, { align: "center" });
+
+  // Add date
+  doc.setFontSize(9);
+  doc.setFont("helvetica", "normal");
+  doc.text(
+    `Date: ${new Date().toLocaleDateString("en-US", {
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+    })}`,
+    pageWidth - margin,
+    42,
+    { align: "right" }
+  );
+
+  // Calculate start position for table
+  const tableStartY = 48;
+
+  // Prepare schedule data for table (same format as section)
+  const tableData = scheduleView.schedules.map((schedule) => {
+    const row = [schedule.courseCode || "N/A", schedule.courseName || "N/A"];
+
+    switch (entityType) {
+      case "SECTION":
+        row.push(
+          schedule.faculty || "TBA",
+          mapDayAbbreviation(schedule.day),
+          `${format24to12Hour(schedule.startTime)} - ${format24to12Hour(
+            schedule.endTime
+          )}`,
+          schedule.room || "TBA",
+          String(schedule.units || 3),
+          String(schedule.units || 3) // Hours same as units for now
+        );
+        break;
+      case "FACULTY":
+        row.push(
+          schedule.section || "N/A",
+          mapDayAbbreviation(schedule.day),
+          `${format24to12Hour(schedule.startTime)} - ${format24to12Hour(
+            schedule.endTime
+          )}`,
+          schedule.room || "TBA",
+          String(schedule.units || 3),
+          String(schedule.units || 3) // Hours same as units for now
+        );
+        break;
+      case "ROOM":
+        row.push(
+          schedule.section || "N/A",
+          schedule.faculty || "TBA",
+          mapDayAbbreviation(schedule.day),
+          `${format24to12Hour(schedule.startTime)} - ${format24to12Hour(
+            schedule.endTime
+          )}`,
+          String(schedule.units || 3),
+          String(schedule.units || 3) // Hours same as units for now
+        );
+        break;
+    }
+
+    return row;
+  });
+
+  // Define headers in section format
   let headers: string[] = [];
   switch (entityType) {
     case "SECTION":
-      headers = ['Time', 'Course Code', 'Course Title', 'Faculty', 'Room'];
+      headers = [
+        "CODE",
+        "COURSE",
+        "FACULTY",
+        "DAY",
+        "TIME",
+        "ROOM",
+        "UNITS",
+        "HOURS",
+      ];
       break;
     case "FACULTY":
-      headers = ['Time', 'Course Code', 'Course Title', 'Section', 'Room'];
+      headers = [
+        "CODE",
+        "COURSE",
+        "SECTION",
+        "DAY",
+        "TIME",
+        "ROOM",
+        "UNITS",
+        "HOURS",
+      ];
       break;
     case "ROOM":
-      headers = ['Time', 'Course Code', 'Course Title', 'Section', 'Faculty', 'Units'];
+      headers = [
+        "CODE",
+        "COURSE",
+        "SECTION",
+        "FACULTY",
+        "DAY",
+        "TIME",
+        "UNITS",
+        "HOURS",
+      ];
       break;
   }
 
-  // Add table
+  // Create main schedule table (same as section format)
   autoTable(doc, {
+    startY: tableStartY,
     head: [headers],
     body: tableData,
-    startY: tableStartY,
+    theme: "grid",
     styles: {
-      fontSize: 9,
-      cellPadding: 3,
+      fontSize: 10, // MUCH BIGGER - increased from 8 to 10 for table body
+      cellPadding: 2, // More padding for bigger text
+      textColor: [0, 0, 0],
+      lineColor: [0, 0, 0],
+      lineWidth: 0.1,
+      overflow: "linebreak",
     },
     headStyles: {
-      fillColor: [50, 50, 50],
-      textColor: [255, 255, 255],
-      fontStyle: 'bold',
+      fillColor: [230, 230, 230],
+      textColor: [0, 0, 0],
+      fontStyle: "bold",
+      halign: "center",
+      fontSize: 11, // MUCH BIGGER - increased from 8 to 11 for headers
     },
-    columnStyles: {
-      0: { cellWidth: 35 }, // Time
-      1: { cellWidth: 25 }, // Course Code
-      2: { cellWidth: entityType === "ROOM" ? 50 : 60 }, // Course Title
-      3: { cellWidth: entityType === "ROOM" ? 25 : 35 }, // Section/Faculty
-      4: { cellWidth: entityType === "ROOM" ? 35 : 30 }, // Room/Faculty
-      5: { cellWidth: 15 }, // Units (Room only)
-    },
-    didParseCell: function(data) {
-      // Style day header rows
-      if (data.cell.raw && typeof data.cell.raw === 'object' && 'colSpan' in data.cell.raw) {
-        data.cell.styles.fillColor = [240, 240, 240];
-        data.cell.styles.fontStyle = 'bold';
-        data.cell.styles.halign = 'center';
-      }
-    },
+    columnStyles:
+      entityType === "ROOM"
+        ? {
+            0: { halign: "center", cellWidth: 20 }, // CODE - reduced from 22
+            1: { halign: "left", cellWidth: 42 }, // COURSE - reduced from 48
+            2: { halign: "left", cellWidth: 20 }, // SECTION - reduced from 24
+            3: { halign: "left", cellWidth: 34 }, // FACULTY - reduced from 36
+            4: { halign: "center", cellWidth: 12 }, // DAY
+            5: { halign: "center", cellWidth: 28 }, // TIME - reduced from 30
+            6: { halign: "center", cellWidth: 12 }, // UNITS
+            7: { halign: "center", cellWidth: 12 }, // HOURS
+          }
+        : {
+            0: { halign: "center", cellWidth: 18 }, // CODE - reduced from 20
+            1: { halign: "left", cellWidth: 42 }, // COURSE - reduced from 48
+            2: { halign: "left", cellWidth: 32 }, // FACULTY/SECTION - reduced from 35
+            3: { halign: "center", cellWidth: 12 }, // DAY - reduced from 14
+            4: { halign: "center", cellWidth: 30 }, // TIME - reduced from 32
+            5: { halign: "center", cellWidth: 22 }, // ROOM - reduced from 24
+            6: { halign: "center", cellWidth: 12 }, // UNITS
+            7: { halign: "center", cellWidth: 12 }, // HOURS
+          },
   });
 
-  // Add footer
-  const finalY = (doc as any).lastAutoTable.finalY + 10;
-  doc.setFontSize(10);
-  doc.setFont('helvetica', 'normal');
+  // Add footer with proper spacing to prevent overlap
+  const finalY = (doc as any).lastAutoTable.finalY + 15; // Increased spacing from 10 to 15
+  doc.setFontSize(11);
+  doc.setFont("helvetica", "bold");
+
+  // Add centered boxed summary
+  const boxWidth = 140; // Fixed width for the box
+  const boxHeight = 14; // Slightly taller box
+  const boxX = (pageWidth - boxWidth) / 2; // Center the box horizontally
   
-  // Add summary
-  doc.text(`Total Classes: ${scheduleView.schedules.length}`, margin, finalY);
-  if (scheduleView.metadata?.totalHours) {
-    doc.text(`Total Hours: ${scheduleView.metadata.totalHours.toFixed(1)}`, margin, finalY + 5);
+  doc.setFillColor(245, 245, 245);
+  doc.rect(boxX, finalY, boxWidth, boxHeight, "FD");
+  
+  // Center the text within the box
+  const totalClasses = `Total Classes: ${scheduleView.schedules.length}`;
+  const totalHours = scheduleView.metadata?.totalHours 
+    ? `Total Hours: ${scheduleView.metadata.totalHours.toFixed(1)}`
+    : "";
+  
+  // Draw centered text
+  if (totalHours) {
+    // If we have both values, show them side by side
+    doc.text(totalClasses, boxX + 25, finalY + 8.5);
+    doc.text(totalHours, boxX + boxWidth - 45, finalY + 8.5);
+  } else {
+    // If only classes, center it
+    doc.text(totalClasses, pageWidth / 2, finalY + 8.5, { align: "center" });
   }
-  
+
+  // Add signature section - check if it fits on current page
+  if (preparedBy || endorsedBy) {
+    // Calculate actual space needed for signature section
+    const signatureBlockHeight = 80; // Total height needed for all 3 signatures
+    const minBottomMargin = 15; // Minimum space from page bottom
+    const totalSignatureSpace = signatureBlockHeight + minBottomMargin;
+    
+    // Calculate available space on current page
+    const currentPosition = finalY + boxHeight + 15;
+    const availableSpace = pageHeight - currentPosition;
+    
+    let signatureY;
+    
+    // Check if signatures fit on current page
+    if (availableSpace < totalSignatureSpace) {
+      // Not enough space - add new page for signatures
+      doc.addPage();
+      signatureY = 40; // Start signatures near top of new page
+    } else {
+      // Fits on current page - position at bottom with proper spacing
+      signatureY = Math.min(
+        currentPosition + 10, // Just below content
+        pageHeight - totalSignatureSpace // Or at bottom with minimum space
+      );
+    }
+    const columnWidth = 60; // Signature line width
+
+    // Top row - Prepared by (left) and Endorsed by (right)
+    const col1X = margin; // Far left
+    const col2X = pageWidth - margin - columnWidth; // Far right
+
+    // Bottom row - Approved by (centered)
+    const col3X = pageWidth / 2 - columnWidth / 2; // Center
+
+    // Row 1 positions
+    const row1LabelY = signatureY;
+    const row1LineY = signatureY + 20; // Space for signature
+    const row1NameY = row1LineY + 5; // Name below the line
+    const row1TitleY = row1NameY + 4; // Title below name
+
+    // Row 2 positions (Approved by) - reduced spacing to fit better
+    const row2Y = signatureY + 40; // Second row - reduced from 45 to 40
+    const row2LabelY = row2Y;
+    const row2LineY = row2Y + 18; // Space for signature - reduced from 20 to 18
+    const row2NameY = row2LineY + 4; // Name below the line - reduced from 5 to 4
+    const row2TitleY = row2NameY + 4; // Title below name
+    
+    // Safety check - ensure row2 doesn't exceed page boundaries
+    if (row2TitleY > pageHeight - 10) {
+      console.warn("Signature section too close to page bottom, adjusting...");
+      // If we're still too close to bottom, we should have added a new page
+    }
+
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(0, 0, 0);
+
+    // Row 1, Column 1 - Prepared by (left)
+    doc.text("Prepared by:", col1X + columnWidth / 2, row1LabelY, {
+      align: "center",
+    });
+    doc.setLineWidth(0.5);
+    doc.line(col1X, row1LineY, col1X + columnWidth, row1LineY);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9);
+    const preparedName = preparedBy?.name || "JADE MILGRACE ENRIQUEZ";
+    doc.text(preparedName, col1X + columnWidth / 2, row1NameY, {
+      align: "center",
+    });
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    const preparedTitle = preparedBy?.title || "Administrative Assistant";
+    doc.text(preparedTitle, col1X + columnWidth / 2, row1TitleY, {
+      align: "center",
+    });
+
+    // Row 1, Column 2 - Endorsed by (right)
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "normal");
+    doc.text("Endorsed by:", col2X + columnWidth / 2, row1LabelY, {
+      align: "center",
+    });
+    doc.line(col2X, row1LineY, col2X + columnWidth, row1LineY);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9);
+    const endorsedName = endorsedBy?.name || "REINA T. PAYONGAYONG, MIT";
+    doc.text(endorsedName, col2X + columnWidth / 2, row1NameY, {
+      align: "center",
+    });
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    const endorsedTitle = endorsedBy?.title || "Dean";
+    doc.text(endorsedTitle, col2X + columnWidth / 2, row1TitleY, {
+      align: "center",
+    });
+
+    // Row 2 - Approved by (centered)
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "normal");
+    doc.text("Approved by:", col3X + columnWidth / 2, row2LabelY, {
+      align: "center",
+    });
+    doc.line(col3X, row2LineY, col3X + columnWidth, row2LineY);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9);
+    doc.text("DR. AIDA S. RAMOS", col3X + columnWidth / 2, row2NameY, {
+      align: "center",
+    });
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    doc.text(
+      "VP for Academic Affairs and Research",
+      col3X + columnWidth / 2,
+      row2TitleY,
+      { align: "center" }
+    );
+
+    // Reset line width
+    doc.setLineWidth(0.1);
+  }
+
   // Add generation date
   doc.setFontSize(8);
   doc.setTextColor(128, 128, 128);
   const generationDate = new Date().toLocaleString();
   doc.text(`Generated on: ${generationDate}`, margin, pageHeight - 10);
-  
+
   // Add schedule grid if available
   if (gridRef?.current) {
     try {
       // Add new page for grid
       doc.addPage();
-      
+
       // Find the table element within the grid (excluding the legend)
-      const tableElement = gridRef.current.querySelector('table');
+      const tableElement = gridRef.current.querySelector("table");
       const elementToCapture = tableElement || gridRef.current;
-      
+
       // Capture the grid
       const canvas = await html2canvas(elementToCapture, {
         scale: 2,
         logging: false,
         useCORS: true,
-        backgroundColor: '#ffffff'
+        backgroundColor: "#ffffff",
       });
-      
-      const imgData = canvas.toDataURL('image/png');
-      
+
+      const imgData = canvas.toDataURL("image/png");
+
       // Use full page dimensions with minimal margins
       const fullPageMargin = 10; // Smaller margin for full screen effect
-      const availableWidth = pageWidth - (2 * fullPageMargin);
-      const availableHeight = pageHeight - (2 * fullPageMargin);
-      
+      const availableWidth = pageWidth - 2 * fullPageMargin;
+      const availableHeight = pageHeight - 2 * fullPageMargin;
+
       // Calculate scaled dimensions to fill the page
       const imgAspectRatio = canvas.width / canvas.height;
       const pageAspectRatio = availableWidth / availableHeight;
-      
+
       let finalWidth, finalHeight, xOffset, yOffset;
-      
+
       if (imgAspectRatio > pageAspectRatio) {
         // Image is wider than page ratio - fit to width
         finalWidth = availableWidth;
@@ -335,35 +531,266 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
         xOffset = fullPageMargin + (availableWidth - finalWidth) / 2;
         yOffset = fullPageMargin;
       }
-      
+
       // Add the image full screen
-      doc.addImage(imgData, 'PNG', xOffset, yOffset, finalWidth, finalHeight);
-      
+      doc.addImage(imgData, "PNG", xOffset, yOffset, finalWidth, finalHeight);
     } catch (error) {
-      console.error('Error capturing schedule grid:', error);
+      console.error("Error capturing schedule grid:", error);
       // Continue without grid if capture fails
     }
   }
-  
+
+  // Add weekly schedule grid on second page (like section PDF)
+  doc.addPage();
+  addWeeklyScheduleGrid(doc, scheduleView.schedules, 20);
+
+  console.log("✅ Entity schedule PDF generation completed", {
+    operation: "ENTITY_SCHEDULE_PDF_GENERATION",
+    entityType,
+    entityName: scheduleView.entityName,
+    scheduleCount: scheduleView.schedules.length,
+    totalPages: doc.internal.pages.length - 1,
+    status: "SUCCESS",
+  });
+
   return doc;
 }
 
 // Helper function
 function formatDay(day: string): string {
   const dayMap: Record<string, string> = {
-    'MONDAY': 'Monday',
-    'TUESDAY': 'Tuesday',
-    'WEDNESDAY': 'Wednesday',
-    'THURSDAY': 'Thursday',
-    'FRIDAY': 'Friday',
-    'SATURDAY': 'Saturday',
-    'SUNDAY': 'Sunday'
+    MONDAY: "Monday",
+    TUESDAY: "Tuesday",
+    WEDNESDAY: "Wednesday",
+    THURSDAY: "Thursday",
+    FRIDAY: "Friday",
+    SATURDAY: "Saturday",
+    SUNDAY: "Sunday",
   };
   return dayMap[day.toUpperCase()] || day;
 }
 
 function formatSemester(semester: string): string {
-  if (!semester) return 'Current Semester';
-  return semester.replace(/_/g, ' ').toLowerCase()
-    .replace(/\b\w/g, l => l.toUpperCase());
+  if (!semester) return "Current Semester";
+  return semester
+    .replace(/_/g, " ")
+    .toLowerCase()
+    .replace(/\b\w/g, (l) => l.toUpperCase());
+}
+
+function mapDayAbbreviation(day: string): string {
+  const dayMap: Record<string, string> = {
+    monday: "MO",
+    tuesday: "TU",
+    wednesday: "WE",
+    thursday: "TH",
+    friday: "FR",
+    saturday: "SA",
+    sunday: "SU",
+  };
+  return dayMap[day.toLowerCase()] || day;
+}
+
+function addWeeklyScheduleGrid(doc: jsPDF, schedules: any[], startY: number) {
+  const days = [
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+  ];
+  const timeSlots = generateTimeSlots();
+
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const margin = 15;
+  const availableWidth = pageWidth - 2 * margin;
+
+  // Calculate cell dimensions to fit the page
+  const timeColWidth = 26; // Wider for bigger time labels
+  const dayCellWidth = (availableWidth - timeColWidth) / days.length;
+  const cellHeight = 8.5; // Increased from 7 to 8.5 for better readability
+  const headerHeight = 10; // Slightly bigger header
+
+  // Add title for weekly schedule
+  doc.setFontSize(12);
+  doc.setFont("helvetica", "bold");
+  doc.text("WEEKLY SCHEDULE GRID", pageWidth / 2, startY - 5, {
+    align: "center",
+  });
+
+  // Create grid header
+  doc.setFontSize(11); // BIGGER header font
+  doc.setFont("helvetica", "bold");
+
+  // Time column header with darker background
+  doc.setFillColor(220, 220, 220); // Darker header background
+  doc.rect(margin, startY, timeColWidth, headerHeight, "FD");
+  doc.setTextColor(20, 20, 20); // Very dark text for print
+  doc.text("TIME", margin + timeColWidth / 2, startY + 7, { align: "center" });
+
+  // Day headers with darker background
+  days.forEach((day, index) => {
+    const x = margin + timeColWidth + index * dayCellWidth;
+    doc.setFillColor(220, 220, 220); // Darker header background
+    doc.rect(x, startY, dayCellWidth, headerHeight, "FD");
+    doc.setTextColor(20, 20, 20); // Very dark text for print
+    doc.setFontSize(10); // Slightly smaller for day names to fit
+    doc.text(day.toUpperCase(), x + dayCellWidth / 2, startY + 7, {
+      align: "center",
+    });
+  });
+  doc.setTextColor(0, 0, 0); // Reset text color
+
+  // Draw grid
+  doc.setFont("helvetica", "normal");
+
+  timeSlots.forEach((slot, slotIndex) => {
+    const y = startY + headerHeight + slotIndex * cellHeight;
+
+    // Time cell with darker background
+    doc.setFillColor(230, 230, 230); // Darker gray background
+    doc.rect(margin, y, timeColWidth, cellHeight, "FD");
+    doc.setFontSize(10); // MUCH BIGGER - increased to 10 for time labels
+    doc.setFont("helvetica", "bold"); // Bold for better visibility
+    doc.setTextColor(30, 30, 30); // Darker text for print
+    doc.text(slot, margin + timeColWidth / 2, y + 5.5, { align: "center" }); // Adjusted for 8.5 height
+    doc.setFont("helvetica", "normal"); // Reset to normal
+    doc.setTextColor(0, 0, 0); // Reset to black
+
+    // Day cells
+    days.forEach((day, dayIndex) => {
+      const x = margin + timeColWidth + dayIndex * dayCellWidth;
+      doc.setFillColor(255, 255, 255);
+      doc.rect(x, y, dayCellWidth, cellHeight, "D");
+    });
+  });
+
+  // Draw schedule blocks
+  const drawnSchedules = new Set<string>();
+
+  schedules.forEach((schedule) => {
+    if (drawnSchedules.has(schedule.id)) return;
+
+    const dayIndex = days.findIndex(
+      (d) => d.toUpperCase() === schedule.day.toUpperCase()
+    );
+    if (dayIndex === -1) return;
+
+    // Find time slots
+    let startSlotIndex = -1;
+    let endSlotIndex = -1;
+
+    const scheduleStartMinutes =
+      parseInt(schedule.startTime.split(":")[0]) * 60 +
+      parseInt(schedule.startTime.split(":")[1]);
+    const scheduleEndMinutes =
+      parseInt(schedule.endTime.split(":")[0]) * 60 +
+      parseInt(schedule.endTime.split(":")[1]);
+
+    timeSlots.forEach((slot, index) => {
+      // Parse the time slot (e.g., "7:00 AM" -> 420 minutes)
+      const [time, period] = slot.split(" ");
+      const [hourStr, minuteStr] = time.split(":");
+      let hour = parseInt(hourStr);
+      const minute = parseInt(minuteStr);
+      
+      // Convert to 24-hour format
+      if (period === "PM" && hour !== 12) hour += 12;
+      if (period === "AM" && hour === 12) hour = 0;
+      
+      const slotMinutes = hour * 60 + minute;
+
+      if (slotMinutes === scheduleStartMinutes) {
+        startSlotIndex = index;
+      }
+
+      if (slotMinutes === scheduleEndMinutes) {
+        endSlotIndex = index;
+      }
+    });
+
+    if (startSlotIndex === -1) return;
+
+    const blockHeight =
+      endSlotIndex === -1
+        ? cellHeight
+        : (endSlotIndex - startSlotIndex) * cellHeight;
+
+    const x = margin + timeColWidth + dayIndex * dayCellWidth;
+    const y = startY + headerHeight + startSlotIndex * cellHeight;
+
+    // Draw colored background based on delivery mode
+    const deliveryMode = schedule.deliveryMode || "FACE_TO_FACE";
+    let fillColor: [number, number, number] = [220, 237, 255]; // Default blue for face-to-face
+
+    if (deliveryMode.includes("ONLINE")) {
+      fillColor = [220, 255, 220]; // Green for online
+    } else if (deliveryMode.includes("HYBRID")) {
+      fillColor = [240, 220, 255]; // Purple for hybrid
+    } else if (deliveryMode.includes("BLENDED")) {
+      fillColor = [255, 240, 220]; // Orange for blended
+    } else if (deliveryMode.includes("MODULAR")) {
+      fillColor = [255, 255, 220]; // Yellow for modular
+    }
+
+    doc.setFillColor(...fillColor);
+    doc.rect(x + 1, y + 1, dayCellWidth - 2, blockHeight - 2, "F");
+
+    // Draw border
+    doc.setDrawColor(100, 100, 100);
+    doc.setLineWidth(0.3);
+    doc.rect(x + 1, y + 1, dayCellWidth - 2, blockHeight - 2, "S");
+
+    // Add text content based on block height with MUCH BIGGER text for print
+    doc.setTextColor(0, 0, 0); // Pure black for better visibility
+    const centerX = x + dayCellWidth / 2;
+    const textY = y + Math.min(blockHeight / 3, 6);
+    
+    // Always show course code if block is tall enough
+    if (blockHeight >= 7) {
+      doc.setFontSize(10); // MUCH BIGGER - increased to 10 for course codes
+      doc.setFont("helvetica", "bold");
+      const courseCode = schedule.courseCode || "";
+      if (courseCode) {
+        const displayCode = courseCode.length > 8 
+          ? courseCode.substring(0, 7) + "." 
+          : courseCode;
+        doc.text(displayCode, centerX, textY, { align: "center" });
+      }
+    }
+    
+    // Show room if space allows
+    if (blockHeight >= 12 && schedule.room) {
+      doc.setFontSize(8); // BIGGER - increased to 8 for rooms
+      doc.setFont("helvetica", "bold"); // Changed to bold
+      doc.text(schedule.room, centerX, textY + 5, { align: "center" });
+    }
+    
+    // Show time if even more space
+    if (blockHeight >= 17) {
+      doc.setFontSize(7); // BIGGER - increased to 7 for time
+      doc.setFont("helvetica", "normal");
+      const timeStr = `${format24to12Hour(schedule.startTime)}-${format24to12Hour(schedule.endTime)}`;
+      doc.text(timeStr, centerX, textY + 9, { align: "center" });
+    }
+
+    drawnSchedules.add(schedule.id);
+  });
+
+  doc.setTextColor(0, 0, 0);
+}
+
+function generateTimeSlots(): string[] {
+  const slots: string[] = [];
+  for (let hour = 7; hour <= 20; hour++) {
+    for (let minute = 0; minute < 60; minute += 30) {
+      const h = hour === 12 ? 12 : hour % 12 || 12;
+      const period = hour < 12 ? "AM" : "PM";
+      const timeStr = `${h}:${minute.toString().padStart(2, "0")} ${period}`;
+      slots.push(timeStr);
+    }
+  }
+  return slots;
 }

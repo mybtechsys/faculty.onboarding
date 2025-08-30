@@ -9,6 +9,7 @@ import {
   Loader2,
   User,
   Search,
+  Key,
 } from "lucide-react";
 import type { UserData } from "../data/schema";
 
@@ -47,6 +48,7 @@ import {
 import { ServerPaginatedDataTable } from "@/components/ui/data-table/server-paginated-data-table";
 import { PaginatedResponse } from "@/lib/types/pagination";
 import { exportToCSV } from "@/lib/utils/export";
+import { ChangePasswordDialog } from "./change-password-dialog";
 
 interface UserTableProps {
   data: PaginatedResponse<UserData> | undefined;
@@ -82,6 +84,7 @@ export function UserTable({
   onDelete,
 }: UserTableProps) {
   const [deleteUserId, setDeleteUserId] = useState<string | null>(null);
+  const [changePasswordUser, setChangePasswordUser] = useState<UserData | null>(null);
 
   const statusOptions = useMemo(() => [
     { label: "Active", value: "ACTIVE" },
@@ -213,6 +216,10 @@ export function UserTable({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => setChangePasswordUser(user)}>
+                <Key className="mr-2 h-4 w-4" />
+                Change Password
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onEdit(user)}>
                 <Edit className="mr-2 h-4 w-4" />
                 Edit
@@ -548,6 +555,23 @@ export function UserTable({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {changePasswordUser && (
+        <ChangePasswordDialog
+          userId={changePasswordUser.id}
+          userName={changePasswordUser.username}
+          userEmail={changePasswordUser.email}
+          open={!!changePasswordUser}
+          onOpenChange={(open) => {
+            if (!open) {
+              setChangePasswordUser(null);
+            }
+          }}
+          onSuccess={() => {
+            // Optionally refresh the user list or show a success message
+          }}
+        />
+      )}
     </>
   );
 }

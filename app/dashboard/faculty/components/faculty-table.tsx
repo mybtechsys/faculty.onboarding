@@ -9,6 +9,7 @@ import {
   Trash2,
   ArrowUpDown,
   Calendar,
+  UserPlus,
 } from "lucide-react";
 import type { FacultyData } from "../data/schema";
 
@@ -45,6 +46,7 @@ import {
 } from "@/components/mappers";
 import { Institute } from "@/lib/types/entities";
 import { InstituteData } from "@/app/dashboard/institutes/data/schema";
+import { CreateUserDialog } from "./create-user-dialog";
 
 interface FacultyTableProps {
   faculties: FacultyData[];
@@ -87,6 +89,10 @@ export function FacultyTable({
   const [facultyToDelete, setFacultyToDelete] = useState<FacultyData | null>(
     null
   );
+  const [createUserDialogOpen, setCreateUserDialogOpen] = useState(false);
+  const [facultyForUser, setFacultyForUser] = useState<FacultyData | null>(
+    null
+  );
 
   const handleDeleteClick = (faculty: FacultyData) => {
     setFacultyToDelete(faculty);
@@ -99,6 +105,11 @@ export function FacultyTable({
       setDeleteDialogOpen(false);
       setFacultyToDelete(null);
     }
+  };
+
+  const handleCreateUserClick = (faculty: FacultyData) => {
+    setFacultyForUser(faculty);
+    setCreateUserDialogOpen(true);
   };
 
   const handleExport = (data: FacultyData[]) => {
@@ -324,6 +335,10 @@ export function FacultyTable({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => handleCreateUserClick(faculty)}>
+                <UserPlus className="mr-2 h-4 w-4" />
+                Create User Account
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onEdit(faculty)}>
                 <Edit className="mr-2 h-4 w-4" />
                 Edit
@@ -405,6 +420,24 @@ export function FacultyTable({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {facultyForUser && (
+        <CreateUserDialog
+          facultyId={facultyForUser.id}
+          facultyName={facultyForUser.name}
+          facultyEmail={facultyForUser.email}
+          open={createUserDialogOpen}
+          onOpenChange={(open) => {
+            setCreateUserDialogOpen(open);
+            if (!open) {
+              setFacultyForUser(null);
+            }
+          }}
+          onSuccess={() => {
+            // Optionally refresh the faculty list or show a success message
+          }}
+        />
+      )}
     </>
   );
 }

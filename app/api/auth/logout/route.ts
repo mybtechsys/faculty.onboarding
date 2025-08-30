@@ -26,6 +26,7 @@ export async function POST() {
     // Clear cookies
     cookieStore.delete("access-token");
     cookieStore.delete("refresh-token");
+    cookieStore.delete("user-role");
 
     return NextResponse.json({
       success: true,

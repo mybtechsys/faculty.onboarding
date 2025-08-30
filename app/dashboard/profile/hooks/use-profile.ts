@@ -43,36 +43,15 @@ export interface ChangePasswordRequest {
 
 // Fetch profile
 async function fetchProfile(): Promise<UserProfile> {
-  // TODO: Re-enable profile API call when backend is ready
-  // const response = await fetch("/api/profile");
-  // 
-  // if (!response.ok) {
-  //   const error = await response.json();
-  //   throw new Error(error.error || "Failed to fetch profile");
-  // }
-  // 
-  // const data = await response.json();
-  // return data.data || data;
-
-  // Mock data for development
-  return Promise.resolve({
-    id: "mock-user-id",
-    username: "john.doe",
-    email: "john.doe@example.com",
-    firstName: "John",
-    lastName: "Doe",
-    code: "EMP001",
-    position: "Senior Faculty",
-    institute: "Computer Science Department",
-    bio: "Experienced educator with a passion for technology",
-    avatarUrl: "",
-    phoneNumber: "+1234567890",
-    linkedinUrl: "https://linkedin.com/in/johndoe",
-    twitterUrl: "https://twitter.com/johndoe",
-    githubUrl: "https://github.com/johndoe",
-    status: "ACTIVE",
-    role: "FACULTY"
-  });
+  const response = await fetch("/api/profile");
+  
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error || "Failed to fetch profile");
+  }
+  
+  const data = await response.json();
+  return data.data || data;
 }
 
 // Update profile

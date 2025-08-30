@@ -85,6 +85,15 @@ export async function POST(request: NextRequest) {
       path: "/",
     });
 
+    // Set user role cookie for middleware routing
+    cookieStore.set("user-role", user.role, {
+      httpOnly: false, // Accessible by middleware
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: expiresIn,
+      path: "/",
+    });
+
     // Return user data with token info (actual tokens are in httpOnly cookies)
     return NextResponse.json({
       success: true,
