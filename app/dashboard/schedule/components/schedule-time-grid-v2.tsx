@@ -559,6 +559,12 @@ export function ScheduleTimeGridV2({
         </div>
         <div className="flex flex-wrap gap-3 text-xs">
           <div className="flex items-center gap-2">
+            <div className="w-4 h-4 bg-orange-100 border border-orange-300 rounded flex items-center justify-center">
+              <span className="text-[8px] font-bold">OL</span>
+            </div>
+            <span>Overload</span>
+          </div>
+          <div className="flex items-center gap-2">
             <div className="w-4 h-4 bg-blue-100 border border-blue-300 rounded"></div>
             <span>Face to Face</span>
           </div>
@@ -569,10 +575,6 @@ export function ScheduleTimeGridV2({
           <div className="flex items-center gap-2">
             <div className="w-4 h-4 bg-purple-100 border border-purple-300 rounded"></div>
             <span>Hybrid</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 bg-orange-100 border border-orange-300 rounded"></div>
-            <span>Blended Flexible</span>
           </div>
           <div className="flex items-center gap-2">
             <div className="w-4 h-4 bg-yellow-100 border border-yellow-300 rounded"></div>

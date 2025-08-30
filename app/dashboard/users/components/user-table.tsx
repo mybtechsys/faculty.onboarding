@@ -116,11 +116,6 @@ export function UserTable({
       },
     },
     {
-      accessorKey: "code",
-      header: "Code",
-      cell: ({ row }) => row.getValue("code") || "-",
-    },
-    {
       accessorKey: "role",
       header: "Role",
       cell: ({ row }) => {

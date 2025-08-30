@@ -107,6 +107,7 @@ export function ExportMenu({
             enrolledStudents: 0,
             capacity: 40,
             units: schedule.units || 0,
+            isOverload: schedule.isOverload || false,
           })
         );
 

@@ -14,6 +14,7 @@ export interface ScheduleViewItem {
   enrolledStudents?: number;
   capacity?: number;
   units?: number;
+  isOverload?: boolean;
 }
 
 export interface ScheduleMetadata {

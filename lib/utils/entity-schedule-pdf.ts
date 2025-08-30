@@ -645,6 +645,9 @@ function addWeeklyScheduleGrid(doc: jsPDF, schedules: any[], startY: number) {
 
   // Draw grid
   doc.setFont("helvetica", "normal");
+  
+  // Calculate grid end position
+  const gridEndY = startY + headerHeight + (timeSlots.length * cellHeight);
 
   timeSlots.forEach((slot, slotIndex) => {
     const y = startY + headerHeight + slotIndex * cellHeight;
@@ -721,18 +724,25 @@ function addWeeklyScheduleGrid(doc: jsPDF, schedules: any[], startY: number) {
     const x = margin + timeColWidth + dayIndex * dayCellWidth;
     const y = startY + headerHeight + startSlotIndex * cellHeight;
 
-    // Draw colored background based on delivery mode
-    const deliveryMode = schedule.deliveryMode || "FACE_TO_FACE";
+    // Draw colored background based on delivery mode or overload status
     let fillColor: [number, number, number] = [220, 237, 255]; // Default blue for face-to-face
-
-    if (deliveryMode.includes("ONLINE")) {
-      fillColor = [220, 255, 220]; // Green for online
-    } else if (deliveryMode.includes("HYBRID")) {
-      fillColor = [240, 220, 255]; // Purple for hybrid
-    } else if (deliveryMode.includes("BLENDED")) {
-      fillColor = [255, 240, 220]; // Orange for blended
-    } else if (deliveryMode.includes("MODULAR")) {
-      fillColor = [255, 255, 220]; // Yellow for modular
+    
+    // Check if schedule is overload first - override any other color
+    if (schedule.isOverload) {
+      fillColor = [255, 240, 220]; // Orange for overload schedules
+    } else {
+      // Otherwise use delivery mode colors
+      const deliveryMode = schedule.deliveryMode || "FACE_TO_FACE";
+      
+      if (deliveryMode.includes("ONLINE")) {
+        fillColor = [220, 255, 220]; // Green for online
+      } else if (deliveryMode.includes("HYBRID")) {
+        fillColor = [240, 220, 255]; // Purple for hybrid
+      } else if (deliveryMode.includes("BLENDED")) {
+        fillColor = [255, 240, 220]; // Orange for blended
+      } else if (deliveryMode.includes("MODULAR")) {
+        fillColor = [255, 255, 220]; // Yellow for modular
+      }
     }
 
     doc.setFillColor(...fillColor);
@@ -780,6 +790,44 @@ function addWeeklyScheduleGrid(doc: jsPDF, schedules: any[], startY: number) {
   });
 
   doc.setTextColor(0, 0, 0);
+  
+  // Add legend below the grid
+  let legendY = gridEndY + 10;
+  doc.setFontSize(8);
+  doc.setFont("helvetica", "bold");
+  doc.text("Legend:", margin, legendY);
+  
+  const legendItems = [
+    { color: [255, 240, 220] as [number, number, number], label: "Overload (OL)" },
+    { color: [220, 237, 255] as [number, number, number], label: "Face to Face" },
+    { color: [220, 255, 220] as [number, number, number], label: "Online" },
+    { color: [240, 220, 255] as [number, number, number], label: "Hybrid" },
+    { color: [255, 255, 220] as [number, number, number], label: "Modular" },
+  ];
+  
+  let legendX = margin + 20;
+  doc.setFont("helvetica", "normal");
+  
+  legendItems.forEach((item, index) => {
+    // Draw colored box
+    doc.setFillColor(...item.color);
+    doc.setDrawColor(100, 100, 100);
+    doc.setLineWidth(0.2);
+    doc.rect(legendX, legendY - 2, 4, 4, "FD");
+    
+    // Draw label
+    doc.setTextColor(0, 0, 0);
+    doc.text(item.label, legendX + 6, legendY);
+    
+    // Move to next item position
+    legendX += 35;
+    
+    // Wrap to next line if needed
+    if (index === 2) {
+      legendX = margin + 20;
+      legendY += 6;
+    }
+  });
 }
 
 function generateTimeSlots(): string[] {

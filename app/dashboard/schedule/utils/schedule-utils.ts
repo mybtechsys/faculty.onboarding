@@ -52,6 +52,11 @@ export function getScheduleDuration(schedule: ScheduleData): number {
 }
 
 export function getScheduleColor(schedule: ScheduleData): string {
+  // Check if schedule is marked as overload first
+  if (schedule.isOverload) {
+    return 'bg-orange-100 border-orange-400 text-orange-900 hover:bg-orange-200';
+  }
+  
   const modality = schedule.modality?.toUpperCase() || 'FACE_TO_FACE';
   
   switch (modality) {

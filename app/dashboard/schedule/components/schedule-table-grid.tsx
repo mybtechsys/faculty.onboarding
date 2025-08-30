@@ -433,6 +433,12 @@ export function ScheduleTableGrid({
         </div>
         <div className="flex flex-wrap gap-4 text-sm">
           <div className="flex items-center gap-2">
+            <div className="w-5 h-5 bg-orange-100 border-2 border-orange-400 rounded">
+              <span className="text-[10px] font-bold flex items-center justify-center h-full">OL</span>
+            </div>
+            <span className="font-medium">⚠️ Overload</span>
+          </div>
+          <div className="flex items-center gap-2">
             <div className="w-5 h-5 bg-blue-100 border-2 border-blue-400 rounded"></div>
             <span className="font-medium">🏫 Face to Face</span>
           </div>
@@ -443,10 +449,6 @@ export function ScheduleTableGrid({
           <div className="flex items-center gap-2">
             <div className="w-5 h-5 bg-purple-100 border-2 border-purple-400 rounded"></div>
             <span className="font-medium">🔄 Hybrid</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-5 h-5 bg-orange-100 border-2 border-orange-400 rounded"></div>
-            <span className="font-medium">📱 Blended Flexible</span>
           </div>
           <div className="flex items-center gap-2">
             <div className="w-5 h-5 bg-yellow-100 border-2 border-yellow-400 rounded"></div>

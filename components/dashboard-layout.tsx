@@ -18,16 +18,19 @@ import {
   CreditCard,
   ChevronDown,
   DoorOpen,
+  Key,
 } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/ui/logo";
 import { usePathname, useRouter } from "next/navigation";
 import * as React from "react";
+import { useState } from "react";
 import { useAuthStore } from "@/lib/store";
 import { LogoutButton } from "@/features/auth/components";
 import { Input } from "@/components/ui/input";
 import { SearchCommand } from "@/components/search-command";
 import { useProfile } from "@/app/dashboard/profile/hooks/use-profile";
+import { ChangePasswordDialog } from "@/components/change-password-dialog";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -71,6 +74,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   const pathname = usePathname();
   const { user } = useAuthStore();
   const { data: profile } = useProfile();
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false);
   const [documentTitle, setDocumentTitle] = React.useState("");
   const [searchOpen, setSearchOpen] = React.useState(false);
   const [searchType, setSearchType] = React.useState<"faculty" | "sections" | "rooms">("faculty");
@@ -407,11 +411,9 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
-                    <Link href="/dashboard/profile">
-                      <User className="mr-2 h-4 w-4" />
-                      Profile
-                    </Link>
+                  <DropdownMenuItem onClick={() => setChangePasswordOpen(true)}>
+                    <Key className="mr-2 h-4 w-4" />
+                    Change Password
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem className="p-0">
@@ -609,6 +611,12 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         open={searchOpen} 
         onOpenChange={setSearchOpen} 
         searchType={searchType}
+      />
+      
+      {/* Change Password Dialog */}
+      <ChangePasswordDialog
+        open={changePasswordOpen}
+        onOpenChange={setChangePasswordOpen}
       />
     </SidebarProvider>
   );
