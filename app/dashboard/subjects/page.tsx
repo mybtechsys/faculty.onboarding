@@ -150,9 +150,6 @@ export default function SubjectsPage() {
     (filters.prep && filters.prep.length > 0) ||
     (filters.units && filters.units.length > 0);
   
-  const totalElements = hasClientFilters ? subjects.length : (paginatedData?.totalElements || 0);
-  const totalPages = hasClientFilters ? Math.ceil(subjects.length / size) : (paginatedData?.totalPages || 0);
-  const currentPage = paginatedData?.number || 0;
   
   const createMutation = useCreateSubject();
   const updateMutation = useUpdateSubject();
@@ -258,25 +255,20 @@ export default function SubjectsPage() {
       </div>
 
       <SubjectTable
-        subjects={subjects}
+        data={paginatedData}
+        loading={isLoading}
+        currentPage={page}
+        onPageChange={handlePageChange}
+        onPageSizeChange={handlePageSizeChange}
+        onSortChange={handleSortChange}
+        onFilterChange={handleFilterChange}
+        onSearchChange={handleSearchChange}
+        filters={filters}
+        searchQuery={searchQuery}
         onEdit={handleEdit}
         onToggleStatus={handleToggleStatus}
         toggleStatusMutation={toggleStatusMutation}
         onDelete={handleDelete}
-        isLoading={isLoading}
-        pagination={{
-          currentPage,
-          totalPages,
-          totalElements,
-          pageSize: size,
-          onPageChange: handlePageChange,
-          onPageSizeChange: handlePageSizeChange,
-        }}
-        onSortChange={handleSortChange}
-        filters={filters}
-        onFilterChange={handleFilterChange}
-        searchQuery={searchQuery}
-        onSearchChange={handleSearchChange}
       />
 
       <AddSubjectDialog

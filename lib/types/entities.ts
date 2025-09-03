@@ -43,6 +43,9 @@ export interface Faculty extends BaseEntity {
   isOverloaded?: boolean;
   overloadUnits?: number;
   
+  // User account status
+  hasUserAccount?: boolean;
+  
   // Related entities
   sections?: any[];
   focalPrograms?: any[];

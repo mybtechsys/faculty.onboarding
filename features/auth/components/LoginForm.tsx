@@ -31,7 +31,8 @@ type LoginFormValues = z.infer<typeof loginFormSchema>;
 
 export function LoginForm() {
   const router = useRouter();
-  const { login, isLoading, error, clearError, clearLoadingAfterLogin } = useAuthStore();
+  const { login, isLoading, error, clearError, clearLoadingAfterLogin } =
+    useAuthStore();
   const [showPassword, setShowPassword] = useState(false);
 
   const form = useForm<LoginFormValues>({
@@ -67,12 +68,12 @@ export function LoginForm() {
     if (isAuthenticated && user) {
       // Keep showing loading state while redirecting
       // Redirect based on user role
-      if (user.role === 'FACULTY') {
+      if (user.role === "FACULTY") {
         router.push("/faculty/dashboard");
       } else {
-        router.push("/dashboard");
+        router.push("/dashboard/overview");
       }
-      
+
       // Clear loading state after a delay to allow for smooth transition
       setTimeout(() => {
         clearLoadingAfterLogin();
@@ -84,9 +85,9 @@ export function LoginForm() {
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         {error && (
-          <LoginErrorAlert 
-            error={error} 
-            onRetry={() => form.handleSubmit(onSubmit)()} 
+          <LoginErrorAlert
+            error={error}
+            onRetry={() => form.handleSubmit(onSubmit)()}
           />
         )}
 

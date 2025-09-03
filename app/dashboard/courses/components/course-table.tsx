@@ -40,44 +40,44 @@ import {
 } from "@/components/ui/alert-dialog";
 import { ServerPaginatedDataTable } from "@/components/ui/data-table/server-paginated-data-table";
 import { exportToCSV } from "@/lib/utils/export";
+import { PaginatedResponse } from "@/lib/types/pagination";
+
 interface CourseTableProps {
-  courses: CourseData[];
+  data: PaginatedResponse<CourseData> | undefined;
+  loading?: boolean;
+  currentPage?: number;
+  onPageChange: (page: number) => void;
+  onPageSizeChange: (size: number) => void;
+  onSortChange?: (sortBy: string, sortDirection: "ASC" | "DESC") => void;
+  onFilterChange?: (filters: Record<string, string[]>) => void;
+  onSearchChange?: (query: string) => void;
+  filters?: Record<string, string[]>;
+  searchQuery?: string;
   onEdit: (course: CourseData) => void;
   onToggleStatus: (id: string) => void;
   toggleStatusMutation?: any;
   onDelete: (id: string) => void;
-  isLoading?: boolean;
-  pagination?: {
-    currentPage: number;
-    totalPages: number;
-    totalElements: number;
-    pageSize: number;
-    onPageChange: (page: number) => void;
-    onPageSizeChange: (size: number) => void;
-  };
-  onSortChange?: (sortBy: string, sortDirection: "ASC" | "DESC") => void;
   onViewSummary: (course: CourseData) => void;
-  filters?: Record<string, string[]>;
-  onFilterChange?: (filters: Record<string, string[]>) => void;
-  searchQuery?: string;
-  onSearchChange?: (query: string) => void;
 }
 
 export function CourseTable({
-  courses,
+  data,
+  loading = false,
+  currentPage,
+  onPageChange,
+  onPageSizeChange,
+  onSortChange,
+  onFilterChange,
+  onSearchChange,
+  filters = {},
+  searchQuery = "",
   onEdit,
   onToggleStatus,
   toggleStatusMutation,
   onDelete,
-  isLoading = false,
-  pagination,
-  onSortChange,
   onViewSummary,
-  filters = {},
-  onFilterChange,
-  searchQuery,
-  onSearchChange,
 }: CourseTableProps) {
+  const courses = data?.content || [];
   const router = useRouter();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [courseToDelete, setCourseToDelete] = useState<CourseData | null>(null);
@@ -248,7 +248,26 @@ export function CourseTable({
       ),
       cell: ({ row }) => {
         const yearLevel = row.original.yearLevel;
-        return yearLevel ? getEnumLabel(YearLevelLabels, yearLevel) : "-";
+        if (!yearLevel) return "-";
+        
+        const label = getEnumLabel(YearLevelLabels, yearLevel);
+        
+        // Using direct colors based on chart colors
+        const yearLevelClasses = {
+          "FIRST_YEAR": "bg-[#5F52E5] text-white hover:bg-[#5347CD]",    // Purple (chart-1)
+          "SECOND_YEAR": "bg-[#818CF8] text-white hover:bg-[#6D75F4]",   // Light purple (chart-2) 
+          "THIRD_YEAR": "bg-[#60A5FA] text-white hover:bg-[#4696FA]",    // Blue (chart-3)
+          "FOURTH_YEAR": "bg-[#14B8A6] text-white hover:bg-[#16C8C7]",   // Teal (chart-4)
+          "FIFTH_YEAR": "bg-[#5EEAD4] text-white hover:bg-[#4DD9C5]",    // Light teal (chart-5)
+        };
+        
+        return (
+          <Badge 
+            className={`${yearLevelClasses[yearLevel] || "bg-gray-500 text-white"} font-medium border-0`}
+          >
+            {label}
+          </Badge>
+        );
       },
       filterFn: (row, id, value) => {
         return value.includes(row.getValue(id));
@@ -393,16 +412,11 @@ export function CourseTable({
     <>
       <ServerPaginatedDataTable
         columns={columns}
-        data={{
-          content: courses,
-          totalElements: pagination?.totalElements || 0,
-          totalPages: pagination?.totalPages || 0,
-          number: pagination?.currentPage || 0,
-          size: pagination?.pageSize || 10,
-        }}
-        loading={isLoading}
-        onPageChange={pagination?.onPageChange}
-        onPageSizeChange={pagination?.onPageSizeChange}
+        data={data}
+        loading={loading}
+        currentPage={currentPage}
+        onPageChange={onPageChange}
+        onPageSizeChange={onPageSizeChange}
         onSortChange={onSortChange}
         searchKey="name"
         filterableColumns={[

@@ -23,7 +23,7 @@ export default function CoursesPage() {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState<CourseData | null>(null);
   const [isSummaryDialogOpen, setIsSummaryDialogOpen] = useState(false);
-  const [currentPage, setCurrentPage] = useState(0);
+  const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(10);
   const [filters, setFilters] = useState<Record<string, string[]>>({});
   const [searchQuery, setSearchQuery] = useState<string>("");
@@ -34,9 +34,10 @@ export default function CoursesPage() {
   const { 
     data: paginatedData, 
     isLoading, 
-    error
+    error,
+    isFetching
   } = useCoursesPaginated({
-    page: currentPage,
+    page,
     size: pageSize,
     sortBy,
     sortDirection,
@@ -45,28 +46,34 @@ export default function CoursesPage() {
       ...(searchQuery && { search: searchQuery }),
     },
   });
+  
+  console.log('CoursesPage - Current state:', { page, pageSize, sortBy, sortDirection });
+  
   const createCourseMutation = useCreateCourse();
   const updateCourseMutation = useUpdateCourse();
   const deleteCourseMutation = useDeleteCourse();
   const toggleStatusMutation = useToggleCourseStatus();
 
-  // Extract courses array from paginatedData
-  const courses: CourseData[] = Array.isArray(paginatedData?.content)
-    ? paginatedData.content as CourseData[]
-    : [];
+  // Pagination handlers
+  const handlePageChange = (newPage: number) => {
+    console.log('CoursesPage - handlePageChange:', newPage);
+    setPage(newPage);
+  };
 
-  // Create pagination object for DataTable
-  const paginationConfig = paginatedData ? {
-    currentPage: currentPage,
-    totalPages: paginatedData.totalPages || 0,
-    totalElements: paginatedData.totalElements || 0,
-    pageSize: pageSize,
-    onPageChange: (page: number) => setCurrentPage(page),
-    onPageSizeChange: (size: number) => {
-      setPageSize(size);
-      setCurrentPage(0); // Reset to first page when page size changes
-    },
-  } : undefined;
+  const handlePageSizeChange = (size: number) => {
+    setPageSize(size);
+    setPage(0); // Reset to first page when changing page size
+  };
+
+  const handleFilterChange = (filters: Record<string, string[]>) => {
+    setFilters(filters);
+    setPage(0); // Reset to first page when filtering
+  };
+
+  const handleSearchChange = (query: string) => {
+    setSearchQuery(query);
+    setPage(0); // Reset to first page when searching
+  };
 
   // Handle error
   useEffect(() => {
@@ -152,7 +159,7 @@ export default function CoursesPage() {
   const handleSortChange = (sortBy: string, sortDirection: "ASC" | "DESC") => {
     setSortBy(sortBy);
     setSortDirection(sortDirection);
-    setCurrentPage(0); // Reset to first page when sorting
+    setPage(0); // Reset to first page when sorting
   };
 
   return (
@@ -173,22 +180,24 @@ export default function CoursesPage() {
       </div>
 
       <CourseTable
-        courses={courses}
+        data={paginatedData}
+        loading={isLoading}
+        currentPage={page}
+        onPageChange={handlePageChange}
+        onPageSizeChange={handlePageSizeChange}
+        onSortChange={handleSortChange}
+        onFilterChange={handleFilterChange}
+        onSearchChange={handleSearchChange}
+        filters={filters}
+        searchQuery={searchQuery}
         onEdit={handleEdit}
         onToggleStatus={handleToggleStatus}
         toggleStatusMutation={toggleStatusMutation}
         onDelete={handleDeleteCourse}
-        isLoading={isLoading}
-        pagination={paginationConfig}
-        onSortChange={handleSortChange}
         onViewSummary={(course) => {
           setSelectedCourse(course);
           setIsSummaryDialogOpen(true);
         }}
-        filters={filters}
-        onFilterChange={setFilters}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
       />
 
       <AddCourseDialog

@@ -21,6 +21,10 @@ export function usePaginatedQuery<T>({
   enabled = true,
   staleTime = 1000 * 60 * 5, // 5 minutes
 }: UsePaginatedQueryOptions<T>) {
+  
+  console.log('usePaginatedQuery - params:', params);
+  console.log('usePaginatedQuery - queryKey:', [...queryKey, params]);
+  
   return useQuery<PaginatedResponse<T>>({
     queryKey: [...queryKey, params],
     queryFn: async () => {
@@ -39,7 +43,6 @@ export function usePaginatedQuery<T>({
 
       // Add filter parameters
       if (params?.filters) {
-        console.log('usePaginatedQuery - Processing filters:', params.filters);
         Object.entries(params.filters).forEach(([key, value]) => {
           if (Array.isArray(value) && value.length > 0) {
             // Backend now supports multiple values for filters
@@ -53,10 +56,9 @@ export function usePaginatedQuery<T>({
       }
 
       const fullUrl = `${endpoint}?${queryParams}`;
-      console.log('usePaginatedQuery - Full URL:', fullUrl);
-      console.log('usePaginatedQuery - Query params:', queryParams.toString());
       const response = await api.get<ApiPaginatedResponse<T>>(fullUrl);
       const data = response.data;
+      
 
       if (data?.success && data?.data) {
         // Transform each item if transformer is provided

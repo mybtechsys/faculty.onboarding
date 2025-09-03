@@ -17,9 +17,6 @@ export function extractPaginationParams(req: NextRequest): string {
   if (sortBy) params.append('sortBy', sortBy);
   if (sortDirection) params.append('sortDirection', sortDirection);
   
-  // Debug logging
-  console.log('API Route - Pagination params:', { page, size, sortBy, sortDirection });
-  
   // Collect all filter parameters
   const filters: Record<string, string[]> = {};
   
@@ -36,7 +33,6 @@ export function extractPaginationParams(req: NextRequest): string {
     }
   });
   
-  console.log('API Route - All filters:', filters);
   
   return params.toString();
 }

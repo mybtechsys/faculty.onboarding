@@ -335,10 +335,12 @@ export function FacultyTable({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => handleCreateUserClick(faculty)}>
-                <UserPlus className="mr-2 h-4 w-4" />
-                Create User Account
-              </DropdownMenuItem>
+              {!faculty.hasUserAccount && (
+                <DropdownMenuItem onClick={() => handleCreateUserClick(faculty)}>
+                  <UserPlus className="mr-2 h-4 w-4" />
+                  Create User Account
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem onClick={() => onEdit(faculty)}>
                 <Edit className="mr-2 h-4 w-4" />
                 Edit

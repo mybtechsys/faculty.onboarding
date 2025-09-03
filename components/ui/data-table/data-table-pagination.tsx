@@ -37,6 +37,7 @@ export function DataTablePagination<TData>({
   // Use server-side pagination values if provided, otherwise use client-side values
   const isServerSide = currentPage !== undefined && totalPages !== undefined && totalElements !== undefined && pageSize !== undefined;
   
+  
   const currentPageValue = isServerSide ? currentPage : table.getState().pagination.pageIndex;
   const totalPagesValue = isServerSide ? totalPages : Math.max(1, table.getPageCount());
   const totalElementsValue = isServerSide ? totalElements : table.getFilteredRowModel().rows.length;

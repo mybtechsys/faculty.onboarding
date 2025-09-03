@@ -38,6 +38,7 @@ interface ServerPaginatedDataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
   data: PaginatedResponse<TData> | undefined;
   loading?: boolean;
+  currentPage?: number;
   onPageChange: (page: number) => void;
   onPageSizeChange: (size: number) => void;
   onSortChange?: (sortBy: string, sortDirection: "ASC" | "DESC") => void;
@@ -63,6 +64,7 @@ export function ServerPaginatedDataTable<TData, TValue>({
   columns,
   data,
   loading = false,
+  currentPage,
   onPageChange,
   onPageSizeChange,
   onSortChange,
@@ -128,7 +130,7 @@ export function ServerPaginatedDataTable<TData, TValue>({
       columnVisibility,
       rowSelection,
       pagination: {
-        pageIndex: data?.number || 0,
+        pageIndex: currentPage !== undefined ? currentPage : (data?.number || 0),
         pageSize: data?.size || 10,
       },
     },
@@ -303,7 +305,7 @@ export function ServerPaginatedDataTable<TData, TValue>({
           table={table}
           onPageChange={onPageChange}
           onPageSizeChange={onPageSizeChange}
-          currentPage={data?.number}
+          currentPage={currentPage !== undefined ? currentPage : data?.number}
           totalPages={data?.totalPages}
           totalElements={data?.totalElements}
           pageSize={data?.size}

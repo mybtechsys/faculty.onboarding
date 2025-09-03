@@ -27,43 +27,42 @@ import {
 } from "@/components/ui/alert-dialog";
 import { ServerPaginatedDataTable } from "@/components/ui/data-table/server-paginated-data-table";
 import { exportToCSV } from "@/lib/utils/export";
+import { PaginatedResponse } from "@/lib/types/pagination";
 
 interface SubjectTableProps {
-  subjects: SubjectData[];
+  data: PaginatedResponse<SubjectData> | undefined;
+  loading?: boolean;
+  currentPage?: number;
+  onPageChange: (page: number) => void;
+  onPageSizeChange: (size: number) => void;
+  onSortChange?: (sortBy: string, sortDirection: "ASC" | "DESC") => void;
+  onFilterChange?: (filters: Record<string, string[]>) => void;
+  onSearchChange?: (query: string) => void;
+  filters?: Record<string, string[]>;
+  searchQuery?: string;
   onEdit: (subject: SubjectData) => void;
   onToggleStatus: (id: string) => void;
   toggleStatusMutation?: any;
   onDelete: (id: string) => void;
-  isLoading?: boolean;
-  pagination?: {
-    currentPage: number;
-    totalPages: number;
-    totalElements: number;
-    pageSize: number;
-    onPageChange: (page: number) => void;
-    onPageSizeChange: (size: number) => void;
-  };
-  onSortChange?: (sortBy: string, sortDirection: "ASC" | "DESC") => void;
-  filters?: Record<string, string[]>;
-  onFilterChange?: (filters: Record<string, string[]>) => void;
-  searchQuery?: string;
-  onSearchChange?: (query: string) => void;
 }
 
 export function SubjectTable({
-  subjects,
+  data,
+  loading = false,
+  currentPage,
+  onPageChange,
+  onPageSizeChange,
+  onSortChange,
+  onFilterChange,
+  onSearchChange,
+  filters = {},
+  searchQuery = "",
   onEdit,
   onToggleStatus,
   toggleStatusMutation,
   onDelete,
-  isLoading = false,
-  pagination,
-  onSortChange,
-  filters = {},
-  onFilterChange,
-  searchQuery,
-  onSearchChange,
 }: SubjectTableProps) {
+  const subjects = data?.content || [];
   const router = useRouter();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [subjectToDelete, setSubjectToDelete] = useState<SubjectData | null>(null);
@@ -359,16 +358,11 @@ export function SubjectTable({
     <>
       <ServerPaginatedDataTable
         columns={columns}
-        data={{
-          content: subjects,
-          totalElements: pagination?.totalElements || 0,
-          totalPages: pagination?.totalPages || 0,
-          number: pagination?.currentPage || 0,
-          size: pagination?.pageSize || 10,
-        }}
-        loading={isLoading}
-        onPageChange={pagination?.onPageChange}
-        onPageSizeChange={pagination?.onPageSizeChange}
+        data={data}
+        loading={loading}
+        currentPage={currentPage}
+        onPageChange={onPageChange}
+        onPageSizeChange={onPageSizeChange}
         onSortChange={onSortChange}
         searchKey="name"
         filterableColumns={[
