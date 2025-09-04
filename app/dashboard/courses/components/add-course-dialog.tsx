@@ -46,6 +46,7 @@ import { Textarea } from "@/components/ui/textarea";
 
 // Define the form schema
 const formSchema = z.object({
+  code: z.string().min(1, "Course code is required").max(50, "Code must not exceed 50 characters"),
   curriculumId: z.string().min(1, "Curriculum is required"),
   // New multiple subjects support
   subjectIds: z.array(z.string()).min(1, "At least one subject is required"),
@@ -84,6 +85,7 @@ export function AddCourseDialog({
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
+      code: "",
       curriculumId: "",
       subjectIds: [],
       type: "",
@@ -147,6 +149,28 @@ export function AddCourseDialog({
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            {/* Course Code */}
+            <FormField
+              control={form.control}
+              name="code"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Course Code</FormLabel>
+                  <FormControl>
+                    <Input
+                      {...field}
+                      placeholder="e.g., MATH101, CS201"
+                      maxLength={50}
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    Enter a unique course code for this course
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
             {/* Curriculum Selection Section */}
             <div className="space-y-4">
               <FormField

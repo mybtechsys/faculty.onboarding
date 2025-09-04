@@ -2,7 +2,6 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/api";
-import { usePaginatedQuery } from "@/hooks/use-paginated-query";
 import { PaginationParams } from "@/lib/types/pagination";
 import type { 
   SubjectData, 
@@ -181,11 +180,46 @@ export function useToggleSubjectStatus() {
   });
 }
 
-// Get paginated subjects
-export function useSubjectsPaginated(params?: PaginationParams) {
-  return usePaginatedQuery<SubjectData>({
-    endpoint: BASE_URL,
-    queryKey: QUERY_KEY,
-    params
+// Get paginated subjects with filters
+export function useSubjectsPaginated(params?: PaginationParams & {
+  status?: string[];
+  units?: string[];
+  lec?: string[];
+  lab?: string[];
+  prep?: string[];
+  search?: string;
+}) {
+  // Build query parameters
+  const queryParams = new URLSearchParams();
+  if (params) {
+    if (params.page !== undefined) queryParams.append('page', params.page.toString());
+    if (params.size !== undefined) queryParams.append('size', params.size.toString());
+    if (params.sortBy) queryParams.append('sortBy', params.sortBy);
+    if (params.sortDirection) queryParams.append('sortDirection', params.sortDirection);
+    if (params.status && params.status.length > 0) {
+      params.status.forEach(s => queryParams.append('status', s));
+    }
+    if (params.units && params.units.length > 0) {
+      params.units.forEach(u => queryParams.append('units', u));
+    }
+    if (params.lec && params.lec.length > 0) {
+      params.lec.forEach(l => queryParams.append('lec', l));
+    }
+    if (params.lab && params.lab.length > 0) {
+      params.lab.forEach(l => queryParams.append('lab', l));
+    }
+    if (params.prep && params.prep.length > 0) {
+      params.prep.forEach(p => queryParams.append('prep', p));
+    }
+    if (params.search) queryParams.append('search', params.search);
+  }
+
+  return useQuery({
+    queryKey: [...QUERY_KEY, "paginated", queryParams.toString()],
+    queryFn: async () => {
+      const { data } = await api.get(`${BASE_URL}?${queryParams.toString()}`);
+      return data?.data || data;
+    },
+    staleTime: 1000 * 60 * 5,
   });
 }

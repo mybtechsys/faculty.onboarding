@@ -36,6 +36,8 @@ interface ScheduleItem {
   endTime: string;
   courseCode: string;
   courseName: string;
+  subjectId?: string;
+  subjectName?: string;
   faculty: string;
   room: string | null;
   section: string;
@@ -115,6 +117,8 @@ export function ViewScheduleDialog({
               endTime: schedule.timeTo || "",
               courseCode: schedule.code || "",
               courseName: schedule.courseName || "",
+              subjectId: schedule.subjectId || undefined,
+              subjectName: schedule.subjectName || undefined,
               faculty: schedule.facultyName || "",
               room: schedule.roomName || null,
               section: schedule.sectionName || "",
@@ -223,12 +227,26 @@ export function ViewScheduleDialog({
               Schedule Information
             </h3>
             <div className="grid grid-cols-2 gap-4">
-              <div className="col-span-2">
-                <p className="text-sm text-muted-foreground">Course</p>
-                <p className="font-medium">
-                  {displaySchedule.courseCode} - {displaySchedule.courseName}
-                </p>
-              </div>
+              {displaySchedule.subjectName ? (
+                <div className="col-span-2">
+                  <p className="text-sm text-muted-foreground">Subject</p>
+                  <p className="font-medium">
+                    {displaySchedule.subjectName}
+                  </p>
+                  {displaySchedule.courseName && (
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Course: {displaySchedule.courseCode} - {displaySchedule.courseName}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <div className="col-span-2">
+                  <p className="text-sm text-muted-foreground">Course</p>
+                  <p className="font-medium">
+                    {displaySchedule.courseCode} - {displaySchedule.courseName}
+                  </p>
+                </div>
+              )}
               <div className="col-span-2">
                 <p className="text-sm text-muted-foreground mb-2">Day</p>
                 <div className="flex gap-1">

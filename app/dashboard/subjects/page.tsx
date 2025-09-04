@@ -8,9 +8,8 @@ import { toast } from 'sonner';
 import { SubjectTable } from './components/subject-table';
 import { AddSubjectDialog } from './components/add-subject-dialog';
 import { EditSubjectDialog } from './components/edit-subject-dialog';
-import { useCreateSubject, useUpdateSubject, useDeleteSubject, useToggleSubjectStatus } from './hooks/use-subjects';
+import { useCreateSubject, useUpdateSubject, useDeleteSubject, useToggleSubjectStatus, useSubjectsPaginated } from './hooks/use-subjects';
 import type { SubjectData, CreateSubjectRequest, UpdateSubjectRequest } from './data/schema';
-import { usePaginatedQuery } from '@/hooks/use-paginated-query';
 import { useDebounce } from '@/hooks/use-debounce';
 
 export default function SubjectsPage() {
@@ -35,110 +34,26 @@ export default function SubjectsPage() {
     setPage(0);
   }, [debouncedSearchQuery]);
 
-  // Memoize query parameters to prevent infinite loops
-  const queryParams = useMemo(
-    () => ({
-      page,
-      size,
-      search: debouncedSearchQuery,
-      sortBy,
-      sortDirection,
-    }),
-    [page, size, debouncedSearchQuery, sortBy, sortDirection]
-  );
-
-  // Use server-side paginated query with course filter if present
-  // Course filtering must be done server-side since it's a relationship filter
+  // Use server-side paginated query with filters
   const {
     data: paginatedData,
     isLoading,
     refetch,
-  } = usePaginatedQuery<SubjectData>({
-    endpoint: '/subjects',
-    queryKey: ['subjects', debouncedSearchQuery],
-    params: queryParams,
+  } = useSubjectsPaginated({
+    page,
+    size,
+    sortBy,
+    sortDirection,
+    status: filters.status,
+    units: filters.units,
+    lec: filters.lec,
+    lab: filters.lab,
+    prep: filters.prep,
+    search: debouncedSearchQuery,
   });
 
-  // Apply client-side filtering only when there are actual filters to apply
-  const subjects = React.useMemo(() => {
-    let filteredSubjects = paginatedData?.content || [];
-    
-    // Check if there are any client-side filters that need to be applied
-    const hasClientFilters = 
-      (filters.status && filters.status.length > 0) ||
-      (filters.lec && filters.lec.length > 0) ||
-      (filters.lab && filters.lab.length > 0) ||
-      (filters.prep && filters.prep.length > 0) ||
-      (filters.units && filters.units.length > 0);
-    
-    // If no client-side filters are applied, return server data as-is to preserve sorting
-    if (!hasClientFilters) {
-      return filteredSubjects;
-    }
-    
-    // Note: Course filtering and search are handled server-side
-    // Apply remaining filters client-side to work with search results
-    
-    // Filter by status
-    if (filters.status && filters.status.length > 0) {
-      filteredSubjects = filteredSubjects.filter(subject => {
-        return filters.status.includes(subject.status);
-      });
-    }
-    
-    // Filter by lecture hours
-    if (filters.lec && filters.lec.length > 0) {
-      filteredSubjects = filteredSubjects.filter(subject => {
-        const lecValue = subject.lec || 0;
-        return filters.lec.some((v: string) => {
-          if (v === "4+") return lecValue >= 4;
-          return lecValue === parseInt(v);
-        });
-      });
-    }
-    
-    // Filter by lab hours
-    if (filters.lab && filters.lab.length > 0) {
-      filteredSubjects = filteredSubjects.filter(subject => {
-        const labValue = subject.lab || 0;
-        return filters.lab.some((v: string) => {
-          if (v === "4+") return labValue >= 4;
-          return labValue === parseInt(v);
-        });
-      });
-    }
-    
-    // Filter by prep hours
-    if (filters.prep && filters.prep.length > 0) {
-      filteredSubjects = filteredSubjects.filter(subject => {
-        const prepValue = subject.prep || 0;
-        return filters.prep.some((v: string) => {
-          if (v === "4+") return prepValue >= 4;
-          return prepValue === parseInt(v);
-        });
-      });
-    }
-    
-    // Filter by units
-    if (filters.units && filters.units.length > 0) {
-      filteredSubjects = filteredSubjects.filter(subject => {
-        const unitsValue = subject.units || 0;
-        return filters.units.some((v: string) => {
-          if (v === "5+") return unitsValue >= 5;
-          return unitsValue === parseInt(v);
-        });
-      });
-    }
-    
-    return filteredSubjects;
-  }, [paginatedData?.content, filters]);
-  // Use server counts when no client-side filtering is applied, otherwise use client-side counts
-  const hasClientFilters = 
-    (filters.status && filters.status.length > 0) ||
-    (filters.lec && filters.lec.length > 0) ||
-    (filters.lab && filters.lab.length > 0) ||
-    (filters.prep && filters.prep.length > 0) ||
-    (filters.units && filters.units.length > 0);
+  // Use server-side filtered data directly
+  const subjects = paginatedData?.content || [];
   
   
   const createMutation = useCreateSubject();

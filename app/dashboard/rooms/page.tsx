@@ -40,10 +40,11 @@ export default function RoomsPage() {
     size: pageSize,
     sortBy,
     sortDirection,
-    filters: {
-      ...filters,
-      ...(searchQuery && { search: searchQuery }),
-    },
+    status: filters.status,
+    isLecture: filters.isLecture ? filters.isLecture[0] === 'true' : undefined,
+    isLaboratory: filters.isLaboratory ? filters.isLaboratory[0] === 'true' : undefined,
+    instituteId: filters.instituteId ? filters.instituteId[0] : undefined,
+    search: searchQuery,
   });
   
   const rooms = (paginatedData?.content || []) as RoomData[];

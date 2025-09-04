@@ -4,6 +4,7 @@ import { useState, useMemo } from "react";
 import { ColumnDef } from "@tanstack/react-table";
 import { Edit, MoreHorizontal, Trash2 } from "lucide-react";
 import type { CurriculumData } from "../data/schema";
+import { useCurriculumList } from "../../sections/hooks/use-curriculum-list";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -61,6 +62,9 @@ export function CurriculumTable({
 }: CurriculumTableProps) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [curriculumToDelete, setCurriculumToDelete] = useState<CurriculumData | null>(null);
+  
+  // Fetch all curriculum data (unfiltered) for generating filter options
+  const { data: allCurriculumData = [] } = useCurriculumList();
 
   const handleDeleteClick = (curriculum: CurriculumData) => {
     setCurriculumToDelete(curriculum);
@@ -189,11 +193,12 @@ export function CurriculumTable({
     { label: "Inactive", value: "INACTIVE" },
   ];
 
-  // Extract unique effectivity values from data for filter options
+  // Extract unique effectivity values from ALL curriculum data (not just filtered)
   const effectivityOptions = useMemo(() => {
     const effectivities = new Set<string>();
-    if (data?.content) {
-      data.content.forEach((curriculum) => {
+    // Use all curriculum data instead of filtered data to ensure all options remain available
+    if (allCurriculumData && allCurriculumData.length > 0) {
+      allCurriculumData.forEach((curriculum) => {
         if (curriculum.effectivity) {
           effectivities.add(curriculum.effectivity);
         }
@@ -205,7 +210,7 @@ export function CurriculumTable({
         label: effectivity,
         value: effectivity,
       }));
-  }, [data]);
+  }, [allCurriculumData]);
 
   const handleExport = (exportData: CurriculumData[]) => {
     const cleanedData = exportData.map((curriculum) => ({

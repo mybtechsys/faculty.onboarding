@@ -36,8 +36,10 @@ export default function CurriculumPage() {
     size: pageSize,
     sortBy,
     sortDirection,
-    filters: filters,
-    search: searchQuery,
+    filters: {
+      ...filters,
+      ...(searchQuery && { search: searchQuery }),
+    },
   });
   
   const createCurriculumMutation = useCreateCurriculum();

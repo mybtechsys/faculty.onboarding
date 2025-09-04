@@ -238,6 +238,7 @@ export interface Course extends BaseEntity {
   yearLevel?: string;
   semester?: string;
   curriculumId?: string;
+  curriculum?: Curriculum;
   
   // Legacy single subject support (backward compatibility)
   subjectId?: string;

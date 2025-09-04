@@ -100,11 +100,7 @@ export default function CourseSubjectsPage() {
       {/* Course Details Card */}
       {course && (
         <div className="rounded-lg border p-6 space-y-4">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div>
-              <p className="text-sm font-medium text-muted-foreground">Course Code</p>
-              <p className="text-lg font-semibold">{course.code}</p>
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
               <p className="text-sm font-medium text-muted-foreground">Type</p>
               <p className="text-lg font-semibold">{course.type}</p>
@@ -118,6 +114,56 @@ export default function CourseSubjectsPage() {
               <p className="text-lg font-semibold">{course.semester || '-'}</p>
             </div>
           </div>
+
+          {/* Curriculum Information */}
+          {course.curriculum && (
+            <div className="pt-4 border-t">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-lg font-semibold">Curriculum Information</h3>
+                {course.curriculum.status && (
+                  <Badge
+                    variant={course.curriculum.status === 'ACTIVE' ? 'default' : 'secondary'}
+                  >
+                    {course.curriculum.status}
+                  </Badge>
+                )}
+              </div>
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Program</p>
+                  <p className="text-base font-semibold">
+                    {course.curriculum.program?.name || course.program?.name || '-'}
+                  </p>
+                  {course.curriculum.program?.shortName && (
+                    <p className="text-sm text-muted-foreground">
+                      ({course.curriculum.program.shortName})
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Effectivity</p>
+                  <p className="text-base font-semibold">{course.curriculum.effectivity || '-'}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Institute</p>
+                  <p className="text-base font-semibold">
+                    {course.curriculum.institute?.name || course.institute?.name || '-'}
+                  </p>
+                  {course.curriculum.institute?.shortName && (
+                    <p className="text-sm text-muted-foreground">
+                      ({course.curriculum.institute.shortName})
+                    </p>
+                  )}
+                </div>
+              </div>
+              {course.curriculum.description && (
+                <div className="mt-4">
+                  <p className="text-sm font-medium text-muted-foreground">Description</p>
+                  <p className="text-base mt-1">{course.curriculum.description}</p>
+                </div>
+              )}
+            </div>
+          )}
           
           {/* Course Totals */}
           <div className="grid grid-cols-4 gap-4 pt-4 border-t">

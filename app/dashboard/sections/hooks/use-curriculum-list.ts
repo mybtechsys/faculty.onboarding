@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import type { CurriculumData } from "../data/schema";
+import type { CurriculumData } from "@/lib/types/api";
 
 const BASE_URL = "/api/curriculum";
 const QUERY_KEY = ["curriculum-list"];

@@ -67,6 +67,8 @@ export interface ScheduleViewItemDto {
   endTime: string;
   courseCode: string;
   courseName: string;
+  subjectId?: string;
+  subjectName?: string;
   room?: string;
   faculty?: string;
   section?: string;

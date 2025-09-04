@@ -147,6 +147,7 @@ const formSchema = z
     academicYear: z.string().min(1, "Academic year is required"),
     semester: z.string().min(1, "Semester is required"),
     courseId: z.string().min(1, "Course is required"),
+    subjectId: z.string().min(1, "Subject is required"),
     facultyId: z.string().min(1, "Faculty is required"),
     sectionId: z.string().min(1, "Section is required"),
     day: z.string().min(1, "Day is required"),
@@ -269,6 +270,10 @@ export function AddScheduleDialog({
     useAcademicYears();
   const { data: institutes = [], isLoading: institutesLoading } =
     useInstituteOptions();
+  
+  // State for subjects of selected course
+  const [courseSubjects, setCourseSubjects] = useState<SearchableSelectOption[]>([]);
+  const [subjectsLoading, setSubjectsLoading] = useState(false);
 
   // Debug logging for faculty
   useEffect(() => {
@@ -285,6 +290,47 @@ export function AddScheduleDialog({
     if (sectionsLoading) {
     }
   }, [sections, sectionsLoading]);
+  
+  // Fetch subjects when course is selected
+  useEffect(() => {
+    const selectedCourseId = form.watch("courseId");
+    if (selectedCourseId) {
+      setSubjectsLoading(true);
+      // Fetch course details with subjects
+      api.get(`/courses/${selectedCourseId}`)
+        .then((response) => {
+          const courseData = response.data?.data || response.data;
+          if (courseData?.subjects && Array.isArray(courseData.subjects)) {
+            const subjectOptions = courseData.subjects.map((subject: any) => ({
+              value: subject.id,
+              label: `${subject.code || ''} - ${subject.name || 'Unknown Subject'} (${subject.units || 0} units)`,
+              units: subject.units || 0,
+              lec: subject.lec || 0,
+              lab: subject.lab || 0,
+              prep: subject.prep || 0,
+            }));
+            setCourseSubjects(subjectOptions);
+            
+            // If only one subject, auto-select it
+            if (subjectOptions.length === 1) {
+              form.setValue("subjectId", subjectOptions[0].value);
+            }
+          } else {
+            setCourseSubjects([]);
+          }
+        })
+        .catch((error) => {
+          console.error("Failed to fetch course subjects:", error);
+          setCourseSubjects([]);
+        })
+        .finally(() => {
+          setSubjectsLoading(false);
+        });
+    } else {
+      setCourseSubjects([]);
+      form.setValue("subjectId", "");
+    }
+  }, [form.watch("courseId")]);
 
   // Check for no sections when all three fields are selected
   const watchedCurriculumId = form.watch("curriculumId");
@@ -328,16 +374,26 @@ export function AddScheduleDialog({
         form.setValue("courseId", ""); // Reset course when semester changes
       }
       if (name === "courseId" && value.courseId) {
-        // Auto-populate course units when course is selected
-        const selectedCourse = courses.find((c) => c.value === value.courseId);
-        if (selectedCourse) {
-          if (selectedCourse.units !== undefined)
-            form.setValue("units", selectedCourse.units);
+        // Clear subject when course changes
+        form.setValue("subjectId", "");
+      }
+      if (name === "subjectId" && value.subjectId) {
+        // Auto-populate units, lec, lab, prep when subject is selected
+        const selectedSubject = courseSubjects.find((s) => s.value === value.subjectId);
+        if (selectedSubject) {
+          if (selectedSubject.units !== undefined)
+            form.setValue("units", selectedSubject.units);
+          if (selectedSubject.lec !== undefined)
+            form.setValue("lec", selectedSubject.lec);
+          if (selectedSubject.lab !== undefined)
+            form.setValue("lab", selectedSubject.lab);
+          if (selectedSubject.prep !== undefined)
+            form.setValue("prep", selectedSubject.prep);
         }
       }
     });
     return () => subscription.unsubscribe();
-  }, [form, courses]);
+  }, [form, courses, courseSubjects]);
 
   // Reset form when dialog closes
   useEffect(() => {
@@ -447,6 +503,8 @@ export function AddScheduleDialog({
         (c) => c.value === cleanedValues.courseId
       );
 
+      const selectedSubject = courseSubjects.find((s) => s.value === cleanedValues.subjectId);
+
       const scheduleData: CreateScheduleRequest = {
         ...cleanedValues,
         // Ensure enum fields are properly formatted
@@ -459,11 +517,11 @@ export function AddScheduleDialog({
         facultyName: selectedFaculty?.label?.split(" (")[0] || "",
         roomName: selectedRoom?.label || "",
         courseName: selectedCourse?.label || "",
-        // Course details with fallbacks
-        units: selectedCourse?.units || cleanedValues.units || 0,
-        lec: cleanedValues.lec || 0,
-        lab: cleanedValues.lab || 0,
-        prep: cleanedValues.prep || 0,
+        // Subject details - use values from selected subject if available
+        units: selectedSubject?.units || cleanedValues.units || 0,
+        lec: selectedSubject?.lec || cleanedValues.lec || 0,
+        lab: selectedSubject?.lab || cleanedValues.lab || 0,
+        prep: selectedSubject?.prep || cleanedValues.prep || 0,
         // Time slot display fields
         timeSlotFrom: cleanedValues.timeFrom
           ? convertTo12Hour(cleanedValues.timeFrom)
@@ -785,6 +843,38 @@ export function AddScheduleDialog({
                           : `Showing courses for selected curriculum${
                               form.watch("semester") ? " and semester" : ""
                             }`}
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                {/* Subject Selection */}
+                <FormField
+                  control={form.control}
+                  name="subjectId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Subject</FormLabel>
+                      <FormControl>
+                        <SearchableSelect
+                          options={courseSubjects}
+                          value={field.value}
+                          onValueChange={field.onChange}
+                          placeholder={
+                            subjectsLoading
+                              ? "Loading subjects..."
+                              : courseSubjects.length === 0
+                              ? "Select a course first..."
+                              : "Select subject..."
+                          }
+                          disabled={subjectsLoading || !form.watch("courseId") || courseSubjects.length === 0}
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        {form.watch("courseId") && courseSubjects.length > 0
+                          ? `${courseSubjects.length} subject${courseSubjects.length > 1 ? 's' : ''} available for this course`
+                          : "Select a course to see available subjects"}
                       </FormDescription>
                       <FormMessage />
                     </FormItem>

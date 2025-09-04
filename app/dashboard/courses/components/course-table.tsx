@@ -95,8 +95,8 @@ export function CourseTable({
 
   const handleExport = (data: CourseData[]) => {
     const exportData = data.map((course) => ({
-      code: course.code,
-      name: course.name,
+      curriculum: course.curriculum?.program?.name || course.program?.name || "No Curriculum",
+      effectivity: course.curriculum?.effectivity || "",
       lec: course.totalLec ?? course.lec ?? 0,
       lab: course.totalLab ?? course.lab ?? 0,
       prep: course.totalPrep ?? course.prep ?? 0,
@@ -117,8 +117,8 @@ export function CourseTable({
       exportData,
       `courses-export-${new Date().toISOString().split("T")[0]}`,
       [
-        { key: "code", label: "Code" },
-        { key: "name", label: "Curriculum" },
+        { key: "curriculum", label: "Curriculum" },
+        { key: "effectivity", label: "Year" },
         { key: "lec", label: "Lec" },
         { key: "lab", label: "Lab" },
         { key: "prep", label: "Prep" },
@@ -154,10 +154,28 @@ export function CourseTable({
       },
     },
     {
-      accessorKey: "code",
+      accessorKey: "curriculum",
       header: ({ column }) => (
-        <SortableHeader column={column}>Code</SortableHeader>
+        <SortableHeader column={column}>Curriculum</SortableHeader>
       ),
+      cell: ({ row }) => {
+        const course = row.original;
+        const curriculum = course.curriculum;
+        const program = course.program;
+        
+        // Use curriculum program name or fall back to course program name
+        const programName = curriculum?.program?.name || program?.name || "No Curriculum";
+        const effectivity = curriculum?.effectivity || "";
+        
+        return (
+          <div className="flex flex-col">
+            <span className="text-sm font-medium">{programName}</span>
+            {effectivity && (
+              <span className="text-xs text-muted-foreground">{effectivity}</span>
+            )}
+          </div>
+        );
+      },
     },
     {
       accessorKey: "type",

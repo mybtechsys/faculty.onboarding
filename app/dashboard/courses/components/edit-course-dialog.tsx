@@ -44,6 +44,7 @@ import {
 // Define the form schema
 const formSchema = z.object({
   id: z.string(),
+  code: z.string().min(1, "Course code is required").max(50, "Code must not exceed 50 characters"),
   curriculumId: z.string().min(1, "Curriculum is required"),
   // New multiple subjects support
   subjectIds: z.array(z.string()).min(1, "At least one subject is required"),
@@ -85,6 +86,7 @@ export function EditCourseDialog({
     resolver: zodResolver(formSchema),
     defaultValues: {
       id: course.id,
+      code: course.code || "",
       curriculumId: course.curriculumId || "",
       subjectIds: course.subjectIds || (course.subjectId ? [course.subjectId] : []),
       type: course.type || "",
@@ -170,6 +172,28 @@ export function EditCourseDialog({
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            {/* Course Code */}
+            <FormField
+              control={form.control}
+              name="code"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Course Code</FormLabel>
+                  <FormControl>
+                    <Input
+                      {...field}
+                      placeholder="e.g., MATH101, CS201"
+                      maxLength={50}
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    Unique identifier for this course
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
             {/* Curriculum Selection Section */}
             <div className="space-y-4">
               <FormField
