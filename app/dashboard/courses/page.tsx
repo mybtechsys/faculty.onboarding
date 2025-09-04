@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 
@@ -30,50 +30,53 @@ export default function CoursesPage() {
   const [sortBy, setSortBy] = useState<string>("createdAt");
   const [sortDirection, setSortDirection] = useState<"ASC" | "DESC">("DESC");
 
+  // Memoize the query parameters to prevent infinite loops
+  const queryParams = useMemo(
+    () => ({
+      page,
+      size: pageSize,
+      sortBy,
+      sortDirection,
+      filters: {
+        ...filters,
+        ...(searchQuery && { search: searchQuery }),
+      },
+    }),
+    [page, pageSize, sortBy, sortDirection, filters, searchQuery]
+  );
+
   // React Query hooks
   const { 
     data: paginatedData, 
     isLoading, 
     error,
     isFetching
-  } = useCoursesPaginated({
-    page,
-    size: pageSize,
-    sortBy,
-    sortDirection,
-    filters: {
-      ...filters,
-      ...(searchQuery && { search: searchQuery }),
-    },
-  });
-  
-  console.log('CoursesPage - Current state:', { page, pageSize, sortBy, sortDirection });
+  } = useCoursesPaginated(queryParams);
   
   const createCourseMutation = useCreateCourse();
   const updateCourseMutation = useUpdateCourse();
   const deleteCourseMutation = useDeleteCourse();
   const toggleStatusMutation = useToggleCourseStatus();
 
-  // Pagination handlers
-  const handlePageChange = (newPage: number) => {
-    console.log('CoursesPage - handlePageChange:', newPage);
+  // Pagination handlers - using useCallback to prevent recreating functions
+  const handlePageChange = useCallback((newPage: number) => {
     setPage(newPage);
-  };
+  }, []);
 
-  const handlePageSizeChange = (size: number) => {
+  const handlePageSizeChange = useCallback((size: number) => {
     setPageSize(size);
     setPage(0); // Reset to first page when changing page size
-  };
+  }, []);
 
-  const handleFilterChange = (filters: Record<string, string[]>) => {
-    setFilters(filters);
+  const handleFilterChange = useCallback((newFilters: Record<string, string[]>) => {
+    setFilters(newFilters);
     setPage(0); // Reset to first page when filtering
-  };
+  }, []);
 
-  const handleSearchChange = (query: string) => {
+  const handleSearchChange = useCallback((query: string) => {
     setSearchQuery(query);
     setPage(0); // Reset to first page when searching
-  };
+  }, []);
 
   // Handle error
   useEffect(() => {
@@ -156,11 +159,11 @@ export default function CoursesPage() {
   };
 
   // Function to handle sort change
-  const handleSortChange = (sortBy: string, sortDirection: "ASC" | "DESC") => {
+  const handleSortChange = useCallback((sortBy: string, sortDirection: "ASC" | "DESC") => {
     setSortBy(sortBy);
     setSortDirection(sortDirection);
     setPage(0); // Reset to first page when sorting
-  };
+  }, []);
 
   return (
     <div className="space-y-6">
@@ -182,7 +185,6 @@ export default function CoursesPage() {
       <CourseTable
         data={paginatedData}
         loading={isLoading}
-        currentPage={page}
         onPageChange={handlePageChange}
         onPageSizeChange={handlePageSizeChange}
         onSortChange={handleSortChange}

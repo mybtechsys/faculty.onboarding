@@ -22,9 +22,6 @@ export function usePaginatedQuery<T>({
   staleTime = 1000 * 60 * 5, // 5 minutes
 }: UsePaginatedQueryOptions<T>) {
   
-  console.log('usePaginatedQuery - params:', params);
-  console.log('usePaginatedQuery - queryKey:', [...queryKey, params]);
-  
   return useQuery<PaginatedResponse<T>>({
     queryKey: [...queryKey, params],
     queryFn: async () => {

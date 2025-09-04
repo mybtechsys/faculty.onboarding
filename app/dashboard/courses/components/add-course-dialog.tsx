@@ -76,8 +76,9 @@ export function AddCourseDialog({
   isLoading = false,
 }: AddCourseDialogProps) {
 
-  const { data: curriculumList = [], isLoading: isLoadingCurriculum } = useCurriculumList();
-  const { data: subjects = [], isLoading: isLoadingSubjects } = useSubjects();
+  // Only fetch data when dialog is open
+  const { data: curriculumList = [], isLoading: isLoadingCurriculum } = useCurriculumList({ enabled: open });
+  const { data: subjects = [], isLoading: isLoadingSubjects } = useSubjects({ enabled: open });
 
   // Initialize the form
   const form = useForm<FormValues>({

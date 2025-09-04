@@ -45,7 +45,6 @@ import { PaginatedResponse } from "@/lib/types/pagination";
 interface CourseTableProps {
   data: PaginatedResponse<CourseData> | undefined;
   loading?: boolean;
-  currentPage?: number;
   onPageChange: (page: number) => void;
   onPageSizeChange: (size: number) => void;
   onSortChange?: (sortBy: string, sortDirection: "ASC" | "DESC") => void;
@@ -63,7 +62,6 @@ interface CourseTableProps {
 export function CourseTable({
   data,
   loading = false,
-  currentPage,
   onPageChange,
   onPageSizeChange,
   onSortChange,
@@ -107,18 +105,20 @@ export function CourseTable({
       yearLevel: course.yearLevel,
       semester: course.semester,
       status: course.status,
-      createdDate: course.createdAt ? new Date(course.createdAt).toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric"
-      }) : "N/A",
+      createdDate: course.createdAt
+        ? new Date(course.createdAt).toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          })
+        : "N/A",
     }));
     exportToCSV(
       exportData,
       `courses-export-${new Date().toISOString().split("T")[0]}`,
       [
         { key: "code", label: "Code" },
-        { key: "name", label: "Title" },
+        { key: "name", label: "Curriculum" },
         { key: "lec", label: "Lec" },
         { key: "lab", label: "Lab" },
         { key: "prep", label: "Prep" },
@@ -134,102 +134,30 @@ export function CourseTable({
 
   const columns: ColumnDef<CourseData>[] = [
     {
+      id: "viewSubjects",
+      header: "Subjects",
+      cell: ({ row }) => {
+        const course = row.original;
+        return (
+          <Button
+            size="sm"
+            onClick={() => {
+              // Navigate to course subjects page
+              router.push(`/dashboard/courses/${course.id}/subjects`);
+            }}
+            className="h-8"
+          >
+            <BookOpen className="mr-2 h-4 w-4" />
+            Subjects
+          </Button>
+        );
+      },
+    },
+    {
       accessorKey: "code",
       header: ({ column }) => (
         <SortableHeader column={column}>Code</SortableHeader>
       ),
-    },
-    {
-      accessorKey: "name",
-      header: ({ column }) => (
-        <SortableHeader column={column}>Title</SortableHeader>
-      ),
-    },
-    {
-      accessorKey: "lec",
-      header: "Lecture",
-      cell: ({ row }) => {
-        const course = row.original;
-        
-        // Use calculated total from backend first (most accurate)
-        if (course.totalLec !== undefined) {
-          return course.totalLec;
-        }
-        
-        // Calculate from multiple subjects if available
-        if (course.subjects && course.subjects.length > 0) {
-          return course.subjects.reduce((sum, subject) => sum + (subject.lec || 0), 0);
-        }
-        
-        // Fallback to legacy single subject or course's own value
-        return course.subject?.lec ?? course.lec ?? 0;
-      },
-    },
-    {
-      accessorKey: "lab",
-      header: ({ column }) => (
-        <SortableHeader column={column}>Lab</SortableHeader>
-      ),
-      cell: ({ row }) => {
-        const course = row.original;
-        
-        // Use calculated total from backend first (most accurate)
-        if (course.totalLab !== undefined) {
-          return course.totalLab;
-        }
-        
-        // Calculate from multiple subjects if available
-        if (course.subjects && course.subjects.length > 0) {
-          return course.subjects.reduce((sum, subject) => sum + (subject.lab || 0), 0);
-        }
-        
-        // Fallback to legacy single subject or course's own value
-        return course.subject?.lab ?? course.lab ?? 0;
-      },
-    },
-    {
-      accessorKey: "prep",
-      header: ({ column }) => (
-        <SortableHeader column={column}>Prep</SortableHeader>
-      ),
-      cell: ({ row }) => {
-        const course = row.original;
-        
-        // Use calculated total from backend first (most accurate)
-        if (course.totalPrep !== undefined) {
-          return course.totalPrep;
-        }
-        
-        // Calculate from multiple subjects if available
-        if (course.subjects && course.subjects.length > 0) {
-          return course.subjects.reduce((sum, subject) => sum + (subject.prep || 0), 0);
-        }
-        
-        // Fallback to legacy single subject or course's own value
-        return course.subject?.prep ?? course.prep ?? 0;
-      },
-    },
-    {
-      accessorKey: "units",
-      header: ({ column }) => (
-        <SortableHeader column={column}>Units</SortableHeader>
-      ),
-      cell: ({ row }) => {
-        const course = row.original;
-        
-        // Use calculated total from backend first (most accurate)
-        if (course.totalUnits !== undefined) {
-          return course.totalUnits;
-        }
-        
-        // Calculate from multiple subjects if available
-        if (course.subjects && course.subjects.length > 0) {
-          return course.subjects.reduce((sum, subject) => sum + (subject.units || 0), 0);
-        }
-        
-        // Fallback to legacy single subject or course's own value
-        return course.subject?.units ?? course.units ?? "-";
-      },
     },
     {
       accessorKey: "type",
@@ -242,6 +170,105 @@ export function CourseTable({
       },
     },
     {
+      accessorKey: "lec",
+      header: "Lecture",
+      cell: ({ row }) => {
+        const course = row.original;
+
+        // Use calculated total from backend first (most accurate)
+        if (course.totalLec !== undefined) {
+          return course.totalLec;
+        }
+
+        // Calculate from multiple subjects if available
+        if (course.subjects && course.subjects.length > 0) {
+          return course.subjects.reduce(
+            (sum, subject) => sum + (subject.lec || 0),
+            0
+          );
+        }
+
+        // Fallback to legacy single subject or course's own value
+        return course.subject?.lec ?? course.lec ?? 0;
+      },
+    },
+    {
+      accessorKey: "lab",
+      header: ({ column }) => (
+        <SortableHeader column={column}>Lab</SortableHeader>
+      ),
+      cell: ({ row }) => {
+        const course = row.original;
+
+        // Use calculated total from backend first (most accurate)
+        if (course.totalLab !== undefined) {
+          return course.totalLab;
+        }
+
+        // Calculate from multiple subjects if available
+        if (course.subjects && course.subjects.length > 0) {
+          return course.subjects.reduce(
+            (sum, subject) => sum + (subject.lab || 0),
+            0
+          );
+        }
+
+        // Fallback to legacy single subject or course's own value
+        return course.subject?.lab ?? course.lab ?? 0;
+      },
+    },
+    {
+      accessorKey: "prep",
+      header: ({ column }) => (
+        <SortableHeader column={column}>Prep</SortableHeader>
+      ),
+      cell: ({ row }) => {
+        const course = row.original;
+
+        // Use calculated total from backend first (most accurate)
+        if (course.totalPrep !== undefined) {
+          return course.totalPrep;
+        }
+
+        // Calculate from multiple subjects if available
+        if (course.subjects && course.subjects.length > 0) {
+          return course.subjects.reduce(
+            (sum, subject) => sum + (subject.prep || 0),
+            0
+          );
+        }
+
+        // Fallback to legacy single subject or course's own value
+        return course.subject?.prep ?? course.prep ?? 0;
+      },
+    },
+    {
+      accessorKey: "units",
+      header: ({ column }) => (
+        <SortableHeader column={column}>Units</SortableHeader>
+      ),
+      cell: ({ row }) => {
+        const course = row.original;
+
+        // Use calculated total from backend first (most accurate)
+        if (course.totalUnits !== undefined) {
+          return course.totalUnits;
+        }
+
+        // Calculate from multiple subjects if available
+        if (course.subjects && course.subjects.length > 0) {
+          return course.subjects.reduce(
+            (sum, subject) => sum + (subject.units || 0),
+            0
+          );
+        }
+
+        // Fallback to legacy single subject or course's own value
+        return course.subject?.units ?? course.units ?? "-";
+      },
+    },
+
+    {
       accessorKey: "yearLevel",
       header: ({ column }) => (
         <SortableHeader column={column}>Year Level</SortableHeader>
@@ -249,21 +276,23 @@ export function CourseTable({
       cell: ({ row }) => {
         const yearLevel = row.original.yearLevel;
         if (!yearLevel) return "-";
-        
+
         const label = getEnumLabel(YearLevelLabels, yearLevel);
-        
+
         // Using direct colors based on chart colors
         const yearLevelClasses = {
-          "FIRST_YEAR": "bg-[#5F52E5] text-white hover:bg-[#5347CD]",    // Purple (chart-1)
-          "SECOND_YEAR": "bg-[#818CF8] text-white hover:bg-[#6D75F4]",   // Light purple (chart-2) 
-          "THIRD_YEAR": "bg-[#60A5FA] text-white hover:bg-[#4696FA]",    // Blue (chart-3)
-          "FOURTH_YEAR": "bg-[#14B8A6] text-white hover:bg-[#16C8C7]",   // Teal (chart-4)
-          "FIFTH_YEAR": "bg-[#5EEAD4] text-white hover:bg-[#4DD9C5]",    // Light teal (chart-5)
+          FIRST_YEAR: "bg-[#5F52E5] text-white hover:bg-[#5347CD]", // Purple (chart-1)
+          SECOND_YEAR: "bg-[#818CF8] text-white hover:bg-[#6D75F4]", // Light purple (chart-2)
+          THIRD_YEAR: "bg-[#60A5FA] text-white hover:bg-[#4696FA]", // Blue (chart-3)
+          FOURTH_YEAR: "bg-[#14B8A6] text-white hover:bg-[#16C8C7]", // Teal (chart-4)
+          FIFTH_YEAR: "bg-[#5EEAD4] text-white hover:bg-[#4DD9C5]", // Light teal (chart-5)
         };
-        
+
         return (
-          <Badge 
-            className={`${yearLevelClasses[yearLevel] || "bg-gray-500 text-white"} font-medium border-0`}
+          <Badge
+            className={`${
+              yearLevelClasses[yearLevel] || "bg-gray-500 text-white"
+            } font-medium border-0`}
           >
             {label}
           </Badge>
@@ -317,21 +346,21 @@ export function CourseTable({
       cell: ({ row }) => {
         const createdAt = row.getValue("createdAt") as string;
         if (!createdAt) return "N/A";
-        
+
         const date = new Date(createdAt);
         const formattedDate = date.toLocaleDateString("en-US", {
           month: "short",
           day: "numeric",
-          year: "numeric"
+          year: "numeric",
         });
-        
+
         return (
           <div className="flex flex-col">
             <span className="text-sm">{formattedDate}</span>
             <span className="text-xs text-muted-foreground">
               {date.toLocaleTimeString("en-US", {
                 hour: "2-digit",
-                minute: "2-digit"
+                minute: "2-digit",
               })}
             </span>
           </div>
@@ -355,9 +384,8 @@ export function CourseTable({
             <DropdownMenuContent align="end">
               <DropdownMenuItem
                 onClick={() => {
-                  // Navigate to subjects page with course filter
-                  const courseName = encodeURIComponent(course.name);
-                  router.push(`/dashboard/subjects?course=${courseName}`);
+                  // Navigate to course subjects page
+                  router.push(`/dashboard/courses/${course.id}/subjects`);
                 }}
               >
                 <BookOpen className="mr-2 h-4 w-4" />
@@ -398,15 +426,19 @@ export function CourseTable({
     { label: "Inactive", value: "INACTIVE" },
   ];
 
-  const yearLevelOptions = Object.entries(YearLevelLabels).map(([value, label]) => ({
-    label,
-    value,
-  }));
+  const yearLevelOptions = Object.entries(YearLevelLabels).map(
+    ([value, label]) => ({
+      label,
+      value,
+    })
+  );
 
-  const semesterOptions = Object.entries(SemesterLabels).map(([value, label]) => ({
-    label,
-    value,
-  }));
+  const semesterOptions = Object.entries(SemesterLabels).map(
+    ([value, label]) => ({
+      label,
+      value,
+    })
+  );
 
   return (
     <>
@@ -414,7 +446,7 @@ export function CourseTable({
         columns={columns}
         data={data}
         loading={loading}
-        currentPage={currentPage}
+        currentPage={data?.number}
         onPageChange={onPageChange}
         onPageSizeChange={onPageSizeChange}
         onSortChange={onSortChange}

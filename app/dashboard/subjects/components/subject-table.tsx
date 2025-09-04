@@ -32,7 +32,6 @@ import { PaginatedResponse } from "@/lib/types/pagination";
 interface SubjectTableProps {
   data: PaginatedResponse<SubjectData> | undefined;
   loading?: boolean;
-  currentPage?: number;
   onPageChange: (page: number) => void;
   onPageSizeChange: (size: number) => void;
   onSortChange?: (sortBy: string, sortDirection: "ASC" | "DESC") => void;
@@ -49,7 +48,6 @@ interface SubjectTableProps {
 export function SubjectTable({
   data,
   loading = false,
-  currentPage,
   onPageChange,
   onPageSizeChange,
   onSortChange,
@@ -360,7 +358,6 @@ export function SubjectTable({
         columns={columns}
         data={data}
         loading={loading}
-        currentPage={currentPage}
         onPageChange={onPageChange}
         onPageSizeChange={onPageSizeChange}
         onSortChange={onSortChange}

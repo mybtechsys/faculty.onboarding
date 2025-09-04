@@ -6,9 +6,16 @@ import type { CurriculumData } from "../data/schema";
 const BASE_URL = "/api/curriculum";
 const QUERY_KEY = ["curriculum-list"];
 
-export function useCurriculumList() {
+interface UseCurriculumListOptions {
+  enabled?: boolean;
+}
+
+export function useCurriculumList(options?: UseCurriculumListOptions) {
+  const { enabled = true } = options || {};
+  
   return useQuery<CurriculumData[]>({
     queryKey: QUERY_KEY,
+    enabled,
     queryFn: async () => {
       // Add size parameter to get more results (following pattern from other hooks)
       const response = await fetch(`${BASE_URL}?size=100&sortBy=effectivity&sortDirection=DESC`);

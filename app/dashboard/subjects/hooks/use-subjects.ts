@@ -15,10 +15,17 @@ import type {
 const BASE_URL = "/subjects"; // Points to Next.js API route
 const QUERY_KEY = ["subjects"];
 
+interface UseSubjectsOptions {
+  enabled?: boolean;
+}
+
 // Get all subjects
-export function useSubjects() {
+export function useSubjects(options?: UseSubjectsOptions) {
+  const { enabled = true } = options || {};
+  
   return useQuery<SubjectData[]>({
     queryKey: QUERY_KEY,
+    enabled,
     queryFn: async () => {
       const response = await api.get(BASE_URL);
       const data = response.data;

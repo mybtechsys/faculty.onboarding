@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
@@ -8,26 +8,19 @@ import { toast } from 'sonner';
 import { SubjectTable } from './components/subject-table';
 import { AddSubjectDialog } from './components/add-subject-dialog';
 import { EditSubjectDialog } from './components/edit-subject-dialog';
-import { useSubjectsPaginated, useCreateSubject, useUpdateSubject, useDeleteSubject, useToggleSubjectStatus } from './hooks/use-subjects';
+import { useCreateSubject, useUpdateSubject, useDeleteSubject, useToggleSubjectStatus } from './hooks/use-subjects';
 import type { SubjectData, CreateSubjectRequest, UpdateSubjectRequest } from './data/schema';
-import type { PaginationParams } from '@/lib/types/pagination';
 import { usePaginatedQuery } from '@/hooks/use-paginated-query';
 import { useDebounce } from '@/hooks/use-debounce';
 
 export default function SubjectsPage() {
   const searchParams = useSearchParams();
-  const courseFilter = searchParams.get('course');
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedSubject, setSelectedSubject] = useState<SubjectData | null>(null);
   
-  // Filter and search state - initialize with course filter if present
-  const [filters, setFilters] = useState<Record<string, string[]>>(() => {
-    if (courseFilter) {
-      return { course: [decodeURIComponent(courseFilter)] };
-    }
-    return {};
-  });
+  // Filter and search state
+  const [filters, setFilters] = useState<Record<string, string[]>>({});
   const [searchQuery, setSearchQuery] = useState('');
   const debouncedSearchQuery = useDebounce(searchQuery, 500); // 500ms debounce
   const [page, setPage] = useState(0);
@@ -35,20 +28,24 @@ export default function SubjectsPage() {
   const [sortBy, setSortBy] = useState('createdAt');
   const [sortDirection, setSortDirection] = useState<'ASC' | 'DESC'>('DESC');
   
-  // Update filters when URL changes
-  useEffect(() => {
-    if (courseFilter) {
-      setFilters(prev => ({
-        ...prev,
-        course: [decodeURIComponent(courseFilter)]
-      }));
-    }
-  }, [courseFilter]);
+  // No need to update filters for courseId since we'll handle it differently
 
   // Reset page when search changes
   useEffect(() => {
     setPage(0);
   }, [debouncedSearchQuery]);
+
+  // Memoize query parameters to prevent infinite loops
+  const queryParams = useMemo(
+    () => ({
+      page,
+      size,
+      search: debouncedSearchQuery,
+      sortBy,
+      sortDirection,
+    }),
+    [page, size, debouncedSearchQuery, sortBy, sortDirection]
+  );
 
   // Use server-side paginated query with course filter if present
   // Course filtering must be done server-side since it's a relationship filter
@@ -58,15 +55,8 @@ export default function SubjectsPage() {
     refetch,
   } = usePaginatedQuery<SubjectData>({
     endpoint: '/subjects',
-    queryKey: ['subjects', courseFilter, debouncedSearchQuery],
-    params: {
-      page,
-      size,
-      search: debouncedSearchQuery,
-      sortBy,
-      sortDirection,
-      ...(courseFilter && { course: courseFilter }),
-    },
+    queryKey: ['subjects', debouncedSearchQuery],
+    params: queryParams,
   });
 
   // Apply client-side filtering only when there are actual filters to apply
@@ -156,7 +146,7 @@ export default function SubjectsPage() {
   const deleteMutation = useDeleteSubject();
   const toggleStatusMutation = useToggleSubjectStatus();
 
-  const handleAdd = async (data: CreateSubjectRequest) => {
+  const handleAdd = useCallback(async (data: CreateSubjectRequest) => {
     try {
       await createMutation.mutateAsync(data);
       setIsAddDialogOpen(false);
@@ -165,14 +155,14 @@ export default function SubjectsPage() {
     } catch (error: any) {
       toast.error(error.message || 'Failed to create subject');
     }
-  };
+  }, [createMutation, refetch]);
 
-  const handleEdit = (subject: SubjectData) => {
+  const handleEdit = useCallback((subject: SubjectData) => {
     setSelectedSubject(subject);
     setIsEditDialogOpen(true);
-  };
+  }, []);
 
-  const handleUpdate = async (data: UpdateSubjectRequest) => {
+  const handleUpdate = useCallback(async (data: UpdateSubjectRequest) => {
     if (!selectedSubject) return;
     
     try {
@@ -184,9 +174,9 @@ export default function SubjectsPage() {
     } catch (error: any) {
       toast.error(error.message || 'Failed to update subject');
     }
-  };
+  }, [selectedSubject, updateMutation, refetch]);
 
-  const handleToggleStatus = async (id: string) => {
+  const handleToggleStatus = useCallback(async (id: string) => {
     try {
       await toggleStatusMutation.mutateAsync(id);
       toast.success('Subject status updated successfully');
@@ -194,9 +184,9 @@ export default function SubjectsPage() {
     } catch (error: any) {
       toast.error(error.message || 'Failed to update subject status');
     }
-  };
+  }, [toggleStatusMutation, refetch]);
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = useCallback(async (id: string) => {
     try {
       await deleteMutation.mutateAsync(id);
       toast.success('Subject deleted successfully');
@@ -204,48 +194,42 @@ export default function SubjectsPage() {
     } catch (error: any) {
       toast.error(error.message || 'Failed to delete subject');
     }
-  };
+  }, [deleteMutation, refetch]);
 
-  const handlePageChange = (newPage: number) => {
+  const handlePageChange = useCallback((newPage: number) => {
     setPage(newPage);
-  };
+  }, []);
 
-  const handlePageSizeChange = (newSize: number) => {
+  const handlePageSizeChange = useCallback((newSize: number) => {
     setPage(0); // Reset to first page when changing page size
     setSize(newSize);
-  };
+  }, []);
 
-  const handleFilterChange = (newFilters: Record<string, string[]>) => {
+  const handleFilterChange = useCallback((newFilters: Record<string, string[]>) => {
     setFilters(newFilters);
     setPage(0); // Reset to first page when filters change
-  };
+  }, []);
 
-  const handleSearchChange = (newSearchQuery: string) => {
+  const handleSearchChange = useCallback((newSearchQuery: string) => {
     setSearchQuery(newSearchQuery);
     setPage(0); // Reset to first page when search changes
-  };
+  }, []);
 
-  const handleSortChange = (newSortBy: string, newSortDirection: "ASC" | "DESC") => {
+  const handleSortChange = useCallback((newSortBy: string, newSortDirection: "ASC" | "DESC") => {
     setSortBy(newSortBy);
     setSortDirection(newSortDirection);
     setPage(0); // Reset to first page when sort changes
-  };
+  }, []);
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">
-            Subjects {courseFilter && (
-              <span className="text-xl font-normal text-muted-foreground">
-                for {decodeURIComponent(courseFilter)}
-              </span>
-            )}
+            Subjects
           </h1>
           <p className="text-muted-foreground">
-            {courseFilter 
-              ? `Viewing subjects for ${decodeURIComponent(courseFilter)}`
-              : "Manage academic subjects and course configurations"}
+            Manage academic subjects and course configurations
           </p>
         </div>
         <Button onClick={() => setIsAddDialogOpen(true)}>
@@ -257,7 +241,6 @@ export default function SubjectsPage() {
       <SubjectTable
         data={paginatedData}
         loading={isLoading}
-        currentPage={page}
         onPageChange={handlePageChange}
         onPageSizeChange={handlePageSizeChange}
         onSortChange={handleSortChange}
