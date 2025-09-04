@@ -95,6 +95,7 @@ export function CourseTable({
 
   const handleExport = (data: CourseData[]) => {
     const exportData = data.map((course) => ({
+      code: course.code || "",
       curriculum: course.curriculum?.program?.name || course.program?.name || "No Curriculum",
       effectivity: course.curriculum?.effectivity || "",
       lec: course.totalLec ?? course.lec ?? 0,
@@ -117,6 +118,7 @@ export function CourseTable({
       exportData,
       `courses-export-${new Date().toISOString().split("T")[0]}`,
       [
+        { key: "code", label: "Course Code" },
         { key: "curriculum", label: "Curriculum" },
         { key: "effectivity", label: "Year" },
         { key: "lec", label: "Lec" },
@@ -150,6 +152,18 @@ export function CourseTable({
             <BookOpen className="mr-2 h-4 w-4" />
             Subjects
           </Button>
+        );
+      },
+    },
+    {
+      accessorKey: "code",
+      header: ({ column }) => (
+        <SortableHeader column={column}>Code</SortableHeader>
+      ),
+      cell: ({ row }) => {
+        const code = row.original.code;
+        return (
+          <span className="font-medium">{code || "-"}</span>
         );
       },
     },
