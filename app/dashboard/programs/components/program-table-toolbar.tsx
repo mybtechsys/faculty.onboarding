@@ -1,7 +1,7 @@
 "use client";
 
 import { Table } from "@tanstack/react-table";
-import { Download, XIcon, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
+import { Download, XIcon, ArrowUpDown, ArrowUp, ArrowDown, Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -34,6 +34,9 @@ interface ProgramTableToolbarProps<TData> {
   isLoading?: boolean;
   onSortChange?: (sortBy: string, sortDirection: "ASC" | "DESC") => void;
   currentSort?: { sortBy: string; sortDirection: "ASC" | "DESC" };
+  searchQuery?: string;
+  onSearchChange?: (query: string) => void;
+  isSearching?: boolean;
 }
 
 export function ProgramTableToolbar<TData>({
@@ -47,23 +50,27 @@ export function ProgramTableToolbar<TData>({
   isLoading = false,
   onSortChange,
   currentSort,
+  searchQuery = "",
+  onSearchChange,
+  isSearching = false,
 }: ProgramTableToolbarProps<TData>) {
-  const isFiltered = Object.keys(filters).length > 0;
+  const isFiltered = Object.keys(filters).length > 0 || searchQuery.length > 0;
 
   return (
     <div className="flex items-center justify-between">
       <div className="flex flex-1 items-center space-x-2">
-        {searchKey && (
-          <Input
-            placeholder={`Filter ${searchKey}...`}
-            value={
-              (table.getColumn(searchKey)?.getFilterValue() as string) ?? ""
-            }
-            onChange={(event) =>
-              table.getColumn(searchKey)?.setFilterValue(event.target.value)
-            }
-            className="h-8 w-[150px] lg:w-[250px]"
-          />
+        {searchKey && onSearchChange && (
+          <div className="relative">
+            <Input
+              placeholder="Search by name or short name..."
+              value={searchQuery}
+              onChange={(event) => onSearchChange(event.target.value)}
+              className="h-8 w-[150px] lg:w-[250px] pr-8"
+            />
+            {isSearching && (
+              <Loader2 className="absolute right-2 top-2 h-4 w-4 animate-spin text-muted-foreground" />
+            )}
+          </div>
         )}
         {isLoading ? (
           // Show skeleton loaders for filters while loading
@@ -97,7 +104,10 @@ export function ProgramTableToolbar<TData>({
         {isFiltered && (
           <Button
             variant="ghost"
-            onClick={() => onFilterChange && onFilterChange({})}
+            onClick={() => {
+              onFilterChange && onFilterChange({});
+              onSearchChange && onSearchChange("");
+            }}
             className="h-8 px-2 lg:px-3"
           >
             Reset

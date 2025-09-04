@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
+import { useDebounce } from "@/hooks/use-debounce";
 
 import { Button } from "@/components/ui/button";
 import { UserTable } from "./components/user-table";
@@ -30,6 +31,9 @@ export default function UsersPage() {
   const [sortDirection, setSortDirection] = useState<"ASC" | "DESC">("DESC");
   const [filters, setFilters] = useState<Record<string, string[]>>({});
   const [searchQuery, setSearchQuery] = useState<string>("");
+  
+  // Debounce the search query to avoid too many API calls
+  const debouncedSearchQuery = useDebounce(searchQuery, 500);
 
   // React Query hooks - using paginated version
   const {
@@ -43,7 +47,7 @@ export default function UsersPage() {
     sortDirection,
     filters: {
       ...filters,
-      ...(searchQuery && { search: searchQuery }),
+      ...(debouncedSearchQuery && { search: debouncedSearchQuery }),
     },
   });
   const createUserMutation = useCreateUser();
@@ -87,8 +91,15 @@ export default function UsersPage() {
 
   const handleSearchChange = (query: string) => {
     setSearchQuery(query);
-    setPage(0); // Reset to first page when searching
+    // Don't reset page immediately - let the debounced effect handle it
   };
+  
+  // Reset to first page when debounced search actually changes
+  useEffect(() => {
+    if (debouncedSearchQuery !== undefined) {
+      setPage(0);
+    }
+  }, [debouncedSearchQuery]);
 
   // Function to add a new user
   const handleAddUser = async (user: any) => {
@@ -211,6 +222,7 @@ export default function UsersPage() {
         onSearchChange={handleSearchChange}
         filters={filters}
         searchQuery={searchQuery}
+        isSearching={searchQuery !== debouncedSearchQuery}
         onEdit={handleEdit}
         onToggleStatus={handleToggleStatus}
         onStatusUpdate={handleStatusUpdate}

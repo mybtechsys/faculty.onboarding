@@ -42,7 +42,13 @@ const formSchema = z.object({
   id: z.string(),
   email: z.string().email("Invalid email address"),
   institutePrimaryId: z.string().min(1, "Primary institute is required"),
-  type: z.enum(["FULL_TIME", "PART_TIME", "GUEST_LECTURER","PERMANENT","CASUAL"]),
+  type: z.enum([
+    "FULL_TIME",
+    "PART_TIME",
+    "GUEST_LECTURER",
+    "PERMANENT",
+    "CASUAL",
+  ]),
   designation: z.enum([
     "PRESIDENT",
     "VICE_PRESIDENT",
@@ -62,7 +68,11 @@ const formSchema = z.object({
     "SYSTEM_ADMINISTRATOR",
     "SYSTEM_ENCODER",
   ]),
-  degreeLevel: z.enum(["DOCTORATE_DEGREE","MASTERS_DEGREE","UNDERGRADUATE_DIPLOMA"]),
+  degreeLevel: z.enum([
+    "DOCTORATE_DEGREE",
+    "MASTERS_DEGREE",
+    "UNDERGRADUATE_DIPLOMA",
+  ]),
   name: z.string().min(3, "Name must be at least 3 characters"),
   citation: z.string().min(1, "Citation is required"),
   status: z.enum(["ACTIVE", "INACTIVE"]),
@@ -77,8 +87,8 @@ const frontendTypeToBackend = (frontendType: string): string => {
     "Full-time": "FULL_TIME",
     "Part-time": "PART_TIME",
     "Guest-Lecturer": "GUEST_LECTURER",
-    "Permanent": "PERMANENT",
-    "Casual": "CASUAL"
+    Permanent: "PERMANENT",
+    Casual: "CASUAL",
   };
   return typeMap[frontendType] || frontendType;
 };
@@ -118,11 +128,13 @@ export function EditFacultyDialog({
   isLoading = false,
 }: EditFacultyDialogProps) {
   // Fetch institutes data
-  const { data: institutes = [], isLoading: isLoadingInstitutes } = useInstitutes();
-  
+  const { data: institutes = [], isLoading: isLoadingInstitutes } =
+    useInstitutes();
+
   // Fetch program directors for "Reports To" field
-  const { data: programDirectors = [], isLoading: isLoadingProgramDirectors } = useProgramDirectors();
-  
+  const { data: programDirectors = [], isLoading: isLoadingProgramDirectors } =
+    useProgramDirectors();
+
   // Initialize the form
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -154,16 +166,17 @@ export function EditFacultyDialog({
       status: faculty.status,
       reportsTo: faculty.reportsTo || "none",
     });
-  }, [faculty]); // Remove form from dependencies to prevent infinite loop
+  }, [faculty, form]); // Added form dependency
 
   // Handle form submission
   function onSubmit(values: FormValues) {
     // Convert form values to FacultyData format
     const { institutePrimaryId, ...restValues } = values;
-    
+
     // Convert "none" to undefined for reportsTo field
-    const reportsTo = restValues.reportsTo === "none" ? undefined : restValues.reportsTo;
-    
+    const reportsTo =
+      restValues.reportsTo === "none" ? undefined : restValues.reportsTo;
+
     // Send the update request with institutePrimaryId
     const updateData = {
       ...restValues,
@@ -173,7 +186,7 @@ export function EditFacultyDialog({
       createdAt: faculty.createdAt,
       updatedAt: faculty.updatedAt,
     };
-    
+
     onSave(updateData as any);
   }
 
@@ -225,7 +238,7 @@ export function EditFacultyDialog({
                     <FormLabel>Primary Institute</FormLabel>
                     <Select
                       onValueChange={field.onChange}
-                      defaultValue={field.value}
+                      value={field.value || ""}
                     >
                       <FormControl>
                         <SelectTrigger>
@@ -262,23 +275,25 @@ export function EditFacultyDialog({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Type</FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                    >
-                      <FormControl>
+                    <FormControl>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value || ""}
+                      >
                         <SelectTrigger>
                           <SelectValue placeholder="Select faculty type" />
                         </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="FULL_TIME">Full-time</SelectItem>
-                        <SelectItem value="PART_TIME">Part-time</SelectItem>
-                        <SelectItem value="GUEST_LECTURER">Guest Lecturer</SelectItem>
-                        <SelectItem value="PERMANENT">Permanent</SelectItem>
-                        <SelectItem value="CASUAL">Casual</SelectItem>
-                      </SelectContent>
-                    </Select>
+                        <SelectContent>
+                          <SelectItem value="FULL_TIME">Full-time</SelectItem>
+                          <SelectItem value="PART_TIME">Part-time</SelectItem>
+                          <SelectItem value="GUEST_LECTURER">
+                            Guest Lecturer
+                          </SelectItem>
+                          <SelectItem value="PERMANENT">Permanent</SelectItem>
+                          <SelectItem value="CASUAL">Casual</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -294,7 +309,7 @@ export function EditFacultyDialog({
                     <FormLabel>Designation</FormLabel>
                     <Select
                       onValueChange={field.onChange}
-                      defaultValue={field.value}
+                      value={field.value || ""}
                     >
                       <FormControl>
                         <SelectTrigger>
@@ -350,7 +365,7 @@ export function EditFacultyDialog({
                     <FormLabel>Degree Level</FormLabel>
                     <Select
                       onValueChange={field.onChange}
-                      defaultValue={field.value}
+                      value={field.value || ""}
                     >
                       <FormControl>
                         <SelectTrigger>
@@ -395,35 +410,34 @@ export function EditFacultyDialog({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Reports To (Optional)</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                  >
-                    <FormControl>
+                  <FormControl>
+                    <Select onValueChange={field.onChange} value={field.value}>
                       <SelectTrigger>
                         <SelectValue placeholder="Select reporting manager (optional)" />
                       </SelectTrigger>
-                    </FormControl>
-                    <SelectContent className="max-h-[200px] overflow-y-auto">
-                      <SelectItem value="none">None</SelectItem>
-                      {isLoadingProgramDirectors ? (
-                        <SelectItem value="loading" disabled>
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin inline" />
-                          Loading program directors...
-                        </SelectItem>
-                      ) : programDirectors.length > 0 ? (
-                        programDirectors.map((director: any) => (
-                          <SelectItem key={director.id} value={director.name}>
-                            {director.name} - {director.institutePrimary?.name || 'No Institute'}
+                      <SelectContent className="max-h-[200px] overflow-y-auto">
+                        <SelectItem value="none">None</SelectItem>
+                        {isLoadingProgramDirectors ? (
+                          <SelectItem value="loading" disabled>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin inline" />
+                            Loading program directors...
                           </SelectItem>
-                        ))
-                      ) : (
-                        <SelectItem value="no-directors" disabled>
-                          No program directors available
-                        </SelectItem>
-                      )}
-                    </SelectContent>
-                  </Select>
+                        ) : programDirectors.length > 0 ? (
+                          programDirectors.map((director: any) => (
+                            <SelectItem key={director.id} value={director.name}>
+                              {director.name} -{" "}
+                              {director.institutePrimary?.name ||
+                                "No Institute"}
+                            </SelectItem>
+                          ))
+                        ) : (
+                          <SelectItem value="no-directors" disabled>
+                            No program directors available
+                          </SelectItem>
+                        )}
+                      </SelectContent>
+                    </Select>
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
@@ -435,20 +449,17 @@ export function EditFacultyDialog({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Status</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                  >
-                    <FormControl>
+                  <FormControl>
+                    <Select onValueChange={field.onChange} value={field.value}>
                       <SelectTrigger>
                         <SelectValue placeholder="Select status" />
                       </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="ACTIVE">Active</SelectItem>
-                      <SelectItem value="INACTIVE">Inactive</SelectItem>
-                    </SelectContent>
-                  </Select>
+                      <SelectContent>
+                        <SelectItem value="ACTIVE">Active</SelectItem>
+                        <SelectItem value="INACTIVE">Inactive</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}

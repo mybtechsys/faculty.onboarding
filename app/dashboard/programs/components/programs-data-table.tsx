@@ -45,6 +45,9 @@ interface ProgramsDataTableProps<TData, TValue> {
   exportDisabled?: boolean;
   filters?: Record<string, string[]>;
   onFilterChange?: (filters: Record<string, string[]>) => void;
+  searchQuery?: string;
+  onSearchChange?: (query: string) => void;
+  isSearching?: boolean;
 }
 
 export function ProgramsDataTable<TData, TValue>({
@@ -60,6 +63,9 @@ export function ProgramsDataTable<TData, TValue>({
   exportDisabled = false,
   filters,
   onFilterChange,
+  searchQuery,
+  onSearchChange,
+  isSearching,
 }: ProgramsDataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
@@ -121,6 +127,9 @@ export function ProgramsDataTable<TData, TValue>({
               }
             : undefined
         }
+        searchQuery={searchQuery}
+        onSearchChange={onSearchChange}
+        isSearching={isSearching}
       />
       <div className="rounded-md border">
         <Table>

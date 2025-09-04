@@ -52,6 +52,9 @@ interface ProgramTableProps {
   onSortChange?: (sortBy: string, sortDirection: "ASC" | "DESC") => void;
   filters?: Record<string, string[]>;
   onFilterChange?: (filters: Record<string, string[]>) => void;
+  searchQuery?: string;
+  onSearchChange?: (query: string) => void;
+  isSearching?: boolean;
 }
 
 export function ProgramTable({
@@ -66,6 +69,9 @@ export function ProgramTable({
   onSortChange,
   filters,
   onFilterChange,
+  searchQuery,
+  onSearchChange,
+  isSearching,
 }: ProgramTableProps) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [programToDelete, setProgramToDelete] = useState<ProgramData | null>(
@@ -317,6 +323,9 @@ export function ProgramTable({
           }
           filters={filters}
           onFilterChange={onFilterChange}
+          searchQuery={searchQuery}
+          onSearchChange={onSearchChange}
+          isSearching={isSearching}
         />
       </div>
 

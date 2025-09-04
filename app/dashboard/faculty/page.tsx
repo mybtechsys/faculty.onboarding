@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
+import { useDebounce } from "@/hooks/use-debounce";
 
 import { Button } from "@/components/ui/button";
 import { FacultyTable } from "./components/faculty-table";
@@ -34,6 +35,9 @@ export default function FacultyPage() {
   // Filter state
   const [filters, setFilters] = useState<Record<string, string[]>>({});
   const [searchQuery, setSearchQuery] = useState<string>("");
+  
+  // Debounce the search query to avoid too many API calls
+  const debouncedSearchQuery = useDebounce(searchQuery, 500);
 
   // Memoize the query parameters to prevent infinite loops
   const queryParams = useMemo(
@@ -41,10 +45,10 @@ export default function FacultyPage() {
       ...paginationParams,
       filters: {
         ...filters,
-        ...(searchQuery && { search: searchQuery }),
+        ...(debouncedSearchQuery && { search: debouncedSearchQuery }),
       },
     }),
-    [paginationParams, filters, searchQuery]
+    [paginationParams, filters, debouncedSearchQuery]
   );
 
   // React Query hooks
@@ -87,8 +91,15 @@ export default function FacultyPage() {
 
   const handleSearchChange = useCallback((query: string) => {
     setSearchQuery(query);
-    setPaginationParams((prev) => ({ ...prev, page: 0 })); // Reset to first page when searching
+    // Don't reset page immediately - let the debounced effect handle it
   }, []);
+  
+  // Reset to first page when debounced search actually changes
+  useEffect(() => {
+    if (debouncedSearchQuery !== undefined) {
+      setPaginationParams((prev) => ({ ...prev, page: 0 }));
+    }
+  }, [debouncedSearchQuery]);
 
   // Memoize pagination object to prevent infinite re-renders
   const paginationProps = useMemo(
@@ -200,6 +211,7 @@ export default function FacultyPage() {
         onFilterChange={handleFilterChange}
         searchQuery={searchQuery}
         onSearchChange={handleSearchChange}
+        isSearching={searchQuery !== debouncedSearchQuery}
       />
 
       <AddFacultyDialog

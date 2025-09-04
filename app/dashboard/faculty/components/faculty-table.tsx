@@ -68,6 +68,7 @@ interface FacultyTableProps {
   onFilterChange?: (filters: Record<string, string[]>) => void;
   searchQuery?: string;
   onSearchChange?: (query: string) => void;
+  isSearching?: boolean;
 }
 
 export function FacultyTable({
@@ -83,6 +84,7 @@ export function FacultyTable({
   onFilterChange,
   searchQuery,
   onSearchChange,
+  isSearching = false,
 }: FacultyTableProps) {
   const router = useRouter();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -399,6 +401,7 @@ export function FacultyTable({
         onFilterChange={onFilterChange}
         searchQuery={searchQuery}
         onSearchChange={onSearchChange}
+        isSearching={isSearching}
         onExport={handleExport}
       />
 

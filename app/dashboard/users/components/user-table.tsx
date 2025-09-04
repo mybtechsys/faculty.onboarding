@@ -60,6 +60,7 @@ interface UserTableProps {
   onFilterChange?: (filters: Record<string, string[]>) => void;
   searchQuery?: string;
   onSearchChange?: (query: string) => void;
+  isSearching?: boolean;
   onEdit: (user: UserData) => void;
   onToggleStatus: (id: string) => void;
   onStatusUpdate?: (id: string, newStatus: string) => void;
@@ -77,6 +78,7 @@ export function UserTable({
   onFilterChange,
   searchQuery,
   onSearchChange,
+  isSearching = false,
   onEdit,
   onToggleStatus,
   onStatusUpdate,
@@ -407,6 +409,7 @@ export function UserTable({
           onFilterChange={onFilterChange}
           searchQuery={searchQuery}
           onSearchChange={onSearchChange}
+          isSearching={isSearching}
           onExport={handleExport}
         />
       </div>

@@ -10,7 +10,7 @@ import {
   getCoreRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { Search, ArrowUpDown, ArrowUp, ArrowDown, Download } from "lucide-react";
+import { Search, ArrowUpDown, ArrowUp, ArrowDown, Download, Loader2 } from "lucide-react";
 
 import {
   Table,
@@ -58,6 +58,7 @@ interface ServerPaginatedDataTableProps<TData, TValue> {
   searchQuery?: string;
   onSearchChange?: (query: string) => void;
   onExport?: (data: TData[]) => void;
+  isSearching?: boolean;
 }
 
 export function ServerPaginatedDataTable<TData, TValue>({
@@ -75,6 +76,7 @@ export function ServerPaginatedDataTable<TData, TValue>({
   searchQuery = "",
   onSearchChange,
   onExport,
+  isSearching = false,
 }: ServerPaginatedDataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([
     { id: "createdAt", desc: true } // Default to newest first
@@ -154,8 +156,11 @@ export function ServerPaginatedDataTable<TData, TValue>({
                 placeholder={`Search ${searchKey}...`}
                 value={searchQuery}
                 onChange={(event) => onSearchChange(event.target.value)}
-                className="h-8 w-[150px] lg:w-[250px] pl-8"
+                className="h-8 w-[150px] lg:w-[250px] pl-8 pr-8"
               />
+              {isSearching && (
+                <Loader2 className="absolute right-2 top-2 h-4 w-4 animate-spin text-muted-foreground" />
+              )}
             </div>
           )}
           {filterableColumns.map((column) => {

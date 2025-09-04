@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
+import { useDebounce } from "@/hooks/use-debounce";
 
 import { Button } from "@/components/ui/button";
 import { ProgramTable } from "./components/program-table";
@@ -33,6 +34,10 @@ export default function ProgramsPage() {
   const [sortBy, setSortBy] = useState<string>("createdAt");
   const [sortDirection, setSortDirection] = useState<"ASC" | "DESC">("DESC");
   const [filters, setFilters] = useState<Record<string, string[]>>({});
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  
+  // Debounce the search query to avoid too many API calls
+  const debouncedSearchQuery = useDebounce(searchQuery, 500);
 
   // React Query hooks - using paginated version
   const {
@@ -44,7 +49,10 @@ export default function ProgramsPage() {
     size: pageSize,
     sortBy,
     sortDirection,
-    filters,
+    filters: {
+      ...filters,
+      ...(debouncedSearchQuery && { search: debouncedSearchQuery }),
+    },
   });
   const createProgramMutation = useCreateProgram();
   const updateProgramMutation = useUpdateProgram();
@@ -131,6 +139,19 @@ export default function ProgramsPage() {
     setPage(0); // Reset to first page when filters change
   };
 
+  // Handle search changes
+  const handleSearchChange = (query: string) => {
+    setSearchQuery(query);
+    // Don't reset page immediately - let the debounced effect handle it
+  };
+  
+  // Reset to first page when debounced search actually changes
+  useEffect(() => {
+    if (debouncedSearchQuery !== undefined) {
+      setPage(0);
+    }
+  }, [debouncedSearchQuery]);
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -166,6 +187,9 @@ export default function ProgramsPage() {
         }}
         filters={filters}
         onFilterChange={handleFilterChange}
+        searchQuery={searchQuery}
+        onSearchChange={handleSearchChange}
+        isSearching={searchQuery !== debouncedSearchQuery}
       />
 
       <AddProgramDialog
