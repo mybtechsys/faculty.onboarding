@@ -7,8 +7,8 @@ import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import type { RoomData } from "../data/schema";
-import { useInstituteOptions } from "@/app/dashboard/schedule/hooks/use-dropdown-options";
-import type { InstituteOption } from "@/app/dashboard/schedule/hooks/use-dropdown-options";
+import { useInstitutes } from "@/app/dashboard/institutes/hooks/use-institutes";
+import type { InstituteData } from "@/app/dashboard/institutes/data/schema";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -75,7 +75,7 @@ export function AddRoomDialog({
   onAdd,
   isLoading = false,
 }: AddRoomDialogProps) {
-  const { data: institutes = [], isLoading: institutesLoading } = useInstituteOptions();
+  const { data: institutes = [], isLoading: institutesLoading } = useInstitutes(true); // Only fetch active institutes
 
   // Initialize the form
   const form = useForm<FormValues>({
@@ -232,6 +232,7 @@ export function AddRoomDialog({
                         <SelectItem value="Pagala Campus">Pagala Campus</SelectItem>
                         <SelectItem value="Baliwag Cross And Flame">Baliwag Cross And Flame</SelectItem>
                         <SelectItem value="Google Workplace">Google Workplace</SelectItem>
+                        <SelectItem value="Online">Online</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -291,9 +292,9 @@ export function AddRoomDialog({
                         ) : institutes.length > 0 ? (
                           <>
                             <SelectItem value="none">None</SelectItem>
-                            {institutes.map((institute: InstituteOption) => (
-                              <SelectItem key={institute.value} value={institute.shortName || institute.value}>
-                                {institute.label}
+                            {institutes.map((institute: InstituteData) => (
+                              <SelectItem key={institute.id} value={institute.id}>
+                                {institute.name}
                               </SelectItem>
                             ))}
                           </>
@@ -339,9 +340,9 @@ export function AddRoomDialog({
                         ) : institutes.length > 0 ? (
                           <>
                             <SelectItem value="none">None</SelectItem>
-                            {institutes.map((institute: InstituteOption) => (
-                              <SelectItem key={institute.value} value={institute.shortName || institute.value}>
-                                {institute.label}
+                            {institutes.map((institute: InstituteData) => (
+                              <SelectItem key={institute.id} value={institute.id}>
+                                {institute.name}
                               </SelectItem>
                             ))}
                           </>

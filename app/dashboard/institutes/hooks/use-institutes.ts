@@ -9,34 +9,41 @@ import api from "@/lib/api"; // Using the existing api client
 const BASE_URL = "/institutes"; // Points to Next.js API route
 const QUERY_KEY = ["institutes"];
 
-// Get all institutes
-export function useInstitutes() {
+// Get all institutes (for dropdowns - fetches all with larger page size)
+export function useInstitutes(onlyActive: boolean = false) {
   return useQuery({
-    queryKey: QUERY_KEY,
+    queryKey: [...QUERY_KEY, { onlyActive }],
     queryFn: async () => {
       try {
-        const response = await api.get(BASE_URL);
+        // Fetch with a large page size to get all institutes
+        const response = await api.get(`${BASE_URL}?size=100&sort=name,ASC`);
         const data = response.data;
+        
+        let institutes: InstituteData[] = [];
         
         // Handle wrapped response with data.content property (Spring Boot Page)
         if (data && data.data && Array.isArray(data.data.content)) {
-          return data.data.content;
+          institutes = data.data.content;
         }
         // Handle direct array response
-        if (Array.isArray(data)) {
-          return data;
+        else if (Array.isArray(data)) {
+          institutes = data;
         }
         // Handle wrapped response with data property
-        if (data && Array.isArray(data.data)) {
-          return data.data;
+        else if (data && Array.isArray(data.data)) {
+          institutes = data.data;
         }
         // Handle wrapped response with content property
-        if (data && Array.isArray(data.content)) {
-          return data.content;
+        else if (data && Array.isArray(data.content)) {
+          institutes = data.content;
         }
         
-        console.warn("Unexpected institutes data format:", data);
-        return [];
+        // Filter only active institutes if requested
+        if (onlyActive) {
+          institutes = institutes.filter((institute: InstituteData) => institute.status === 'ACTIVE');
+        }
+        
+        return institutes;
       } catch (error) {
         console.error("Error fetching institutes:", error);
         throw error;

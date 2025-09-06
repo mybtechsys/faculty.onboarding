@@ -260,7 +260,13 @@ export function AddScheduleDialog({
   );
 
   const { data: faculty = [], isLoading: facultyLoading } = useFacultyOptions();
-  const { data: rooms = [], isLoading: roomsLoading } = useRoomOptions();
+  
+  // Get the institute ID from selected curriculum
+  const selectedCurriculum = curriculums.find(c => c.value === form.watch("curriculumId"));
+  const curriculumInstituteId = selectedCurriculum?.instituteId;
+  
+  // Filter rooms by curriculum's institute
+  const { data: rooms = [], isLoading: roomsLoading } = useRoomOptions(curriculumInstituteId);
   const { data: sections = [], isLoading: sectionsLoading } = useSectionOptions(
     form.watch("academicYear"),
     form.watch("semester"),
@@ -369,6 +375,7 @@ export function AddScheduleDialog({
       if (name === "curriculumId" && value.curriculumId) {
         setSelectedCurriculumId(value.curriculumId);
         form.setValue("courseId", ""); // Reset course when curriculum changes
+        form.setValue("roomId", ""); // Reset room when curriculum changes (institute filter changes)
       }
       if (name === "semester") {
         form.setValue("courseId", ""); // Reset course when semester changes
@@ -720,7 +727,7 @@ export function AddScheduleDialog({
                   name="curriculumId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Curriculum</FormLabel>
+                      <FormLabel>Curriculum *</FormLabel>
                       <FormControl>
                         <SearchableSelect
                           options={curriculumOptions}
@@ -749,7 +756,7 @@ export function AddScheduleDialog({
                     name="academicYear"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Academic Year</FormLabel>
+                        <FormLabel>Academic Year *</FormLabel>
                         <Select
                           onValueChange={field.onChange}
                           value={field.value}
@@ -783,7 +790,7 @@ export function AddScheduleDialog({
                     name="semester"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Semester</FormLabel>
+                        <FormLabel>Semester *</FormLabel>
                         <Select
                           onValueChange={field.onChange}
                           value={field.value}
@@ -823,7 +830,7 @@ export function AddScheduleDialog({
                   name="courseId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Course</FormLabel>
+                      <FormLabel>Course *</FormLabel>
                       <FormControl>
                         <SearchableSelect
                           options={courseOptions}
@@ -855,7 +862,7 @@ export function AddScheduleDialog({
                   name="subjectId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Subject</FormLabel>
+                      <FormLabel>Subject *</FormLabel>
                       <FormControl>
                         <SearchableSelect
                           options={courseSubjects}
@@ -923,7 +930,7 @@ export function AddScheduleDialog({
                       
                       return (
                         <FormItem>
-                          <FormLabel>Faculty</FormLabel>
+                          <FormLabel>Faculty *</FormLabel>
                           <FormControl>
                             <SearchableSelect
                               options={facultyOptions}
@@ -965,7 +972,7 @@ export function AddScheduleDialog({
                     name="sectionId"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Section</FormLabel>
+                        <FormLabel>Section *</FormLabel>
                         <Select
                           onValueChange={field.onChange}
                           value={field.value}
@@ -1087,7 +1094,7 @@ export function AddScheduleDialog({
                     name="day"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Day</FormLabel>
+                        <FormLabel>Day *</FormLabel>
                         <Select
                           onValueChange={field.onChange}
                           value={field.value}
@@ -1118,7 +1125,7 @@ export function AddScheduleDialog({
                     name="setType"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Set</FormLabel>
+                        <FormLabel>Set *</FormLabel>
                         <Select
                           onValueChange={field.onChange}
                           value={field.value}
@@ -1151,7 +1158,7 @@ export function AddScheduleDialog({
                     name="timeSlotFrom"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Time From</FormLabel>
+                        <FormLabel>Time From *</FormLabel>
                         <Select
                           onValueChange={(value) => {
                             field.onChange(value);
@@ -1202,7 +1209,7 @@ export function AddScheduleDialog({
 
                       return (
                         <FormItem>
-                          <FormLabel>Time To</FormLabel>
+                          <FormLabel>Time To *</FormLabel>
                           <Select
                             onValueChange={field.onChange}
                             value={field.value}
@@ -1244,21 +1251,46 @@ export function AddScheduleDialog({
                         <Select
                           onValueChange={field.onChange}
                           value={field.value}
+                          disabled={roomsLoading || !form.watch("curriculumId")}
                         >
                           <FormControl>
                             <SelectTrigger>
-                              <SelectValue placeholder="Select room" />
+                              <SelectValue 
+                                placeholder={
+                                  !form.watch("curriculumId")
+                                    ? "Select curriculum first"
+                                    : roomsLoading
+                                    ? "Loading rooms..."
+                                    : rooms.length === 0
+                                    ? "No rooms available for this institute"
+                                    : "Select room"
+                                }
+                              />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            {rooms.map((room) => (
-                              <SelectItem key={room.value} value={room.value}>
-                                {room.label}
+                            {rooms.length > 0 ? (
+                              rooms.map((room) => (
+                                <SelectItem key={room.value} value={room.value}>
+                                  {room.label}
+                                  {room.capacity && ` (Capacity: ${room.capacity})`}
+                                </SelectItem>
+                              ))
+                            ) : (
+                              <SelectItem value="no-rooms" disabled>
+                                {!form.watch("curriculumId")
+                                  ? "Select curriculum first"
+                                  : "No rooms available"}
                               </SelectItem>
-                            ))}
+                            )}
                           </SelectContent>
                         </Select>
                         <FormMessage />
+                        {form.watch("curriculumId") && curriculumInstituteId && (
+                          <FormDescription>
+                            Showing rooms for {selectedCurriculum?.instituteName || "selected institute"}
+                          </FormDescription>
+                        )}
                       </FormItem>
                     )}
                   />
@@ -1268,7 +1300,7 @@ export function AddScheduleDialog({
                     name="modality"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Modality</FormLabel>
+                        <FormLabel>Modality *</FormLabel>
                         <Select
                           onValueChange={field.onChange}
                           value={field.value}

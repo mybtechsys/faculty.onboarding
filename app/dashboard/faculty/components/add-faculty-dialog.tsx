@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useState, useEffect } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, HelpCircle } from "lucide-react";
 import type { CreateFacultyRequest } from "../data/schema";
 import { useInstituteOptions } from "@/app/dashboard/schedule/hooks/use-dropdown-options";
 import { useProgramDirectors } from "../hooks";
@@ -35,6 +35,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 
 // Define the form schema
 const formSchema = z.object({
@@ -360,7 +365,33 @@ export function AddFacultyDialog({
               name="reportsTo"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Reports To (Optional)</FormLabel>
+                  <div className="flex items-center gap-2">
+                    <FormLabel>Reports To (Optional)</FormLabel>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <button
+                          type="button"
+                          className="inline-flex items-center justify-center"
+                          onClick={(e) => e.preventDefault()}
+                        >
+                          <HelpCircle className="h-4 w-4 text-muted-foreground cursor-help hover:text-foreground transition-colors" />
+                        </button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-80" side="right">
+                        <div className="space-y-2">
+                          <p className="font-medium">How to add more options:</p>
+                          <p className="text-sm text-muted-foreground">
+                            This field shows faculty members with "Program Director" designation. To add more options:
+                          </p>
+                          <ol className="text-sm text-muted-foreground list-decimal list-inside space-y-1">
+                            <li>First, create a new faculty member with "Program Director" as their designation</li>
+                            <li>Once saved, they will automatically appear in this dropdown</li>
+                            <li>The list updates in real-time after adding new program directors</li>
+                          </ol>
+                        </div>
+                      </PopoverContent>
+                    </Popover>
+                  </div>
                   <Select
                     onValueChange={field.onChange}
                     value={field.value}

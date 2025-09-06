@@ -33,6 +33,7 @@ export interface CourseOption extends DropdownOption {
 export interface CurriculumOption extends DropdownOption {
   programName?: string;
   programShortName?: string;
+  instituteId?: string;
   instituteShortName?: string;
   instituteName?: string;
   effectivity?: string;
@@ -94,11 +95,17 @@ export function useFacultyOptions() {
 }
 
 // Room options hook
-export function useRoomOptions() {
+export function useRoomOptions(instituteId?: string) {
   return useQuery<RoomOption[]>({
-    queryKey: ["options", "rooms"],
+    queryKey: ["options", "rooms", instituteId],
     queryFn: async () => {
-      const { data } = await api.get("/options/rooms");
+      const params = new URLSearchParams();
+      if (instituteId) params.append("instituteId", instituteId);
+      
+      const url = params.toString()
+        ? `/options/rooms?${params}`
+        : "/options/rooms";
+      const { data } = await api.get(url);
 
       if (data?.data && Array.isArray(data.data)) {
         return data.data.map((room: any) => ({
@@ -204,6 +211,7 @@ export function useCurriculumOptions() {
             `${curriculum.programName} - ${curriculum.effectivity}`,
           programName: curriculum.programName,
           programShortName: curriculum.programShortName,
+          instituteId: curriculum.instituteId,
           instituteShortName: curriculum.instituteShortName,
           instituteName: curriculum.instituteName,
           effectivity: curriculum.effectivity,

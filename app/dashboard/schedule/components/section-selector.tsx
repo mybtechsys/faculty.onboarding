@@ -5,7 +5,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Loader2, Users, MapPin, User, BookOpen } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { useSectionOptions } from "../hooks/use-dropdown-options";
 import type { ScheduleConfig } from "./schedule-configuration";
 import { YearLevelLabels } from "@/lib/constants/enums";
@@ -58,9 +60,12 @@ export function SectionSelector({ config, onSectionSelect, compact = false, init
   if (compact) {
     return (
       <div className="flex items-center gap-3">
-        <div className="flex items-center gap-2 text-sm font-medium flex-shrink-0">
-          <Users className="h-4 w-4" />
-          <span>Section:</span>
+        <div className="flex items-center gap-2 text-sm flex-shrink-0">
+          <Users className="h-4 w-4 text-primary" />
+          <span className="font-medium">Section:</span>
+          <span className="text-xs text-muted-foreground font-normal italic">
+            (Click to view schedule)
+          </span>
         </div>
         
         {isLoading ? (
@@ -73,61 +78,47 @@ export function SectionSelector({ config, onSectionSelect, compact = false, init
             No sections found
           </div>
         ) : (
-          <div className="flex-1 flex items-center gap-3">
-            <Select
-              value={selectedSection}
-              onValueChange={handleSectionChange}
-            >
-              <SelectTrigger className="h-auto min-h-[2.5rem] py-2 flex-1">
-                <SelectValue placeholder="Select a section" />
-              </SelectTrigger>
-              <SelectContent className="max-h-[400px]">
+          <div className="flex-1">
+            <div className="flex items-center gap-3">
+              <div className="flex flex-wrap gap-2">
                 {sections.map((section) => (
-                  <SelectItem key={section.value} value={section.value} className="py-2">
-                    <div className="flex flex-col gap-1 py-1">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium">{section.label}</span>
-                          {section.yearLevel && (
-                            <Badge variant="outline" className="text-xs">
-                              {YearLevelLabels[section.yearLevel] || section.yearLevel}
-                            </Badge>
-                          )}
-                        </div>
-                        {section.scheduleCount !== undefined && (
-                          <Badge variant={section.scheduleCount > 0 ? "default" : "secondary"} className="text-xs ml-2">
-                            {section.scheduleCount} {section.scheduleCount === 1 ? "schedule" : "schedules"}
-                          </Badge>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                        {section.room && (
-                          <div className="flex items-center gap-1">
-                            <MapPin className="h-3 w-3" />
-                            <span>{section.room.roomNumber || 'No room'}</span>
-                          </div>
-                        )}
-                        {section.faculty && (
-                          <div className="flex items-center gap-1">
-                            <User className="h-3 w-3" />
-                            <span>{section.faculty.name || 'No faculty'}</span>
-                          </div>
-                        )}
-                        {section.course && (
-                          <div className="flex items-center gap-1">
-                            <BookOpen className="h-3 w-3" />
-                            <span>{section.course.code || section.course.name || 'No course'}</span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </SelectItem>
+                <Button
+                  key={section.value}
+                  variant={selectedSection === section.value ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => handleSectionChange(section.value)}
+                  className={cn(
+                    "h-auto py-1.5 px-3 transition-all",
+                    selectedSection !== section.value && "border-primary/60 hover:bg-primary/10 hover:border-primary",
+                    selectedSection === section.value && "ring-2 ring-primary ring-offset-2 bg-primary text-primary-foreground hover:bg-primary/90"
+                  )}
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium text-xs">{section.label}</span>
+                    {section.yearLevel && (
+                      <Badge 
+                        variant={selectedSection === section.value ? "secondary" : "outline"} 
+                        className="text-[10px] px-1.5 h-4"
+                      >
+                        {YearLevelLabels[section.yearLevel]?.split(' ')[0] || section.yearLevel}
+                      </Badge>
+                    )}
+                    {section.scheduleCount !== undefined && section.scheduleCount > 0 && (
+                      <Badge 
+                        variant={selectedSection === section.value ? "secondary" : "outline"} 
+                        className="text-[10px] px-1.5 h-4"
+                      >
+                        {section.scheduleCount}
+                      </Badge>
+                    )}
+                  </div>
+                </Button>
                 ))}
-              </SelectContent>
-            </Select>
-            <div className="flex gap-1 flex-shrink-0">
-              <Badge variant="secondary" className="text-xs">{config.academicYear}</Badge>
-              <Badge variant="secondary" className="text-xs">{getSemesterLabel()}</Badge>
+              </div>
+              <div className="flex gap-1 flex-shrink-0">
+                <Badge variant="secondary" className="text-xs">{config.academicYear}</Badge>
+                <Badge variant="secondary" className="text-xs">{getSemesterLabel()}</Badge>
+              </div>
             </div>
           </div>
         )}

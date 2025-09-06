@@ -68,7 +68,7 @@ export function EditRoomDialog({
   onSave,
   isLoading = false,
 }: EditRoomDialogProps) {
-  const { data: institutes = [] } = useInstitutes();
+  const { data: institutes = [] } = useInstitutes(true); // Only fetch active institutes
 
   // Initialize the form
   const form = useForm<FormValues>({
@@ -81,8 +81,8 @@ export function EditRoomDialog({
       capacity: room.capacity,
       equipment: room.equipment || "",
       location: room.location || "",
-      institutePrimaryId: room.institutePrimaryId || "none",
-      instituteSecondaryId: room.instituteSecondaryId || "none",
+      institutePrimaryId: room.institutePrimaryId || room.institutePrimary?.id || "none",
+      instituteSecondaryId: room.instituteSecondaryId || room.instituteSecondary?.id || "none",
       status: room.status || "ACTIVE",
     },
   });
@@ -97,8 +97,8 @@ export function EditRoomDialog({
       capacity: room.capacity,
       equipment: room.equipment || "",
       location: room.location || "",
-      institutePrimaryId: room.institutePrimaryId || "none",
-      instituteSecondaryId: room.instituteSecondaryId || "none",
+      institutePrimaryId: room.institutePrimaryId || room.institutePrimary?.id || "none",
+      instituteSecondaryId: room.instituteSecondaryId || room.instituteSecondary?.id || "none",
       status: room.status || "ACTIVE",
     });
   }, [form, room]);
@@ -125,20 +125,6 @@ export function EditRoomDialog({
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <FormField
-              control={form.control}
-              name="id"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>ID</FormLabel>
-                  <FormControl>
-                    <Input {...field} disabled />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
             <FormField
               control={form.control}
               name="roomNumber"
@@ -209,7 +195,13 @@ export function EditRoomDialog({
                         type="number"
                         placeholder="30"
                         {...field}
-                        onChange={(e) => field.onChange(e.target.value ? parseInt(e.target.value) : undefined)}
+                        onChange={(e) =>
+                          field.onChange(
+                            e.target.value
+                              ? parseInt(e.target.value)
+                              : undefined
+                          )
+                        }
                       />
                     </FormControl>
                     <FormDescription>
@@ -226,10 +218,7 @@ export function EditRoomDialog({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Location</FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      value={field.value}
-                    >
+                    <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Select location" />
@@ -237,9 +226,16 @@ export function EditRoomDialog({
                       </FormControl>
                       <SelectContent>
                         <SelectItem value="Main Campus">Main Campus</SelectItem>
-                        <SelectItem value="Pagala Campus">Pagala Campus</SelectItem>
-                        <SelectItem value="Baliwag Cross And Flame">Baliwag Cross And Flame</SelectItem>
-                        <SelectItem value="Google Workplace">Google Workplace</SelectItem>
+                        <SelectItem value="Pagala Campus">
+                          Pagala Campus
+                        </SelectItem>
+                        <SelectItem value="Baliwag Cross And Flame">
+                          Baliwag Cross And Flame
+                        </SelectItem>
+                        <SelectItem value="Google Workplace">
+                          Google Workplace
+                        </SelectItem>
+                        <SelectItem value="Online">Online</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -269,63 +265,63 @@ export function EditRoomDialog({
             />
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                              <FormField
-                  control={form.control}
-                  name="institutePrimaryId"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Primary Institute</FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        value={field.value}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select primary institute" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="none">None</SelectItem>
-                          {institutes?.map((institute: InstituteData) => (
-                            <SelectItem key={institute.id} value={institute.id}>
-                              {institute.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+              <FormField
+                control={form.control}
+                name="institutePrimaryId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Primary Institute</FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      value={field.value || "none"}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select primary institute" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="none">None</SelectItem>
+                        {institutes?.map((institute: InstituteData) => (
+                          <SelectItem key={institute.id} value={institute.id}>
+                            {institute.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-                              <FormField
-                  control={form.control}
-                  name="instituteSecondaryId"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Secondary Institute</FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        value={field.value}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select secondary institute" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="none">None</SelectItem>
-                          {institutes?.map((institute: InstituteData) => (
-                            <SelectItem key={institute.id} value={institute.id}>
-                              {institute.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+              <FormField
+                control={form.control}
+                name="instituteSecondaryId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Secondary Institute</FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      value={field.value || "none"}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select secondary institute" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="none">None</SelectItem>
+                        {institutes?.map((institute: InstituteData) => (
+                          <SelectItem key={institute.id} value={institute.id}>
+                            {institute.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             </div>
 
             <FormField
@@ -334,10 +330,7 @@ export function EditRoomDialog({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Status</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    value={field.value}
-                  >
+                  <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select status" />

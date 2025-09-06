@@ -3,8 +3,18 @@ import { withAPIHandler } from "@/lib/utils/withAPIHandler";
 import { backendApi } from "../../utils/backend-client";
 
 export const GET = withAPIHandler(async (req: NextRequest) => {
-  // Fetch all rooms without pagination for dropdown options
-  const { data } = await backendApi.get(req, "/api/v1/rooms?size=1000");
+  // Get query parameters
+  const searchParams = req.nextUrl.searchParams;
+  const instituteId = searchParams.get("instituteId");
+  
+  // Build backend URL with filters
+  let backendUrl = "/api/v1/rooms?size=1000";
+  if (instituteId) {
+    backendUrl += `&instituteId=${instituteId}`;
+  }
+  
+  // Fetch rooms with optional institute filter
+  const { data } = await backendApi.get(req, backendUrl);
   
   // Transform the response to dropdown format
   let options = [];
