@@ -340,16 +340,16 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
   const boxWidth = 140; // Fixed width for the box
   const boxHeight = 14; // Slightly taller box
   const boxX = (pageWidth - boxWidth) / 2; // Center the box horizontally
-  
+
   doc.setFillColor(245, 245, 245);
   doc.rect(boxX, finalY, boxWidth, boxHeight, "FD");
-  
+
   // Center the text within the box
-  const totalClasses = `Total Classes: ${scheduleView.schedules.length}`;
-  const totalHours = scheduleView.metadata?.totalHours 
+  const totalClasses = `Total Units: ${scheduleView.schedules.length}`;
+  const totalHours = scheduleView.metadata?.totalHours
     ? `Total Hours: ${scheduleView.metadata.totalHours.toFixed(1)}`
     : "";
-  
+
   // Draw centered text
   if (totalHours) {
     // If we have both values, show them side by side
@@ -366,13 +366,13 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
     const signatureBlockHeight = 80; // Total height needed for all 3 signatures
     const minBottomMargin = 15; // Minimum space from page bottom
     const totalSignatureSpace = signatureBlockHeight + minBottomMargin;
-    
+
     // Calculate available space on current page
     const currentPosition = finalY + boxHeight + 15;
     const availableSpace = pageHeight - currentPosition;
-    
+
     let signatureY;
-    
+
     // Check if signatures fit on current page
     if (availableSpace < totalSignatureSpace) {
       // Not enough space - add new page for signatures
@@ -406,7 +406,7 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
     const row2LineY = row2Y + 18; // Space for signature - reduced from 20 to 18
     const row2NameY = row2LineY + 4; // Name below the line - reduced from 5 to 4
     const row2TitleY = row2NameY + 4; // Title below name
-    
+
     // Safety check - ensure row2 doesn't exceed page boundaries
     if (row2TitleY > pageHeight - 10) {
       console.warn("Signature section too close to page bottom, adjusting...");
@@ -645,9 +645,9 @@ function addWeeklyScheduleGrid(doc: jsPDF, schedules: any[], startY: number) {
 
   // Draw grid
   doc.setFont("helvetica", "normal");
-  
+
   // Calculate grid end position
-  const gridEndY = startY + headerHeight + (timeSlots.length * cellHeight);
+  const gridEndY = startY + headerHeight + timeSlots.length * cellHeight;
 
   timeSlots.forEach((slot, slotIndex) => {
     const y = startY + headerHeight + slotIndex * cellHeight;
@@ -698,11 +698,11 @@ function addWeeklyScheduleGrid(doc: jsPDF, schedules: any[], startY: number) {
       const [hourStr, minuteStr] = time.split(":");
       let hour = parseInt(hourStr);
       const minute = parseInt(minuteStr);
-      
+
       // Convert to 24-hour format
       if (period === "PM" && hour !== 12) hour += 12;
       if (period === "AM" && hour === 12) hour = 0;
-      
+
       const slotMinutes = hour * 60 + minute;
 
       if (slotMinutes === scheduleStartMinutes) {
@@ -726,14 +726,14 @@ function addWeeklyScheduleGrid(doc: jsPDF, schedules: any[], startY: number) {
 
     // Draw colored background based on delivery mode or overload status
     let fillColor: [number, number, number] = [220, 237, 255]; // Default blue for face-to-face
-    
+
     // Check if schedule is overload first - override any other color
     if (schedule.isOverload) {
       fillColor = [255, 240, 220]; // Orange for overload schedules
     } else {
       // Otherwise use delivery mode colors
       const deliveryMode = schedule.deliveryMode || "FACE_TO_FACE";
-      
+
       if (deliveryMode.includes("ONLINE")) {
         fillColor = [220, 255, 220]; // Green for online
       } else if (deliveryMode.includes("HYBRID")) {
@@ -756,72 +756,102 @@ function addWeeklyScheduleGrid(doc: jsPDF, schedules: any[], startY: number) {
     // Add text content based on block height with MUCH BIGGER text for print
     doc.setTextColor(0, 0, 0); // Pure black for better visibility
     const centerX = x + dayCellWidth / 2;
-    const textY = y + Math.min(blockHeight / 3, 6);
-    
-    // Always show course code if block is tall enough
+    let currentY = y + 5; // Start position for text
+    const lineSpacing = 4; // Space between lines
+
+    // 1. Course Code (always show if block is tall enough)
     if (blockHeight >= 7) {
       doc.setFontSize(10); // MUCH BIGGER - increased to 10 for course codes
       doc.setFont("helvetica", "bold");
-      const courseCode = schedule.courseCode || "";
-      if (courseCode) {
-        const displayCode = courseCode.length > 8 
-          ? courseCode.substring(0, 7) + "." 
-          : courseCode;
-        doc.text(displayCode, centerX, textY, { align: "center" });
-      }
+      const courseCode = schedule.courseCode || schedule.code || "N/A";
+      const displayCode =
+        courseCode.length > 8 ? courseCode.substring(0, 7) + "." : courseCode;
+      doc.text(displayCode, centerX, currentY, { align: "center" });
+      currentY += lineSpacing;
     }
-    
-    // Show room if space allows
+
+    // 2. Room (if space allows)
     if (blockHeight >= 12 && schedule.room) {
       doc.setFontSize(8); // BIGGER - increased to 8 for rooms
       doc.setFont("helvetica", "bold"); // Changed to bold
-      doc.text(schedule.room, centerX, textY + 5, { align: "center" });
+      const roomName = schedule.room.length > 10 ? schedule.room.substring(0, 9) + "." : schedule.room;
+      doc.text(roomName, centerX, currentY, { align: "center" });
+      currentY += lineSpacing;
     }
-    
-    // Show time if even more space
-    if (blockHeight >= 17) {
-      doc.setFontSize(7); // BIGGER - increased to 7 for time
+
+    // 3. Faculty (if more space)
+    if (blockHeight >= 17 && schedule.faculty) {
+      doc.setFontSize(7); // Faculty name in smaller font
       doc.setFont("helvetica", "normal");
-      const timeStr = `${format24to12Hour(schedule.startTime)}-${format24to12Hour(schedule.endTime)}`;
-      doc.text(timeStr, centerX, textY + 9, { align: "center" });
+      const facultyName = schedule.faculty.length > 12 ? schedule.faculty.substring(0, 11) + "." : schedule.faculty;
+      doc.text(facultyName, centerX, currentY, { align: "center" });
+      currentY += lineSpacing;
+    }
+
+    // 4. Section (if even more space)
+    if (blockHeight >= 22 && schedule.section) {
+      doc.setFontSize(7);
+      doc.setFont("helvetica", "normal");
+      const sectionName = schedule.section.length > 10 ? schedule.section.substring(0, 9) + "." : schedule.section;
+      doc.text(sectionName, centerX, currentY, { align: "center" });
+      currentY += lineSpacing;
+    }
+
+    // 5. Modality (if plenty of space)
+    if (blockHeight >= 27) {
+      doc.setFontSize(6);
+      doc.setFont("helvetica", "normal");
+      const modality = schedule.deliveryMode || "FACE_TO_FACE";
+      let modalityText = "F2F";
+      if (modality.includes("ONLINE")) modalityText = "Online";
+      else if (modality.includes("HYBRID")) modalityText = "Hybrid";
+      else if (modality.includes("BLENDED")) modalityText = "Blended";
+      else if (modality.includes("MODULAR")) modalityText = "Modular";
+      doc.text(modalityText, centerX, currentY, { align: "center" });
     }
 
     drawnSchedules.add(schedule.id);
   });
 
   doc.setTextColor(0, 0, 0);
-  
+
   // Add legend below the grid
   let legendY = gridEndY + 10;
   doc.setFontSize(8);
   doc.setFont("helvetica", "bold");
   doc.text("Legend:", margin, legendY);
-  
+
   const legendItems = [
-    { color: [255, 240, 220] as [number, number, number], label: "Overload (OL)" },
-    { color: [220, 237, 255] as [number, number, number], label: "Face to Face" },
+    {
+      color: [255, 240, 220] as [number, number, number],
+      label: "Overload (OL)",
+    },
+    {
+      color: [220, 237, 255] as [number, number, number],
+      label: "Face to Face",
+    },
     { color: [220, 255, 220] as [number, number, number], label: "Online" },
     { color: [240, 220, 255] as [number, number, number], label: "Hybrid" },
     { color: [255, 255, 220] as [number, number, number], label: "Modular" },
   ];
-  
+
   let legendX = margin + 20;
   doc.setFont("helvetica", "normal");
-  
+
   legendItems.forEach((item, index) => {
     // Draw colored box
     doc.setFillColor(...item.color);
     doc.setDrawColor(100, 100, 100);
     doc.setLineWidth(0.2);
     doc.rect(legendX, legendY - 2, 4, 4, "FD");
-    
+
     // Draw label
     doc.setTextColor(0, 0, 0);
     doc.text(item.label, legendX + 6, legendY);
-    
+
     // Move to next item position
     legendX += 35;
-    
+
     // Wrap to next line if needed
     if (index === 2) {
       legendX = margin + 20;

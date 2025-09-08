@@ -8,6 +8,7 @@ import { Loader2, HelpCircle } from "lucide-react";
 import type { CreateFacultyRequest } from "../data/schema";
 import { useInstituteOptions } from "@/app/dashboard/schedule/hooks/use-dropdown-options";
 import { useProgramDirectors } from "../hooks";
+import { useActiveDesignations } from "@/app/dashboard/designations/hooks/use-designations";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -52,32 +53,13 @@ const formSchema = z.object({
     "PERMANENT",
     "CASUAL",
   ]),
-  designation: z.enum([
-    "PRESIDENT",
-    "VICE_PRESIDENT",
-    "EXECUTIVE_ASSISTANT",
-    "ADMINISTRATIVE_ASSISTANT",
-    "DEAN",
-    "PROGRAM_DIRECTOR",
-    "SUBJECT_COORDINATOR",
-    "PRINCIPAL",
-    "ASSISTANT_PRINCIPAL",
-    "ACCOUNTANT",
-    "CASHIER",
-    "REGISTRAR",
-    "HEAD",
-    "STAFF",
-    "FACULTY",
-    "SYSTEM_ADMINISTRATOR",
-    "SYSTEM_ENCODER",
-  ]),
+  designation: z.string().min(1, "Designation is required"),
   degreeLevel: z.enum([
     "DOCTORATE_DEGREE",
     "MASTERS_DEGREE",
     "UNDERGRADUATE_DIPLOMA",
   ]),
   name: z.string().min(3, "Name must be at least 3 characters"),
-  citation: z.string().min(1, "Citation is required"),
   status: z.enum(["ACTIVE", "INACTIVE"]),
   reportsTo: z.string().optional(),
 });
@@ -100,6 +82,11 @@ export function AddFacultyDialog({
   // Fetch institutes data
   const { data: institutes = [], isLoading: isLoadingInstitutes } =
     useInstituteOptions();
+  
+  // Fetch designations data
+  const { data: designations = [], isLoading: isLoadingDesignations } =
+    useActiveDesignations();
+  
 
   // Fetch program directors for "Reports To" field
   const { 
@@ -117,10 +104,9 @@ export function AddFacultyDialog({
       email: "",
       institutePrimaryId: "",
       type: "FULL_TIME",
-      designation: "PRESIDENT",
+      designation: "",
       degreeLevel: "DOCTORATE_DEGREE",
       name: "",
-      citation: "",
       status: "ACTIVE",
       reportsTo: undefined,
     },
@@ -203,18 +189,18 @@ export function AddFacultyDialog({
                       </FormControl>
                       <SelectContent>
                         {isLoadingInstitutes ? (
-                          <SelectItem value="loading" disabled>
+                          <SelectItem key="loading-institutes" value="loading" disabled>
                             <Loader2 className="mr-2 h-4 w-4 animate-spin inline" />
                             Loading institutes...
                           </SelectItem>
                         ) : institutes.length > 0 ? (
-                          institutes.map((institute) => (
-                            <SelectItem key={institute.value} value={institute.value}>
+                          institutes.map((institute, index) => (
+                            <SelectItem key={institute.value || `institute-${index}`} value={institute.value}>
                               {institute.label}
                             </SelectItem>
                           ))
                         ) : (
-                          <SelectItem value="no-institutes" disabled>
+                          <SelectItem key="no-institutes" value="no-institutes" disabled>
                             No institutes available
                           </SelectItem>
                         )}
@@ -241,13 +227,13 @@ export function AddFacultyDialog({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="FULL_TIME">Full-time</SelectItem>
-                        <SelectItem value="PART_TIME">Part-time</SelectItem>
-                        <SelectItem value="GUEST_LECTURER">
+                        <SelectItem key="FULL_TIME" value="FULL_TIME">Full-time</SelectItem>
+                        <SelectItem key="PART_TIME" value="PART_TIME">Part-time</SelectItem>
+                        <SelectItem key="GUEST_LECTURER" value="GUEST_LECTURER">
                           Guest Lecturer
                         </SelectItem>
-                        <SelectItem value="PERMANENT">Permanent</SelectItem>
-                        <SelectItem value="CASUAL">Casual</SelectItem>
+                        <SelectItem key="PERMANENT" value="PERMANENT">Permanent</SelectItem>
+                        <SelectItem key="CASUAL" value="CASUAL">Casual</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -273,39 +259,29 @@ export function AddFacultyDialog({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="PRESIDENT">President</SelectItem>
-                        <SelectItem value="VICE_PRESIDENT">
-                          Vice President
-                        </SelectItem>
-                        <SelectItem value="EXECUTIVE_ASSISTANT">
-                          Executive Assistant
-                        </SelectItem>
-                        <SelectItem value="ADMINISTRATIVE_ASSISTANT">
-                          Administrative Assistant
-                        </SelectItem>
-                        <SelectItem value="DEAN">Dean</SelectItem>
-                        <SelectItem value="PROGRAM_DIRECTOR">
-                          Program Director
-                        </SelectItem>
-                        <SelectItem value="SUBJECT_COORDINATOR">
-                          Subject Coordinator
-                        </SelectItem>
-                        <SelectItem value="PRINCIPAL">Principal</SelectItem>
-                        <SelectItem value="ASSISTANT_PRINCIPAL">
-                          Assistant Principal
-                        </SelectItem>
-                        <SelectItem value="ACCOUNTANT">Accountant</SelectItem>
-                        <SelectItem value="CASHIER">Cashier</SelectItem>
-                        <SelectItem value="REGISTRAR">Registrar</SelectItem>
-                        <SelectItem value="HEAD">Head</SelectItem>
-                        <SelectItem value="STAFF">Staff</SelectItem>
-                        <SelectItem value="FACULTY">Faculty</SelectItem>
-                        <SelectItem value="SYSTEM_ADMINISTRATOR">
-                          System Administrator
-                        </SelectItem>
-                        <SelectItem value="SYSTEM_ENCODER">
-                          System Encoder
-                        </SelectItem>
+                        {isLoadingDesignations ? (
+                          <SelectItem key="loading-designations" value="loading" disabled>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin inline" />
+                            Loading designations...
+                          </SelectItem>
+                        ) : designations && designations.length > 0 ? (
+                          designations.map((designation: any, index: number) => {
+                            // Skip items without label
+                            if (!designation?.label) return null;
+                            return (
+                              <SelectItem 
+                                key={designation?.id ? `${designation.id}-${index}` : `designation-${index}`} 
+                                value={designation.label}
+                              >
+                                {designation.label}
+                              </SelectItem>
+                            );
+                          }).filter(Boolean)
+                        ) : (
+                          <SelectItem key="no-designations" value="no-designations" disabled>
+                            No designations available
+                          </SelectItem>
+                        )}
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -329,13 +305,16 @@ export function AddFacultyDialog({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="DOCTORATE_DEGREE">
+                        <SelectItem key="DOCTORATE_DEGREE" value="DOCTORATE_DEGREE">
                           Doctorate Degree
                         </SelectItem>
-                        <SelectItem value="MASTERS_DEGREE">
+                        <SelectItem key="MASTERS_DEGREE" value="MASTERS_DEGREE">
                           Master's Degree
                         </SelectItem>
-                        <SelectItem value="UNDERGRADUATE_DIPLOMA">
+                        <SelectItem key="BACHELORS_DEGREE" value="BACHELORS_DEGREE">
+                          Bachelor's Degree
+                        </SelectItem>
+                        <SelectItem key="UNDERGRADUATE_DIPLOMA" value="UNDERGRADUATE_DIPLOMA">
                           Undergraduate Diploma
                         </SelectItem>
                       </SelectContent>
@@ -348,20 +327,6 @@ export function AddFacultyDialog({
 
             <FormField
               control={form.control}
-              name="citation"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Citation</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Turing, A." {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
               name="reportsTo"
               render={({ field }) => (
                 <FormItem>
@@ -369,25 +334,31 @@ export function AddFacultyDialog({
                     <FormLabel>Reports To (Optional)</FormLabel>
                     <Popover>
                       <PopoverTrigger asChild>
-                        <button
+                        <Button
                           type="button"
-                          className="inline-flex items-center justify-center"
-                          onClick={(e) => e.preventDefault()}
+                          variant="ghost"
+                          size="icon"
+                          className="h-4 w-4 p-0 hover:bg-transparent"
                         >
-                          <HelpCircle className="h-4 w-4 text-muted-foreground cursor-help hover:text-foreground transition-colors" />
-                        </button>
+                          <HelpCircle className="h-4 w-4 text-muted-foreground hover:text-foreground transition-colors" />
+                          <span className="sr-only">Help for Reports To field</span>
+                        </Button>
                       </PopoverTrigger>
-                      <PopoverContent className="w-80" side="right">
+                      <PopoverContent className="w-80" side="right" align="start">
                         <div className="space-y-2">
-                          <p className="font-medium">How to add more options:</p>
+                          <h4 className="font-medium">How to add Program Directors:</h4>
                           <p className="text-sm text-muted-foreground">
                             This field shows faculty members with "Program Director" designation. To add more options:
                           </p>
                           <ol className="text-sm text-muted-foreground list-decimal list-inside space-y-1">
-                            <li>First, create a new faculty member with "Program Director" as their designation</li>
-                            <li>Once saved, they will automatically appear in this dropdown</li>
-                            <li>The list updates in real-time after adding new program directors</li>
+                            <li>Go to the Faculty page and click "Add Faculty"</li>
+                            <li>Set the designation as "Program Director"</li>
+                            <li>Save the new faculty member</li>
+                            <li>They will automatically appear in this dropdown</li>
                           </ol>
+                          <p className="text-xs text-muted-foreground mt-2">
+                            Note: The list refreshes automatically after adding new program directors.
+                          </p>
                         </div>
                       </PopoverContent>
                     </Popover>
@@ -413,16 +384,16 @@ export function AddFacultyDialog({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent className="max-h-[200px] overflow-y-auto">
-                      <SelectItem value="none">None</SelectItem>
+                      <SelectItem key="none" value="none">None</SelectItem>
                       {programDirectors && programDirectors.length > 0 ? (
-                        programDirectors.map((director: any) => (
-                          <SelectItem key={director.id} value={director.name}>
+                        programDirectors.map((director: any, index: number) => (
+                          <SelectItem key={director.id || `director-${index}`} value={director.name}>
                             {director.name} - {director.institutePrimary?.name || 'No Institute'}
                           </SelectItem>
                         ))
                       ) : (
                         !isLoadingProgramDirectors && !directorsError && (
-                          <SelectItem value="no-directors" disabled>
+                          <SelectItem key="no-directors" value="no-directors" disabled>
                             No program directors found
                           </SelectItem>
                         )
@@ -455,8 +426,8 @@ export function AddFacultyDialog({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="ACTIVE">Active</SelectItem>
-                      <SelectItem value="INACTIVE">Inactive</SelectItem>
+                      <SelectItem key="ACTIVE" value="ACTIVE">Active</SelectItem>
+                      <SelectItem key="INACTIVE" value="INACTIVE">Inactive</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />

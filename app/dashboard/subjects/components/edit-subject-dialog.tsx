@@ -16,6 +16,8 @@ import type {
   UpdateSubjectRequest,
   SubjectFormData,
 } from "../data/schema";
+import type { CurriculumData } from "@/lib/types/api";
+import { useCurriculumList } from "@/app/dashboard/sections/hooks/use-curriculum-list";
 
 interface EditSubjectDialogProps {
   subject: SubjectData | null;
@@ -32,6 +34,8 @@ export function EditSubjectDialog({
   onUpdate,
   isLoading = false,
 }: EditSubjectDialogProps) {
+  const { data: curriculums = [] } = useCurriculumList();
+  
   const handleSubmit = (data: SubjectFormData) => {
     if (!subject) return;
     const updateRequest: UpdateSubjectRequest = {
@@ -51,7 +55,7 @@ export function EditSubjectDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {subject && <SubjectForm subject={subject} onSubmit={handleSubmit} />}
+        {subject && <SubjectForm subject={subject} onSubmit={handleSubmit} curriculums={curriculums} />}
 
         <DialogFooter>
           <Button

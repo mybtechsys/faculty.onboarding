@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { usePaginatedQuery } from "@/hooks/use-paginated-query";
 import { PaginationParams } from "@/lib/types/pagination";
 import type { CurriculumData, CurriculumFormData } from "../data/schema";
+import type { CourseData } from "../../courses/data/schema";
 import api from "@/lib/api";
 
 const BASE_URL = "/curriculum"; // Points to Next.js API route
@@ -146,5 +147,28 @@ export function useCurriculumPaginated(params?: PaginationParams) {
       ...curriculum,
       status: curriculum.status?.toUpperCase() || "INACTIVE",
     }),
+  });
+}
+
+// Get courses for a specific curriculum
+export function useCurriculumCourses(curriculumId: string) {
+  return useQuery<CourseData[]>({
+    queryKey: [...QUERY_KEY, curriculumId, "courses"],
+    queryFn: async () => {
+      if (!curriculumId) return [];
+      
+      const response = await api.get(`${BASE_URL}/${curriculumId}/courses`);
+      const data = response.data;
+      
+      // Handle the response structure
+      if (data && data.data) {
+        return data.data;
+      }
+      
+      return data || [];
+    },
+    enabled: !!curriculumId,
+    staleTime: 1000 * 60 * 5,
+    retry: 1,
   });
 }

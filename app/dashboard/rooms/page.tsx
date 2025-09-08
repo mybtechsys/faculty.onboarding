@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Plus, Calendar } from "lucide-react";
+import { useState, useMemo, useCallback, useEffect } from "react";
+import { Plus } from "lucide-react";
 import { toast } from "sonner";
-import { useRouter } from "next/navigation";
+import { useDebounce } from "@/hooks/use-debounce";
 
 import { Button } from "@/components/ui/button";
 import { RoomTable } from "./components/room-table";
@@ -17,43 +17,88 @@ import {
   useToggleRoomStatus,
 } from "./hooks/use-rooms";
 import type { RoomData } from "./data/schema";
+import { PaginationParams } from "@/lib/types/pagination";
 
 export default function RoomsPage() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedRoom, setSelectedRoom] = useState<RoomData | null>(null);
-  const [page, setPage] = useState(0);
-  const [pageSize, setPageSize] = useState(10);
-  const [sortBy, setSortBy] = useState<string>("createdAt");
-  const [sortDirection, setSortDirection] = useState<"ASC" | "DESC">("DESC");
+  const [paginationParams, setPaginationParams] = useState<PaginationParams>({
+    page: 0,
+    size: 10,
+    sortBy: "createdAt",
+    sortDirection: "DESC",
+  });
+  
+  // Filter state
   const [filters, setFilters] = useState<Record<string, string[]>>({});
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const router = useRouter();
+  
+  // Debounce the search query to avoid too many API calls
+  const debouncedSearchQuery = useDebounce(searchQuery, 500);
+  
+  // Memoize the query parameters to prevent infinite loops
+  const queryParams = useMemo(
+    () => ({
+      ...paginationParams,
+      filters: {
+        ...filters,
+        ...(debouncedSearchQuery && { search: debouncedSearchQuery }),
+      },
+    }),
+    [paginationParams, filters, debouncedSearchQuery]
+  );
 
   // React Query hooks
   const { 
     data: paginatedData, 
     isLoading, 
     error 
-  } = useRoomsPaginated({ 
-    page, 
-    size: pageSize,
-    sortBy,
-    sortDirection,
-    status: filters.status,
-    isLecture: filters.isLecture ? filters.isLecture[0] === 'true' : undefined,
-    isLaboratory: filters.isLaboratory ? filters.isLaboratory[0] === 'true' : undefined,
-    instituteId: filters.instituteId ? filters.instituteId[0] : undefined,
-    search: searchQuery,
-  });
+  } = useRoomsPaginated(queryParams);
   
-  const rooms = (paginatedData?.content || []) as RoomData[];
-  const totalPages = paginatedData?.totalPages || 0;
+  const rooms = paginatedData?.content || [];
   const totalElements = paginatedData?.totalElements || 0;
+  const totalPages = paginatedData?.totalPages || 0;
   const createRoomMutation = useCreateRoom();
   const updateRoomMutation = useUpdateRoom();
   const deleteRoomMutation = useDeleteRoom();
   const toggleStatusMutation = useToggleRoomStatus();
+  
+  // Pagination handlers - using useCallback to prevent recreating functions
+  const handlePageChange = useCallback((page: number) => {
+    setPaginationParams((prev) => ({ ...prev, page }));
+  }, []);
+  
+  const handlePageSizeChange = useCallback((size: number) => {
+    setPaginationParams((prev) => ({ ...prev, size, page: 0 }));
+  }, []);
+  
+  const handleSortChange = useCallback((sortBy: string, sortDirection: "ASC" | "DESC") => {
+    setPaginationParams((prev) => ({
+      ...prev,
+      sortBy,
+      sortDirection,
+      page: 0,
+    }));
+  }, []);
+  
+  // Filter handlers - using useCallback to prevent recreating functions
+  const handleFilterChange = useCallback((newFilters: Record<string, string[]>) => {
+    setFilters(newFilters);
+    setPaginationParams((prev) => ({ ...prev, page: 0 })); // Reset to first page when filtering
+  }, []);
+  
+  const handleSearchChange = useCallback((query: string) => {
+    setSearchQuery(query);
+    // Don't reset page immediately - let the debounced effect handle it
+  }, []);
+  
+  // Reset to first page when debounced search actually changes
+  useEffect(() => {
+    if (debouncedSearchQuery !== undefined) {
+      setPaginationParams((prev) => ({ ...prev, page: 0 }));
+    }
+  }, [debouncedSearchQuery]);
 
   // Handle error
   useEffect(() => {
@@ -108,12 +153,6 @@ export default function RoomsPage() {
     setIsEditDialogOpen(true);
   };
 
-  // Function to handle sort change
-  const handleSortChange = (sortBy: string, sortDirection: "ASC" | "DESC") => {
-    setSortBy(sortBy);
-    setSortDirection(sortDirection);
-    setPage(0); // Reset to first page when sorting
-  };
 
   // Function to delete a room
   const handleDeleteRoom = async (id: string) => {
@@ -153,18 +192,18 @@ export default function RoomsPage() {
         onDelete={handleDeleteRoom}
         isLoading={isLoading}
         pagination={{
-          currentPage: page,
+          currentPage: paginationParams.page,
           totalPages,
           totalElements,
-          pageSize,
-          onPageChange: setPage,
-          onPageSizeChange: setPageSize,
+          pageSize: paginationParams.size,
+          onPageChange: handlePageChange,
+          onPageSizeChange: handlePageSizeChange,
         }}
         onSortChange={handleSortChange}
         filters={filters}
-        onFilterChange={setFilters}
+        onFilterChange={handleFilterChange}
         searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
+        onSearchChange={handleSearchChange}
       />
 
       <AddRoomDialog

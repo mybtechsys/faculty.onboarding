@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { useScheduleData } from "@/components/schedule/hooks/use-schedule-data";
 import { ScheduleTable } from "@/app/dashboard/schedule/components/schedule-table";
 import { ScheduleTableGrid } from "@/app/dashboard/schedule/components/schedule-table-grid";
-import { ViewScheduleDialog } from "@/app/dashboard/schedule/components/view-schedule-dialog";
+import { ScheduleDetailsDialog } from "@/app/dashboard/schedule/components/schedule-details-dialog";
 import { EditScheduleDialog } from "@/app/dashboard/schedule/components/edit-schedule-dialog";
 import { DuplicateScheduleDialog } from "@/app/dashboard/schedule/components/duplicate-schedule-dialog";
 import { DeleteScheduleDialog } from "@/app/dashboard/schedule/components/delete-schedule-dialog";
@@ -366,7 +366,7 @@ export function SectionScheduleSection({
       />
 
       {viewSchedule && (
-        <ViewScheduleDialog
+        <ScheduleDetailsDialog
           schedule={viewSchedule}
           open={!!viewSchedule}
           onOpenChange={(open) => !open && setViewSchedule(null)}

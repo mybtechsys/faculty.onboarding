@@ -178,10 +178,16 @@ export function useToggleCourseStatus() {
 }
 
 // Get paginated courses
-export function useCoursesPaginated(params?: PaginationParams) {
+export function useCoursesPaginated(params?: PaginationParams & { curriculumId?: string | null }) {
+  // Build query params with curriculum filter
+  const queryParams = {
+    ...params,
+    ...(params?.curriculumId && { curriculumId: params.curriculumId })
+  };
+  
   return usePaginatedQuery({
     endpoint: BASE_URL,
     queryKey: QUERY_KEY,
-    params,
+    params: queryParams,
   });
 }

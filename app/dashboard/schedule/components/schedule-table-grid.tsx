@@ -251,7 +251,7 @@ export function ScheduleTableGrid({
     const scheduleWidth = totalInCell > 1 ? `${100 / totalInCell}%` : "100%";
     const leftPosition =
       totalInCell > 1 ? `${(cellIndex * 100) / totalInCell}%` : "0%";
-    
+
     // Calculate the height to span multiple rows (each row is 80px)
     const scheduleHeight = duration * 80; // 80px per 30-minute slot
 
@@ -270,7 +270,7 @@ export function ScheduleTableGrid({
           width: `calc(${scheduleWidth} - 4px)`, // Subtract for borders
           left: leftPosition,
           height: `${scheduleHeight - 4}px`, // Subtract 4px for borders
-          top: '2px',
+          top: "2px",
           zIndex: hoveredSchedule === schedule.id ? 15 : 10,
         }}
         onMouseEnter={() =>
@@ -291,18 +291,39 @@ export function ScheduleTableGrid({
               OL
             </div>
           )}
+          
+          {/* Course Code */}
           <div className="text-sm font-bold mb-1">
-            {schedule.code || schedule.courseName}
+            {schedule.code || "N/A"}
           </div>
-          <div className="text-xs opacity-90 mb-1">
-            {formatTimeToSlot(schedule.timeFrom)} - {formatTimeToSlot(schedule.timeTo)}
-          </div>
+          
+          {/* Room */}
           {schedule.roomName && (
-            <div className="text-xs opacity-75 flex items-center gap-1">
-              <MapPin className="h-3 w-3" />
+            <div className="text-xs opacity-90 mb-0.5">
               {schedule.roomName}
             </div>
           )}
+          
+          {/* Faculty */}
+          {schedule.facultyName && (
+            <div className="text-xs opacity-80 mb-0.5 truncate w-full">
+              {schedule.facultyName}
+            </div>
+          )}
+          
+          {/* Section */}
+          {schedule.sectionName && (
+            <div className="text-xs opacity-75 mb-0.5">
+              {schedule.sectionName}
+            </div>
+          )}
+          
+          {/* Modality */}
+          <div className="text-xs opacity-70">
+            {schedule.modality === "FACE_TO_FACE" ? "F2F" : 
+             schedule.modality === "ONLINE" ? "Online" :
+             schedule.modality === "HYBRID" ? "Hybrid" : "F2F"}
+          </div>
         </div>
       </div>
     );
@@ -329,7 +350,11 @@ export function ScheduleTableGrid({
 
         <tbody className="relative">
           {gridData.map((row, rowIndex) => (
-            <tr key={timeSlots[rowIndex].value} className="h-20" style={{ height: '80px' }}>
+            <tr
+              key={timeSlots[rowIndex].value}
+              className="h-20"
+              style={{ height: "80px" }}
+            >
               <td className="border border-gray-300 bg-muted/50 p-2 text-sm font-medium text-center pointer-events-none select-none">
                 {timeSlots[rowIndex].label}
               </td>
@@ -343,7 +368,6 @@ export function ScheduleTableGrid({
                   selection.endCell?.day === cell.day &&
                   selection.endCell?.timeValue === cell.timeValue &&
                   !isStartCell;
-
 
                 return (
                   <td
@@ -359,7 +383,7 @@ export function ScheduleTableGrid({
                       isStartCell && "bg-primary/30 ring-2 ring-primary",
                       isEndCell && "bg-primary/40 ring-2 ring-primary"
                     )}
-                    style={{ height: '80px' }}
+                    style={{ height: "80px" }}
                     onMouseDown={() =>
                       handleCellMouseDown(
                         cell.day,
@@ -392,7 +416,6 @@ export function ScheduleTableGrid({
                         rowIndex
                       )
                     )}
-                    
 
                     {isStartCell && (
                       <div className="absolute top-1 left-1 bg-primary text-primary-foreground text-xs px-1 py-0.5 rounded z-30">
@@ -434,7 +457,9 @@ export function ScheduleTableGrid({
         <div className="flex flex-wrap gap-4 text-sm">
           <div className="flex items-center gap-2">
             <div className="w-5 h-5 bg-orange-100 border-2 border-orange-400 rounded">
-              <span className="text-[10px] font-bold flex items-center justify-center h-full">OL</span>
+              <span className="text-[10px] font-bold flex items-center justify-center h-full">
+                OL
+              </span>
             </div>
             <span className="font-medium">⚠️ Overload</span>
           </div>

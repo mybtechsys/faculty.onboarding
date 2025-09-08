@@ -18,7 +18,7 @@ export function useInstitutes() {
     queryKey: ["institutes", "options"],
     queryFn: async () => {
       const response = await axios.get<InstitutesResponse>("/api/institutes", {
-        params: { size: 100, sortBy: "name" }, // Get up to 100 institutes
+        params: { size: 100, sortBy: "name", status: "ACTIVE" }, // Get up to 100 ACTIVE institutes
       });
       return response.data.data.content;
     },

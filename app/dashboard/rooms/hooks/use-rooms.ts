@@ -184,35 +184,10 @@ export function useToggleRoomStatus() {
 }
 
 // Get paginated rooms with filters
-export function useRoomsPaginated(params?: PaginationParams & {
-  status?: string[];
-  isLecture?: boolean;
-  isLaboratory?: boolean;
-  instituteId?: string;
-  search?: string;
-}) {
-  // Build query parameters
-  const queryParams = new URLSearchParams();
-  if (params) {
-    if (params.page !== undefined) queryParams.append('page', params.page.toString());
-    if (params.size !== undefined) queryParams.append('size', params.size.toString());
-    if (params.sortBy) queryParams.append('sortBy', params.sortBy);
-    if (params.sortDirection) queryParams.append('sortDirection', params.sortDirection);
-    if (params.status && params.status.length > 0) {
-      params.status.forEach(s => queryParams.append('status', s));
-    }
-    if (params.isLecture !== undefined) queryParams.append('isLecture', params.isLecture.toString());
-    if (params.isLaboratory !== undefined) queryParams.append('isLaboratory', params.isLaboratory.toString());
-    if (params.instituteId) queryParams.append('instituteId', params.instituteId);
-    if (params.search) queryParams.append('search', params.search);
-  }
-
-  return useQuery({
-    queryKey: [...QUERY_KEY, "paginated", queryParams.toString()],
-    queryFn: async () => {
-      const { data } = await api.get(`${BASE_URL}?${queryParams.toString()}`);
-      return data?.data || data;
-    },
-    staleTime: 1000 * 60 * 5,
+export function useRoomsPaginated(params?: PaginationParams) {
+  return usePaginatedQuery<RoomData>({
+    endpoint: BASE_URL,
+    queryKey: QUERY_KEY,
+    params,
   });
 }

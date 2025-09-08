@@ -42,6 +42,7 @@ const formSchema = z.object({
     .max(10, "Short name must be at most 10 characters"),
   name: z.string().min(3, "Name must be at least 3 characters"),
   location: z.string().min(3, "Location must be at least 3 characters"),
+  logoUrl: z.string().optional().or(z.literal("")),
   status: z.enum(["ACTIVE", "INACTIVE"]),
 });
 
@@ -70,6 +71,7 @@ export function EditInstituteDialog({
       shortName: institute.shortName,
       name: institute.name,
       location: institute.location,
+      logoUrl: institute.logoUrl || "",
       status: institute.status,
     },
   });
@@ -81,6 +83,7 @@ export function EditInstituteDialog({
       shortName: institute.shortName,
       name: institute.name,
       location: institute.location,
+      logoUrl: institute.logoUrl || "",
       status: institute.status,
     });
   }, [form, institute]);
@@ -148,6 +151,22 @@ export function EditInstituteDialog({
                   <FormLabel>Location</FormLabel>
                   <FormControl>
                     <Input {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="logoUrl"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Logo URL (Optional - uses default if empty)</FormLabel>
+                  <FormControl>
+                    <Input 
+                      placeholder="https://example.com/logo.png (leave empty for default)" 
+                      {...field} 
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

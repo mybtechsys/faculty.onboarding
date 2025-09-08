@@ -121,7 +121,6 @@ export function FacultyTable({
       type: faculty.type,
       designation: faculty.designation,
       degreeLevel: faculty.degreeLevel,
-      citation: faculty.citation,
       reportsTo: faculty.reportsTo,
       status: faculty.status,
       registerDate: faculty.createdAt ? new Date(faculty.createdAt).toLocaleDateString("en-US", {
@@ -142,7 +141,6 @@ export function FacultyTable({
         { key: "type", label: "Type" },
         { key: "designation", label: "Designation" },
         { key: "degreeLevel", label: "Degree Level" },
-        { key: "citation", label: "Citation" },
         { key: "reportsTo", label: "Reports To" },
         { key: "status", label: "Status" },
         { key: "registerDate", label: "Register Date" },

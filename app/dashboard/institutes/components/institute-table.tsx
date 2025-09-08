@@ -2,6 +2,9 @@
 
 import { useState, useMemo } from "react";
 import { ColumnDef } from "@tanstack/react-table";
+
+// Default fallback logo for institutes
+const FALLBACK_LOGO = "/brand/btechlogo-small.png";
 import {
   Edit,
   MoreHorizontal,
@@ -85,6 +88,35 @@ export function InstituteTable({
 
   const columns: ColumnDef<InstituteData>[] = useMemo(
     () => [
+      {
+        accessorKey: "logoUrl",
+        header: "Logo",
+        cell: ({ row }) => {
+          const logoUrl = row.getValue("logoUrl") as string;
+          const institute = row.original;
+          const displayUrl = logoUrl || FALLBACK_LOGO;
+          
+          return (
+            <div 
+              className="w-12 h-12 border-2 border-gray-200 rounded-lg flex items-center justify-center overflow-hidden cursor-pointer hover:border-gray-400 transition-colors"
+              onClick={() => onEdit(institute)}
+              title="Click to edit logo"
+            >
+              <img 
+                src={displayUrl} 
+                alt={`${row.getValue("name")} logo`}
+                className="w-full h-full object-contain"
+                onError={(e) => {
+                  // On error, use fallback logo
+                  if (e.currentTarget.src !== FALLBACK_LOGO) {
+                    e.currentTarget.src = FALLBACK_LOGO;
+                  }
+                }}
+              />
+            </div>
+          );
+        },
+      },
       {
         accessorKey: "shortName",
         header: ({ column }) => (
@@ -209,6 +241,7 @@ export function InstituteTable({
       name: institute.name,
       shortName: institute.shortName,
       location: institute.location,
+      logoUrl: institute.logoUrl || "N/A",
       phone: institute.phone,
       email: institute.email,
       type: institute.type,
@@ -226,6 +259,7 @@ export function InstituteTable({
         { key: "name", label: "Name" },
         { key: "shortName", label: "Short Name" },
         { key: "location", label: "Location" },
+        { key: "logoUrl", label: "Logo URL" },
         { key: "phone", label: "Phone" },
         { key: "email", label: "Email" },
         { key: "type", label: "Type" },

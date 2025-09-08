@@ -91,15 +91,6 @@ export function FacultyFormFields({ form }: FacultyFormFieldsProps) {
         placeholder="Enter reporting manager"
         required
       />
-      <div className="md:col-span-2">
-        <TextareaField
-          form={form}
-          name="citation"
-          label="Citation"
-          placeholder="Enter citation information"
-          required
-        />
-      </div>
     </div>
   );
 }

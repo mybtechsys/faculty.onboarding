@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useMemo, useCallback, useEffect } from "react";
-import { Plus } from "lucide-react";
+import { Plus, Upload } from "lucide-react";
 import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 import { useDebounce } from "@/hooks/use-debounce";
 
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ import type { FacultyData, CreateFacultyRequest } from "./data/schema";
 import { PaginationParams } from "@/lib/types/pagination";
 
 export default function FacultyPage() {
+  const router = useRouter();
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedFaculty, setSelectedFaculty] = useState<FacultyData | null>(
@@ -191,6 +193,13 @@ export default function FacultyPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <Button 
+            variant="outline" 
+            onClick={() => router.push("/dashboard/faculty/upload")}
+          >
+            <Upload className="mr-2 h-4 w-4" />
+            Bulk Upload
+          </Button>
           <Button onClick={() => setIsAddDialogOpen(true)}>
             <Plus className="mr-2 h-4 w-4" />
             Add Faculty

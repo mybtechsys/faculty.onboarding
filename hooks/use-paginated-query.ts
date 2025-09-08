@@ -38,6 +38,16 @@ export function usePaginatedQuery<T>({
         queryParams.append('search', params.search.trim());
       }
 
+      // Add any additional direct parameters (like curriculumId)
+      const knownParams = ['page', 'size', 'sortBy', 'sortDirection', 'search', 'filters'];
+      if (params) {
+        Object.entries(params).forEach(([key, value]) => {
+          if (!knownParams.includes(key) && value !== null && value !== undefined) {
+            queryParams.append(key, String(value));
+          }
+        });
+      }
+
       // Add filter parameters
       if (params?.filters) {
         Object.entries(params.filters).forEach(([key, value]) => {

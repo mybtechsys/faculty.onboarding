@@ -21,9 +21,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { SubjectData, SubjectFormData } from "../data/schema";
+import type { CurriculumData } from "@/lib/types/api";
 
 // Define the form schema
 const formSchema = z.object({
+  curriculumId: z.string().min(1, "Curriculum is required"),
   code: z.string().min(1, "Subject code is required"),
   name: z.string().min(1, "Subject name is required"),
   description: z.string().optional().default(""),
@@ -37,12 +39,14 @@ const formSchema = z.object({
 interface SubjectFormProps {
   subject?: SubjectData;
   onSubmit: (data: SubjectFormData) => void;
+  curriculums?: CurriculumData[];
 }
 
-export function SubjectForm({ subject, onSubmit }: SubjectFormProps) {
+export function SubjectForm({ subject, onSubmit, curriculums = [] }: SubjectFormProps) {
   const form = useForm<SubjectFormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
+      curriculumId: subject?.curriculumId || "",
       code: subject?.code || "",
       name: subject?.name || "",
       description: subject?.description || "",
@@ -57,6 +61,33 @@ export function SubjectForm({ subject, onSubmit }: SubjectFormProps) {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        {curriculums.length > 0 && (
+          <FormField
+            control={form.control}
+            name="curriculumId"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Curriculum <span className="text-red-500">*</span></FormLabel>
+                <Select onValueChange={field.onChange} value={field.value}>
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a curriculum" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {curriculums.map((curriculum) => (
+                      <SelectItem key={curriculum.id} value={curriculum.id}>
+                        {curriculum.program?.name || "Unknown Program"} - {curriculum.effectivity}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
+
         <FormField
           control={form.control}
           name="code"

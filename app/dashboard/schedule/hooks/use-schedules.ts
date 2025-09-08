@@ -233,12 +233,20 @@ export function useCreateSchedule() {
         throw new Error(errorMessage);
       }
     },
-    onSuccess: (data) => {
+    onSuccess: (data, variables) => {
       console.log("Create schedule mutation success:", data);
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+      
       // Also invalidate faculty queries to refresh their load units
       queryClient.invalidateQueries({ queryKey: ["faculty"] });
       queryClient.invalidateQueries({ queryKey: ["options", "faculty"] });
+      
+      // Invalidate specific faculty if facultyId is provided
+      if (variables.facultyId) {
+        queryClient.invalidateQueries({ 
+          queryKey: ["faculty", variables.facultyId] 
+        });
+      }
     },
     onError: (error: any) => {
       console.error("Create schedule mutation error:", error);
@@ -261,8 +269,16 @@ export function useUpdateSchedule() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: [...QUERY_KEY, variables.id] });
+      
       // Also invalidate faculty queries to refresh their load units
       queryClient.invalidateQueries({ queryKey: ["faculty"] });
+      
+      // Invalidate specific faculty if facultyId is provided
+      if (variables.data.facultyId) {
+        queryClient.invalidateQueries({ 
+          queryKey: ["faculty", variables.data.facultyId] 
+        });
+      }
     },
     onError: (error: any) => {
       console.error("Failed to update schedule:", error);
@@ -321,9 +337,13 @@ export function useDeleteSchedule() {
       console.log("Delete successful for ID:", id);
       // Invalidate to ensure fresh data from server
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+      
       // Also invalidate faculty queries to refresh their load units
       queryClient.invalidateQueries({ queryKey: ["faculty"] });
       queryClient.invalidateQueries({ queryKey: ["options", "faculty"] });
+      
+      // Note: For delete, we invalidate all faculty since we don't have the facultyId here
+      // The optimistic update in onMutate should handle immediate UI updates
     },
     onError: (error: any, deletedId) => {
       console.error("Failed to delete schedule:", error);
@@ -346,11 +366,19 @@ export function useToggleScheduleStatus() {
       }
       return data.data;
     },
-    onSuccess: (_, id) => {
+    onSuccess: (data, id) => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: [...QUERY_KEY, id] });
+      
       // Also invalidate faculty queries to refresh their load units
       queryClient.invalidateQueries({ queryKey: ["faculty"] });
+      
+      // Invalidate specific faculty if available in the response data
+      if (data.facultyId) {
+        queryClient.invalidateQueries({ 
+          queryKey: ["faculty", data.facultyId] 
+        });
+      }
     },
     onError: (error: any) => {
       console.error("Failed to toggle schedule status:", error);

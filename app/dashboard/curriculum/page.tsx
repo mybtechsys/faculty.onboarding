@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { CurriculumTable } from "./components/curriculum-table";
 import { AddCurriculumDialog } from "./components/add-curriculum-dialog";
 import { EditCurriculumDialog } from "./components/edit-curriculum-dialog";
+import { CurriculumDetailDialog } from "./components/curriculum-detail-dialog";
 import {
   useCurriculumPaginated,
   useCreateCurriculum,
@@ -20,7 +21,9 @@ import type { CurriculumData, CurriculumFormData } from "./data/schema";
 export default function CurriculumPage() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isDetailDialogOpen, setIsDetailDialogOpen] = useState(false);
   const [selectedCurriculum, setSelectedCurriculum] = useState<CurriculumData | null>(null);
+  const [detailCurriculum, setDetailCurriculum] = useState<CurriculumData | null>(null);
   
   // Simplified pagination state
   const [page, setPage] = useState(0);
@@ -129,6 +132,12 @@ export default function CurriculumPage() {
   // Get curricula from paginated data - simple extraction
   const curricula = paginatedData?.content || [];
 
+  // Handle view courses
+  const handleViewCourses = (curriculum: CurriculumData) => {
+    setDetailCurriculum(curriculum);
+    setIsDetailDialogOpen(true);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -164,6 +173,7 @@ export default function CurriculumPage() {
         onToggleStatus={handleToggleStatus}
         toggleStatusMutation={toggleStatusMutation}
         onDelete={handleDeleteCurriculum}
+        onViewCourses={handleViewCourses}
       />
 
       <AddCurriculumDialog
@@ -182,6 +192,12 @@ export default function CurriculumPage() {
           isLoading={updateCurriculumMutation.isPending}
         />
       )}
+
+      <CurriculumDetailDialog
+        open={isDetailDialogOpen}
+        onOpenChange={setIsDetailDialogOpen}
+        curriculum={detailCurriculum}
+      />
     </div>
   );
 }

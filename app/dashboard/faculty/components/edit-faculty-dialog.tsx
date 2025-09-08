@@ -7,8 +7,8 @@ import { useEffect } from "react";
 import { Loader2 } from "lucide-react";
 import type { FacultyData } from "../data/schema";
 import { useProgramDirectors } from "../hooks";
-import { useInstitutes } from "@/app/dashboard/institutes/hooks/use-institutes";
-import type { InstituteData } from "@/app/dashboard/institutes/data/schema";
+import { useInstituteOptions } from "@/app/dashboard/schedule/hooks/use-dropdown-options";
+import { useActiveDesignations } from "@/app/dashboard/designations/hooks/use-designations";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -49,32 +49,13 @@ const formSchema = z.object({
     "PERMANENT",
     "CASUAL",
   ]),
-  designation: z.enum([
-    "PRESIDENT",
-    "VICE_PRESIDENT",
-    "EXECUTIVE_ASSISTANT",
-    "ADMINISTRATIVE_ASSISTANT",
-    "DEAN",
-    "PROGRAM_DIRECTOR",
-    "SUBJECT_COORDINATOR",
-    "PRINCIPAL",
-    "ASSISTANT_PRINCIPAL",
-    "ACCOUNTANT",
-    "CASHIER",
-    "REGISTRAR",
-    "HEAD",
-    "STAFF",
-    "FACULTY",
-    "SYSTEM_ADMINISTRATOR",
-    "SYSTEM_ENCODER",
-  ]),
+  designation: z.string().min(1, "Designation is required"),
   degreeLevel: z.enum([
     "DOCTORATE_DEGREE",
     "MASTERS_DEGREE",
     "UNDERGRADUATE_DIPLOMA",
   ]),
   name: z.string().min(3, "Name must be at least 3 characters"),
-  citation: z.string().min(1, "Citation is required"),
   status: z.enum(["ACTIVE", "INACTIVE"]),
   reportsTo: z.string().optional(),
 });
@@ -127,9 +108,13 @@ export function EditFacultyDialog({
   onSave,
   isLoading = false,
 }: EditFacultyDialogProps) {
-  // Fetch institutes data
+  // Fetch institutes data (active only)
   const { data: institutes = [], isLoading: isLoadingInstitutes } =
-    useInstitutes();
+    useInstituteOptions();
+
+  // Fetch designations data
+  const { data: designations = [], isLoading: isLoadingDesignations } =
+    useActiveDesignations();
 
   // Fetch program directors for "Reports To" field
   const { data: programDirectors = [], isLoading: isLoadingProgramDirectors } =
@@ -146,27 +131,27 @@ export function EditFacultyDialog({
       designation: faculty.designation,
       degreeLevel: faculty.degreeLevel,
       name: faculty.name,
-      citation: faculty.citation,
       status: faculty.status,
       reportsTo: faculty.reportsTo,
     },
   });
 
-  // Update form values when faculty changes
+  // Update form values when faculty changes or dialog opens
   useEffect(() => {
-    form.reset({
-      id: faculty.id,
-      email: faculty.email,
-      institutePrimaryId: faculty.institutePrimary?.id || "",
-      type: faculty.type,
-      designation: faculty.designation,
-      degreeLevel: faculty.degreeLevel,
-      name: faculty.name,
-      citation: faculty.citation,
-      status: faculty.status,
-      reportsTo: faculty.reportsTo || "none",
-    });
-  }, [faculty, form]); // Added form dependency
+    if (open && faculty) {
+      form.reset({
+        id: faculty.id,
+        email: faculty.email,
+        institutePrimaryId: faculty.institutePrimary?.id || "",
+        type: faculty.type || "FULL_TIME",
+        designation: faculty.designation,
+        degreeLevel: faculty.degreeLevel,
+        name: faculty.name,
+        status: faculty.status,
+        reportsTo: faculty.reportsTo || "none",
+      });
+    }
+  }, [faculty, form, open]); // Reset when dialog opens
 
   // Handle form submission
   function onSubmit(values: FormValues) {
@@ -247,18 +232,29 @@ export function EditFacultyDialog({
                       </FormControl>
                       <SelectContent>
                         {isLoadingInstitutes ? (
-                          <SelectItem value="loading" disabled>
+                          <SelectItem
+                            key="loading-institutes"
+                            value="loading"
+                            disabled
+                          >
                             <Loader2 className="mr-2 h-4 w-4 animate-spin inline" />
                             Loading institutes...
                           </SelectItem>
                         ) : institutes.length > 0 ? (
-                          (institutes as InstituteData[]).map((institute) => (
-                            <SelectItem key={institute.id} value={institute.id}>
-                              {institute.shortName} - {institute.name}
+                          institutes.map((institute: any, index: number) => (
+                            <SelectItem
+                              key={institute.value || `institute-${index}`}
+                              value={institute.value}
+                            >
+                              {institute.shortName} - {institute.label}
                             </SelectItem>
                           ))
                         ) : (
-                          <SelectItem value="no-institutes" disabled>
+                          <SelectItem
+                            key="no-institutes"
+                            value="no-institutes"
+                            disabled
+                          >
                             No institutes available
                           </SelectItem>
                         )}
@@ -275,25 +271,25 @@ export function EditFacultyDialog({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Type</FormLabel>
-                    <FormControl>
-                      <Select
-                        onValueChange={field.onChange}
-                        value={field.value || ""}
-                      >
+                    <Select
+                      onValueChange={field.onChange}
+                      value={field.value || ""}
+                    >
+                      <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Select faculty type" />
                         </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="FULL_TIME">Full-time</SelectItem>
-                          <SelectItem value="PART_TIME">Part-time</SelectItem>
-                          <SelectItem value="GUEST_LECTURER">
-                            Guest Lecturer
-                          </SelectItem>
-                          <SelectItem value="PERMANENT">Permanent</SelectItem>
-                          <SelectItem value="CASUAL">Casual</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </FormControl>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="FULL_TIME">Full-time</SelectItem>
+                        <SelectItem value="PART_TIME">Part-time</SelectItem>
+                        <SelectItem value="GUEST_LECTURER">
+                          Guest Lecturer
+                        </SelectItem>
+                        <SelectItem value="PERMANENT">Permanent</SelectItem>
+                        <SelectItem value="CASUAL">Casual</SelectItem>
+                      </SelectContent>
+                    </Select>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -317,39 +313,43 @@ export function EditFacultyDialog({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="PRESIDENT">President</SelectItem>
-                        <SelectItem value="VICE_PRESIDENT">
-                          Vice President
-                        </SelectItem>
-                        <SelectItem value="EXECUTIVE_ASSISTANT">
-                          Executive Assistant
-                        </SelectItem>
-                        <SelectItem value="ADMINISTRATIVE_ASSISTANT">
-                          Administrative Assistant
-                        </SelectItem>
-                        <SelectItem value="DEAN">Dean</SelectItem>
-                        <SelectItem value="PROGRAM_DIRECTOR">
-                          Program Director
-                        </SelectItem>
-                        <SelectItem value="SUBJECT_COORDINATOR">
-                          Subject Coordinator
-                        </SelectItem>
-                        <SelectItem value="PRINCIPAL">Principal</SelectItem>
-                        <SelectItem value="ASSISTANT_PRINCIPAL">
-                          Assistant Principal
-                        </SelectItem>
-                        <SelectItem value="ACCOUNTANT">Accountant</SelectItem>
-                        <SelectItem value="CASHIER">Cashier</SelectItem>
-                        <SelectItem value="REGISTRAR">Registrar</SelectItem>
-                        <SelectItem value="HEAD">Head</SelectItem>
-                        <SelectItem value="STAFF">Staff</SelectItem>
-                        <SelectItem value="FACULTY">Faculty</SelectItem>
-                        <SelectItem value="SYSTEM_ADMINISTRATOR">
-                          System Administrator
-                        </SelectItem>
-                        <SelectItem value="SYSTEM_ENCODER">
-                          System Encoder
-                        </SelectItem>
+                        {isLoadingDesignations ? (
+                          <SelectItem
+                            key="loading-designations"
+                            value="loading"
+                            disabled
+                          >
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin inline" />
+                            Loading designations...
+                          </SelectItem>
+                        ) : designations && designations.length > 0 ? (
+                          designations
+                            .map((designation: any, index: number) => {
+                              // Skip items without label
+                              if (!designation?.label) return null;
+                              return (
+                                <SelectItem
+                                  key={
+                                    designation?.id
+                                      ? `${designation.id}-${index}`
+                                      : `designation-${index}`
+                                  }
+                                  value={designation.label}
+                                >
+                                  {designation.label}
+                                </SelectItem>
+                              );
+                            })
+                            .filter(Boolean)
+                        ) : (
+                          <SelectItem
+                            key="no-designations"
+                            value="no-designations"
+                            disabled
+                          >
+                            No designations available
+                          </SelectItem>
+                        )}
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -373,13 +373,22 @@ export function EditFacultyDialog({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="DOCTORATE_DEGREE">
+                        <SelectItem
+                          key="DOCTORATE_DEGREE"
+                          value="DOCTORATE_DEGREE"
+                        >
                           Doctorate Degree
                         </SelectItem>
-                        <SelectItem value="MASTERS_DEGREE">
+                        <SelectItem key="MASTERS_DEGREE" value="MASTERS_DEGREE">
                           Master's Degree
                         </SelectItem>
-                        <SelectItem value="UNDERGRADUATE_DIPLOMA">
+                        <SelectItem key="BACHELORS_DEGREE" value="BACHELORS_DEGREE">
+                          Bachelor's Degree
+                        </SelectItem>
+                        <SelectItem
+                          key="UNDERGRADUATE_DIPLOMA"
+                          value="UNDERGRADUATE_DIPLOMA"
+                        >
                           Undergraduate Diploma
                         </SelectItem>
                       </SelectContent>
@@ -389,20 +398,6 @@ export function EditFacultyDialog({
                 )}
               />
             </div>
-
-            <FormField
-              control={form.control}
-              name="citation"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Citation</FormLabel>
-                  <FormControl>
-                    <Input {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
 
             <FormField
               control={form.control}
@@ -416,22 +411,37 @@ export function EditFacultyDialog({
                         <SelectValue placeholder="Select reporting manager (optional)" />
                       </SelectTrigger>
                       <SelectContent className="max-h-[200px] overflow-y-auto">
-                        <SelectItem value="none">None</SelectItem>
+                        <SelectItem key="none" value="none">
+                          None
+                        </SelectItem>
                         {isLoadingProgramDirectors ? (
-                          <SelectItem value="loading" disabled>
+                          <SelectItem
+                            key="loading-directors"
+                            value="loading"
+                            disabled
+                          >
                             <Loader2 className="mr-2 h-4 w-4 animate-spin inline" />
                             Loading program directors...
                           </SelectItem>
                         ) : programDirectors.length > 0 ? (
-                          programDirectors.map((director: any) => (
-                            <SelectItem key={director.id} value={director.name}>
-                              {director.name} -{" "}
-                              {director.institutePrimary?.name ||
-                                "No Institute"}
-                            </SelectItem>
-                          ))
+                          programDirectors.map(
+                            (director: any, index: number) => (
+                              <SelectItem
+                                key={director.id || `director-${index}`}
+                                value={director.name}
+                              >
+                                {director.name} -{" "}
+                                {director.institutePrimary?.name ||
+                                  "No Institute"}
+                              </SelectItem>
+                            )
+                          )
                         ) : (
-                          <SelectItem value="no-directors" disabled>
+                          <SelectItem
+                            key="no-directors"
+                            value="no-directors"
+                            disabled
+                          >
                             No program directors available
                           </SelectItem>
                         )}
@@ -455,8 +465,12 @@ export function EditFacultyDialog({
                         <SelectValue placeholder="Select status" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="ACTIVE">Active</SelectItem>
-                        <SelectItem value="INACTIVE">Inactive</SelectItem>
+                        <SelectItem key="ACTIVE" value="ACTIVE">
+                          Active
+                        </SelectItem>
+                        <SelectItem key="INACTIVE" value="INACTIVE">
+                          Inactive
+                        </SelectItem>
                       </SelectContent>
                     </Select>
                   </FormControl>

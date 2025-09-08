@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { ColumnDef } from "@tanstack/react-table";
-import { Edit, MoreHorizontal, Trash2, Calendar } from "lucide-react";
+import { Edit, MoreHorizontal, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type { SubjectData } from "../data/schema";
+import type { CurriculumData } from "@/lib/types/api";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -28,6 +29,13 @@ import {
 import { ServerPaginatedDataTable } from "@/components/ui/data-table/server-paginated-data-table";
 import { exportToCSV } from "@/lib/utils/export";
 import { PaginatedResponse } from "@/lib/types/pagination";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface SubjectTableProps {
   data: PaginatedResponse<SubjectData> | undefined;
@@ -43,6 +51,9 @@ interface SubjectTableProps {
   onToggleStatus: (id: string) => void;
   toggleStatusMutation?: any;
   onDelete: (id: string) => void;
+  curriculums?: CurriculumData[];
+  selectedCurriculumId?: string | null;
+  onCurriculumChange?: (curriculumId: string | null) => void;
 }
 
 export function SubjectTable({
@@ -59,6 +70,9 @@ export function SubjectTable({
   onToggleStatus,
   toggleStatusMutation,
   onDelete,
+  curriculums = [],
+  selectedCurriculumId,
+  onCurriculumChange,
 }: SubjectTableProps) {
   const subjects = data?.content || [];
   const router = useRouter();
@@ -112,23 +126,6 @@ export function SubjectTable({
   };
 
   const columns: ColumnDef<SubjectData>[] = [
-    {
-      id: "schedule",
-      header: "Schedule",
-      cell: ({ row }) => {
-        const subject = row.original;
-        return (
-          <Button
-            variant="default"
-            size="sm"
-            onClick={() => router.push(`/dashboard/subjects/${subject.id}/schedule`)}
-          >
-            <Calendar className="h-4 w-4 mr-1" />
-            View
-          </Button>
-        );
-      },
-    },
     {
       accessorKey: "code",
       header: ({ column }) => (
@@ -285,14 +282,6 @@ export function SubjectTable({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem
-                onClick={() =>
-                  router.push(`/dashboard/subjects/${subject.id}/schedule`)
-                }
-              >
-                <Calendar className="mr-2 h-4 w-4" />
-                View Schedule
-              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onEdit(subject)}>
                 <Edit className="mr-2 h-4 w-4" />
                 Edit
@@ -354,6 +343,29 @@ export function SubjectTable({
 
   return (
     <>
+      {/* Curriculum Filter Dropdown */}
+      {curriculums.length > 0 && onCurriculumChange && (
+        <div className="mb-4 flex items-center gap-2">
+          <label className="text-sm font-medium">Filter by Curriculum:</label>
+          <Select
+            value={selectedCurriculumId || "all"}
+            onValueChange={(value) => onCurriculumChange(value === "all" ? null : value)}
+          >
+            <SelectTrigger className="w-[300px]">
+              <SelectValue placeholder="Select a curriculum" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Subjects</SelectItem>
+              {curriculums.map((curriculum) => (
+                <SelectItem key={curriculum.id} value={curriculum.id}>
+                  {curriculum.program?.name || "Unknown Program"} - {curriculum.effectivity}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
+      
       <ServerPaginatedDataTable
         columns={columns}
         data={data}

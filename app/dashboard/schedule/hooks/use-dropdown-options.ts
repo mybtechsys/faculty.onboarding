@@ -27,7 +27,7 @@ export interface RoomOption extends DropdownOption {
 
 export interface CourseOption extends DropdownOption {
   code?: string;
-  units?: number;
+  // Removed units - individual subject units should be used instead
 }
 
 export interface CurriculumOption extends DropdownOption {
@@ -185,7 +185,7 @@ export function useCourseOptions(curriculumId?: string, semester?: string) {
           value: course.id,
           label: `${course.code} - ${course.name}`,
           code: course.code,
-          units: course.units,
+          // Removed units - use individual subject units instead
         }));
       }
 

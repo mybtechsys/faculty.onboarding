@@ -17,8 +17,8 @@ export function useCurriculumList(options?: UseCurriculumListOptions) {
     queryKey: QUERY_KEY,
     enabled,
     queryFn: async () => {
-      // Add size parameter to get more results (following pattern from other hooks)
-      const response = await fetch(`${BASE_URL}?size=100&sortBy=effectivity&sortDirection=DESC`);
+      // Add size parameter to get more results and filter by ACTIVE status
+      const response = await fetch(`${BASE_URL}?size=100&status=ACTIVE&sortBy=effectivity&sortDirection=DESC`);
       if (!response.ok) throw new Error("Failed to fetch curriculum list");
       const data = await response.json();
 

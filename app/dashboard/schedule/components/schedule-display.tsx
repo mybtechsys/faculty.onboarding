@@ -14,7 +14,7 @@ import { ScheduleTableGrid } from "./schedule-table-grid";
 import { AddScheduleDialog } from "./add-schedule-dialog";
 import { EditScheduleDialog } from "./edit-schedule-dialog";
 import { QuickAddScheduleDialog } from "./quick-add-schedule-dialog";
-import { ViewScheduleDialog } from "./view-schedule-dialog";
+import { ScheduleDetailsDialog } from "./schedule-details-dialog";
 import { DuplicateScheduleDialog } from "./duplicate-schedule-dialog";
 import { DeleteScheduleDialog } from "./delete-schedule-dialog";
 import { ExportMenu } from "./export-menu";
@@ -81,6 +81,7 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
 
   const handleEdit = (schedule: ScheduleData) => {
     setSelectedSchedule(schedule);
+    setIsViewDialogOpen(false); // Close the view dialog first
     setIsEditDialogOpen(true);
   };
 
@@ -145,8 +146,10 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
       }
       
       setIsAddDialogOpen(false);
-    } catch (error) {
-      toast.error(error.message || "Failed to add schedule");
+    } catch (error: any) {
+      // Re-throw the error so the dialog can handle it and display the error message
+      // The dialog will keep itself open and show the error at the top
+      throw error;
     }
   };
 
@@ -174,6 +177,7 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
 
   const handleDuplicateSchedule = (schedule: ScheduleData) => {
     setSelectedSchedule(schedule);
+    setIsViewDialogOpen(false); // Close the view dialog first
     setIsDuplicateDialogOpen(true);
   };
 
@@ -331,7 +335,7 @@ export function ScheduleDisplay({ config, sectionId }: ScheduleDisplayProps) {
       )}
 
       {isViewDialogOpen && selectedSchedule && (
-        <ViewScheduleDialog
+        <ScheduleDetailsDialog
           open={isViewDialogOpen}
           onOpenChange={(open) => {
             setIsViewDialogOpen(open);

@@ -61,14 +61,14 @@ interface ScheduleViewData {
   };
 }
 
-interface ViewScheduleDialogProps {
+interface ScheduleDetailsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   data?: ScheduleViewData | null;
-  schedule?: ScheduleItem | null; // For backward compatibility
-  onEdit?: (schedule: ScheduleItem) => void;
-  onDelete?: (schedule: ScheduleItem) => void;
-  onDuplicate?: (schedule: ScheduleItem) => void;
+  schedule?: any | null; // Accept any schedule type for backward compatibility
+  onEdit?: (schedule: any) => void;
+  onDelete?: (schedule: any) => void;
+  onDuplicate?: (schedule: any) => void;
 }
 
 // Convert military time to 12-hour format with AM/PM
@@ -80,7 +80,7 @@ const formatTimeToSlot = (militaryTime: string): string => {
   return `${displayHours}:${minutes.toString().padStart(2, "0")} ${period}`;
 };
 
-export function ViewScheduleDialog({
+export function ScheduleDetailsDialog({
   open,
   onOpenChange,
   data,
@@ -88,7 +88,7 @@ export function ViewScheduleDialog({
   onEdit,
   onDelete,
   onDuplicate,
-}: ViewScheduleDialogProps) {
+}: ScheduleDetailsDialogProps) {
   // Handle backward compatibility - convert old schedule format to new data format
   const scheduleData =
     data ||
@@ -354,6 +354,7 @@ export function ViewScheduleDialog({
                 variant="destructive"
                 size="sm"
                 onClick={() => {
+                  // Pass the original schedule object for proper deletion
                   onDelete(schedule || displaySchedule);
                   // Don't close the dialog here - let the delete confirmation handle it
                 }}
@@ -370,10 +371,40 @@ export function ViewScheduleDialog({
                 variant="outline"
                 size="sm"
                 onClick={() => {
-                  // Prefer the original schedule object over displaySchedule
-                  // as it contains all the necessary fields for duplication
-                  onDuplicate(schedule || displaySchedule);
-                  onOpenChange(false);
+                  // Always pass the original schedule object as it contains all the 
+                  // necessary fields for duplication (IDs, full property names, etc.)
+                  // If no original schedule, we need to reconstruct the proper format
+                  if (schedule) {
+                    onDuplicate(schedule);
+                  } else if (displaySchedule) {
+                    // Reconstruct the schedule object with proper field names for duplication
+                    const reconstructedSchedule = {
+                      id: displaySchedule.id,
+                      day: displaySchedule.day,
+                      timeFrom: displaySchedule.startTime,
+                      timeTo: displaySchedule.endTime,
+                      timeSlotFrom: displaySchedule.timeSlot.split(' - ')[0],
+                      timeSlotTo: displaySchedule.timeSlot.split(' - ')[1],
+                      code: displaySchedule.courseCode,
+                      courseName: displaySchedule.courseName,
+                      courseId: displaySchedule.courseId || scheduleData.entityId,
+                      subjectId: displaySchedule.subjectId,
+                      subjectName: displaySchedule.subjectName,
+                      facultyName: displaySchedule.faculty,
+                      facultyId: scheduleData.entityType === 'FACULTY' ? scheduleData.entityId : undefined,
+                      roomName: displaySchedule.room,
+                      roomId: scheduleData.entityType === 'ROOM' ? scheduleData.entityId : undefined,
+                      sectionName: displaySchedule.section,
+                      sectionId: scheduleData.entityType === 'SECTION' ? scheduleData.entityId : undefined,
+                      modality: displaySchedule.deliveryMode === 'Face to Face' ? 'FACE_TO_FACE' :
+                                displaySchedule.deliveryMode === 'Online' ? 'ONLINE' :
+                                displaySchedule.deliveryMode === 'Hybrid' ? 'HYBRID' : 'FACE_TO_FACE',
+                      semester: scheduleData.semester,
+                      // Add any other required fields from the original schedule structure
+                    };
+                    onDuplicate(reconstructedSchedule);
+                  }
+                  // Don't close this dialog - let the parent handle closing when duplicate dialog opens
                 }}
                 className="gap-1.5"
               >
@@ -386,8 +417,9 @@ export function ViewScheduleDialog({
                 variant="outline"
                 size="sm"
                 onClick={() => {
+                  // Pass the original schedule object for proper editing
                   onEdit(schedule || displaySchedule);
-                  onOpenChange(false);
+                  // Don't close this dialog - let the parent handle closing when edit dialog opens
                 }}
                 className="gap-1.5"
               >

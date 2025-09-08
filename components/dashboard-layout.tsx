@@ -19,6 +19,8 @@ import {
   ChevronDown,
   DoorOpen,
   Key,
+  Tag,
+  Settings,
 } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/ui/logo";
@@ -212,6 +214,10 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
     { name: "Rooms", href: "/dashboard/rooms", icon: MapPin },
   ];
 
+  const systemSettings = [
+    { name: "Settings", href: "/dashboard/settings", icon: Settings },
+  ];
+
   return (
     <SidebarProvider defaultOpen={true}>
       <Sidebar collapsible="icon">
@@ -326,6 +332,29 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
             <SidebarGroupContent>
               <SidebarMenu>
                 {schedulingResources.map((item) => (
+                  <SidebarMenuItem key={item.name}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={pathname === item.href}
+                      tooltip={item.name}
+                    >
+                      <Link href={item.href}>
+                        <item.icon />
+                        <span>{item.name}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+
+          {/* System Settings */}
+          <SidebarGroup>
+            <SidebarGroupLabel>System</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {systemSettings.map((item) => (
                   <SidebarMenuItem key={item.name}>
                     <SidebarMenuButton
                       asChild

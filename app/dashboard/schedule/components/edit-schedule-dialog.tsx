@@ -134,7 +134,7 @@ const formSchema = z.object({
   timeSlotTo: z.string().min(1, "Time slot to is required"),
   modality: z.string().min(1, "Modality is required"),
   setType: z.string().min(1, "Set type is required"),
-  roomId: z.string().optional(),
+  roomId: z.string().min(1, "Room is required"),
   scheduleStatus: z.string().min(1, "Schedule status is required"),
   units: z.coerce.number().optional(),
   lec: z.coerce.number().optional(),
@@ -217,7 +217,13 @@ export function EditScheduleDialog({
   const { data: curriculums = [], isLoading: curriculumsLoading } = useCurriculumOptions();
   const { data: courses = [], isLoading: coursesLoading } = useCourseOptions(selectedCurriculumId, form.watch("semester"));
   const { data: faculty = [], isLoading: facultyLoading } = useFacultyOptions();
-  const { data: rooms = [], isLoading: roomsLoading } = useRoomOptions();
+  
+  // Get the institute ID from the selected curriculum
+  const selectedCurriculum = curriculums.find(c => c.value === selectedCurriculumId);
+  const instituteId = selectedCurriculum?.instituteId;
+  
+  // Filter rooms by institute ID
+  const { data: rooms = [], isLoading: roomsLoading } = useRoomOptions(instituteId);
   const { data: sections = [], isLoading: sectionsLoading } = useSectionOptions(
     form.watch("academicYear"),
     form.watch("semester"),

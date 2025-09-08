@@ -6,10 +6,9 @@ import { z } from "zod";
 import { useEffect } from "react";
 import { Loader2, Info } from "lucide-react";
 import type { CourseData } from "../data/schema";
-import { COURSE_TYPES } from "../data/schema";
 import { YearLevelLabels, SemesterLabels } from "@/lib/constants/enums";
 import { useCurriculumList } from "@/app/dashboard/sections/hooks/use-curriculum-list";
-import { useSubjects } from "@/app/dashboard/subjects/hooks/use-subjects";
+import { useSubjectsByCurriculum } from "@/app/dashboard/subjects/hooks/use-subjects";
 import { Autocomplete } from "@/components/ui/autocomplete";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
@@ -45,10 +44,10 @@ import {
 const formSchema = z.object({
   id: z.string(),
   code: z.string().min(1, "Course code is required").max(50, "Code must not exceed 50 characters"),
+  name: z.string().min(1, "Course name is required").max(200, "Name must not exceed 200 characters"),
   curriculumId: z.string().min(1, "Curriculum is required"),
   // New multiple subjects support
   subjectIds: z.array(z.string()).min(1, "At least one subject is required"),
-  type: z.string().min(1, "Course type is required"),
   yearLevel: z.string().optional(),
   semester: z.string().optional(),
   status: z.enum(["ACTIVE", "INACTIVE"]),
@@ -79,17 +78,16 @@ export function EditCourseDialog({
 
   // Only fetch data when dialog is open
   const { data: curriculumList = [], isLoading: isLoadingCurriculum } = useCurriculumList({ enabled: open });
-  const { data: subjects = [], isLoading: isLoadingSubjects } = useSubjects({ enabled: open });
-
+  
   // Initialize the form
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       id: course.id,
       code: course.code || "",
-      curriculumId: course.curriculumId || "",
+      name: course.name || "",
+      curriculumId: course.curriculumId || course.curriculum?.id || "",
       subjectIds: course.subjectIds || (course.subjectId ? [course.subjectId] : []),
-      type: course.type || "",
       yearLevel: course.yearLevel || "",
       semester: course.semester || "",
       status: (course.status || "ACTIVE") as "ACTIVE" | "INACTIVE",
@@ -116,9 +114,10 @@ export function EditCourseDialog({
     
     form.reset({
       id: course.id,
-      curriculumId: course.curriculumId || "",
+      code: course.code || "",
+      name: course.name || "",
+      curriculumId: course.curriculumId || course.curriculum?.id || "",
       subjectIds: subjectIds,
-      type: course.type || "",
       yearLevel: course.yearLevel || "",
       semester: course.semester || "",
       status: (course.status || "ACTIVE") as "ACTIVE" | "INACTIVE",
@@ -129,11 +128,24 @@ export function EditCourseDialog({
     });
   }, [form, course]);
 
-  // Watch for subject changes and calculate totals
+  // Watch for curriculum and subject changes
+  const selectedCurriculumId = form.watch("curriculumId");
   const selectedSubjectIds = form.watch("subjectIds");
   
+  // Fetch subjects based on selected curriculum
+  const { data: subjects, isLoading: isLoadingSubjects } = useSubjectsByCurriculum(selectedCurriculumId, { enabled: open });
+  
+  // Clear subject selection when curriculum changes (but not on initial load)
   useEffect(() => {
-    if (selectedSubjectIds && selectedSubjectIds.length > 0) {
+    const originalCurriculumId = course.curriculumId || course.curriculum?.id;
+    if (open && selectedCurriculumId && selectedCurriculumId !== originalCurriculumId && selectedSubjectIds.length > 0) {
+      // Clear subjects when curriculum changes from the original
+      form.setValue("subjectIds", []);
+    }
+  }, [selectedCurriculumId, open, course.curriculumId, course.curriculum?.id, form, selectedSubjectIds.length]);
+  
+  useEffect(() => {
+    if (selectedSubjectIds && selectedSubjectIds.length > 0 && subjects) {
       const selectedSubjects = subjects.filter(s => selectedSubjectIds.includes(s.id));
       
       // Calculate totals from all selected subjects
@@ -186,9 +198,25 @@ export function EditCourseDialog({
                       maxLength={50}
                     />
                   </FormControl>
-                  <FormDescription>
-                    Unique identifier for this course
-                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {/* Course Name */}
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Course Name</FormLabel>
+                  <FormControl>
+                    <Input
+                      {...field}
+                      placeholder="e.g., Introduction to Computer Science"
+                      maxLength={200}
+                    />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
@@ -247,11 +275,15 @@ export function EditCourseDialog({
                     </FormDescription>
                     <FormControl>
                       <div className="space-y-2">
-                        {isLoadingSubjects ? (
+                        {!selectedCurriculumId ? (
+                          <div className="text-sm text-muted-foreground">Please select a curriculum first</div>
+                        ) : isLoadingSubjects ? (
                           <div className="text-sm text-muted-foreground">Loading subjects...</div>
+                        ) : !subjects || subjects.length === 0 ? (
+                          <div className="text-sm text-muted-foreground">No subjects found for this curriculum</div>
                         ) : (
                           <div className="max-h-48 overflow-y-auto border rounded-md p-3 space-y-2">
-                            {subjects?.map((subject) => {
+                            {subjects.map((subject) => {
                               const isChecked = field.value?.includes(subject.id) || false;
                               return (
                                 <div key={subject.id} className="flex items-start space-x-2">
@@ -285,10 +317,10 @@ export function EditCourseDialog({
                         )}
                         
                         {/* Display selected subjects */}
-                        {field.value && field.value.length > 0 && (
+                        {field.value && field.value.length > 0 && subjects && (
                           <div className="flex flex-wrap gap-2 mt-2">
                             {field.value.map((subjectId) => {
-                              const subject = subjects?.find(s => s.id === subjectId);
+                              const subject = subjects.find(s => s.id === subjectId);
                               return subject ? (
                                 <Badge key={subjectId} variant="secondary" className="text-xs">
                                   {subject.code}
@@ -390,33 +422,6 @@ export function EditCourseDialog({
                 </div>
               )}
               <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="type"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Course Type</FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        defaultValue={field.value}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select course type" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {COURSE_TYPES.map((type) => (
-                            <SelectItem key={type} value={type}>
-                              {type}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
                 <FormField
                   control={form.control}
                   name="status"

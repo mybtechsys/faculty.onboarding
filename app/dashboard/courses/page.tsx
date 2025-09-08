@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo, useCallback } from "react";
+import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 
@@ -16,9 +17,13 @@ import {
   useDeleteCourse,
   useToggleCourseStatus,
 } from "./hooks/use-courses";
+import { useCurriculumList } from "@/app/dashboard/sections/hooks/use-curriculum-list";
 import type { CourseData } from "./data/schema";
 
 export default function CoursesPage() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState<CourseData | null>(null);
@@ -29,6 +34,33 @@ export default function CoursesPage() {
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [sortBy, setSortBy] = useState<string>("createdAt");
   const [sortDirection, setSortDirection] = useState<"ASC" | "DESC">("DESC");
+  const [selectedCurriculumId, setSelectedCurriculumId] = useState<string | null>(
+    searchParams.get('curriculum') || null
+  );
+
+  // Fetch curriculum list for dropdown
+  const { data: curriculums = [] } = useCurriculumList();
+  
+  // Function to update URL with curriculum parameter
+  const updateURL = useCallback((curriculumId: string | null) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (curriculumId) {
+      params.set('curriculum', curriculumId);
+    } else {
+      params.delete('curriculum');
+    }
+    const queryString = params.toString();
+    const url = queryString ? `${pathname}?${queryString}` : pathname;
+    router.replace(url, { scroll: false });
+  }, [pathname, router, searchParams]);
+
+  // Listen for URL parameter changes
+  useEffect(() => {
+    const curriculumFromUrl = searchParams.get('curriculum');
+    if (curriculumFromUrl !== selectedCurriculumId) {
+      setSelectedCurriculumId(curriculumFromUrl);
+    }
+  }, [searchParams, selectedCurriculumId]);
 
   // Memoize the query parameters to prevent infinite loops
   const queryParams = useMemo(
@@ -37,12 +69,13 @@ export default function CoursesPage() {
       size: pageSize,
       sortBy,
       sortDirection,
+      curriculumId: selectedCurriculumId,
       filters: {
         ...filters,
         ...(searchQuery && { search: searchQuery }),
       },
     }),
-    [page, pageSize, sortBy, sortDirection, filters, searchQuery]
+    [page, pageSize, sortBy, sortDirection, filters, searchQuery, selectedCurriculumId]
   );
 
   // React Query hooks
@@ -165,6 +198,13 @@ export default function CoursesPage() {
     setPage(0); // Reset to first page when sorting
   }, []);
 
+  // Function to handle curriculum change
+  const handleCurriculumChange = useCallback((curriculumId: string | null) => {
+    setSelectedCurriculumId(curriculumId);
+    setPage(0); // Reset to first page when curriculum changes
+    updateURL(curriculumId);
+  }, [updateURL]);
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -200,6 +240,9 @@ export default function CoursesPage() {
           setSelectedCourse(course);
           setIsSummaryDialogOpen(true);
         }}
+        curriculums={curriculums}
+        selectedCurriculumId={selectedCurriculumId}
+        onCurriculumChange={handleCurriculumChange}
       />
 
       <AddCourseDialog

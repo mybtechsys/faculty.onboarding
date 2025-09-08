@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { ColumnDef } from "@tanstack/react-table";
-import { Edit, MoreHorizontal, Trash2 } from "lucide-react";
+import { Edit, MoreHorizontal, Trash2, BookOpen } from "lucide-react";
 import type { CurriculumData } from "../data/schema";
 import { useCurriculumList } from "../../sections/hooks/use-curriculum-list";
 
@@ -43,6 +43,7 @@ interface CurriculumTableProps {
   onToggleStatus: (id: string) => void;
   toggleStatusMutation?: any;
   onDelete: (id: string) => void;
+  onViewCourses?: (curriculum: CurriculumData) => void;
 }
 
 export function CurriculumTable({
@@ -59,6 +60,7 @@ export function CurriculumTable({
   onToggleStatus,
   toggleStatusMutation,
   onDelete,
+  onViewCourses,
 }: CurriculumTableProps) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [curriculumToDelete, setCurriculumToDelete] = useState<CurriculumData | null>(null);
@@ -168,6 +170,12 @@ export function CurriculumTable({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                {onViewCourses && (
+                  <DropdownMenuItem onClick={() => onViewCourses(curriculum)}>
+                    <BookOpen className="mr-2 h-4 w-4" />
+                    View Courses
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onClick={() => onEdit(curriculum)}>
                   <Edit className="mr-2 h-4 w-4" />
                   Edit
@@ -185,7 +193,7 @@ export function CurriculumTable({
         },
       },
     ],
-    [onToggleStatus, onEdit, toggleStatusMutation]
+    [onToggleStatus, onEdit, toggleStatusMutation, onViewCourses]
   );
 
   const statusOptions = [

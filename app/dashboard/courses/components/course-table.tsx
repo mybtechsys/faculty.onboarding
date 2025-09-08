@@ -41,6 +41,14 @@ import {
 import { ServerPaginatedDataTable } from "@/components/ui/data-table/server-paginated-data-table";
 import { exportToCSV } from "@/lib/utils/export";
 import { PaginatedResponse } from "@/lib/types/pagination";
+import type { CurriculumData } from "@/lib/types/api";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface CourseTableProps {
   data: PaginatedResponse<CourseData> | undefined;
@@ -57,6 +65,9 @@ interface CourseTableProps {
   toggleStatusMutation?: any;
   onDelete: (id: string) => void;
   onViewSummary: (course: CourseData) => void;
+  curriculums?: CurriculumData[];
+  selectedCurriculumId?: string | null;
+  onCurriculumChange?: (curriculumId: string | null) => void;
 }
 
 export function CourseTable({
@@ -74,6 +85,9 @@ export function CourseTable({
   toggleStatusMutation,
   onDelete,
   onViewSummary,
+  curriculums = [],
+  selectedCurriculumId,
+  onCurriculumChange,
 }: CourseTableProps) {
   const courses = data?.content || [];
   const router = useRouter();
@@ -102,7 +116,6 @@ export function CourseTable({
       lab: course.totalLab ?? course.lab ?? 0,
       prep: course.totalPrep ?? course.prep ?? 0,
       units: course.totalUnits ?? course.units ?? 0,
-      type: course.type,
       yearLevel: course.yearLevel,
       semester: course.semester,
       status: course.status,
@@ -125,7 +138,6 @@ export function CourseTable({
         { key: "lab", label: "Lab" },
         { key: "prep", label: "Prep" },
         { key: "units", label: "Units" },
-        { key: "type", label: "Type" },
         { key: "yearLevel", label: "Year Level" },
         { key: "semester", label: "Semester" },
         { key: "status", label: "Status" },
@@ -189,16 +201,6 @@ export function CourseTable({
             )}
           </div>
         );
-      },
-    },
-    {
-      accessorKey: "type",
-      header: ({ column }) => (
-        <SortableHeader column={column}>Type</SortableHeader>
-      ),
-      cell: ({ row }) => {
-        const type = row.original.type;
-        return type || "-";
       },
     },
     {
@@ -474,6 +476,29 @@ export function CourseTable({
 
   return (
     <>
+      {/* Curriculum Filter Dropdown */}
+      {curriculums.length > 0 && onCurriculumChange && (
+        <div className="mb-4 flex items-center gap-2">
+          <label className="text-sm font-medium">Filter by Curriculum:</label>
+          <Select
+            value={selectedCurriculumId || "all"}
+            onValueChange={(value) => onCurriculumChange(value === "all" ? null : value)}
+          >
+            <SelectTrigger className="w-[300px]">
+              <SelectValue placeholder="Select a curriculum" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Courses</SelectItem>
+              {curriculums.map((curriculum) => (
+                <SelectItem key={curriculum.id} value={curriculum.id}>
+                  {curriculum.program?.name || "Unknown Program"} - {curriculum.effectivity}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
+      
       <ServerPaginatedDataTable
         columns={columns}
         data={data}

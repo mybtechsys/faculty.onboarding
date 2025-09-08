@@ -12,6 +12,8 @@ import {
 } from "@/components/ui/dialog";
 import { SubjectForm } from "./subject-form";
 import type { CreateSubjectRequest } from "../data/schema";
+import type { CurriculumData } from "@/lib/types/api";
+import { useCurriculumList } from "@/app/dashboard/sections/hooks/use-curriculum-list";
 
 interface AddSubjectDialogProps {
   open: boolean;
@@ -26,6 +28,7 @@ export function AddSubjectDialog({
   onAdd,
   isLoading = false,
 }: AddSubjectDialogProps) {
+  const { data: curriculums = [] } = useCurriculumList();
   
   function handleSubmit(data: CreateSubjectRequest) {
     onAdd(data);
@@ -41,7 +44,7 @@ export function AddSubjectDialog({
           </DialogDescription>
         </DialogHeader>
         
-        <SubjectForm onSubmit={handleSubmit} />
+        <SubjectForm onSubmit={handleSubmit} curriculums={curriculums} />
         
         <DialogFooter>
           <Button

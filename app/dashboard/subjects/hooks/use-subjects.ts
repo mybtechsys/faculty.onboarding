@@ -180,6 +180,46 @@ export function useToggleSubjectStatus() {
   });
 }
 
+// Get subjects by curriculum
+export function useSubjectsByCurriculum(curriculumId?: string | null, options?: UseSubjectsOptions) {
+  const { enabled = true } = options || {};
+  
+  return useQuery<SubjectData[]>({
+    queryKey: [...QUERY_KEY, "by-curriculum", curriculumId],
+    queryFn: async () => {
+      if (!curriculumId) return [];
+      
+      const { data } = await api.get(`${BASE_URL}/by-curriculum/${curriculumId}`);
+      
+      // Handle various response formats
+      let subjectArray: any[] = [];
+      
+      // Handle wrapped response with data.content property (Spring Boot Page)
+      if (data && data.data && Array.isArray(data.data.content)) {
+        subjectArray = data.data.content;
+      }
+      // Handle direct array response
+      else if (Array.isArray(data)) {
+        subjectArray = data;
+      }
+      // Handle wrapped response with data property
+      else if (data && Array.isArray(data.data)) {
+        subjectArray = data.data;
+      }
+      // Handle wrapped response with content property (Spring Boot Page)
+      else if (data && Array.isArray(data.content)) {
+        subjectArray = data.content;
+      }
+      
+      return subjectArray;
+    },
+    enabled: enabled && !!curriculumId,
+    staleTime: 1000 * 60 * 5,
+    retry: 1,
+    refetchOnWindowFocus: false,
+  });
+}
+
 // Get paginated subjects with filters
 export function useSubjectsPaginated(params?: PaginationParams & {
   status?: string[];
@@ -188,8 +228,29 @@ export function useSubjectsPaginated(params?: PaginationParams & {
   lab?: string[];
   prep?: string[];
   search?: string;
+  curriculumId?: string | null;
 }) {
-  // Build query parameters
+  // If curriculum is selected, use different endpoint
+  if (params?.curriculumId) {
+    return useQuery({
+      queryKey: [...QUERY_KEY, "by-curriculum", params.curriculumId],
+      queryFn: async () => {
+        const { data } = await api.get(`${BASE_URL}/by-curriculum/${params.curriculumId}`);
+        // Transform to paginated format for consistency
+        const subjects = data?.data || data || [];
+        return {
+          content: subjects,
+          totalElements: subjects.length,
+          totalPages: 1,
+          number: 0,
+          size: subjects.length,
+        };
+      },
+      staleTime: 1000 * 60 * 5,
+    });
+  }
+
+  // Build query parameters for regular pagination
   const queryParams = new URLSearchParams();
   if (params) {
     if (params.page !== undefined) queryParams.append('page', params.page.toString());

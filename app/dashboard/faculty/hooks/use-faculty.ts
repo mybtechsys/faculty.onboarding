@@ -115,35 +115,13 @@ export function useFacultiesPaginated(params?: PaginationParams) {
     transformData: (faculty: any) => ({
       ...faculty,
       status: faculty.status?.toUpperCase() || "INACTIVE",
-      type: mapBackendTypeToFrontend(faculty.type),
+      // Keep the original backend type value (e.g., "FULL_TIME")
+      type: faculty.type,
       enroll: faculty.enroll === "Y" ? "Yes" : "No",
     }),
   });
 }
 
-// Helper function to map backend type to frontend type
-function mapBackendTypeToFrontend(backendType: string): string {
-  const typeMap: Record<string, string> = {
-    FULL_TIME: "Full-time",
-    PART_TIME: "Part-time",
-    GUEST_LECTURER: "Guest Lecturer",
-    PERMANENT: "Permanent",
-    CASUAL: "Casual",
-  };
-  return typeMap[backendType] || backendType;
-}
-
-// Helper function to map frontend type to backend type
-function mapFrontendTypeToBackend(frontendType: string): string {
-  const typeMap: Record<string, string> = {
-    FULL_TIME: "Full-time",
-    PART_TIME: "Part-time",
-    GUEST_LECTURER: "Guest Lecturer",
-    PERMANENT: "Permanent",
-    CASUAL: "Casual",
-  };
-  return typeMap[frontendType] || frontendType;
-}
 
 // Get program directors
 export function useProgramDirectors() {

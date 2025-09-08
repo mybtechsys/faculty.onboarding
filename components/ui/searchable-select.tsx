@@ -24,6 +24,7 @@ export interface SearchableSelectOption {
   label: string;
   description?: string;
   badge?: string;
+  disabled?: boolean;
 }
 
 interface SearchableSelectProps {
@@ -35,6 +36,7 @@ interface SearchableSelectProps {
   emptyText?: string;
   disabled?: boolean;
   className?: string;
+  onOpen?: () => void;
 }
 
 export function SearchableSelect({
@@ -46,9 +48,17 @@ export function SearchableSelect({
   emptyText = "No results found.",
   disabled = false,
   className,
+  onOpen,
 }: SearchableSelectProps) {
   const [open, setOpen] = React.useState(false);
   const [searchValue, setSearchValue] = React.useState("");
+  
+  // Call onOpen when dropdown is opened
+  React.useEffect(() => {
+    if (open && onOpen) {
+      onOpen();
+    }
+  }, [open, onOpen]);
 
   const selectedOption = options.find((option) => option.value === value);
 
@@ -99,15 +109,21 @@ export function SearchableSelect({
               <CommandItem
                 key={option.value}
                 value={option.value}
+                disabled={option.disabled}
                 onSelect={() => {
-                  onValueChange?.(option.value);
-                  setOpen(false);
-                  setSearchValue("");
+                  if (!option.disabled) {
+                    onValueChange?.(option.value);
+                    setOpen(false);
+                    setSearchValue("");
+                  }
                 }}
-                className="flex items-center justify-between"
+                className={cn(
+                  "flex items-center justify-between",
+                  option.disabled && "opacity-50 cursor-not-allowed"
+                )}
               >
                 <div className="flex flex-col">
-                  <span className="font-medium">{option.label}</span>
+                  <span className={cn("font-medium", option.disabled && "line-through")}>{option.label}</span>
                   {option.description && (
                     <span className="text-xs text-muted-foreground">
                       {option.description}

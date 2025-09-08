@@ -15,7 +15,6 @@ export interface Faculty extends BaseEntity {
   // Basic Information
   name: string;
   email: string;
-  citation?: string;
   
   // Professional Details
   type: "FULL_TIME" | "PART_TIME" | "GUEST_LECTURER" | "PERMANENT" | "CASUAL";
@@ -75,6 +74,7 @@ export interface Institute extends BaseEntity {
   code?: string; // Keep for backward compatibility
   address?: string;
   description?: string;
+  logoUrl?: string;
 }
 
 
@@ -116,6 +116,7 @@ export interface Program extends BaseEntity {
 
 // Subject Types
 export interface Subject extends BaseEntity {
+  curriculumId: string;
   name: string;
   code: string;
   description: string;
@@ -125,6 +126,7 @@ export interface Subject extends BaseEntity {
   prep: number;
   credits?: number; // Keep for backward compatibility
   status: "ACTIVE" | "INACTIVE";
+  curriculum?: Curriculum;
 }
 
 

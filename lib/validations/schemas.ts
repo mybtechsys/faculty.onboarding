@@ -73,6 +73,7 @@ export const programSchema = z.object({
 
 // Subject Schema
 export const subjectSchema = z.object({
+  curriculumId: z.string().min(1, "Curriculum is required"),
   name: z.string().min(2, "Name must be at least 2 characters"),
   code: z.string().min(2, "Code must be at least 2 characters"),
   description: z.string(),

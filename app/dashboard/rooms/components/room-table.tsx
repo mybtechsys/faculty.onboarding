@@ -11,6 +11,7 @@ import {
   Calendar,
 } from "lucide-react";
 import type { RoomData } from "../data/schema";
+import { useInstitutes } from "../../institutes/hooks/use-institutes";
 
 import { Button } from "@/components/ui/button";
 import { SortableHeader } from "@/components/ui/data-table/sortable-header";
@@ -75,6 +76,9 @@ export function RoomTable({
   const router = useRouter();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [roomToDelete, setRoomToDelete] = useState<RoomData | null>(null);
+  
+  // Fetch institutes for filter
+  const { data: institutes = [] } = useInstitutes(true); // Only active institutes
 
   const handleDeleteClick = (room: RoomData) => {
     setRoomToDelete(room);
@@ -137,6 +141,24 @@ export function RoomTable({
   };
 
   const columns: ColumnDef<RoomData>[] = [
+    // Hidden column for institute filtering
+    {
+      id: "instituteId",
+      accessorFn: (row: any) => {
+        // Return the primary institute ID if available, otherwise secondary
+        return row.institutePrimaryId || row.instituteSecondaryId || "";
+      },
+      enableHiding: true,
+      meta: {
+        isFilterOnly: true, // This column is only for filtering
+      },
+      filterFn: (row: any, id: string, value: string[]) => {
+        const primaryId = row.original.institutePrimaryId;
+        const secondaryId = row.original.instituteSecondaryId;
+        // Check if any of the selected filter values match either primary or secondary institute
+        return value.some((v: string) => v === primaryId || v === secondaryId);
+      },
+    },
     {
       id: "schedule",
       header: "Schedule",
@@ -349,6 +371,12 @@ export function RoomTable({
     { label: "Yes", value: "true" },
     { label: "No", value: "false" },
   ];
+  
+  // Map institutes to filter options
+  const instituteOptions = institutes.map((institute: any) => ({
+    label: institute.shortName || institute.name,
+    value: institute.id,
+  }));
 
   return (
     <>
@@ -384,6 +412,12 @@ export function RoomTable({
             title: "Laboratory",
             options: laboratoryOptions,
             selectedValues: filters.isLaboratory || [],
+          },
+          {
+            id: "instituteId",
+            title: "Institute",
+            options: instituteOptions,
+            selectedValues: filters.instituteId || [],
           },
         ]}
         filters={filters}

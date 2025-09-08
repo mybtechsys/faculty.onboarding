@@ -56,6 +56,7 @@ function transformScheduleBody(body: any) {
     ...(body.facultyId && { facultyId: body.facultyId }),
     ...(body.sectionId && { sectionId: body.sectionId }),
     ...(body.roomId && { roomId: body.roomId }),
+    ...(body.subjectId && { subjectId: body.subjectId }),
     
     // Display name fields
     facultyName: body.facultyName || "",

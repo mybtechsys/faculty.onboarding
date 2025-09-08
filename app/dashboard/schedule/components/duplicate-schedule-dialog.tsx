@@ -234,6 +234,7 @@ export function DuplicateScheduleDialog({
         academicYear: schedule.academicYear || "",
         semester: fixSemesterValue(schedule.semester),
         courseId: schedule.courseId || "",
+        subjectId: schedule.subjectId || undefined, // Include subjectId for proper units calculation
         facultyId: schedule.facultyId || undefined,
         sectionId: schedule.sectionId || undefined,
         roomId: schedule.roomId || undefined,
@@ -241,6 +242,7 @@ export function DuplicateScheduleDialog({
         setType: schedule.setType || "NA",
         scheduleStatus: "CREATED", // Always use CREATED for new duplicates
         assignedTo: schedule.assignedTo || "FACULTY",
+        // Units should come from subject if subjectId is present, otherwise from original schedule
         units: schedule.units || 0,
         lec: schedule.lec || 0,
         lab: schedule.lab || 0,

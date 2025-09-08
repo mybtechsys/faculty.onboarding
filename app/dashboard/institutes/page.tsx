@@ -95,6 +95,7 @@ export default function InstitutesPage() {
     name: string;
     shortName: string;
     location: string;
+    logoUrl?: string;
     status: "ACTIVE" | "INACTIVE";
   }) => {
     try {

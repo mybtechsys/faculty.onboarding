@@ -46,6 +46,7 @@ export function middleware(request: NextRequest) {
       '/api/profile',
       '/api/schedules',
       '/api/reports',  // Added reports endpoint
+      '/api/designations',  // Added designations endpoint
     ];
     
     const isValidApiPath = validApiPaths.some(path => pathname.startsWith(path));

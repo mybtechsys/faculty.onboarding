@@ -3,8 +3,8 @@ import { withAPIHandler } from "@/lib/utils/withAPIHandler";
 import { backendApi } from "../../utils/backend-client";
 
 export const GET = withAPIHandler(async (req: NextRequest) => {
-  // Fetch all institutes without pagination for dropdown options
-  const { data } = await backendApi.get(req, "/api/v1/institutes?size=1000");
+  // Fetch only ACTIVE institutes without pagination for dropdown options
+  const { data } = await backendApi.get(req, "/api/v1/institutes?size=1000&status=ACTIVE");
   
   // Transform the response to dropdown format
   let options = [];

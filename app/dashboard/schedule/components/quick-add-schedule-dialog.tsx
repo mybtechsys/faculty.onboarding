@@ -68,7 +68,7 @@ const formSchema = z.object({
   timeSlotTo: z.string().min(1, "Time slot to is required"),
   modality: z.string().min(1, "Modality is required"),
   setType: z.string().min(1, "Set type is required"),
-  roomId: z.string().optional(),
+  roomId: z.string().min(1, "Room is required"),
   scheduleStatus: z.string().min(1, "Status is required"),
 }).refine((data) => {
   if (data.timeSlotFrom && data.timeSlotTo) {
@@ -244,14 +244,28 @@ export function QuickAddScheduleDialog({
         onOpenChange(false);
       }, 1500);
       
-    } catch (error) {
-      const errorMessage = error.message || "Failed to create schedule";
+    } catch (error: any) {
+      console.error("Failed to add schedule:", error);
+      
+      // Extract error message from different possible error structures
+      let errorMessage = "Failed to create schedule";
+      
+      // Check for API response error messages
+      if (error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      } else if (error.response?.data?.data?.message) {
+        errorMessage = error.response.data.data.message;
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
       
       setSubmitStatus({ 
         type: 'error', 
         message: errorMessage 
       });
-      toast.error(errorMessage);
+      
+      // Don't show toast here - the error alert at the top is enough
+      // Don't close the dialog on error - keep it open so user can fix the issue
     } finally {
       setIsSubmitting(false);
     }

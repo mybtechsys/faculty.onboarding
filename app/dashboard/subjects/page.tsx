@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
 import { toast } from 'sonner';
@@ -11,9 +11,13 @@ import { EditSubjectDialog } from './components/edit-subject-dialog';
 import { useCreateSubject, useUpdateSubject, useDeleteSubject, useToggleSubjectStatus, useSubjectsPaginated } from './hooks/use-subjects';
 import type { SubjectData, CreateSubjectRequest, UpdateSubjectRequest } from './data/schema';
 import { useDebounce } from '@/hooks/use-debounce';
+import { useCurriculumList } from '@/app/dashboard/sections/hooks/use-curriculum-list';
 
 export default function SubjectsPage() {
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedSubject, setSelectedSubject] = useState<SubjectData | null>(null);
@@ -26,8 +30,33 @@ export default function SubjectsPage() {
   const [size, setSize] = useState(10);
   const [sortBy, setSortBy] = useState('createdAt');
   const [sortDirection, setSortDirection] = useState<'ASC' | 'DESC'>('DESC');
+  const [selectedCurriculumId, setSelectedCurriculumId] = useState<string | null>(
+    searchParams.get('curriculum') || null
+  );
   
-  // No need to update filters for courseId since we'll handle it differently
+  // Fetch curriculum list for dropdown
+  const { data: curriculums = [] } = useCurriculumList();
+  
+  // Function to update URL with curriculum parameter
+  const updateURL = useCallback((curriculumId: string | null) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (curriculumId) {
+      params.set('curriculum', curriculumId);
+    } else {
+      params.delete('curriculum');
+    }
+    const queryString = params.toString();
+    const url = queryString ? `${pathname}?${queryString}` : pathname;
+    router.replace(url, { scroll: false });
+  }, [pathname, router, searchParams]);
+
+  // Listen for URL parameter changes
+  useEffect(() => {
+    const curriculumFromUrl = searchParams.get('curriculum');
+    if (curriculumFromUrl !== selectedCurriculumId) {
+      setSelectedCurriculumId(curriculumFromUrl);
+    }
+  }, [searchParams, selectedCurriculumId]);
 
   // Reset page when search changes
   useEffect(() => {
@@ -50,6 +79,7 @@ export default function SubjectsPage() {
     lab: filters.lab,
     prep: filters.prep,
     search: debouncedSearchQuery,
+    curriculumId: selectedCurriculumId,
   });
 
   // Use server-side filtered data directly
@@ -136,6 +166,12 @@ export default function SubjectsPage() {
     setPage(0); // Reset to first page when sort changes
   }, []);
 
+  const handleCurriculumChange = useCallback((curriculumId: string | null) => {
+    setSelectedCurriculumId(curriculumId);
+    setPage(0); // Reset to first page when curriculum changes
+    updateURL(curriculumId);
+  }, [updateURL]);
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -167,6 +203,9 @@ export default function SubjectsPage() {
         onToggleStatus={handleToggleStatus}
         toggleStatusMutation={toggleStatusMutation}
         onDelete={handleDelete}
+        curriculums={curriculums}
+        selectedCurriculumId={selectedCurriculumId}
+        onCurriculumChange={handleCurriculumChange}
       />
 
       <AddSubjectDialog
