@@ -344,31 +344,302 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
   doc.setFillColor(245, 245, 245);
   doc.rect(boxX, finalY, boxWidth, boxHeight, "FD");
 
-  // Center the text within the box
-  const totalClasses = `Total Units: ${scheduleView.schedules.length}`;
-  const totalHours = scheduleView.metadata?.totalHours
-    ? `Total Hours: ${scheduleView.metadata.totalHours.toFixed(1)}`
-    : "";
+  // Calculate actual totals from schedules
+  const totalUnitsSum = scheduleView.schedules.reduce((sum, schedule) => {
+    return sum + (schedule.units || 0);
+  }, 0);
 
-  // Draw centered text
-  if (totalHours) {
-    // If we have both values, show them side by side
-    doc.text(totalClasses, boxX + 25, finalY + 8.5);
-    doc.text(totalHours, boxX + boxWidth - 45, finalY + 8.5);
-  } else {
-    // If only classes, center it
-    doc.text(totalClasses, pageWidth / 2, finalY + 8.5, { align: "center" });
+  const totalHoursSum = scheduleView.schedules.reduce((sum, schedule) => {
+    // Check if schedule has specific hours field, otherwise use units
+    const hours = schedule.hours || schedule.totalHours || schedule.units || 0;
+    return sum + hours;
+  }, 0);
+
+  // Center the text within the box
+  const totalClasses = `Total Units: ${totalUnitsSum}`;
+  const totalHours = `Total Hours: ${totalHoursSum}`;
+
+  // Draw centered text - always show both units and hours side by side
+  doc.text(totalClasses, boxX + 25, finalY + 8.5);
+  doc.text(totalHours, boxX + boxWidth - 45, finalY + 8.5);
+
+  // Add faculty signature section for faculty-level exports (2x2 layout)
+  if (entityType === "FACULTY") {
+    // Calculate space needed for faculty signature section (2 rows + spacing)
+    const facultySignatureHeight = 80; // Increased for 2 rows + additional spacing
+    const minBottomMargin = 15;
+    const totalFacultySignatureSpace = facultySignatureHeight + minBottomMargin;
+
+    // Calculate available space on current page
+    const currentPosition = finalY + boxHeight + 15;
+    const availableSpace = pageHeight - currentPosition;
+
+    let facultySignatureY;
+
+    // Check if faculty signature fits on current page
+    if (availableSpace < totalFacultySignatureSpace) {
+      // Not enough space - add new page for faculty signature
+      doc.addPage();
+      facultySignatureY = 40;
+    } else {
+      // Fits on current page
+      facultySignatureY = currentPosition + 20;
+    }
+
+    // Faculty signature section styling
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(0, 0, 0);
+
+    const columnWidth = 70;
+    const rowHeight = 30;
+    const rowSpacing = 10; // Additional space between rows
+
+    // Column positions
+    const col1X = margin; // Left column
+    const col2X = pageWidth - margin - columnWidth; // Right column
+
+    // Row positions
+    const row1Y = facultySignatureY;
+    const row2Y = facultySignatureY + rowHeight + rowSpacing; // Added spacing between rows
+
+    // ROW 1, COLUMN 1 - Conforme (Faculty)
+    doc.text("Conforme:", col1X + columnWidth / 2, row1Y, { align: "center" });
+
+    // Signature line
+    const row1LineY = row1Y + 15;
+    doc.setLineWidth(0.5);
+    doc.line(col1X, row1LineY, col1X + columnWidth, row1LineY);
+
+    // Faculty name
+    const row1NameY = row1LineY + 6;
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9);
+    const facultyName = entityData.name || scheduleView.entityName;
+    doc.text(facultyName, col1X + columnWidth / 2, row1NameY, {
+      align: "center",
+    });
+
+    // Faculty type
+    const row1TypeY = row1NameY + 4;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    const facultyType = entityData.type || "FULL_TIME";
+    const formattedType =
+      facultyType === "FULL_TIME"
+        ? "Full Time"
+        : facultyType === "PART_TIME"
+        ? "Part Time"
+        : facultyType?.replace(/_/g, " ");
+    doc.text(`Faculty, ${formattedType}`, col1X + columnWidth / 2, row1TypeY, {
+      align: "center",
+    });
+
+    // ROW 1, COLUMN 2 - Prepared by (from existing data)
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
+    doc.text("Prepared by:", col2X + columnWidth / 2, row1Y, {
+      align: "center",
+    });
+
+    // Signature line
+    doc.line(col2X, row1LineY, col2X + columnWidth, row1LineY);
+
+    // Name from preparedBy data
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9);
+    const preparedName = preparedBy?.name || "PROGRAM DIRECTOR NAME";
+    doc.text(preparedName, col2X + columnWidth / 2, row1NameY, {
+      align: "center",
+    });
+
+    // Title from preparedBy data
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    const preparedTitle = preparedBy?.title || "Administrative Assistant";
+    doc.text(preparedTitle, col2X + columnWidth / 2, row1TypeY, {
+      align: "center",
+    });
+
+    // ROW 2, COLUMN 1 - Endorsed by (Dean based on institute matching)
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
+    doc.text("Endorsed by:", col1X + columnWidth / 2, row2Y, {
+      align: "center",
+    });
+
+    // Signature line
+    const row2LineY = row2Y + 15;
+    doc.line(col1X, row2LineY, col1X + columnWidth, row2LineY);
+
+    // Determine Dean name based on institute matching
+    let deanName = "Dean, Institute not found";
+    let deanTitle = "Dean";
+
+    try {
+      // For faculty exports, prioritize the faculty's own institute
+      // The faculty's institute should have the Dean we need
+      const facultyInstitute =
+        entityData.institutePrimary || entityData.institute;
+
+      if (facultyInstitute?.id) {
+        console.log("🔍 Looking up Dean for institute:", {
+          instituteName: facultyInstitute.name,
+          instituteId: facultyInstitute.id,
+        });
+
+        // Make API call to find the Dean of this institute
+        try {
+          // Try multiple approaches to find the Dean
+          // First try with institutePrimaryId and DEAN designation (proper uppercase)
+          let response = await fetch(
+            `/api/faculty?institutePrimaryId=${facultyInstitute.id}&designation=DEAN&status=ACTIVE`
+          );
+          let result = await response.json();
+
+          console.log("🔍 Dean API response (DEAN designation):", result);
+
+          // If no dean found with DEAN designation, try PROGRAM_ADMINISTRATOR
+          if (!result.data || result.data.length === 0) {
+            console.log("🔍 No DEAN found, trying PROGRAM_ADMINISTRATOR...");
+            response = await fetch(
+              `/api/faculty?institutePrimaryId=${facultyInstitute.id}&designation=PROGRAM_ADMINISTRATOR&status=ACTIVE`
+            );
+            result = await response.json();
+            console.log("🔍 Dean API response (PROGRAM_ADMINISTRATOR):", result);
+          }
+
+          // If still no result, try getting all faculty from institute and find one with Dean-like designation
+          if (!result.data || result.data.length === 0) {
+            console.log(
+              "🔍 No PROGRAM_ADMINISTRATOR found, trying all faculty from institute..."
+            );
+            response = await fetch(
+              `/api/faculty?institutePrimaryId=${facultyInstitute.id}&status=ACTIVE`
+            );
+            result = await response.json();
+            console.log("🔍 All faculty from institute:", result);
+
+            // Filter for Dean-like designations
+            if (result.data && Array.isArray(result.data)) {
+              const possibleDeans = result.data.filter(
+                (f: any) =>
+                  f.designation &&
+                  (f.designation.toUpperCase().includes("DEAN") ||
+                    f.designation.toUpperCase().includes("DIRECTOR") ||
+                    f.designation.toUpperCase().includes("HEAD"))
+              );
+
+              if (possibleDeans.length > 0) {
+                result.data = possibleDeans;
+                console.log(
+                  "🔍 Found faculty with Dean-like designation:",
+                  possibleDeans
+                );
+              }
+            }
+          }
+
+          // Check if we found a dean
+          if (result.data && result.data.length > 0) {
+            const dean = result.data[0]; // Take the first dean/director found
+            deanName = dean.name;
+            deanTitle = dean.designation || "Dean";
+            console.log("✅ Found Dean:", {
+              name: deanName,
+              title: deanTitle,
+              fullData: dean,
+            });
+          } else {
+            console.log(
+              "⚠️ No Dean found for institute",
+              facultyInstitute.name
+            );
+            // Try hardcoded based on institute name
+            if (
+              facultyInstitute.name.toLowerCase().includes("information") ||
+              facultyInstitute.name.toLowerCase().includes("technology")
+            ) {
+              deanName = "Boss Rowell"; // Hardcode for IT institute
+              deanTitle = "Dean";
+              console.log("📌 Using hardcoded Dean for IT institute");
+            } else {
+              deanName = `Dean, ${facultyInstitute.name}`;
+            }
+          }
+        } catch (apiError) {
+          console.error("❌ Error calling Dean API:", apiError);
+          deanName = `Dean, ${facultyInstitute.name}`;
+        }
+      } else {
+        // No institute found
+        console.log("⚠️ No institute found for faculty");
+        deanName = "Dean, Institute not found";
+      }
+    } catch (error) {
+      console.warn("Could not determine dean from institute data:", error);
+      // Use fallback
+      deanName = endorsedBy?.name || "REINA T. PAYONGAYONG, MIT";
+      deanTitle = endorsedBy?.title || "Dean";
+    }
+
+    // Name from institute lookup or endorsedBy data
+    const row2NameY = row2LineY + 6;
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9);
+    doc.text(deanName, col1X + columnWidth / 2, row2NameY, { align: "center" });
+
+    // Title from institute lookup or endorsedBy data
+    const row2TypeY = row2NameY + 4;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    doc.text(deanTitle, col1X + columnWidth / 2, row2TypeY, {
+      align: "center",
+    });
+
+    // ROW 2, COLUMN 2 - Approved by (fixed VP)
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
+    doc.text("Approved by:", col2X + columnWidth / 2, row2Y, {
+      align: "center",
+    });
+
+    // Signature line
+    doc.line(col2X, row2LineY, col2X + columnWidth, row2LineY);
+
+    // VP name (fixed)
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9);
+    doc.text("DR. AIDA S. RAMOS", col2X + columnWidth / 2, row2NameY, {
+      align: "center",
+    });
+
+    // VP title (fixed)
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    doc.text(
+      "VP for Academic Affairs and Research",
+      col2X + columnWidth / 2,
+      row2TypeY,
+      { align: "center" }
+    );
+
+    // Reset line width
+    doc.setLineWidth(0.1);
   }
 
-  // Add signature section - check if it fits on current page
-  if (preparedBy || endorsedBy) {
+  // Add institutional signature section - check if it fits on current page
+  // Skip this for faculty exports since signatures are already included in the 2x2 faculty grid
+  if ((preparedBy || endorsedBy) && entityType !== "FACULTY") {
     // Calculate actual space needed for signature section
     const signatureBlockHeight = 80; // Total height needed for all 3 signatures
     const minBottomMargin = 15; // Minimum space from page bottom
     const totalSignatureSpace = signatureBlockHeight + minBottomMargin;
 
     // Calculate available space on current page
-    const currentPosition = finalY + boxHeight + 15;
+    // If faculty signature was added, account for its space (2x2 layout needs more space)
+    const facultySignatureSpace = entityType === "FACULTY" ? 95 : 0; // Faculty signature + spacing (increased for 2x2 + row spacing)
+    const currentPosition = finalY + boxHeight + 15 + facultySignatureSpace;
     const availableSpace = pageHeight - currentPosition;
 
     let signatureY;
@@ -425,7 +696,7 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
     doc.line(col1X, row1LineY, col1X + columnWidth, row1LineY);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(9);
-    const preparedName = preparedBy?.name || "JADE MILGRACE ENRIQUEZ";
+    const preparedName = preparedBy?.name || "PROGRAM DIRECTOR NAME";
     doc.text(preparedName, col1X + columnWidth / 2, row1NameY, {
       align: "center",
     });
@@ -445,7 +716,7 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
     doc.line(col2X, row1LineY, col2X + columnWidth, row1LineY);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(9);
-    const endorsedName = endorsedBy?.name || "REINA T. PAYONGAYONG, MIT";
+    const endorsedName = endorsedBy?.name || "DEAN NAME";
     doc.text(endorsedName, col2X + columnWidth / 2, row1NameY, {
       align: "center",
     });
@@ -774,7 +1045,10 @@ function addWeeklyScheduleGrid(doc: jsPDF, schedules: any[], startY: number) {
     if (blockHeight >= 12 && schedule.room) {
       doc.setFontSize(8); // BIGGER - increased to 8 for rooms
       doc.setFont("helvetica", "bold"); // Changed to bold
-      const roomName = schedule.room.length > 10 ? schedule.room.substring(0, 9) + "." : schedule.room;
+      const roomName =
+        schedule.room.length > 10
+          ? schedule.room.substring(0, 9) + "."
+          : schedule.room;
       doc.text(roomName, centerX, currentY, { align: "center" });
       currentY += lineSpacing;
     }
@@ -783,7 +1057,10 @@ function addWeeklyScheduleGrid(doc: jsPDF, schedules: any[], startY: number) {
     if (blockHeight >= 17 && schedule.faculty) {
       doc.setFontSize(7); // Faculty name in smaller font
       doc.setFont("helvetica", "normal");
-      const facultyName = schedule.faculty.length > 12 ? schedule.faculty.substring(0, 11) + "." : schedule.faculty;
+      const facultyName =
+        schedule.faculty.length > 12
+          ? schedule.faculty.substring(0, 11) + "."
+          : schedule.faculty;
       doc.text(facultyName, centerX, currentY, { align: "center" });
       currentY += lineSpacing;
     }
@@ -792,7 +1069,10 @@ function addWeeklyScheduleGrid(doc: jsPDF, schedules: any[], startY: number) {
     if (blockHeight >= 22 && schedule.section) {
       doc.setFontSize(7);
       doc.setFont("helvetica", "normal");
-      const sectionName = schedule.section.length > 10 ? schedule.section.substring(0, 9) + "." : schedule.section;
+      const sectionName =
+        schedule.section.length > 10
+          ? schedule.section.substring(0, 9) + "."
+          : schedule.section;
       doc.text(sectionName, centerX, currentY, { align: "center" });
       currentY += lineSpacing;
     }

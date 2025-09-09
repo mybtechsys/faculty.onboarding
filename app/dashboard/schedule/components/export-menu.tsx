@@ -14,7 +14,6 @@ import {
   generatePrintableSchedule,
 } from "@/lib/utils/schedule-export";
 import { Printer } from "lucide-react";
-import { useRef } from "react";
 import { toast } from "sonner";
 import type { ScheduleData } from "../data/schema";
 
@@ -42,9 +41,6 @@ export function ExportMenu({
   academicYear,
   curriculumDetails,
 }: ExportMenuProps) {
-  const defaultGridRef = useRef<HTMLDivElement>(null);
-  const elementRef = gridRef || defaultGridRef;
-
   const handleExportPDF = async (includeOverload: boolean = true) => {
     console.log(
       `🖨️ Print Schedule clicked - ${entityType}: ${entityName} (${
@@ -62,31 +58,14 @@ export function ExportMenu({
         // Filter schedules for faculty if needed
         let filteredSchedules = schedules;
         if (entityType === "FACULTY" && !includeOverload) {
-          // Calculate faculty's max regular units based on type
-          const maxRegularUnits =
-            entityData.maxRegularUnits ||
-            (entityData.type === "PART_TIME" ? 9 : 24);
-
-          // Sort schedules by loadSequence or creation date
-          const sortedSchedules = [...schedules].sort((a, b) => {
-            if (a.loadSequence !== undefined && b.loadSequence !== undefined) {
-              return a.loadSequence - b.loadSequence;
-            }
-            return (
-              new Date(a.createdAt || 0).getTime() -
-              new Date(b.createdAt || 0).getTime()
-            );
-          });
-
-          // Keep only regular load schedules (up to max units)
-          let totalUnits = 0;
-          filteredSchedules = sortedSchedules.filter((schedule) => {
-            const scheduleUnits = schedule.units || 0;
-            if (totalUnits + scheduleUnits <= maxRegularUnits) {
-              totalUnits += scheduleUnits;
-              return true;
-            }
-            return false;
+          // Simply filter out schedules marked as overload by the backend
+          filteredSchedules = schedules.filter(
+            (schedule) => !schedule.isOverload
+          );
+          console.log(`🔍 Filtered schedules for "without overload" export:`, {
+            originalCount: schedules.length,
+            filteredCount: filteredSchedules.length,
+            removedOverload: schedules.filter((s) => s.isOverload).length,
           });
         }
 
@@ -173,9 +152,9 @@ export function ExportMenu({
           programName,
           leftLogo: "/brand/print-logo.png",
           rightLogo: "/brand/btech-logo.png",
-          gridRef: null, // Don't include grid
+          gridRef: null, // Don't include DOM grid - use only programmatic grid
           preparedBy: {
-            name: "JADE MILGRACE ENRIQUEZ",
+            name: "PROGRAM DIRECTOR NAME",
             title: "Administrative Assistant",
           },
           endorsedBy: {
@@ -219,29 +198,8 @@ export function ExportMenu({
         toast.error("Failed to export schedule as PDF");
       }
     } else {
-      // Fallback to regular PDF export
-      if (!elementRef.current) {
-        toast.error("Schedule view not available for PDF export");
-        return;
-      }
-
-      try {
-        // Generate PDF and open in print preview
-        // const { exportScheduleToPDFWithPreview } = await import(
-        //   "@/lib/utils/export-pdf"
-        // );
-        // await exportScheduleToPDFWithPreview(
-        //   elementRef,
-        //   entityName,
-        //   semester,
-        //   undefined,
-        //   "Dalubhasaang Politekniko ng Lungsod ng Baliwag"
-        // );
-        toast.success("Print preview opened");
-      } catch (error) {
-        console.error("Error exporting to PDF:", error);
-        toast.error("Failed to generate print preview");
-      }
+      // No entity data provided - cannot generate PDF
+      toast.error("Entity data not available for PDF export");
     }
   };
 

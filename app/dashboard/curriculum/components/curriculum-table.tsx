@@ -96,7 +96,7 @@ export function CurriculumTable({
       {
         accessorKey: "effectivity",
         header: ({ column }) => (
-          <SortableHeader column={column}>Effectivity</SortableHeader>
+          <SortableHeader column={column}>Curriculum Year</SortableHeader>
         ),
         filterFn: (row, id, value) => {
           return value.includes(row.getValue(id));
@@ -236,7 +236,7 @@ export function CurriculumTable({
       `curriculum-export-${new Date().toISOString().split('T')[0]}`,
       [
         { key: "program", label: "Program" },
-        { key: "effectivity", label: "Effectivity" },
+        { key: "effectivity", label: "Curriculum Year" },
         { key: "status", label: "Status" },
         { key: "createdDate", label: "Created Date" },
       ]
@@ -262,7 +262,7 @@ export function CurriculumTable({
           },
           {
             id: "effectivity",
-            title: "Effectivity",
+            title: "Curriculum Year",
             options: effectivityOptions,
             selectedValues: filters.effectivity || [],
           },

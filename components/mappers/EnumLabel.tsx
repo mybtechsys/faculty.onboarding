@@ -92,6 +92,8 @@ interface DesignationLabel {
 }
 
 export function DesignationLabel({ value, showBadge = false, className }: DesignationLabel) {
+  // For now, use the static enum mapping
+  // In components that can use hooks, use useDesignationMapper instead
   return (
     <EnumLabel
       type="designation"

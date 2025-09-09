@@ -36,7 +36,7 @@ import {
 // Define the form schema
 const formSchema = z.object({
   programId: z.string().min(1, "Program is required"),
-  effectivity: z.string().min(1, "Effectivity is required"),
+  effectivity: z.string().min(1, "Curriculum Year is required"),
   status: z.enum(["ACTIVE", "INACTIVE"]),
 });
 
@@ -142,7 +142,7 @@ export function AddCurriculumDialog({
               name="effectivity"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Effectivity</FormLabel>
+                  <FormLabel>Curriculum Year</FormLabel>
                   <Select
                     onValueChange={field.onChange}
                     defaultValue={field.value}

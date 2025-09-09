@@ -105,15 +105,18 @@ export default function FacultyUploadPage() {
     }
 
     // Validate designation if provided
-    const validDesignations = ["FACULTY", "STAFF", "DEAN", "PROGRAM_DIRECTOR", "HEAD", "PRESIDENT", 
+    const validDesignations = ["FACULTY", "STAFF", "DEAN", "PROGRAM_ADMINISTRATOR", "HEAD", "PRESIDENT", 
                               "VICE_PRESIDENT", "EXECUTIVE_ASSISTANT", "ADMINISTRATIVE_ASSISTANT", 
                               "SUBJECT_COORDINATOR", "PRINCIPAL", "ASSISTANT_PRINCIPAL", 
-                              "ACCOUNTANT", "CASHIER", "REGISTRAR", "SYSTEM_ADMINISTRATOR", "SYSTEM_ENCODER"];
+                              "PROFESSOR", "ASSOCIATE_PROFESSOR", "ASSISTANT_PROFESSOR", "INSTRUCTOR",
+                              "DEPARTMENT_CHAIR", "ACADEMIC_DIRECTOR", "RESEARCH_DIRECTOR", "LAB_COORDINATOR",
+                              "LIBRARIAN", "COUNSELOR", "ACCOUNTANT", "CASHIER", "REGISTRAR", 
+                              "SYSTEM_ADMINISTRATOR", "SYSTEM_ENCODER", "CUSTOM"];
     if (record.designation && record.designation.trim() !== "" && !validDesignations.includes(record.designation)) {
       errors.push({ 
         row: rowIndex, 
         field: "DESIGNATION", 
-        message: `Invalid designation. Must be exactly one of: FACULTY, STAFF, DEAN, PROGRAM_DIRECTOR, HEAD, PRESIDENT, VICE_PRESIDENT, EXECUTIVE_ASSISTANT, ADMINISTRATIVE_ASSISTANT, SUBJECT_COORDINATOR, PRINCIPAL, ASSISTANT_PRINCIPAL, ACCOUNTANT, CASHIER, REGISTRAR, SYSTEM_ADMINISTRATOR, or SYSTEM_ENCODER` 
+        message: `Invalid designation. Must be exactly one of: ${validDesignations.join(", ")}` 
       });
     }
 
@@ -322,7 +325,7 @@ export default function FacultyUploadPage() {
       "John Doe,john.doe@university.edu,Computer Science,FULL_TIME,FACULTY,MASTERS_DEGREE,ACTIVE\n" +
       "Jane Smith,jane.smith@university.edu,Engineering,PART_TIME,DEAN,DOCTORATE_DEGREE,ACTIVE\n" +
       "Bob Johnson,bob.johnson@university.edu,Mathematics,GUEST_LECTURER,FACULTY,UNDERGRADUATE_DIPLOMA,INACTIVE\n" +
-      "Alice Brown,alice.brown@university.edu,Physics,PERMANENT,PROGRAM_DIRECTOR,MASTERS_DEGREE,ACTIVE";
+      "Alice Brown,alice.brown@university.edu,Physics,PERMANENT,PROGRAM_ADMINISTRATOR,MASTERS_DEGREE,ACTIVE";
     
     const blob = new Blob([template], { type: "text/csv" });
     const url = window.URL.createObjectURL(blob);
@@ -578,7 +581,7 @@ export default function FacultyUploadPage() {
                           <Badge variant="outline" className="text-xs">FACULTY</Badge>
                           <Badge variant="outline" className="text-xs">STAFF</Badge>
                           <Badge variant="outline" className="text-xs">DEAN</Badge>
-                          <Badge variant="outline" className="text-xs">PROGRAM_DIRECTOR</Badge>
+                          <Badge variant="outline" className="text-xs">PROGRAM_ADMINISTRATOR</Badge>
                           <Badge variant="outline" className="text-xs">HEAD</Badge>
                           <Badge variant="outline" className="text-xs">PRESIDENT</Badge>
                           <Badge variant="outline" className="text-xs">VICE_PRESIDENT</Badge>

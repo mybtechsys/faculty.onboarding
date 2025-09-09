@@ -106,7 +106,7 @@ export function CurriculumDetailDialog({
                 <p className="font-medium">{curriculum.program?.name || "Unknown Program"}</p>
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Effectivity</p>
+                <p className="text-sm text-muted-foreground">Curriculum Year</p>
                 <p className="font-medium">{curriculum.effectivity}</p>
               </div>
               <div>

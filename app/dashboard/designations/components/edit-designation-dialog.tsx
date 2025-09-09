@@ -41,6 +41,7 @@ export function EditDesignationDialog({
     resolver: zodResolver(updateDesignationSchema),
     defaultValues: {
       label: designation.label,
+      value: designation.value,
     },
   });
 
@@ -49,6 +50,7 @@ export function EditDesignationDialog({
     if (open) {
       form.reset({
         label: designation.label,
+        value: designation.value,
       });
     }
   }, [designation, open, form]);
@@ -94,6 +96,27 @@ export function EditDesignationDialog({
               )}
             />
             
+            <FormField
+              control={form.control}
+              name="value"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Value</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="e.g. ASSISTANT_PROFESSOR, DEPARTMENT_HEAD"
+                      {...field}
+                      onChange={(e) => {
+                        // Auto-convert to uppercase and replace spaces with underscores
+                        const value = e.target.value.toUpperCase().replace(/\s+/g, '_');
+                        field.onChange(value);
+                      }}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             
             <DialogFooter>
               <Button

@@ -123,30 +123,30 @@ export function useFacultiesPaginated(params?: PaginationParams) {
 }
 
 
-// Get program directors
+// Get program administrators (formerly program directors)
 export function useProgramDirectors() {
   return useQuery({
-    queryKey: [FACULTY_ENDPOINT, "program-directors"],
+    queryKey: [FACULTY_ENDPOINT, "program-administrators"],
     queryFn: async () => {
       try {
-        // Get program directors from the dedicated endpoint
-        const response = await apiClient.get<FacultyData[]>(`/${FACULTY_ENDPOINT}/program-directors`);
+        // Get program administrators from the dedicated endpoint
+        const response = await apiClient.get<FacultyData[]>(`/${FACULTY_ENDPOINT}/program-administrators`);
         // The API returns the data array directly, not wrapped
         return response.data || [];
       } catch (error) {
         // If that fails, get all faculty and filter by designation
-        console.log('Failed to fetch program directors, fetching all faculty and filtering...');
+        console.log('Failed to fetch program administrators, fetching all faculty and filtering...');
         const response = await apiClient.get<any>(
           `/${FACULTY_ENDPOINT}?size=100&sortBy=name&sortDirection=ASC`
         );
         
         // Handle paginated response
         const allFaculty = response.data?.content || [];
-        const programDirectors = allFaculty.filter((f: any) => 
-          f.designation === 'PROGRAM_DIRECTOR' && f.status === 'ACTIVE'
+        const programAdministrators = allFaculty.filter((f: any) => 
+          f.designation === 'PROGRAM_ADMINISTRATOR' && f.status === 'ACTIVE'
         );
         
-        return programDirectors;
+        return programAdministrators;
       }
     },
     staleTime: 5 * 60 * 1000,

@@ -70,6 +70,8 @@ export function LoginForm() {
       // Redirect based on user role
       if (user.role === "FACULTY") {
         router.push("/faculty/dashboard");
+      } else if (user.role === "PROGRAM_ADMIN") {
+        router.push("/program-administrator");
       } else {
         router.push("/dashboard/overview");
       }

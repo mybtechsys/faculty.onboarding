@@ -35,6 +35,7 @@ export function AddDesignationDialog({ open, onOpenChange }: AddDesignationDialo
     resolver: zodResolver(createDesignationSchema),
     defaultValues: {
       label: "",
+      value: "",
     },
   });
 
@@ -70,6 +71,28 @@ export function AddDesignationDialog({ open, onOpenChange }: AddDesignationDialo
                     <Input
                       placeholder="e.g. Assistant Professor, Department Head"
                       {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            <FormField
+              control={form.control}
+              name="value"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Value</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="e.g. ASSISTANT_PROFESSOR, DEPARTMENT_HEAD"
+                      {...field}
+                      onChange={(e) => {
+                        // Auto-convert to uppercase and replace spaces with underscores
+                        const value = e.target.value.toUpperCase().replace(/\s+/g, '_');
+                        field.onChange(value);
+                      }}
                     />
                   </FormControl>
                   <FormMessage />

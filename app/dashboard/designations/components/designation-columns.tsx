@@ -97,6 +97,17 @@ export const designationColumns: ColumnDef<Designation>[] = [
     },
   },
   {
+    accessorKey: "value",
+    header: "Value",
+    cell: ({ row }) => {
+      return (
+        <code className="bg-muted px-2 py-1 rounded text-sm">
+          {row.getValue("value")}
+        </code>
+      );
+    },
+  },
+  {
     accessorKey: "createdAt",
     header: "Created",
     cell: ({ row }) => {

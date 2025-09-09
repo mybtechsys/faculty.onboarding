@@ -5,6 +5,7 @@ import type { NextRequest } from 'next/server';
 const protectedRoutes = [
   '/dashboard',
   '/faculty/dashboard', // Faculty dashboard is protected
+  '/program-administrator', // Program Administrator dashboard
   '/programs',
   '/courses',
   '/subjects',
@@ -100,9 +101,31 @@ export function middleware(request: NextRequest) {
       return NextResponse.redirect(url);
     }
     
+    // Program Admin users should not access regular dashboards
+    if (userRole === 'PROGRAM_ADMIN') {
+      if (pathname.startsWith('/dashboard') && !pathname.startsWith('/program-administrator')) {
+        url.pathname = '/program-administrator';
+        return NextResponse.redirect(url);
+      }
+      if (pathname.startsWith('/faculty/dashboard')) {
+        url.pathname = '/program-administrator';
+        return NextResponse.redirect(url);
+      }
+    }
+    
     // Non-faculty users should not access faculty dashboard
     if (userRole !== 'FACULTY' && pathname.startsWith('/faculty/dashboard')) {
       url.pathname = '/dashboard';
+      return NextResponse.redirect(url);
+    }
+    
+    // Non-program-admin users should not access program admin dashboard
+    if (userRole !== 'PROGRAM_ADMIN' && pathname.startsWith('/program-administrator')) {
+      if (userRole === 'FACULTY') {
+        url.pathname = '/faculty/dashboard';
+      } else {
+        url.pathname = '/dashboard';
+      }
       return NextResponse.redirect(url);
     }
   }
@@ -114,6 +137,8 @@ export function middleware(request: NextRequest) {
     // Route based on user role
     if (userRole === 'FACULTY') {
       url.pathname = '/faculty/dashboard';
+    } else if (userRole === 'PROGRAM_ADMIN') {
+      url.pathname = '/program-administrator';
     } else {
       url.pathname = '/dashboard';
     }

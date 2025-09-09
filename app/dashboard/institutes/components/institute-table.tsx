@@ -2,9 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { ColumnDef } from "@tanstack/react-table";
-
-// Default fallback logo for institutes
-const FALLBACK_LOGO = "/brand/btechlogo-small.png";
+import { InstituteLogo } from "./institute-logo";
 import {
   Edit,
   MoreHorizontal,
@@ -94,26 +92,14 @@ export function InstituteTable({
         cell: ({ row }) => {
           const logoUrl = row.getValue("logoUrl") as string;
           const institute = row.original;
-          const displayUrl = logoUrl || FALLBACK_LOGO;
+          const instituteName = row.getValue("name") as string;
           
           return (
-            <div 
-              className="w-12 h-12 border-2 border-gray-200 rounded-lg flex items-center justify-center overflow-hidden cursor-pointer hover:border-gray-400 transition-colors"
+            <InstituteLogo
+              logoUrl={logoUrl}
+              instituteName={instituteName}
               onClick={() => onEdit(institute)}
-              title="Click to edit logo"
-            >
-              <img 
-                src={displayUrl} 
-                alt={`${row.getValue("name")} logo`}
-                className="w-full h-full object-contain"
-                onError={(e) => {
-                  // On error, use fallback logo
-                  if (e.currentTarget.src !== FALLBACK_LOGO) {
-                    e.currentTarget.src = FALLBACK_LOGO;
-                  }
-                }}
-              />
-            </div>
+            />
           );
         },
       },

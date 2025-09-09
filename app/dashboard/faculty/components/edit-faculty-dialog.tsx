@@ -325,8 +325,8 @@ export function EditFacultyDialog({
                         ) : designations && designations.length > 0 ? (
                           designations
                             .map((designation: any, index: number) => {
-                              // Skip items without label
-                              if (!designation?.label) return null;
+                              // Skip items without label or value
+                              if (!designation?.label || !designation?.value) return null;
                               return (
                                 <SelectItem
                                   key={
@@ -334,7 +334,7 @@ export function EditFacultyDialog({
                                       ? `${designation.id}-${index}`
                                       : `designation-${index}`
                                   }
-                                  value={designation.label}
+                                  value={designation.value}
                                 >
                                   {designation.label}
                                 </SelectItem>

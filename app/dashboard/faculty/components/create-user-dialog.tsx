@@ -36,6 +36,8 @@ interface CreateUserDialogProps {
   facultyId: string;
   facultyName: string;
   facultyEmail: string;
+  facultyDesignation?: string;
+  facultyInstituteId?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess?: () => void;
@@ -45,6 +47,8 @@ export function CreateUserDialog({
   facultyId,
   facultyName,
   facultyEmail,
+  facultyDesignation,
+  facultyInstituteId,
   open,
   onOpenChange,
   onSuccess,
@@ -93,7 +97,15 @@ export function CreateUserDialog({
     setIsLoading(true);
 
     try {
-      await apiClient.post(`/faculty/${facultyId}/create-user`, data);
+      // Determine role based on designation
+      const role = facultyDesignation === "PROGRAM_ADMINISTRATOR" ? "PROGRAM_ADMIN" : "FACULTY";
+      
+      await apiClient.post(`/faculty/${facultyId}/create-user`, {
+        ...data,
+        role,
+        facultyId,
+        instituteId: facultyInstituteId
+      });
       
       toast.success(
         <div>
