@@ -5,8 +5,13 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import React, { useEffect } from "react";
 import { Loader2 } from "lucide-react";
-import type { SectionFormData, Semester, YearLevel, Status } from "@/app/dashboard/sections/data/schema";
-import { useProgramAdminCurriculums } from "@/hooks/use-institute-options";
+import type {
+  SectionFormData,
+  Semester,
+  YearLevel,
+  Status,
+} from "@/app/dashboard/sections/data/schema";
+import { useProgramAdminCurriculums } from "../../hooks/use-program-admin-options";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -38,11 +43,18 @@ import { Autocomplete } from "@/components/ui/autocomplete";
 // Define the form schema
 const formSchema = z.object({
   curriculumId: z.string().min(1, "Curriculum is required"),
-  academicYear: z.string()
+  academicYear: z
+    .string()
     .min(1, "Academic year is required")
     .regex(/^\d{4}-\d{4}$/, "Academic year must be in format YYYY-YYYY"),
   semester: z.enum(["FIRST_SEMESTER", "SECOND_SEMESTER", "SUMMER"]),
-  yearLevel: z.enum(["FIRST_YEAR", "SECOND_YEAR", "THIRD_YEAR", "FOURTH_YEAR", "FIFTH_YEAR"]),
+  yearLevel: z.enum([
+    "FIRST_YEAR",
+    "SECOND_YEAR",
+    "THIRD_YEAR",
+    "FOURTH_YEAR",
+    "FIFTH_YEAR",
+  ]),
   name: z.string().min(2, "Name must be at least 2 characters"),
   status: z.enum(["ACTIVE", "INACTIVE"]),
 });
@@ -50,12 +62,7 @@ const formSchema = z.object({
 type FormValues = z.infer<typeof formSchema>;
 
 // Sample academic years
-const academicYears = [
-  "2022-2023",
-  "2023-2024",
-  "2024-2025",
-  "2025-2026",
-];
+const academicYears = ["2022-2023", "2023-2024", "2024-2025", "2025-2026"];
 
 interface ProgramAdminAddSectionDialogProps {
   open: boolean;
@@ -70,24 +77,45 @@ export function ProgramAdminAddSectionDialog({
   onAdd,
   isLoading = false,
 }: ProgramAdminAddSectionDialogProps) {
-  // Fetch curriculum list filtered by institute
-  const { data: curriculumList, isLoading: isLoadingCurriculum } = useProgramAdminCurriculums();
-  
+  // Use the hook to fetch curriculums - only fetch when dialog is open
+  const { data: curriculumList = [], isLoading: isLoadingCurriculum } =
+    useProgramAdminCurriculums(open);
+
+  // Debug logging
+  useEffect(() => {
+    if (open) {
+      console.log("Dialog opened - Curriculum List:", curriculumList);
+    }
+  }, [open, curriculumList]);
+
   // Remove duplicate curricula based on display label
   const uniqueCurriculumOptions = React.useMemo(() => {
-    if (!curriculumList) return [];
-    
+    if (!curriculumList || !Array.isArray(curriculumList)) {
+      console.log("Curriculum list is not an array or is empty");
+      return [];
+    }
+
     const seen = new Map();
-    return curriculumList
-      .map(curriculum => {
-        const label = `${curriculum.programName} - ${curriculum.effectivity}`;
+    const options = curriculumList
+      .map((curriculum) => {
+        // Handle different possible data structures
+        const programName =
+          curriculum.programName || curriculum.program?.name || curriculum.name;
+        const effectivity = curriculum.effectivity;
+
+        if (!programName || !effectivity) {
+          console.warn("Skipping curriculum due to missing data:", curriculum);
+          return null;
+        }
+
+        const label = `${programName} - ${effectivity}`;
         const option = {
           value: curriculum.id,
           label,
-          program: curriculum.programName,
-          effectivity: curriculum.effectivity,
+          program: programName,
+          effectivity: effectivity,
         };
-        
+
         // Only keep the first occurrence of each unique label
         if (!seen.has(label)) {
           seen.set(label, option);
@@ -97,6 +125,8 @@ export function ProgramAdminAddSectionDialog({
       })
       .filter(Boolean)
       .sort((a, b) => a.label.localeCompare(b.label));
+
+    return options;
   }, [curriculumList]);
 
   // Initialize the form
@@ -131,7 +161,8 @@ export function ProgramAdminAddSectionDialog({
         <DialogHeader>
           <DialogTitle>Add New Section</DialogTitle>
           <DialogDescription>
-            Enter the details for the new academic section. Only curricula from your institute are available.
+            Enter the details for the new academic section. Only curricula from
+            your institute are available.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -147,15 +178,26 @@ export function ProgramAdminAddSectionDialog({
                       options={uniqueCurriculumOptions}
                       value={field.value}
                       onValueChange={field.onChange}
-                      placeholder={isLoadingCurriculum ? "Loading curricula from your institute..." : "Search curriculum..."}
+                      placeholder={
+                        isLoadingCurriculum
+                          ? "Loading curricula..."
+                          : uniqueCurriculumOptions.length > 0
+                          ? `Select from ${uniqueCurriculumOptions.length} curriculum(s)...`
+                          : "No curricula available"
+                      }
                       searchPlaceholder="Type to search curriculum..."
-                      emptyText="No curriculum found in your institute."
-                      disabled={isLoadingCurriculum}
+                      emptyText="No curriculum found."
+                      disabled={
+                        isLoadingCurriculum ||
+                        uniqueCurriculumOptions.length === 0
+                      }
                       loading={isLoadingCurriculum}
                       renderOption={(option) => (
                         <div className="flex flex-col">
                           <span className="font-medium">{option.program}</span>
-                          <span className="text-sm text-muted-foreground">{option.effectivity}</span>
+                          <span className="text-sm text-muted-foreground">
+                            {option.effectivity}
+                          </span>
                         </div>
                       )}
                     />
@@ -181,7 +223,7 @@ export function ProgramAdminAddSectionDialog({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {academicYears.map(year => (
+                      {academicYears.map((year) => (
                         <SelectItem key={year} value={year}>
                           {year}
                         </SelectItem>
@@ -209,8 +251,12 @@ export function ProgramAdminAddSectionDialog({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="FIRST_SEMESTER">First Semester</SelectItem>
-                      <SelectItem value="SECOND_SEMESTER">Second Semester</SelectItem>
+                      <SelectItem value="FIRST_SEMESTER">
+                        First Semester
+                      </SelectItem>
+                      <SelectItem value="SECOND_SEMESTER">
+                        Second Semester
+                      </SelectItem>
                       <SelectItem value="SUMMER">Summer</SelectItem>
                     </SelectContent>
                   </Select>

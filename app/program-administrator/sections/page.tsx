@@ -1,135 +1,93 @@
 "use client";
 
-import { useState, useMemo, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { toast } from "sonner";
-import { useDebounce } from "@/hooks/use-debounce";
-import { PaginationParams } from "@/lib/types/pagination";
-import { useSectionsPaginated, useCreateSection, useUpdateSection, useDeleteSection, useToggleSectionStatus } from "@/app/dashboard/sections/hooks/use-sections";
-import { SectionTable } from "@/app/dashboard/sections/components/section-table";
-import { EditSectionDialog } from "@/app/dashboard/sections/components/edit-section-dialog";
+import {
+  useProgramAdminSections,
+  useCreateProgramAdminSection,
+  useUpdateProgramAdminSection,
+  useDeleteProgramAdminSection,
+  useToggleProgramAdminSectionStatus
+} from "./hooks/use-program-admin-sections";
+import { ProgramAdminSectionTable } from "./components/program-admin-section-table";
 import { ProgramAdminAddSectionDialog } from "./components/program-admin-add-section-dialog";
+import { EditSectionDialog } from "@/app/dashboard/sections/components/edit-section-dialog";
 import type { SectionData } from "@/app/dashboard/sections/data/schema";
-import { useAuthStore } from "@/lib/store/auth-store";
 
 export default function ProgramAdministratorSectionsPage() {
-  const { user } = useAuthStore();
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedSection, setSelectedSection] = useState<SectionData | null>(null);
 
-  // Pagination state
-  const [paginationParams, setPaginationParams] = useState<PaginationParams>({
-    page: 0,
-    size: 10,
-    sortBy: "createdAt",
-    sortDirection: "DESC",
-  });
-
+  // Pagination state - following curriculum/institutes pattern
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(10);
+  const [sortBy, setSortBy] = useState("createdAt");
+  const [sortDirection, setSortDirection] = useState<"ASC" | "DESC">("DESC");
   const [filters, setFilters] = useState<Record<string, string[]>>({});
-  const [searchQuery, setSearchQuery] = useState<string>("");
-  const debouncedSearchQuery = useDebounce(searchQuery, 500);
+  const [searchQuery, setSearchQuery] = useState("");
 
-  // Add institute filter based on user's institute
-  const queryParams = useMemo(
-    () => ({
-      ...paginationParams,
-      filters: {
-        ...filters,
-        ...(debouncedSearchQuery && { search: debouncedSearchQuery }),
-        // Filter by user's institute
-        instituteId: user?.instituteId ? [user.instituteId] : [],
-      },
-    }),
-    [paginationParams, filters, debouncedSearchQuery, user?.instituteId]
-  );
-
-  // React Query hooks
-  const { data: paginatedData, isLoading } = useSectionsPaginated(queryParams);
-  const createSectionMutation = useCreateSection();
-  const updateSectionMutation = useUpdateSection();
-  const deleteSectionMutation = useDeleteSection();
-  const toggleStatusMutation = useToggleSectionStatus();
+  // React Query hooks - using program-administrator specific endpoints only
+  const { data: sectionsData, isLoading } = useProgramAdminSections({
+    page,
+    size: pageSize,
+    sortBy,
+    sortDirection,
+    filters: {
+      ...filters,
+      ...(searchQuery && { search: searchQuery }),
+    },
+  });
+  const createSectionMutation = useCreateProgramAdminSection();
+  const updateSectionMutation = useUpdateProgramAdminSection();
+  const deleteSectionMutation = useDeleteProgramAdminSection();
+  const toggleStatusMutation = useToggleProgramAdminSectionStatus();
 
   // Handlers
-  const handlePageChange = useCallback((page: number) => {
-    setPaginationParams((prev) => ({ ...prev, page }));
+  const handlePageChange = useCallback((newPage: number) => {
+    setPage(newPage);
   }, []);
 
   const handlePageSizeChange = useCallback((size: number) => {
-    setPaginationParams((prev) => ({ ...prev, page: 0, size }));
-  }, []);
-
-  const handleSortChange = useCallback((sortBy: string, sortDirection: "ASC" | "DESC") => {
-    setPaginationParams((prev) => ({ ...prev, sortBy, sortDirection }));
+    setPageSize(size);
+    setPage(0);
   }, []);
 
   const handleFilterChange = useCallback((newFilters: Record<string, string[]>) => {
     setFilters(newFilters);
-    setPaginationParams((prev) => ({ ...prev, page: 0 }));
+    setPage(0);
   }, []);
 
   const handleSearchChange = useCallback((query: string) => {
     setSearchQuery(query);
-    setPaginationParams((prev) => ({ ...prev, page: 0 }));
+    setPage(0);
   }, []);
 
-  const handleAddSection = async (section: any) => {
-    try {
-      // Auto-populate institute from user
-      const sectionWithInstitute = {
-        ...section,
-        instituteId: user?.instituteId,
-      };
-      
-      await createSectionMutation.mutateAsync(sectionWithInstitute);
-      setIsAddDialogOpen(false);
-      toast.success("Section created successfully");
-    } catch (error: any) {
-      toast.error(error.message || "Failed to create section");
-    }
-  };
+  const handleSortChange = useCallback((sortBy: string, sortDirection: "ASC" | "DESC") => {
+    setSortBy(sortBy);
+    setSortDirection(sortDirection);
+    setPage(0);
+  }, []);
 
-  const handleEditSection = async (updatedSection: SectionData) => {
-    try {
-      await updateSectionMutation.mutateAsync({
-        id: updatedSection.id,
-        data: updatedSection,
-      });
-      setIsEditDialogOpen(false);
-      setSelectedSection(null);
-      toast.success("Section updated successfully");
-    } catch (error: any) {
-      toast.error(error.message || "Failed to update section");
-    }
-  };
-
-  const handleToggleStatus = (id: string) => {
-    toggleStatusMutation.mutate(id);
-  };
-
-  const handleEdit = (section: SectionData) => {
+  const handleEdit = useCallback((section: SectionData) => {
     setSelectedSection(section);
-    setIsEditDialogOpen(true);
-  };
+  }, []);
 
-  const handleDelete = async (id: string) => {
-    try {
-      await deleteSectionMutation.mutateAsync(id);
-      toast.success("Section deleted successfully");
-    } catch (error: any) {
-      toast.error(error.message || "Failed to delete section");
-    }
-  };
+  const handleDelete = useCallback(async (id: string) => {
+    await deleteSectionMutation.mutateAsync(id);
+  }, [deleteSectionMutation]);
+
+  const handleToggleStatus = useCallback(async (id: string) => {
+    await toggleStatusMutation.mutateAsync(id);
+  }, [toggleStatusMutation]);
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Sections</h1>
+          <h1 className="text-3xl font-bold tracking-tight">My Sections</h1>
           <p className="text-muted-foreground">
-            Manage sections for your institute
+            View and manage sections you have created
           </p>
         </div>
         <Button onClick={() => setIsAddDialogOpen(true)}>
@@ -138,9 +96,9 @@ export default function ProgramAdministratorSectionsPage() {
         </Button>
       </div>
 
-      <SectionTable
-        data={paginatedData}
-        loading={isLoading}
+      <ProgramAdminSectionTable
+        paginatedData={sectionsData}
+        isLoading={isLoading}
         onPageChange={handlePageChange}
         onPageSizeChange={handlePageSizeChange}
         onSortChange={handleSortChange}
@@ -157,16 +115,25 @@ export default function ProgramAdministratorSectionsPage() {
       <ProgramAdminAddSectionDialog
         open={isAddDialogOpen}
         onOpenChange={setIsAddDialogOpen}
-        onAdd={handleAddSection}
+        onAdd={async (section) => {
+          await createSectionMutation.mutateAsync(section);
+          setIsAddDialogOpen(false);
+        }}
         isLoading={createSectionMutation.isPending}
       />
 
       {selectedSection && (
         <EditSectionDialog
-          open={isEditDialogOpen}
-          onOpenChange={setIsEditDialogOpen}
           section={selectedSection}
-          onSave={handleEditSection}
+          open={!!selectedSection}
+          onOpenChange={(open) => !open && setSelectedSection(null)}
+          onSave={async (updatedSection) => {
+            await updateSectionMutation.mutateAsync({
+              id: updatedSection.id,
+              data: updatedSection,
+            });
+            setSelectedSection(null);
+          }}
           isLoading={updateSectionMutation.isPending}
         />
       )}

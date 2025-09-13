@@ -1,23 +1,109 @@
 "use client";
 
-import { useState, useMemo, useCallback } from "react";
-import { Plus } from "lucide-react";
+import { useState, useMemo, useCallback, useRef, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Plus, TableIcon, CalendarDays } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { useDebounce } from "@/hooks/use-debounce";
+import { semesterOptions } from "@/components/mappers/enum-mappers";
+import { useProgramAdminCurriculums } from "../hooks/use-program-admin-options";
 import { PaginationParams } from "@/lib/types/pagination";
-import { useSchedulesPaginated, useCreateSchedule, useUpdateSchedule, useDeleteSchedule, useToggleScheduleStatus } from "@/app/dashboard/schedule/hooks/use-schedules";
+import { 
+  useProgramAdminSchedulesPaginated, 
+  useCreateProgramAdminSchedule, 
+  useUpdateProgramAdminSchedule, 
+  useDeleteProgramAdminSchedule, 
+  useToggleProgramAdminScheduleStatus 
+} from "./hooks/use-program-admin-schedules";
 import { ScheduleTable } from "@/app/dashboard/schedule/components/schedule-table";
-import { EditScheduleDialog } from "@/app/dashboard/schedule/components/edit-schedule-dialog";
+import { ScheduleTableGrid } from "@/app/dashboard/schedule/components/schedule-table-grid";
+import { DeleteScheduleDialog } from "@/app/dashboard/schedule/components/delete-schedule-dialog";
+import { ScheduleDetailsDialog } from "@/app/dashboard/schedule/components/schedule-details-dialog";
 import { ProgramAdminAddScheduleDialog } from "./components/program-admin-add-schedule-dialog";
+import { ProgramAdminEditScheduleDialog } from "./components/program-admin-edit-schedule-dialog";
+import { ProgramAdminDuplicateDialog } from "./components/program-admin-duplicate-dialog";
 import type { ScheduleData } from "@/app/dashboard/schedule/data/schema";
-import { useAuthStore } from "@/lib/store/auth-store";
+
+// Sample academic years
+const academicYears = ["2022-2023", "2023-2024", "2024-2025", "2025-2026"];
 
 export default function ProgramAdministratorSchedulesPage() {
-  const { user } = useAuthStore();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isDuplicateDialogOpen, setIsDuplicateDialogOpen] = useState(false);
+  const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
   const [selectedSchedule, setSelectedSchedule] = useState<ScheduleData | null>(null);
+  const [scheduleToDelete, setScheduleToDelete] = useState<ScheduleData | null>(null);
+  const [viewMode, setViewMode] = useState<"table" | "grid">("grid");
+  const [quickAddData, setQuickAddData] = useState<{
+    day?: string;
+    timeFrom?: string;
+    timeTo?: string;
+  }>({});
+  const scheduleGridRef = useRef<HTMLDivElement>(null);
+
+  // Initialize filter states from URL params
+  const [selectedCurriculum, setSelectedCurriculum] = useState<string>(
+    searchParams.get("curriculum") || "all"
+  );
+  const [selectedAcademicYear, setSelectedAcademicYear] = useState<string>(
+    searchParams.get("academicYear") || academicYears[1]
+  );
+  const [selectedSemester, setSelectedSemester] = useState<string>(
+    searchParams.get("semester") || "FIRST_SEMESTER"
+  );
+
+  // Update URL when filters change
+  useEffect(() => {
+    const params = new URLSearchParams();
+
+    if (selectedCurriculum !== "all") {
+      params.set("curriculum", selectedCurriculum);
+    }
+    params.set("academicYear", selectedAcademicYear);
+    params.set("semester", selectedSemester);
+
+    const newUrl = `${window.location.pathname}?${params.toString()}`;
+    router.push(newUrl, { scroll: false });
+
+    // Reset page to 0 when filters change
+    setPaginationParams(prev => ({ ...prev, page: 0 }));
+  }, [selectedCurriculum, selectedAcademicYear, selectedSemester, router]);
+
+  // Fetch curriculums
+  const { data: curriculumList = [], isLoading: isLoadingCurriculum } = useProgramAdminCurriculums(true);
+
+  // Process curriculum options
+  const curriculumOptions = useMemo(() => {
+    if (!curriculumList || !Array.isArray(curriculumList)) {
+      return [];
+    }
+
+    return curriculumList.map((curriculum) => {
+      const programName = curriculum.programName || curriculum.program?.name || curriculum.name;
+      const effectivity = curriculum.effectivity;
+
+      return {
+        value: curriculum.id,
+        label: `${programName} - ${effectivity}`,
+      };
+    }).filter(Boolean).sort((a, b) => a.label.localeCompare(b.label));
+  }, [curriculumList]);
 
   // Pagination state
   const [paginationParams, setPaginationParams] = useState<PaginationParams>({
@@ -31,26 +117,39 @@ export default function ProgramAdministratorSchedulesPage() {
   const [searchQuery, setSearchQuery] = useState<string>("");
   const debouncedSearchQuery = useDebounce(searchQuery, 500);
 
-  // Add institute filter based on user's institute
+  // Query params - backend automatically filters by current user
   const queryParams = useMemo(
-    () => ({
-      ...paginationParams,
-      filters: {
-        ...filters,
-        ...(debouncedSearchQuery && { search: debouncedSearchQuery }),
-        // Filter by user's institute through sections
-        instituteId: user?.instituteId ? [user.instituteId] : [],
-      },
-    }),
-    [paginationParams, filters, debouncedSearchQuery, user?.instituteId]
+    () => {
+      const params = {
+        ...paginationParams,
+        filters: {
+          ...filters,
+          ...(debouncedSearchQuery && { search: debouncedSearchQuery }),
+          ...(selectedCurriculum !== "all" && { curriculumId: selectedCurriculum }),
+          ...(selectedAcademicYear && { academicYear: selectedAcademicYear }),
+          ...(selectedSemester && { semester: selectedSemester }),
+        },
+      };
+
+      // Debug logging
+      console.log("Schedule Filter Params:", {
+        curriculum: selectedCurriculum !== "all" ? selectedCurriculum : "All",
+        academicYear: selectedAcademicYear,
+        semester: selectedSemester,
+        fullParams: params
+      });
+
+      return params;
+    },
+    [paginationParams, filters, debouncedSearchQuery, selectedCurriculum, selectedAcademicYear, selectedSemester]
   );
 
-  // React Query hooks
-  const { data: paginatedData, isLoading } = useSchedulesPaginated(queryParams);
-  const createScheduleMutation = useCreateSchedule();
-  const updateScheduleMutation = useUpdateSchedule();
-  const deleteScheduleMutation = useDeleteSchedule();
-  const toggleStatusMutation = useToggleScheduleStatus();
+  // React Query hooks - using program-administrator specific endpoints
+  const { data: paginatedData, isLoading } = useProgramAdminSchedulesPaginated(queryParams);
+  const createScheduleMutation = useCreateProgramAdminSchedule();
+  const updateScheduleMutation = useUpdateProgramAdminSchedule();
+  const deleteScheduleMutation = useDeleteProgramAdminSchedule();
+  const toggleStatusMutation = useToggleProgramAdminScheduleStatus();
 
   // Handlers
   const handlePageChange = useCallback((page: number) => {
@@ -81,7 +180,8 @@ export default function ProgramAdministratorSchedulesPage() {
       setIsAddDialogOpen(false);
       toast.success("Schedule created successfully");
     } catch (error: any) {
-      toast.error(error.message || "Failed to create schedule");
+      // Re-throw the error so the dialog can catch and display it
+      throw error;
     }
   };
 
@@ -108,62 +208,291 @@ export default function ProgramAdministratorSchedulesPage() {
     setIsEditDialogOpen(true);
   };
 
-  const handleDelete = async (id: string) => {
-    try {
-      await deleteScheduleMutation.mutateAsync(id);
-      toast.success("Schedule deleted successfully");
-    } catch (error: any) {
-      toast.error(error.message || "Failed to delete schedule");
+  const handleDelete = (scheduleOrId: ScheduleData | string) => {
+    if (typeof scheduleOrId === 'string') {
+      const schedule = paginatedData?.content?.find((s: ScheduleData) => s.id === scheduleOrId);
+      if (schedule) {
+        setScheduleToDelete(schedule);
+        setIsDeleteDialogOpen(true);
+      }
+    } else {
+      setScheduleToDelete(scheduleOrId);
+      setIsDeleteDialogOpen(true);
     }
   };
+
+  const handleDeleteConfirm = async () => {
+    if (!scheduleToDelete) return;
+    
+    try {
+      await deleteScheduleMutation.mutateAsync(scheduleToDelete.id);
+      toast.success('Schedule deleted successfully!');
+      setIsDeleteDialogOpen(false);
+      setScheduleToDelete(null);
+      setIsViewDialogOpen(false);
+      setIsEditDialogOpen(false);
+      setSelectedSchedule(null);
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to delete schedule');
+    }
+  };
+
+  const handleScheduleClick = (schedule: ScheduleData) => {
+    setSelectedSchedule(schedule);
+    setIsViewDialogOpen(true);
+  };
+
+  const handleViewSchedule = (schedule: ScheduleData) => {
+    setSelectedSchedule(schedule);
+    setIsViewDialogOpen(true);
+  };
+
+  const handleDuplicateSchedule = (schedule: ScheduleData) => {
+    setSelectedSchedule(schedule);
+    setIsDuplicateDialogOpen(true);
+  };
+
+  const handleDuplicateConfirm = async (newSchedule: any) => {
+    try {
+      await createScheduleMutation.mutateAsync(newSchedule);
+      toast.success("Schedule duplicated successfully");
+      setIsDuplicateDialogOpen(false);
+      setSelectedSchedule(null);
+    } catch (error: any) {
+      toast.error(error?.response?.data?.data?.error ||
+                  error?.response?.data?.error ||
+                  error?.message ||
+                  "Failed to duplicate schedule");
+      throw error; // Re-throw for dialog to handle
+    }
+  };
+
+  const handleCellClick = (day: string, timeFrom: string, timeTo: string) => {
+    setQuickAddData({ day, timeFrom, timeTo });
+    setIsAddDialogOpen(true);
+  };
+
+  const schedules = paginatedData?.content || [];
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Schedules</h1>
+          <h1 className="text-3xl font-bold tracking-tight">My Schedules</h1>
           <p className="text-muted-foreground">
-            Manage schedules for your institute
+            View and manage schedules you have created
           </p>
         </div>
-        <Button onClick={() => setIsAddDialogOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" />
-          Add Schedule
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button onClick={() => setIsAddDialogOpen(true)}>
+            <Plus className="mr-2 h-4 w-4" />
+            Add Schedule
+          </Button>
+        </div>
       </div>
 
-      <ScheduleTable
-        data={paginatedData}
-        loading={isLoading}
-        onPageChange={handlePageChange}
-        onPageSizeChange={handlePageSizeChange}
-        onSortChange={handleSortChange}
-        onFilterChange={handleFilterChange}
-        onSearchChange={handleSearchChange}
-        filters={filters}
-        searchQuery={searchQuery}
-        onEdit={handleEdit}
-        onToggleStatus={handleToggleStatus}
-        toggleStatusMutation={toggleStatusMutation}
-        onDelete={handleDelete}
-      />
+      {/* Filter Section */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Filter Schedules</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-3 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="curriculum">Curriculum</Label>
+              <Select
+                value={selectedCurriculum}
+                onValueChange={setSelectedCurriculum}
+                disabled={isLoadingCurriculum}
+              >
+                <SelectTrigger id="curriculum">
+                  <SelectValue placeholder={
+                    isLoadingCurriculum
+                      ? "Loading curricula..."
+                      : "Select curriculum"
+                  } />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Curricula</SelectItem>
+                  {curriculumOptions.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="academicYear">Academic Year</Label>
+              <Select
+                value={selectedAcademicYear}
+                onValueChange={setSelectedAcademicYear}
+              >
+                <SelectTrigger id="academicYear">
+                  <SelectValue placeholder="Select academic year" />
+                </SelectTrigger>
+                <SelectContent>
+                  {academicYears.map((year) => (
+                    <SelectItem key={year} value={year}>
+                      {year}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="semester">Semester</Label>
+              <Select
+                value={selectedSemester}
+                onValueChange={setSelectedSemester}
+              >
+                <SelectTrigger id="semester">
+                  <SelectValue placeholder="Select semester" />
+                </SelectTrigger>
+                <SelectContent>
+                  {semesterOptions.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle>
+              {paginatedData?.totalElements || 0}{" "}
+              {paginatedData?.totalElements === 1 ? "Schedule" : "Schedules"} Found
+            </CardTitle>
+            <Tabs
+              value={viewMode}
+              onValueChange={(v) => setViewMode(v as "table" | "grid")}
+            >
+              <TabsList>
+                <TabsTrigger value="grid" className="flex items-center gap-2">
+                  <CalendarDays className="h-4 w-4" />
+                  Calendar View
+                </TabsTrigger>
+                <TabsTrigger value="table" className="flex items-center gap-2">
+                  <TableIcon className="h-4 w-4" />
+                  Table View
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {schedules.length === 0 ? (
+            <div className="text-center py-12">
+              <p className="text-muted-foreground mb-4">
+                No schedules found.
+              </p>
+              <Button onClick={() => setIsAddDialogOpen(true)}>
+                <Plus className="mr-2 h-4 w-4" />
+                Create First Schedule
+              </Button>
+            </div>
+          ) : (
+            <>
+              {viewMode === "grid" ? (
+                <div ref={scheduleGridRef}>
+                  <ScheduleTableGrid
+                    schedules={schedules}
+                    onScheduleClick={handleScheduleClick}
+                    onCellClick={handleCellClick}
+                    isAddMode={true}
+                    onEditSchedule={handleEdit}
+                    onDeleteSchedule={handleDelete}
+                    onViewSchedule={handleViewSchedule}
+                    onDuplicateSchedule={handleDuplicateSchedule}
+                  />
+                </div>
+              ) : (
+                <ScheduleTable
+                  schedules={schedules}
+                  isLoading={isLoading}
+                  onEdit={handleEdit}
+                  onDelete={handleDelete}
+                  onDuplicate={handleDuplicateSchedule}
+                  pagination={{
+                    currentPage: paginatedData?.number || 0,
+                    totalPages: paginatedData?.totalPages || 0,
+                    totalElements: paginatedData?.totalElements || 0,
+                    pageSize: paginatedData?.size || 10,
+                    onPageChange: handlePageChange,
+                    onPageSizeChange: handlePageSizeChange,
+                  }}
+                />
+              )}
+            </>
+          )}
+        </CardContent>
+      </Card>
 
       <ProgramAdminAddScheduleDialog
         open={isAddDialogOpen}
-        onOpenChange={setIsAddDialogOpen}
+        onOpenChange={(open) => {
+          setIsAddDialogOpen(open);
+          if (!open) setQuickAddData({}); // Clear quick add data when closing
+        }}
         onAdd={handleAddSchedule}
         isLoading={createScheduleMutation.isPending}
+        defaultValues={{
+          ...quickAddData,
+          ...(selectedCurriculum !== "all" && { curriculumId: selectedCurriculum }),
+          academicYear: selectedAcademicYear,
+          semester: selectedSemester,
+        }}
       />
 
-      {selectedSchedule && (
-        <EditScheduleDialog
+      {selectedSchedule && isEditDialogOpen && (
+        <ProgramAdminEditScheduleDialog
           open={isEditDialogOpen}
-          onOpenChange={setIsEditDialogOpen}
+          onOpenChange={(open) => {
+            setIsEditDialogOpen(open);
+            if (!open) setSelectedSchedule(null);
+          }}
           schedule={selectedSchedule}
           onSave={handleEditSchedule}
           isLoading={updateScheduleMutation.isPending}
         />
       )}
+
+      {isViewDialogOpen && selectedSchedule && (
+        <ScheduleDetailsDialog
+          open={isViewDialogOpen}
+          onOpenChange={(open) => {
+            setIsViewDialogOpen(open);
+            if (!open) setSelectedSchedule(null);
+          }}
+          schedule={selectedSchedule}
+          onEdit={handleEdit}
+          onDelete={handleDelete}
+          onDuplicate={handleDuplicateSchedule}
+        />
+      )}
+
+      <ProgramAdminDuplicateDialog
+        open={isDuplicateDialogOpen}
+        onOpenChange={setIsDuplicateDialogOpen}
+        schedule={selectedSchedule}
+        onConfirm={handleDuplicateConfirm}
+        isLoading={createScheduleMutation.isPending}
+      />
+
+      <DeleteScheduleDialog
+        open={isDeleteDialogOpen}
+        onOpenChange={setIsDeleteDialogOpen}
+        schedule={scheduleToDelete}
+        onConfirm={handleDeleteConfirm}
+      />
     </div>
   );
 }

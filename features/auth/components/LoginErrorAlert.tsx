@@ -76,7 +76,29 @@ const getErrorDetails = (error: string): ErrorDetails => {
     };
   }
 
-  // Network/Connection errors
+  // Network/Connection errors - Server not running
+  if (errorLower.includes("failed to connect") || 
+      errorLower.includes("cannot connect") ||
+      errorLower.includes("server may be down") ||
+      errorLower.includes("server is running")) {
+    return {
+      title: "Server Connection Failed",
+      description: "Unable to connect to the backend server.",
+      suggestions: [
+        "Ensure the backend API server is running on port 5050",
+        "Run: cd faculty.onboarding.api && ./mvnw spring-boot:run",
+        "Check that MySQL database is running",
+        "Verify no firewall is blocking port 5050",
+      ],
+      actions: [
+        { label: "Retry Connection", onClick: () => window.location.reload() },
+        { label: "Contact Support", href: "mailto:support@faculty.edu" },
+      ],
+      icon: WifiOff,
+    };
+  }
+
+  // General Network/Connection errors
   if (errorLower.includes("network") || errorLower.includes("connection") || errorLower.includes("500")) {
     return {
       title: "Connection Problem",

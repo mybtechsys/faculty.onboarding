@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { Eye, EyeOff, Loader2, WifiOff } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -34,6 +34,7 @@ export function LoginForm() {
   const { login, isLoading, error, clearError, clearLoadingAfterLogin } =
     useAuthStore();
   const [showPassword, setShowPassword] = useState(false);
+  const [apiError, setApiError] = useState<string | null>(null);
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginFormSchema),
@@ -42,6 +43,21 @@ export function LoginForm() {
       password: "",
     },
   });
+
+  // Check API health on component mount
+  useEffect(() => {
+    const checkApi = async () => {
+      try {
+        const response = await fetch("/api/auth/health");
+        if (!response.ok) {
+          setApiError("Cannot connect to server");
+        }
+      } catch (error) {
+        setApiError("Backend server is not running. Start it with: ./mvnw spring-boot:run");
+      }
+    };
+    checkApi();
+  }, []);
 
   // Clear error when component unmounts
   useEffect(() => {
@@ -56,9 +72,12 @@ export function LoginForm() {
       if (error) {
         clearError();
       }
+      if (apiError) {
+        setApiError(null);
+      }
     });
     return () => subscription.unsubscribe();
-  }, [form, error, clearError]);
+  }, [form, error, clearError, apiError]);
 
   const onSubmit = async (data: LoginFormValues) => {
     await login(data.email.trim(), data.password);
@@ -86,7 +105,15 @@ export function LoginForm() {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-        {error && (
+        {/* Simple API connection error above inputs */}
+        {apiError && (
+          <div className="flex items-center gap-2 p-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded-md">
+            <WifiOff className="h-4 w-4 flex-shrink-0" />
+            <span>{apiError}</span>
+          </div>
+        )}
+
+        {error && !apiError && (
           <LoginErrorAlert
             error={error}
             onRetry={() => form.handleSubmit(onSubmit)()}

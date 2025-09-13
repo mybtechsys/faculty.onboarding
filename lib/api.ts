@@ -111,9 +111,12 @@ api.interceptors.response.use(
       );
     }
 
-    // Handle server errors
-    const errorMessage = error.response.data?.message || error.message;
-    
+    // Handle server errors - check for detailed error message first
+    const errorMessage = error.response?.data?.data?.error ||
+                        error.response?.data?.error ||
+                        error.response?.data?.message ||
+                        error.message;
+
     // Enhanced error logging for debugging
     let parsedPayload = null;
     if (error?.config?.data) {
@@ -127,7 +130,7 @@ api.interceptors.response.use(
         parsedPayload = error.config.data;
       }
     }
-    
+
     const debugObject = {
       url: error?.config?.url || "N/A",
       method: error?.config?.method?.toUpperCase() || "N/A",
@@ -142,12 +145,16 @@ api.interceptors.response.use(
         typeof window !== "undefined" ? window.location.pathname : "N/A",
       timestamp: new Date().toISOString(),
     };
-    
+
     console.error("=== API ERROR DETAILS ===");
     console.error(JSON.stringify(debugObject, null, 2));
     console.error("========================");
-    
-    return Promise.reject(new Error(errorMessage));
+
+    // Preserve the original error structure but with a better message
+    const enhancedError = error;
+    enhancedError.message = errorMessage;
+
+    return Promise.reject(enhancedError);
   }
 );
 

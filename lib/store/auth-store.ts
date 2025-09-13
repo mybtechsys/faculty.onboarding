@@ -9,7 +9,10 @@ export interface User {
   email: string;
   firstName: string;
   lastName: string;
-  role: "ADMIN" | "FACULTY" | "STAFF" | "USER";
+  role: "ADMIN" | "FACULTY" | "STAFF" | "USER" | "PROGRAM_ADMIN";
+  instituteId?: string;
+  instituteName?: string;
+  facultyId?: string;
 }
 
 // Auth Store Interface
@@ -107,11 +110,31 @@ export const useAuthStore = create<AuthState>()(
             });
           } catch (error) {
             console.error("Login error:", error);
+            
+            // Check if this is a network/connection error
+            let errorMessage = "Login failed";
+            
+            if (error instanceof TypeError && error.message.includes("fetch")) {
+              errorMessage = "Failed to connect to server. Please check if the server is running.";
+            } else if (error instanceof Error) {
+              // Check for common connection error patterns
+              const errorLower = error.message.toLowerCase();
+              if (errorLower.includes("network") || 
+                  errorLower.includes("failed to fetch") || 
+                  errorLower.includes("connection") ||
+                  errorLower.includes("econnrefused") ||
+                  errorLower.includes("unable to connect")) {
+                errorMessage = "Cannot connect to server. The server may be down or unreachable.";
+              } else {
+                errorMessage = error.message;
+              }
+            }
+            
             set({
               user: null,
               isAuthenticated: false,
               isLoading: false,
-              error: error instanceof Error ? error.message : "Login failed",
+              error: errorMessage,
             });
           }
         },
