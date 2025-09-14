@@ -14,7 +14,7 @@
 /coverage
 
 # next.js
-# /.next/  # Temporarily allowing .next for production deployment
+# /.next/
 /out/
 
 # production
