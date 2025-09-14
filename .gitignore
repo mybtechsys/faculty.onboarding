@@ -38,3 +38,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# build artifacts and large files
+*.tar.gz
+*.zip
+next-build.tar.gz
