@@ -14,7 +14,7 @@
 /coverage
 
 # next.js
-/.next/
+# /.next/  # Temporarily allowing .next for production deployment
 /out/
 
 # production
@@ -30,7 +30,7 @@ yarn-debug.log*
 yarn-error.log*
 
 # env files (can opt-in for committing if needed)
-.env*
+# .env*  # Temporarily allowing .env.production for deployment
 
 # vercel
 .vercel
