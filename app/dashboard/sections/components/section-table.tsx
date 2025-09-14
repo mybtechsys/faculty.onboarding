@@ -36,8 +36,11 @@ import {
 } from "@/components/ui/alert-dialog";
 import { ServerPaginatedDataTable } from "@/components/ui/data-table/server-paginated-data-table";
 import { exportToCSV } from "@/lib/utils/export";
+import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
 import React from "react";
 import { useSections } from "../hooks/use-sections";
+import { useActiveEffectivityYears } from "@/app/dashboard/settings/effectivity-years/hooks/use-effectivity-years";
+import type { CurriculumData } from "@/lib/types/api";
 
 interface SectionTableProps {
   paginatedData?: PaginatedResponse<SectionData>;
@@ -53,6 +56,9 @@ interface SectionTableProps {
   onFilterChange?: (filters: Record<string, string[]>) => void;
   searchQuery?: string;
   onSearchChange?: (query: string) => void;
+  curriculums?: CurriculumData[];
+  selectedCurriculumId?: string | null;
+  onCurriculumChange?: (curriculumId: string | null) => void;
 }
 
 export function SectionTable({
@@ -69,6 +75,9 @@ export function SectionTable({
   onFilterChange,
   searchQuery,
   onSearchChange,
+  curriculums = [],
+  selectedCurriculumId,
+  onCurriculumChange,
 }: SectionTableProps) {
   const router = useRouter();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -79,9 +88,12 @@ export function SectionTable({
 
   // Fetch curriculum list for mapping IDs to names
   const { data: curriculumList = [] } = useCurriculumList();
-  
+
   // Fetch all sections (unfiltered) to get all possible filter values
   const { data: allSections = [] } = useSections();
+
+  // Fetch effectivity years from settings
+  const { data: effectivityYears = [] } = useActiveEffectivityYears();
 
   // Create a mapping from curriculum ID to curriculum details
   const curriculumMap = new Map(
@@ -226,16 +238,6 @@ export function SectionTable({
       header: ({ column }) => (
         <SortableHeader column={column}>Section Name</SortableHeader>
       ),
-    },
-    {
-      accessorKey: "curriculumId",
-      header: () => null,
-      cell: () => null,
-      enableHiding: false,
-      enableColumnFilter: true,
-      filterFn: (row, id, value) => {
-        return value.includes(row.getValue(id));
-      },
     },
     {
       accessorKey: "curriculum",
@@ -406,18 +408,27 @@ export function SectionTable({
     { label: "Fifth Year", value: "FIFTH_YEAR" },
   ];
 
-  // Get unique academic years from all sections (unfiltered)
+  // Combine academic years from effectivity years settings and existing sections
   const academicYearOptions = React.useMemo(() => {
     const years = new Set<string>();
-    
-    // Use all sections (unfiltered) to get complete list of academic years
+
+    // Add effectivity years from settings
+    if (effectivityYears && effectivityYears.length > 0) {
+      effectivityYears.forEach((year) => {
+        if (year.yearRange) {
+          years.add(year.yearRange);
+        }
+      });
+    }
+
+    // Also add academic years from existing sections (in case some are not in settings)
     allSections.forEach((section) => {
       if (section.academicYear) {
         years.add(section.academicYear);
       }
     });
-    
-    // If we don't have all sections yet, also include years from current data
+
+    // If we still don't have years from allSections, check current paginated data
     if (years.size === 0 && paginatedData?.content) {
       paginatedData.content.forEach((section) => {
         if (section.academicYear) {
@@ -425,7 +436,15 @@ export function SectionTable({
         }
       });
     }
-    
+
+    // If no data available, generate fallback options
+    if (years.size === 0) {
+      const currentYear = new Date().getFullYear();
+      years.add(`${currentYear - 1}-${currentYear}`);
+      years.add(`${currentYear}-${currentYear + 1}`);
+      years.add(`${currentYear + 1}-${currentYear + 2}`);
+    }
+
     // Convert to array, sort, and map to options
     return Array.from(years)
       .sort()
@@ -433,33 +452,40 @@ export function SectionTable({
         label: year,
         value: year,
       }));
-  }, [allSections, paginatedData?.content]);
+  }, [allSections, paginatedData?.content, effectivityYears]);
 
-  // Get curriculum options from the loaded curriculum list - ensure unique by label
-  const curriculumOptions = React.useMemo(() => {
-    // Use a Map to ensure unique options by label (display name)
-    // This prevents duplicate entries with the same display name
-    const uniqueOptionsByLabel = new Map();
-    
-    curriculumList.forEach((curriculum) => {
-      const label = getCurriculumDisplayName(curriculum);
-      const value = curriculum.id;
-      
-      // Only add if we haven't seen this label before
-      // This ensures each program/curriculum appears only once in the filter
-      if (!uniqueOptionsByLabel.has(label)) {
-        uniqueOptionsByLabel.set(label, { label, value });
-      }
-    });
-    
-    // Convert Map values to array and sort alphabetically by label
-    return Array.from(uniqueOptionsByLabel.values()).sort((a, b) => 
-      a.label.localeCompare(b.label)
-    );
-  }, [curriculumList, getCurriculumDisplayName]);
+  // Prepare curriculum options for Combobox
+  const curriculumOptionsForCombobox: ComboboxOption[] = React.useMemo(() => {
+    const options: ComboboxOption[] = [
+      { value: "all", label: "All Sections" },
+      ...curriculums.map((curriculum) => ({
+        value: curriculum.id,
+        label: getCurriculumDisplayName(curriculum),
+        programName: curriculum.program?.name || "",
+        effectivity: curriculum.effectivity,
+      })),
+    ];
+    return options;
+  }, [curriculums, getCurriculumDisplayName]);
 
   return (
     <>
+      {/* Curriculum Filter Dropdown with Search */}
+      {curriculums.length > 0 && onCurriculumChange && (
+        <div className="mb-4 flex items-center gap-2">
+          <label className="text-sm font-medium">Filter by Curriculum:</label>
+          <Combobox
+            options={curriculumOptionsForCombobox}
+            value={selectedCurriculumId || "all"}
+            onValueChange={(value) => onCurriculumChange(value === "all" ? null : value)}
+            placeholder="Select a curriculum"
+            searchPlaceholder="Search curriculum..."
+            emptyText="No curriculum found"
+            className="w-[350px]"
+          />
+        </div>
+      )}
+
       <ServerPaginatedDataTable
         columns={columns}
         data={filteredData}
@@ -477,11 +503,6 @@ export function SectionTable({
         filters={filters}
         onFilterChange={onFilterChange}
         filterableColumns={[
-          {
-            id: "curriculumId",
-            title: "Program/Curriculum",
-            options: curriculumOptions,
-          },
           {
             id: "status",
             title: "Status",

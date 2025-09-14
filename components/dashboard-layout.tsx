@@ -79,7 +79,9 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   const [changePasswordOpen, setChangePasswordOpen] = useState(false);
   const [documentTitle, setDocumentTitle] = React.useState("");
   const [searchOpen, setSearchOpen] = React.useState(false);
-  const [searchType, setSearchType] = React.useState<"faculty" | "sections" | "rooms">("faculty");
+  const [searchType, setSearchType] = React.useState<
+    "faculty" | "sections" | "rooms"
+  >("faculty");
 
   // Watch for document title changes
   React.useEffect(() => {
@@ -374,7 +376,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         </SidebarContent>
         <SidebarFooter>
           <SidebarMenu>
-            <SidebarMenuItem>
+            {/* <SidebarMenuItem>
               <SidebarMenuButton
                 asChild
                 tooltip="Credits"
@@ -385,7 +387,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                   <span>Credits</span>
                 </Link>
               </SidebarMenuButton>
-            </SidebarMenuItem>
+            </SidebarMenuItem> */}
             <SidebarMenuItem>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -473,9 +475,15 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <button className="flex items-center gap-1 h-9 px-2 text-sm text-muted-foreground bg-background border border-input rounded-l-md hover:bg-accent hover:text-accent-foreground">
-                      {searchType === "faculty" && <Users className="h-4 w-4" />}
-                      {searchType === "sections" && <Layers className="h-4 w-4" />}
-                      {searchType === "rooms" && <DoorOpen className="h-4 w-4" />}
+                      {searchType === "faculty" && (
+                        <Users className="h-4 w-4" />
+                      )}
+                      {searchType === "sections" && (
+                        <Layers className="h-4 w-4" />
+                      )}
+                      {searchType === "rooms" && (
+                        <DoorOpen className="h-4 w-4" />
+                      )}
                       <ChevronDown className="h-3 w-3" />
                     </button>
                   </DropdownMenuTrigger>
@@ -500,7 +508,13 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                 >
                   <Search className="mr-2 h-4 w-4" />
                   <span>
-                    Search {searchType === "faculty" ? "faculty" : searchType === "sections" ? "sections" : "rooms"}...
+                    Search{" "}
+                    {searchType === "faculty"
+                      ? "faculty"
+                      : searchType === "sections"
+                      ? "sections"
+                      : "rooms"}
+                    ...
                   </span>
                   <kbd className="ml-auto pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground opacity-100">
                     <span className="text-xs">⌘</span>K
@@ -511,7 +525,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
             {/* Mobile Search Button */}
             <div className="sm:hidden">
-              <button 
+              <button
                 onClick={() => setSearchOpen(true)}
                 className="flex items-center justify-center w-9 h-9 rounded-md hover:bg-accent hover:text-accent-foreground"
               >
@@ -634,14 +648,14 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         </header>
         <div className="flex flex-1 flex-col gap-4 p-4">{children}</div>
       </SidebarInset>
-      
+
       {/* Search Command Dialog */}
-      <SearchCommand 
-        open={searchOpen} 
-        onOpenChange={setSearchOpen} 
+      <SearchCommand
+        open={searchOpen}
+        onOpenChange={setSearchOpen}
         searchType={searchType}
       />
-      
+
       {/* Change Password Dialog */}
       <ChangePasswordDialog
         open={changePasswordOpen}

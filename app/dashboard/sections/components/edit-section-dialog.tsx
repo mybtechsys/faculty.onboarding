@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import React, { useEffect } from "react";
+import React, { useEffect, useMemo } from "react";
 import { Loader2 } from "lucide-react";
 import type {
   SectionData,
@@ -13,6 +13,7 @@ import type {
   Status,
 } from "../data/schema";
 import { useCurriculumList } from "../hooks/use-curriculum-list";
+import { useActiveEffectivityYears } from "@/app/dashboard/settings/effectivity-years/hooks/use-effectivity-years";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -40,6 +41,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Autocomplete } from "@/components/ui/autocomplete";
+import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
 
 // Define the form schema
 const formSchema = z.object({
@@ -68,9 +70,6 @@ const formSchema = z.object({
 
 type FormValues = z.infer<typeof formSchema>;
 
-// Sample academic years
-const academicYears = ["2022-2023", "2023-2024", "2024-2025", "2025-2026"];
-
 interface EditSectionDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -89,11 +88,14 @@ export function EditSectionDialog({
   // Fetch curriculum list
   const { data: curriculumList, isLoading: isLoadingCurriculum } =
     useCurriculumList();
+
+  // Fetch effectivity years
+  const { data: effectivityYears = [], isLoading: isLoadingYears } = useActiveEffectivityYears();
   
   // Remove duplicate curricula based on display label
   const uniqueCurriculumOptions = React.useMemo(() => {
     if (!curriculumList) return [];
-    
+
     const seen = new Map();
     return curriculumList
       .map(curriculum => {
@@ -104,7 +106,7 @@ export function EditSectionDialog({
           program: curriculum.program.name,
           effectivity: curriculum.effectivity,
         };
-        
+
         // Only keep the first occurrence of each unique label
         if (!seen.has(label)) {
           seen.set(label, option);
@@ -115,6 +117,46 @@ export function EditSectionDialog({
       .filter(Boolean)
       .sort((a, b) => a.label.localeCompare(b.label));
   }, [curriculumList]);
+
+  // Prepare academic year options for Combobox
+  const academicYearOptions: ComboboxOption[] = useMemo(() => {
+    const options: ComboboxOption[] = [];
+
+    // Add current value if it exists and is not in the effectivity years
+    if (section.academicYear &&
+        (!effectivityYears || !effectivityYears.some(y => y.yearRange === section.academicYear))) {
+      options.push({
+        value: section.academicYear,
+        label: section.academicYear,
+      });
+    }
+
+    // Add effectivity years from API
+    if (effectivityYears && effectivityYears.length > 0) {
+      effectivityYears.forEach((year) => {
+        options.push({
+          value: year.yearRange,
+          label: year.yearRange,
+          description: year.description,
+          isCurrent: year.isCurrent,
+        });
+      });
+    } else {
+      // Fallback to generated options if API is not available
+      const currentYear = new Date().getFullYear();
+      [
+        `${currentYear - 1}-${currentYear}`,
+        `${currentYear}-${currentYear + 1}`,
+        `${currentYear + 1}-${currentYear + 2}`,
+      ].forEach(range => {
+        if (range !== section.academicYear) { // Don't duplicate if already added
+          options.push({ value: range, label: range });
+        }
+      });
+    }
+
+    return options;
+  }, [effectivityYears, section.academicYear]);
 
   // Initialize the form
   const form = useForm<FormValues>({
@@ -200,23 +242,27 @@ export function EditSectionDialog({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Academic Year</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select academic year" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {academicYears.map((year) => (
-                        <SelectItem key={year} value={year}>
-                          {year}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <FormControl>
+                    <Combobox
+                      options={academicYearOptions}
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      placeholder="Select academic year"
+                      searchPlaceholder="Search years..."
+                      emptyText="No academic year found"
+                      className="w-full"
+                      renderOption={(option) => (
+                        <div className="flex items-center justify-between w-full">
+                          <span>{option.label}</span>
+                          {option.isCurrent && (
+                            <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded">
+                              Current
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}

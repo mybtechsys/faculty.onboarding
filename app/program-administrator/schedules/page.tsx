@@ -13,11 +13,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { useDebounce } from "@/hooks/use-debounce";
 import { semesterOptions } from "@/components/mappers/enum-mappers";
 import { useProgramAdminCurriculums } from "../hooks/use-program-admin-options";
+import { useActiveEffectivityYears } from "@/app/dashboard/settings/effectivity-years/hooks/use-effectivity-years";
 import { PaginationParams } from "@/lib/types/pagination";
 import { 
   useProgramAdminSchedulesPaginated, 
@@ -35,8 +37,6 @@ import { ProgramAdminEditScheduleDialog } from "./components/program-admin-edit-
 import { ProgramAdminDuplicateDialog } from "./components/program-admin-duplicate-dialog";
 import type { ScheduleData } from "@/app/dashboard/schedule/data/schema";
 
-// Sample academic years
-const academicYears = ["2022-2023", "2023-2024", "2024-2025", "2025-2026"];
 
 export default function ProgramAdministratorSchedulesPage() {
   const router = useRouter();
@@ -62,7 +62,7 @@ export default function ProgramAdministratorSchedulesPage() {
     searchParams.get("curriculum") || "all"
   );
   const [selectedAcademicYear, setSelectedAcademicYear] = useState<string>(
-    searchParams.get("academicYear") || academicYears[1]
+    searchParams.get("academicYear") || ""
   );
   const [selectedSemester, setSelectedSemester] = useState<string>(
     searchParams.get("semester") || "FIRST_SEMESTER"
@@ -88,6 +88,19 @@ export default function ProgramAdministratorSchedulesPage() {
   // Fetch curriculums
   const { data: curriculumList = [], isLoading: isLoadingCurriculum } = useProgramAdminCurriculums(true);
 
+  // Fetch effectivity years
+  const { data: effectivityYears = [], isLoading: isLoadingYears } = useActiveEffectivityYears();
+
+  // Set default academic year to current year when effectivity years are loaded
+  useEffect(() => {
+    if (!selectedAcademicYear && effectivityYears.length > 0) {
+      const currentYear = effectivityYears.find(year => year.isCurrent);
+      if (currentYear) {
+        setSelectedAcademicYear(currentYear.yearRange);
+      }
+    }
+  }, [effectivityYears, selectedAcademicYear]);
+
   // Process curriculum options
   const curriculumOptions = useMemo(() => {
     if (!curriculumList || !Array.isArray(curriculumList)) {
@@ -104,6 +117,27 @@ export default function ProgramAdministratorSchedulesPage() {
       };
     }).filter(Boolean).sort((a, b) => a.label.localeCompare(b.label));
   }, [curriculumList]);
+
+  // Prepare academic year options for Combobox
+  const academicYearOptions: ComboboxOption[] = useMemo(() => {
+    // If we have effectivity years from API, use them
+    if (effectivityYears && effectivityYears.length > 0) {
+      return effectivityYears.map((year) => ({
+        value: year.yearRange,
+        label: year.yearRange,
+        description: year.description,
+        isCurrent: year.isCurrent,
+      }));
+    }
+
+    // Fallback to generated options if API is not available
+    const currentYear = new Date().getFullYear();
+    return [
+      { value: `${currentYear - 1}-${currentYear}`, label: `${currentYear - 1}-${currentYear}` },
+      { value: `${currentYear}-${currentYear + 1}`, label: `${currentYear}-${currentYear + 1}` },
+      { value: `${currentYear + 1}-${currentYear + 2}`, label: `${currentYear + 1}-${currentYear + 2}` },
+    ];
+  }, [effectivityYears]);
 
   // Pagination state
   const [paginationParams, setPaginationParams] = useState<PaginationParams>({
@@ -325,21 +359,26 @@ export default function ProgramAdministratorSchedulesPage() {
 
             <div className="space-y-2">
               <Label htmlFor="academicYear">Academic Year</Label>
-              <Select
+              <Combobox
+                options={academicYearOptions}
                 value={selectedAcademicYear}
                 onValueChange={setSelectedAcademicYear}
-              >
-                <SelectTrigger id="academicYear">
-                  <SelectValue placeholder="Select academic year" />
-                </SelectTrigger>
-                <SelectContent>
-                  {academicYears.map((year) => (
-                    <SelectItem key={year} value={year}>
-                      {year}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                placeholder={isLoadingYears ? "Loading..." : "Select academic year"}
+                searchPlaceholder="Search years..."
+                emptyText="No academic year found"
+                className="w-full"
+                disabled={isLoadingYears}
+                renderOption={(option) => (
+                  <div className="flex items-center justify-between w-full">
+                    <span>{option.label}</span>
+                    {option.isCurrent && (
+                      <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded">
+                        Current
+                      </span>
+                    )}
+                  </div>
+                )}
+              />
             </div>
 
             <div className="space-y-2">

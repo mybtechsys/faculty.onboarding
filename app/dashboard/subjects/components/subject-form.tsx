@@ -3,6 +3,7 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import React from "react";
 import {
   Form,
   FormControl,
@@ -20,6 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
 import type { SubjectData, SubjectFormData } from "../data/schema";
 import type { CurriculumData } from "@/lib/types/api";
 
@@ -58,6 +60,16 @@ export function SubjectForm({ subject, onSubmit, curriculums = [] }: SubjectForm
     },
   });
 
+  // Prepare curriculum options for Combobox
+  const curriculumOptions: ComboboxOption[] = React.useMemo(() => {
+    return curriculums.map((curriculum) => ({
+      value: curriculum.id,
+      label: `${curriculum.program?.name || "Unknown Program"} - ${curriculum.effectivity}`,
+      programName: curriculum.program?.name || "",
+      effectivity: curriculum.effectivity,
+    }));
+  }, [curriculums]);
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -68,20 +80,17 @@ export function SubjectForm({ subject, onSubmit, curriculums = [] }: SubjectForm
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Curriculum <span className="text-red-500">*</span></FormLabel>
-                <Select onValueChange={field.onChange} value={field.value}>
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select a curriculum" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    {curriculums.map((curriculum) => (
-                      <SelectItem key={curriculum.id} value={curriculum.id}>
-                        {curriculum.program?.name || "Unknown Program"} - {curriculum.effectivity}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <FormControl>
+                  <Combobox
+                    options={curriculumOptions}
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    placeholder="Select a curriculum"
+                    searchPlaceholder="Search curriculum..."
+                    emptyText="No curriculum found"
+                    className="w-full"
+                  />
+                </FormControl>
                 <FormMessage />
               </FormItem>
             )}

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
+import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 
@@ -15,10 +16,14 @@ import {
   useDeleteSection,
   useToggleSectionStatus,
 } from "./hooks/use-sections";
+import { useCurriculumList } from "./hooks/use-curriculum-list";
 import type { SectionData } from "./data/schema";
 import { PaginatedResponse } from "@/lib/types/pagination";
 
 export default function SectionsPage() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedSection, setSelectedSection] = useState<SectionData | null>(
@@ -30,6 +35,33 @@ export default function SectionsPage() {
   const [sortDirection, setSortDirection] = useState<"ASC" | "DESC">("DESC");
   const [filters, setFilters] = useState<Record<string, string[]>>({});
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const [selectedCurriculumId, setSelectedCurriculumId] = useState<string | null>(
+    searchParams.get('curriculum') || null
+  );
+
+  // Fetch curriculum list for dropdown
+  const { data: curriculums = [] } = useCurriculumList();
+
+  // Function to update URL with curriculum parameter
+  const updateURL = useCallback((curriculumId: string | null) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (curriculumId) {
+      params.set('curriculum', curriculumId);
+    } else {
+      params.delete('curriculum');
+    }
+    const queryString = params.toString();
+    const url = queryString ? `${pathname}?${queryString}` : pathname;
+    router.replace(url, { scroll: false });
+  }, [pathname, router, searchParams]);
+
+  // Listen for URL parameter changes
+  useEffect(() => {
+    const curriculumFromUrl = searchParams.get('curriculum');
+    if (curriculumFromUrl !== selectedCurriculumId) {
+      setSelectedCurriculumId(curriculumFromUrl);
+    }
+  }, [searchParams, selectedCurriculumId]);
 
   // React Query hooks - using paginated version
   // Don't send search to backend - we'll handle it client-side
@@ -42,6 +74,7 @@ export default function SectionsPage() {
     size: pageSize,
     sortBy,
     sortDirection,
+    curriculumId: selectedCurriculumId,
     filters: {
       ...filters,
       // Remove search from backend filters to handle it client-side
@@ -136,6 +169,12 @@ export default function SectionsPage() {
     setPage(0); // Reset to first page when filters change
   };
 
+  const handleCurriculumChange = useCallback((curriculumId: string | null) => {
+    setSelectedCurriculumId(curriculumId);
+    setPage(0); // Reset to first page when curriculum changes
+    updateURL(curriculumId);
+  }, [updateURL]);
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -175,6 +214,9 @@ export default function SectionsPage() {
           setSearchQuery(query);
           setPage(0); // Reset to first page when search changes
         }}
+        curriculums={curriculums}
+        selectedCurriculumId={selectedCurriculumId}
+        onCurriculumChange={handleCurriculumChange}
       />
       <AddSectionDialog
         open={isAddDialogOpen}

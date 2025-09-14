@@ -53,15 +53,23 @@ export function useCurrentEffectivityYear() {
 // Create effectivity year
 export function useCreateEffectivityYear() {
   const queryClient = useQueryClient();
-  
+
   return useMutation<EffectivityYear, Error, Partial<CreateEffectivityYearInput>>({
     mutationFn: async (data) => {
       // Auto-generate year range from start and end years
       if (data.startYear && data.endYear) {
         data.yearRange = `${data.startYear}-${data.endYear}`;
       }
-      
-      const response = await api.post(BASE_URL, data);
+
+      // Ensure required fields have default values
+      const payload = {
+        ...data,
+        isCurrent: data.isCurrent ?? false,
+        status: data.status || "ACTIVE",
+        displayOrder: data.displayOrder ?? 0,
+      };
+
+      const response = await api.post(BASE_URL, payload);
       return response.data?.data;
     },
     onSuccess: () => {
@@ -73,15 +81,23 @@ export function useCreateEffectivityYear() {
 // Update effectivity year
 export function useUpdateEffectivityYear() {
   const queryClient = useQueryClient();
-  
+
   return useMutation<EffectivityYear, Error, { id: string; data: UpdateEffectivityYearInput }>({
     mutationFn: async ({ id, data }) => {
       // Auto-generate year range from start and end years
       if (data.startYear && data.endYear) {
         data.yearRange = `${data.startYear}-${data.endYear}`;
       }
-      
-      const response = await api.put(`${BASE_URL}/${id}`, data);
+
+      // Ensure optional fields maintain their defaults if not provided
+      const payload = {
+        ...data,
+        isCurrent: data.isCurrent ?? false,
+        status: data.status || "ACTIVE",
+        displayOrder: data.displayOrder ?? 0,
+      };
+
+      const response = await api.put(`${BASE_URL}/${id}`, payload);
       return response.data?.data;
     },
     onSuccess: () => {

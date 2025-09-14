@@ -3,14 +3,20 @@
 import { useState } from "react";
 import { Plus, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { 
-  useEffectivityYears, 
-  useCreateEffectivityYear, 
-  useUpdateEffectivityYear, 
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  useEffectivityYears,
+  useCreateEffectivityYear,
+  useUpdateEffectivityYear,
   useDeleteEffectivityYear,
   useToggleEffectivityYearStatus,
-  useSetCurrentYear
+  useSetCurrentYear,
 } from "./hooks/use-effectivity-years";
 import { EffectivityYearTable } from "./components/effectivity-year-table";
 import { AddEffectivityYearDialog } from "./components/add-effectivity-year-dialog";
@@ -21,7 +27,9 @@ import { toast } from "sonner";
 export default function EffectivityYearsPage() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [selectedYear, setSelectedYear] = useState<EffectivityYear | null>(null);
+  const [selectedYear, setSelectedYear] = useState<EffectivityYear | null>(
+    null
+  );
 
   const { data: years, isLoading } = useEffectivityYears();
   const createMutation = useCreateEffectivityYear();
@@ -47,7 +55,7 @@ export default function EffectivityYearsPage() {
 
   const handleUpdate = async (data: Partial<EffectivityYear>) => {
     if (!selectedYear) return;
-    
+
     try {
       await updateMutation.mutateAsync({ id: selectedYear.id, data });
       setIsEditDialogOpen(false);

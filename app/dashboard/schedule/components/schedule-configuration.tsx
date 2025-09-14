@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Loader2, Search } from "lucide-react";
 import { useCurriculumOptions } from "../hooks/use-dropdown-options";
 import { useAcademicYears } from "../hooks/use-academic-years";
+import { useActiveEffectivityYears } from "@/app/dashboard/settings/effectivity-years/hooks/use-effectivity-years";
 
 export interface ScheduleConfig {
   curriculumId: string;
@@ -45,20 +46,54 @@ export function ScheduleConfiguration({ onConfigurationComplete, compact = false
 
   const { data: curriculums = [], isLoading: curriculumsLoading } = useCurriculumOptions();
   const { data: academicYears = [], isLoading: yearsLoading } = useAcademicYears();
-  
-  // Auto-load when initial config is provided and data is loaded
-  useEffect(() => {
-    if (initialConfig && curriculums.length > 0 && academicYears.length > 0 && !isLoading) {
-      // Check if all initial values are still valid
-      const curriculumExists = curriculums.some(c => c.value === initialConfig.curriculumId);
-      const yearExists = academicYears.includes(parseInt(initialConfig.academicYear));
-      
-      if (curriculumExists && yearExists && isValid) {
-        // Trigger automatic loading with initial config
-        handleGetSections();
-      }
+  const { data: effectivityYears = [], isLoading: effectivityYearsLoading } = useActiveEffectivityYears();
+
+  // Prepare academic year options for Combobox
+  const academicYearOptions: ComboboxOption[] = useMemo(() => {
+    const yearSet = new Set<string>();
+    const options: ComboboxOption[] = [];
+
+    // Add effectivity years from API
+    if (effectivityYears && effectivityYears.length > 0) {
+      effectivityYears.forEach((year) => {
+        if (year.yearRange && !yearSet.has(year.yearRange)) {
+          yearSet.add(year.yearRange);
+          options.push({
+            value: year.yearRange,
+            label: year.yearRange,
+            description: year.description,
+            isCurrent: year.isCurrent,
+          });
+        }
+      });
     }
-  }, [initialConfig, curriculums.length, academicYears.length]);
+
+    // Add academic years from existing sections (legacy support)
+    if (academicYears && academicYears.length > 0) {
+      academicYears.forEach((year) => {
+        if (!yearSet.has(year)) {
+          yearSet.add(year);
+          options.push({
+            value: year,
+            label: year,
+          });
+        }
+      });
+    }
+
+    // Fallback to generated options if no data available
+    if (options.length === 0) {
+      const currentYear = new Date().getFullYear();
+      options.push(
+        { value: `${currentYear - 1}-${currentYear}`, label: `${currentYear - 1}-${currentYear}` },
+        { value: `${currentYear}-${currentYear + 1}`, label: `${currentYear}-${currentYear + 1}` },
+        { value: `${currentYear + 1}-${currentYear + 2}`, label: `${currentYear + 1}-${currentYear + 2}` }
+      );
+    }
+
+    // Sort options by year
+    return options.sort((a, b) => a.label.localeCompare(b.label));
+  }, [effectivityYears, academicYears]);
 
   // Convert curriculum options for combobox
   const curriculumComboboxOptions: ComboboxOption[] = curriculums.map((c) => ({
@@ -77,12 +112,12 @@ export function ScheduleConfiguration({ onConfigurationComplete, compact = false
 
   const handleGetSections = () => {
     if (!isValid) return;
-    
+
     setIsLoading(true);
-    
+
     // Find the selected curriculum to get its details
     const selectedCurriculum = curriculums.find(c => c.value === curriculumId);
-    
+
     // Simulate loading
     setTimeout(() => {
       onConfigurationComplete({
@@ -100,6 +135,31 @@ export function ScheduleConfiguration({ onConfigurationComplete, compact = false
       setIsLoading(false);
     }, 300);
   };
+
+  // Auto-load when initial config is provided and data is loaded
+  // Use a ref to track if we've already auto-loaded to prevent loops
+  const hasAutoLoadedRef = React.useRef(false);
+
+  useEffect(() => {
+    if (!hasAutoLoadedRef.current &&
+        initialConfig &&
+        curriculums.length > 0 &&
+        academicYearOptions.length > 0 &&
+        !isLoading &&
+        curriculumId === initialConfig.curriculumId &&
+        academicYear === initialConfig.academicYear &&
+        semester === initialConfig.semester) {
+
+      // Check if all initial values are still valid
+      const curriculumExists = curriculums.some(c => c.value === initialConfig.curriculumId);
+      const yearExists = academicYearOptions.some(opt => opt.value === initialConfig.academicYear);
+
+      if (curriculumExists && yearExists) {
+        hasAutoLoadedRef.current = true;
+        handleGetSections();
+      }
+    }
+  }, [curriculums, isLoading]); // Minimal dependencies to prevent loops
 
   if (compact) {
     return (
@@ -135,22 +195,26 @@ export function ScheduleConfiguration({ onConfigurationComplete, compact = false
         {/* Academic Year Selection */}
         <div className="space-y-1.5">
           <Label className="text-xs text-muted-foreground">Academic Year</Label>
-          <Select
+          <Combobox
+            options={academicYearOptions}
             value={academicYear}
             onValueChange={setAcademicYear}
-            disabled={yearsLoading}
-          >
-            <SelectTrigger className="h-9">
-              <SelectValue placeholder={yearsLoading ? "Loading..." : "Select year"} />
-            </SelectTrigger>
-            <SelectContent>
-              {academicYears.map((year) => (
-                <SelectItem key={year} value={year}>
-                  {year}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            placeholder={effectivityYearsLoading ? "Loading..." : "Select year"}
+            searchPlaceholder="Search years..."
+            emptyText="No academic year found"
+            className="h-9"
+            disabled={effectivityYearsLoading}
+            renderOption={(option) => (
+              <div className="flex items-center justify-between w-full">
+                <span>{option.label}</span>
+                {option.isCurrent && (
+                  <span className="text-xs bg-primary/10 text-primary px-1.5 py-0.5 rounded">
+                    Current
+                  </span>
+                )}
+              </div>
+            )}
+          />
         </div>
 
         {/* Semester Selection */}
@@ -236,22 +300,26 @@ export function ScheduleConfiguration({ onConfigurationComplete, compact = false
           {/* Academic Year Selection */}
           <div className="space-y-2">
             <Label htmlFor="academicYear">Academic Year</Label>
-            <Select
+            <Combobox
+              options={academicYearOptions}
               value={academicYear}
               onValueChange={setAcademicYear}
-              disabled={yearsLoading}
-            >
-              <SelectTrigger id="academicYear">
-                <SelectValue placeholder={yearsLoading ? "Loading..." : "Select academic year"} />
-              </SelectTrigger>
-              <SelectContent>
-                {academicYears.map((year) => (
-                  <SelectItem key={year} value={year}>
-                    {year}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              placeholder={effectivityYearsLoading ? "Loading..." : "Select academic year"}
+              searchPlaceholder="Search years..."
+              emptyText="No academic year found"
+              className="w-full"
+              disabled={effectivityYearsLoading}
+              renderOption={(option) => (
+                <div className="flex items-center justify-between w-full">
+                  <span>{option.label}</span>
+                  {option.isCurrent && (
+                    <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded">
+                      Current
+                    </span>
+                  )}
+                </div>
+              )}
+            />
           </div>
 
           {/* Semester Selection */}

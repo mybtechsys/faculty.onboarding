@@ -3,10 +3,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { Loader2 } from "lucide-react";
 import type { CurriculumData } from "../data/schema";
 import { usePrograms } from "@/app/dashboard/programs/hooks/use-programs";
+import { useActiveEffectivityYears } from "@/app/dashboard/settings/effectivity-years/hooks/use-effectivity-years";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -33,6 +34,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
 
 // Define the form schema
 const formSchema = z.object({
@@ -60,6 +62,7 @@ export function EditCurriculumDialog({
   isLoading = false,
 }: EditCurriculumDialogProps) {
   const { data: programs = [] } = usePrograms();
+  const { data: effectivityYears = [], isLoading: isLoadingYears } = useActiveEffectivityYears();
 
   // Initialize the form
   const form = useForm<FormValues>({
@@ -68,7 +71,7 @@ export function EditCurriculumDialog({
       id: curriculum.id,
       programId: curriculum.program?.id || "",
       effectivity: curriculum.effectivity,
-      status: curriculum.status?.toLowerCase() as "ACTIVE" | "INACTIVE" || "ACTIVE",
+      status: (curriculum.status?.toUpperCase() as "ACTIVE" | "INACTIVE") || "ACTIVE",
     },
   });
 
@@ -78,7 +81,7 @@ export function EditCurriculumDialog({
       id: curriculum.id,
       programId: curriculum.program?.id || "",
       effectivity: curriculum.effectivity,
-      status: curriculum.status?.toLowerCase() as "ACTIVE" | "INACTIVE" || "ACTIVE",
+      status: (curriculum.status?.toUpperCase() as "ACTIVE" | "INACTIVE") || "ACTIVE",
     });
   }, [form, curriculum]);
 
@@ -99,14 +102,47 @@ export function EditCurriculumDialog({
     }
   }
 
-  // Get current year for effectivity suggestions
-  const currentYear = new Date().getFullYear();
-  const effectivityOptions = [
-    `${currentYear - 2}-${currentYear - 1}`,
-    `${currentYear - 1}-${currentYear}`,
-    `${currentYear}-${currentYear + 1}`,
-    `${currentYear + 1}-${currentYear + 2}`,
-  ];
+  // Prepare effectivity year options for Combobox
+  const effectivityOptions: ComboboxOption[] = useMemo(() => {
+    // Start with current curriculum's effectivity if it's not in the list
+    const options: ComboboxOption[] = [];
+
+    // Add current value if it exists and is not in the effectivity years
+    if (curriculum.effectivity &&
+        (!effectivityYears || !effectivityYears.some(y => y.yearRange === curriculum.effectivity))) {
+      options.push({
+        value: curriculum.effectivity,
+        label: curriculum.effectivity,
+      });
+    }
+
+    // Add effectivity years from API
+    if (effectivityYears && effectivityYears.length > 0) {
+      effectivityYears.forEach((year) => {
+        options.push({
+          value: year.yearRange,
+          label: year.yearRange,
+          description: year.description,
+          isCurrent: year.isCurrent,
+        });
+      });
+    } else {
+      // Fallback to generated options if API is not available
+      const currentYear = new Date().getFullYear();
+      [
+        `${currentYear - 2}-${currentYear - 1}`,
+        `${currentYear - 1}-${currentYear}`,
+        `${currentYear}-${currentYear + 1}`,
+        `${currentYear + 1}-${currentYear + 2}`,
+      ].forEach(range => {
+        if (range !== curriculum.effectivity) { // Don't duplicate if already added
+          options.push({ value: range, label: range });
+        }
+      });
+    }
+
+    return options;
+  }, [effectivityYears, curriculum.effectivity]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -140,7 +176,7 @@ export function EditCurriculumDialog({
                   <FormLabel>Program</FormLabel>
                   <Select
                     onValueChange={field.onChange}
-                    defaultValue={field.value}
+                    value={field.value}
                   >
                     <FormControl>
                       <SelectTrigger>
@@ -165,23 +201,27 @@ export function EditCurriculumDialog({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Curriculum Year</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select academic year" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {effectivityOptions.map((year) => (
-                        <SelectItem key={year} value={year}>
-                          {year}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <FormControl>
+                    <Combobox
+                      options={effectivityOptions}
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      placeholder="Select academic year"
+                      searchPlaceholder="Search years..."
+                      emptyText="No academic year found"
+                      className="w-full"
+                      renderOption={(option) => (
+                        <div className="flex items-center justify-between w-full">
+                          <span>{option.label}</span>
+                          {option.isCurrent && (
+                            <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded">
+                              Current
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
@@ -194,7 +234,7 @@ export function EditCurriculumDialog({
                   <FormLabel>Status</FormLabel>
                   <Select
                     onValueChange={field.onChange}
-                    defaultValue={field.value}
+                    value={field.value}
                   >
                     <FormControl>
                       <SelectTrigger>

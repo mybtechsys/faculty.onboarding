@@ -3,10 +3,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Loader2 } from "lucide-react";
 import type { CurriculumFormData } from "../data/schema";
 import { usePrograms } from "@/app/dashboard/programs/hooks/use-programs";
+import { useActiveEffectivityYears } from "@/app/dashboard/settings/effectivity-years/hooks/use-effectivity-years";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -32,6 +33,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
 
 // Define the form schema
 const formSchema = z.object({
@@ -56,6 +58,7 @@ export function AddCurriculumDialog({
   isLoading = false,
 }: AddCurriculumDialogProps) {
   const { data: programs = [], isLoading: isLoadingPrograms, error: programsError } = usePrograms();
+  const { data: effectivityYears = [], isLoading: isLoadingYears } = useActiveEffectivityYears();
 
   // Initialize the form
   const form = useForm<FormValues>({
@@ -80,13 +83,26 @@ export function AddCurriculumDialog({
     }
   }, [open, form]);
 
-  // Get current year for effectivity suggestions
-  const currentYear = new Date().getFullYear();
-  const effectivityOptions = [
-    `${currentYear - 1}-${currentYear}`,
-    `${currentYear}-${currentYear + 1}`,
-    `${currentYear + 1}-${currentYear + 2}`,
-  ];
+  // Prepare effectivity year options for Combobox
+  const effectivityOptions: ComboboxOption[] = useMemo(() => {
+    // If we have effectivity years from API, use them
+    if (effectivityYears && effectivityYears.length > 0) {
+      return effectivityYears.map((year) => ({
+        value: year.yearRange,
+        label: year.yearRange,
+        description: year.description,
+        isCurrent: year.isCurrent,
+      }));
+    }
+
+    // Fallback to generated options if API is not available
+    const currentYear = new Date().getFullYear();
+    return [
+      { value: `${currentYear - 1}-${currentYear}`, label: `${currentYear - 1}-${currentYear}` },
+      { value: `${currentYear}-${currentYear + 1}`, label: `${currentYear}-${currentYear + 1}` },
+      { value: `${currentYear + 1}-${currentYear + 2}`, label: `${currentYear + 1}-${currentYear + 2}` },
+    ];
+  }, [effectivityYears]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -143,23 +159,27 @@ export function AddCurriculumDialog({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Curriculum Year</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select academic year" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {effectivityOptions.map((year) => (
-                        <SelectItem key={year} value={year}>
-                          {year}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <FormControl>
+                    <Combobox
+                      options={effectivityOptions}
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      placeholder="Select academic year"
+                      searchPlaceholder="Search years..."
+                      emptyText="No academic year found"
+                      className="w-full"
+                      renderOption={(option) => (
+                        <div className="flex items-center justify-between w-full">
+                          <span>{option.label}</span>
+                          {option.isCurrent && (
+                            <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded">
+                              Current
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}

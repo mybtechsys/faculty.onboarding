@@ -5,6 +5,7 @@ import { ColumnDef } from "@tanstack/react-table";
 import { Edit, MoreHorizontal, Trash2, BookOpen } from "lucide-react";
 import type { CurriculumData } from "../data/schema";
 import { useCurriculumList } from "../../sections/hooks/use-curriculum-list";
+import { useActiveEffectivityYears } from "@/app/dashboard/settings/effectivity-years/hooks/use-effectivity-years";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -64,9 +65,12 @@ export function CurriculumTable({
 }: CurriculumTableProps) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [curriculumToDelete, setCurriculumToDelete] = useState<CurriculumData | null>(null);
-  
+
   // Fetch all curriculum data (unfiltered) for generating filter options
   const { data: allCurriculumData = [] } = useCurriculumList();
+
+  // Fetch effectivity years from the settings
+  const { data: effectivityYears = [] } = useActiveEffectivityYears();
 
   const handleDeleteClick = (curriculum: CurriculumData) => {
     setCurriculumToDelete(curriculum);
@@ -201,10 +205,20 @@ export function CurriculumTable({
     { label: "Inactive", value: "INACTIVE" },
   ];
 
-  // Extract unique effectivity values from ALL curriculum data (not just filtered)
+  // Combine effectivity values from both curriculum data and effectivity years settings
   const effectivityOptions = useMemo(() => {
     const effectivities = new Set<string>();
-    // Use all curriculum data instead of filtered data to ensure all options remain available
+
+    // Add effectivity years from settings
+    if (effectivityYears && effectivityYears.length > 0) {
+      effectivityYears.forEach((year) => {
+        if (year.yearRange) {
+          effectivities.add(year.yearRange);
+        }
+      });
+    }
+
+    // Also add effectivity values from existing curriculum data (in case some are not in settings)
     if (allCurriculumData && allCurriculumData.length > 0) {
       allCurriculumData.forEach((curriculum) => {
         if (curriculum.effectivity) {
@@ -212,13 +226,22 @@ export function CurriculumTable({
         }
       });
     }
+
+    // If no data available, generate fallback options
+    if (effectivities.size === 0) {
+      const currentYear = new Date().getFullYear();
+      effectivities.add(`${currentYear - 1}-${currentYear}`);
+      effectivities.add(`${currentYear}-${currentYear + 1}`);
+      effectivities.add(`${currentYear + 1}-${currentYear + 2}`);
+    }
+
     return Array.from(effectivities)
       .sort()
       .map((effectivity) => ({
         label: effectivity,
         value: effectivity,
       }));
-  }, [allCurriculumData]);
+  }, [allCurriculumData, effectivityYears]);
 
   const handleExport = (exportData: CurriculumData[]) => {
     const cleanedData = exportData.map((curriculum) => ({

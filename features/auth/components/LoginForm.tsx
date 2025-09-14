@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Loader2, WifiOff } from "lucide-react";
 import { useForm } from "react-hook-form";
@@ -18,6 +17,13 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog"
 import { useAuthStore } from "@/lib/store";
 import { LoginErrorAlert } from "./LoginErrorAlert";
 
@@ -35,6 +41,7 @@ export function LoginForm() {
     useAuthStore();
   const [showPassword, setShowPassword] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
+  const [showForgotPasswordDialog, setShowForgotPasswordDialog] = useState(false);
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginFormSchema),
@@ -145,12 +152,13 @@ export function LoginForm() {
             <FormItem>
               <div className="flex items-center justify-between">
                 <FormLabel>Password</FormLabel>
-                <Link
-                  href="/forgot-password"
+                <button
+                  type="button"
+                  onClick={() => setShowForgotPasswordDialog(true)}
                   className="text-xs text-primary hover:underline"
                 >
                   Forgot password?
-                </Link>
+                </button>
               </div>
               <FormControl>
                 <div className="relative">
@@ -195,6 +203,22 @@ export function LoginForm() {
           )}
         </Button>
       </form>
+
+      <Dialog open={showForgotPasswordDialog} onOpenChange={setShowForgotPasswordDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Password Reset</DialogTitle>
+            <DialogDescription className="pt-3">
+              Please contact your system administrator to reset your credentials.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end pt-2">
+            <Button onClick={() => setShowForgotPasswordDialog(false)}>
+              Close
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </Form>
   );
 }

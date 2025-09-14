@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import React, { useEffect } from "react";
+import React, { useEffect, useMemo } from "react";
 import { Loader2 } from "lucide-react";
 import type {
   SectionFormData,
@@ -12,6 +12,7 @@ import type {
   Status,
 } from "@/app/dashboard/sections/data/schema";
 import { useProgramAdminCurriculums } from "../../hooks/use-program-admin-options";
+import { useActiveEffectivityYears } from "@/app/dashboard/settings/effectivity-years/hooks/use-effectivity-years";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -39,6 +40,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Autocomplete } from "@/components/ui/autocomplete";
+import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
 
 // Define the form schema
 const formSchema = z.object({
@@ -61,9 +63,6 @@ const formSchema = z.object({
 
 type FormValues = z.infer<typeof formSchema>;
 
-// Sample academic years
-const academicYears = ["2022-2023", "2023-2024", "2024-2025", "2025-2026"];
-
 interface ProgramAdminAddSectionDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -80,6 +79,9 @@ export function ProgramAdminAddSectionDialog({
   // Use the hook to fetch curriculums - only fetch when dialog is open
   const { data: curriculumList = [], isLoading: isLoadingCurriculum } =
     useProgramAdminCurriculums(open);
+
+  // Fetch effectivity years
+  const { data: effectivityYears = [], isLoading: isLoadingYears } = useActiveEffectivityYears();
 
   // Debug logging
   useEffect(() => {
@@ -129,12 +131,33 @@ export function ProgramAdminAddSectionDialog({
     return options;
   }, [curriculumList]);
 
+  // Prepare academic year options for Combobox
+  const academicYearOptions: ComboboxOption[] = useMemo(() => {
+    // If we have effectivity years from API, use them
+    if (effectivityYears && effectivityYears.length > 0) {
+      return effectivityYears.map((year) => ({
+        value: year.yearRange,
+        label: year.yearRange,
+        description: year.description,
+        isCurrent: year.isCurrent,
+      }));
+    }
+
+    // Fallback to generated options if API is not available
+    const currentYear = new Date().getFullYear();
+    return [
+      { value: `${currentYear - 1}-${currentYear}`, label: `${currentYear - 1}-${currentYear}` },
+      { value: `${currentYear}-${currentYear + 1}`, label: `${currentYear}-${currentYear + 1}` },
+      { value: `${currentYear + 1}-${currentYear + 2}`, label: `${currentYear + 1}-${currentYear + 2}` },
+    ];
+  }, [effectivityYears]);
+
   // Initialize the form
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       curriculumId: "",
-      academicYear: academicYears[1], // Default to current academic year
+      academicYear: "", // Will be set from effectivity years
       semester: "FIRST_SEMESTER" as Semester,
       yearLevel: "FIRST_YEAR" as YearLevel,
       name: "",
@@ -213,23 +236,27 @@ export function ProgramAdminAddSectionDialog({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Academic Year</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select academic year" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {academicYears.map((year) => (
-                        <SelectItem key={year} value={year}>
-                          {year}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <FormControl>
+                    <Combobox
+                      options={academicYearOptions}
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      placeholder="Select academic year"
+                      searchPlaceholder="Search years..."
+                      emptyText="No academic year found"
+                      className="w-full"
+                      renderOption={(option) => (
+                        <div className="flex items-center justify-between w-full">
+                          <span>{option.label}</span>
+                          {option.isCurrent && (
+                            <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded">
+                              Current
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}

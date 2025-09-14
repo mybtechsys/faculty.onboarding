@@ -199,7 +199,7 @@ export function AddProgramDialog({
               name="focalPerson"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Focal Person (Program Director)</FormLabel>
+                  <FormLabel>Program Administrator</FormLabel>
                   <Select
                     onValueChange={field.onChange}
                     value={field.value}
@@ -215,7 +215,7 @@ export function AddProgramDialog({
                               ? "Error loading directors"
                               : programDirectors && programDirectors.length === 0
                               ? "No program directors available"
-                              : "Select a program director"
+                              : "Select a program administrator"
                           } 
                         />
                       </SelectTrigger>

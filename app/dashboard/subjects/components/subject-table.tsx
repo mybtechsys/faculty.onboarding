@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import React, { useState } from "react";
 import { ColumnDef } from "@tanstack/react-table";
 import { Edit, MoreHorizontal, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -29,13 +29,7 @@ import {
 import { ServerPaginatedDataTable } from "@/components/ui/data-table/server-paginated-data-table";
 import { exportToCSV } from "@/lib/utils/export";
 import { PaginatedResponse } from "@/lib/types/pagination";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
 
 interface SubjectTableProps {
   data: PaginatedResponse<SubjectData> | undefined;
@@ -341,28 +335,35 @@ export function SubjectTable({
     { label: "4+ Hours", value: "4+" },
   ];
 
+  // Prepare curriculum options for Combobox
+  const curriculumOptions: ComboboxOption[] = React.useMemo(() => {
+    const options: ComboboxOption[] = [
+      { value: "all", label: "All Subjects" },
+      ...curriculums.map((curriculum) => ({
+        value: curriculum.id,
+        label: `${curriculum.program?.name || "Unknown Program"} - ${curriculum.effectivity}`,
+        programName: curriculum.program?.name || "",
+        effectivity: curriculum.effectivity,
+      })),
+    ];
+    return options;
+  }, [curriculums]);
+
   return (
     <>
-      {/* Curriculum Filter Dropdown */}
+      {/* Curriculum Filter Dropdown with Search */}
       {curriculums.length > 0 && onCurriculumChange && (
         <div className="mb-4 flex items-center gap-2">
           <label className="text-sm font-medium">Filter by Curriculum:</label>
-          <Select
+          <Combobox
+            options={curriculumOptions}
             value={selectedCurriculumId || "all"}
             onValueChange={(value) => onCurriculumChange(value === "all" ? null : value)}
-          >
-            <SelectTrigger className="w-[300px]">
-              <SelectValue placeholder="Select a curriculum" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Subjects</SelectItem>
-              {curriculums.map((curriculum) => (
-                <SelectItem key={curriculum.id} value={curriculum.id}>
-                  {curriculum.program?.name || "Unknown Program"} - {curriculum.effectivity}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            placeholder="Select a curriculum"
+            searchPlaceholder="Search curriculum..."
+            emptyText="No curriculum found"
+            className="w-[350px]"
+          />
         </div>
       )}
       
