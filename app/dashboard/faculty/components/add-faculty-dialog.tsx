@@ -45,7 +45,7 @@ import {
 // Define the form schema
 const formSchema = z.object({
   email: z.string().email("Invalid email address"),
-  institutePrimaryId: z.string().min(1, "Primary institute is required"),
+  institutePrimaryId: z.string().min(1, "Institute is required"),
   type: z.enum([
     "FULL_TIME",
     "PART_TIME",
@@ -177,7 +177,7 @@ export function AddFacultyDialog({
                 name="institutePrimaryId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Primary Institute</FormLabel>
+                    <FormLabel>Institute</FormLabel>
                     <Select
                       onValueChange={field.onChange}
                       defaultValue={field.value}

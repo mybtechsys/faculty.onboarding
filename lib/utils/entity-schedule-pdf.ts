@@ -445,10 +445,10 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
     // Signature line
     doc.line(col2X, row1LineY, col2X + columnWidth, row1LineY);
 
-    // Name from preparedBy data
+    // Name from preparedBy data (now includes actual creator from database)
     doc.setFont("helvetica", "bold");
     doc.setFontSize(9);
-    const preparedName = preparedBy?.name || "PROGRAM DIRECTOR NAME";
+    const preparedName = preparedBy?.name || "PROGRAM DIRECTOR";
     doc.text(preparedName, col2X + columnWidth / 2, row1NameY, {
       align: "center",
     });
@@ -472,17 +472,19 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
     const row2LineY = row2Y + 15;
     doc.line(col1X, row2LineY, col1X + columnWidth, row2LineY);
 
-    // Determine Dean name based on institute matching
-    let deanName = "Dean, Institute not found";
-    let deanTitle = "Dean";
+    // Determine Dean name - prioritize passed endorsedBy parameter
+    let deanName = endorsedBy?.name || "Dean, Institute not found";
+    let deanTitle = endorsedBy?.title || "Dean";
 
-    try {
-      // For faculty exports, prioritize the faculty's own institute
-      // The faculty's institute should have the Dean we need
-      const facultyInstitute =
-        entityData.institutePrimary || entityData.institute;
+    // Only do Dean lookup if not provided via endorsedBy
+    if (!endorsedBy?.name) {
+      try {
+        // For faculty exports, prioritize the faculty's own institute
+        // The faculty's institute should have the Dean we need
+        const facultyInstitute =
+          entityData.institutePrimary || entityData.institute;
 
-      if (facultyInstitute?.id) {
+        if (facultyInstitute?.id) {
         console.log("🔍 Looking up Dean for institute:", {
           instituteName: facultyInstitute.name,
           instituteId: facultyInstitute.id,
@@ -571,16 +573,17 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
           console.error("❌ Error calling Dean API:", apiError);
           deanName = `Dean, ${facultyInstitute.name}`;
         }
-      } else {
-        // No institute found
-        console.log("⚠️ No institute found for faculty");
-        deanName = "Dean, Institute not found";
+        } else {
+          // No institute found
+          console.log("⚠️ No institute found for faculty");
+          deanName = "Dean, Institute not found";
+        }
+      } catch (error) {
+        console.warn("Could not determine dean from institute data:", error);
+        // Use fallback
+        deanName = "REINA T. PAYONGAYONG, MIT";
+        deanTitle = "Dean";
       }
-    } catch (error) {
-      console.warn("Could not determine dean from institute data:", error);
-      // Use fallback
-      deanName = endorsedBy?.name || "REINA T. PAYONGAYONG, MIT";
-      deanTitle = endorsedBy?.title || "Dean";
     }
 
     // Name from institute lookup or endorsedBy data
@@ -696,7 +699,7 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
     doc.line(col1X, row1LineY, col1X + columnWidth, row1LineY);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(9);
-    const preparedName = preparedBy?.name || "PROGRAM DIRECTOR NAME";
+    const preparedName = preparedBy?.name || "PROGRAM DIRECTOR";
     doc.text(preparedName, col1X + columnWidth / 2, row1NameY, {
       align: "center",
     });

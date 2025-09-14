@@ -74,18 +74,40 @@ function transformScheduleBody(body: any) {
 // GET all schedules
 export const GET = withAPIHandler(async (req: NextRequest) => {
   const { searchParams } = new URL(req.url);
-  
+
   // Build query string
   const params = new URLSearchParams();
   searchParams.forEach((value, key) => {
     if (value) params.append(key, value);
   });
-  
-  const endpoint = params.toString() 
-    ? `/api/v1/schedules?${params}` 
+
+  const endpoint = params.toString()
+    ? `/api/v1/schedules?${params}`
     : '/api/v1/schedules';
-  
+
   const { data } = await backendApi.get(req, endpoint);
+
+  // Transform the response to include creator information if available
+  if (data?.content && Array.isArray(data.content)) {
+    data.content = data.content.map((schedule: any) => ({
+      ...schedule,
+      // Map backend creator fields to frontend fields
+      createdById: schedule.createdById || schedule.created_by_id,
+      createdByName: schedule.createdByName || schedule.created_by_name,
+      createdByType: schedule.createdByType || schedule.created_by_type
+    }));
+  } else if (Array.isArray(data)) {
+    // Handle non-paginated response
+    const transformed = data.map((schedule: any) => ({
+      ...schedule,
+      // Map backend creator fields to frontend fields
+      createdById: schedule.createdById || schedule.created_by_id,
+      createdByName: schedule.createdByName || schedule.created_by_name,
+      createdByType: schedule.createdByType || schedule.created_by_type
+    }));
+    return NextResponse.json(transformed, { status: 200 });
+  }
+
   return NextResponse.json(data, { status: 200 });
 });
 

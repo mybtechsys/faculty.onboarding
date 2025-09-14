@@ -178,6 +178,10 @@ export interface Schedule extends BaseEntity {
   curriculumId: string;
   academicYear: string;
   assignedTo: string;
+  // Creator tracking
+  createdById?: string;
+  createdByName?: string;
+  createdByType?: "ADMIN" | "PROGRAM_ADMIN";
   // Overload tracking
   isOverload?: boolean;
   loadSequence?: number;

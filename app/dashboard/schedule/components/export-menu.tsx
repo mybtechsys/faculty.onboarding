@@ -13,6 +13,7 @@ import {
   exportScheduleToCSV,
   generatePrintableSchedule,
 } from "@/lib/utils/schedule-export";
+import { getProgramAdminForInstitute, getScheduleCreator, getDeanForInstitute } from "@/lib/utils/schedule-creator";
 import { Printer } from "lucide-react";
 import { toast } from "sonner";
 import type { ScheduleData } from "../data/schema";
@@ -142,6 +143,108 @@ export function ExportMenu({
             break;
         }
 
+        // Get the creator name from the first schedule if available
+        // (all schedules in this view should have the same creator)
+        console.log("🔍 Checking for creator in schedule data:", {
+          firstSchedule: schedules[0],
+          createdByName: schedules[0]?.createdByName,
+          createdBy: schedules[0]?.createdBy,
+          createdById: schedules[0]?.createdById,
+          createdByType: schedules[0]?.createdByType
+        });
+
+        let creatorName = schedules[0]?.createdByName ||
+                         schedules[0]?.createdBy ||
+                         "";
+        let creatorType = schedules[0]?.createdByType || "PROGRAM_ADMIN";
+
+        // If no creator name in schedule data, try to fetch from the backend
+        if (!creatorName && schedules[0]) {
+          console.log("📡 Fetching creator from backend with params:", {
+            curriculumId: schedules[0].curriculumId,
+            academicYear: schedules[0].academicYear,
+            semester: schedules[0].semester,
+            sectionId: schedules[0].sectionId
+          });
+
+          try {
+            // For sections, use the entity data ID as sectionId
+            const sectionId = entityType === "SECTION" ? entityData.id :
+                            schedules[0].sectionId || "";
+
+            const creatorInfo = await getScheduleCreator(
+              schedules[0].curriculumId,
+              schedules[0].academicYear,
+              schedules[0].semester,
+              sectionId
+            );
+            console.log("✅ Creator fetched from backend:", creatorInfo);
+            creatorName = creatorInfo.name;
+            creatorType = creatorInfo.type as any;
+          } catch (error) {
+            console.warn("❌ Could not fetch schedule creator:", error);
+          }
+        }
+
+        // If still no creator name, try to fetch the Program Admin for the institute
+        if (!creatorName && entityData?.curriculum?.program?.institute?.id) {
+          console.log("🔍 Trying to fetch Program Admin for institute:",
+            entityData.curriculum.program.institute.id);
+          try {
+            creatorName = await getProgramAdminForInstitute(
+              entityData.curriculum.program.institute.id
+            );
+            console.log("✅ Program Admin found:", creatorName);
+          } catch (error) {
+            console.warn("❌ Could not fetch Program Admin name:", error);
+            creatorName = "PROGRAM DIRECTOR";
+          }
+        } else if (!creatorName) {
+          console.log("⚠️ No creator found, using default");
+          creatorName = "PROGRAM DIRECTOR";
+        }
+
+        console.log("📋 Final creator info for PDF:", {
+          creatorName,
+          creatorType
+        });
+
+        // Fetch Dean for the institute
+        let deanName = "REINA T. PAYONGAYONG, MIT";
+        let deanTitle = "Dean";
+
+        // Determine the institute ID based on entity type
+        let instituteId: string | undefined;
+
+        switch (entityType) {
+          case "SECTION":
+            // For sections: Section → Curriculum → Program → Institute
+            instituteId = entityData?.curriculum?.program?.institute?.id;
+            break;
+          case "FACULTY":
+            // For faculty: Use faculty's primary institute
+            instituteId = entityData?.institutePrimary?.id || entityData?.institute?.id;
+            break;
+          case "ROOM":
+            // For rooms: Use room's institute
+            instituteId = entityData?.institutePrimary?.id;
+            break;
+        }
+
+        if (instituteId) {
+          console.log("🔍 Fetching Dean for institute:", instituteId);
+          try {
+            const deanInfo = await getDeanForInstitute(instituteId);
+            deanName = deanInfo.name;
+            deanTitle = deanInfo.title;
+            console.log("✅ Dean found:", deanName);
+          } catch (error) {
+            console.warn("❌ Could not fetch Dean:", error);
+          }
+        } else {
+          console.log("⚠️ No institute ID found for Dean lookup");
+        }
+
         // Use unified PDF generator for all entity types
         const pdf = await generateEntitySchedulePDF({
           entityType,
@@ -154,12 +257,12 @@ export function ExportMenu({
           rightLogo: "/brand/btech-logo.png",
           gridRef: null, // Don't include DOM grid - use only programmatic grid
           preparedBy: {
-            name: "PROGRAM DIRECTOR NAME",
-            title: "Administrative Assistant",
+            name: creatorName,
+            title: creatorType === "PROGRAM_ADMIN" ? "Program Administrator" : "Administrative Assistant",
           },
           endorsedBy: {
-            name: "REINA T. PAYONGAYONG, MIT",
-            title: "Dean",
+            name: deanName,
+            title: deanTitle,
           },
         });
 
