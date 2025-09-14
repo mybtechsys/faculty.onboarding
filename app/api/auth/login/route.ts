@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
     // Set access token cookie (httpOnly for security)
     cookieStore.set("access-token", accessToken, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: false, // Set to false for HTTP deployment
       sameSite: "lax",
       maxAge: expiresIn, // Use backend-provided expiry
       path: "/",
@@ -79,7 +79,7 @@ export async function POST(request: NextRequest) {
     // Set refresh token cookie (httpOnly for security)
     cookieStore.set("refresh-token", refreshToken, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: false, // Set to false for HTTP deployment
       sameSite: "lax",
       maxAge: 60 * 60 * 24 * 7, // 7 days
       path: "/",
@@ -88,7 +88,7 @@ export async function POST(request: NextRequest) {
     // Set user role cookie for middleware routing
     cookieStore.set("user-role", user.role, {
       httpOnly: false, // Accessible by middleware
-      secure: process.env.NODE_ENV === "production",
+      secure: false, // Set to false for HTTP deployment
       sameSite: "lax",
       maxAge: expiresIn,
       path: "/",
