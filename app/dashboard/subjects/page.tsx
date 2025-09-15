@@ -74,6 +74,8 @@ export default function SubjectsPage() {
     sortBy,
     sortDirection,
     status: filters.status,
+    yearLevel: filters.yearLevel,
+    semester: filters.semester,
     units: filters.units,
     lec: filters.lec,
     lab: filters.lab,

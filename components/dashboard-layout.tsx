@@ -200,7 +200,6 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   ];
 
   const academicStructure = [
-    { name: "Courses", href: "/dashboard/courses", icon: Layers },
     { name: "Subjects", href: "/dashboard/subjects", icon: FileText },
     { name: "Sections", href: "/dashboard/sections", icon: Users },
   ];

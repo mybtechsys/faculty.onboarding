@@ -4,8 +4,12 @@ export interface ScheduleViewItem {
   timeSlot: string;
   startTime: string;
   endTime: string;
-  courseCode: string;
-  courseName: string;
+  // Subject is primary source - show subject info first
+  subjectCode?: string;
+  subjectName?: string;
+  // Course info for backward compatibility
+  courseCode?: string;
+  courseName?: string;
   faculty?: string;
   room?: string;
   section?: string;

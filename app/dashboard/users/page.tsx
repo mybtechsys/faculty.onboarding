@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { UserTable } from "./components/user-table";
 import { AddUserDialog } from "./components/add-user-dialog";
 import { EditUserDialog } from "./components/edit-user-dialog";
+import { UserTypeSelectionDialog } from "./components/user-type-selection-dialog";
+import { AddFacultyDialog } from "./components/add-faculty-dialog";
 import {
   useUsersPaginated,
   useCreateUser,
@@ -20,7 +22,9 @@ import {
 import type { UserData } from "./data/schema";
 
 export default function UsersPage() {
+  const [isSelectionDialogOpen, setIsSelectionDialogOpen] = useState(false);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [isAddFacultyDialogOpen, setIsAddFacultyDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<UserData | null>(null);
 
@@ -203,13 +207,6 @@ export default function UsersPage() {
             Manage system users and their access levels.
           </p>
         </div>
-        <Button 
-          onClick={() => setIsAddDialogOpen(true)}
-          className="w-full sm:w-auto"
-        >
-          <Plus className="mr-2 h-4 w-4" />
-          Add User
-        </Button>
       </div>
 
       <UserTable
@@ -228,6 +225,28 @@ export default function UsersPage() {
         onStatusUpdate={handleStatusUpdate}
         toggleStatusMutation={toggleStatusMutation}
         onDelete={handleDeleteUser}
+      />
+
+      <UserTypeSelectionDialog
+        open={isSelectionDialogOpen}
+        onOpenChange={setIsSelectionDialogOpen}
+        onSelectFaculty={() => {
+          setIsSelectionDialogOpen(false);
+          setIsAddFacultyDialogOpen(true);
+        }}
+        onSelectUser={() => {
+          setIsSelectionDialogOpen(false);
+          setIsAddDialogOpen(true);
+        }}
+      />
+
+      <AddFacultyDialog
+        open={isAddFacultyDialogOpen}
+        onOpenChange={setIsAddFacultyDialogOpen}
+        onSuccess={() => {
+          // Refresh the users list after creating faculty
+          // The faculty creation will automatically create a user account
+        }}
       />
 
       <AddUserDialog

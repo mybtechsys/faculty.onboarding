@@ -7,7 +7,10 @@ export interface ScheduleFormData {
   curriculumId: string;
   academicYear: string;
   semester: string;
-  courseId: string;
+  // Subject is now primary and required
+  subjectId: string;
+  // Course is optional for backward compatibility
+  courseId?: string;
   facultyId?: string;
   sectionId?: string;
   day: string;
@@ -68,7 +71,10 @@ export const baseScheduleFormSchema = z.object({
   curriculumId: z.string().min(1, "Curriculum is required"),
   academicYear: z.string().min(1, "Academic year is required"),
   semester: SemesterEnum,
-  courseId: z.string().min(1, "Course is required"),
+  // Subject is now primary and required
+  subjectId: z.string().min(1, "Subject is required"),
+  // Course is optional for backward compatibility
+  courseId: z.string().optional(),
   facultyId: z.string().optional(),
   sectionId: z.string().optional(),
   day: DayEnum,

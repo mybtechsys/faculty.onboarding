@@ -97,6 +97,9 @@ export default function ProgramAdministratorSchedulesPage() {
       const currentYear = effectivityYears.find(year => year.isCurrent);
       if (currentYear) {
         setSelectedAcademicYear(currentYear.yearRange);
+      } else {
+        // Fallback to first year if no current year is set
+        setSelectedAcademicYear(effectivityYears[0].yearRange);
       }
     }
   }, [effectivityYears, selectedAcademicYear]);

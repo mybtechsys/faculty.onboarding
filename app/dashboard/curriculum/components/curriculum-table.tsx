@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { ColumnDef } from "@tanstack/react-table";
-import { Edit, MoreHorizontal, Trash2, BookOpen } from "lucide-react";
+import { Edit, MoreHorizontal, Trash2, BookOpen, Copy } from "lucide-react";
 import type { CurriculumData } from "../data/schema";
 import { useCurriculumList } from "../../sections/hooks/use-curriculum-list";
 import { useActiveEffectivityYears } from "@/app/dashboard/settings/effectivity-years/hooks/use-effectivity-years";
@@ -13,6 +13,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { SortableHeader } from "@/components/ui/data-table/sortable-header";
 import { StatusSwitch } from "@/components/mappers/status-switch";
@@ -29,6 +30,7 @@ import {
 import { ServerPaginatedDataTable } from "@/components/ui/data-table/server-paginated-data-table";
 import { PaginatedResponse } from "@/lib/types/pagination";
 import { exportToCSV } from "@/lib/utils/export";
+import { toast } from "sonner";
 
 interface CurriculumTableProps {
   data: PaginatedResponse<CurriculumData> | undefined;
@@ -174,6 +176,16 @@ export function CurriculumTable({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  onClick={() => {
+                    navigator.clipboard.writeText(curriculum.id);
+                    toast.success("Curriculum ID copied to clipboard");
+                  }}
+                >
+                  <Copy className="mr-2 h-4 w-4" />
+                  Copy ID
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
                 {onViewCourses && (
                   <DropdownMenuItem onClick={() => onViewCourses(curriculum)}>
                     <BookOpen className="mr-2 h-4 w-4" />

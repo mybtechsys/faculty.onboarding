@@ -1,65 +1,62 @@
-import { NextResponse } from 'next/server';
-import type { NextRequest } from 'next/server';
+import { NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
 
 // Define protected routes
 const protectedRoutes = [
-  '/dashboard',
-  '/faculty/dashboard', // Faculty dashboard is protected
-  '/program-administrator', // Program Administrator dashboard
-  '/programs',
-  '/courses',
-  '/subjects',
-  '/institute',
-  '/rooms',
-  '/schedule',
-  '/sections',
-  '/curriculum',
+  "/dashboard",
+  "/faculty/dashboard", // Faculty dashboard is protected
+  "/program-administrator", // Program Administrator dashboard
+  "/programs",
+  "/courses",
+  "/subjects",
+  "/institute",
+  "/rooms",
+  "/schedule",
+  "/sections",
+  "/curriculum",
 ];
 
 // Define auth routes (accessible only when not authenticated)
-const authRoutes = ['/register', '/forgot-password'];
+const authRoutes = ["/register", "/forgot-password"];
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  
+
   // Log API requests for debugging
-  if (pathname.startsWith('/api/')) {
-    const method = request.method;
-    const token = request.cookies.get('access-token')?.value;
-    console.log(`\n🔵 [MIDDLEWARE] ${method} ${pathname}`);
-    console.log(`   JWT: ${token ? 'Present' : 'Not Present'}`);
-    
+  if (pathname.startsWith("/api/")) {
     // Check if it's a valid API route by checking common patterns
     const validApiPaths = [
-      '/api/auth',
-      '/api/users',
-      '/api/faculty',
-      '/api/programs',
-      '/api/courses',
-      '/api/subjects',
-      '/api/institutes',
-      '/api/rooms',
-      '/api/schedule',
-      '/api/sections',
-      '/api/curriculum',
-      '/api/options',
-      '/api/dashboard',
-      '/api/profile',
-      '/api/schedules',
-      '/api/reports',  // Added reports endpoint
-      '/api/designations',  // Added designations endpoint
-      '/api/program-administrator',  // Added program-administrator endpoint
-      '/api/effectivity-years',  // Added effectivity-years endpoint
+      "/api/auth",
+      "/api/users",
+      "/api/faculty",
+      "/api/programs",
+      "/api/courses",
+      "/api/subjects",
+      "/api/institutes",
+      "/api/rooms",
+      "/api/schedule",
+      "/api/sections",
+      "/api/curriculum",
+      "/api/options",
+      "/api/dashboard",
+      "/api/profile",
+      "/api/schedules",
+      "/api/reports", // Added reports endpoint
+      "/api/designations", // Added designations endpoint
+      "/api/program-administrator", // Added program-administrator endpoint
+      "/api/effectivity-years", // Added effectivity-years endpoint
     ];
-    
-    const isValidApiPath = validApiPaths.some(path => pathname.startsWith(path));
-    
+
+    const isValidApiPath = validApiPaths.some((path) =>
+      pathname.startsWith(path)
+    );
+
     // If it's an API path but not a valid one, return 404
-    if (!isValidApiPath && pathname !== '/api') {
+    if (!isValidApiPath && pathname !== "/api") {
       return NextResponse.json(
         {
           success: false,
-          error: 'API endpoint not found',
+          error: "API endpoint not found",
           message: `The requested API endpoint '${pathname}' does not exist.`,
           statusCode: 404,
         },
@@ -67,66 +64,74 @@ export function middleware(request: NextRequest) {
       );
     }
   }
-  
+
   // Check if the route is protected
-  const isProtectedRoute = protectedRoutes.some(route => 
+  const isProtectedRoute = protectedRoutes.some((route) =>
     pathname.startsWith(route)
   );
-  
+
   // Check if the route is an auth route
-  const isAuthRoute = authRoutes.some(route => 
-    pathname.startsWith(route)
-  );
-  
+  const isAuthRoute = authRoutes.some((route) => pathname.startsWith(route));
+
   // Check if accessing root path
-  const isRootPath = pathname === '/';
+  const isRootPath = pathname === "/";
 
   // Get access token and user role from cookies
-  const accessToken = request.cookies.get('access-token');
-  const userRole = request.cookies.get('user-role')?.value;
+  const accessToken = request.cookies.get("access-token");
+  const userRole = request.cookies.get("user-role")?.value;
 
   // Redirect to login if accessing protected route without token
   if (isProtectedRoute && !accessToken) {
     const url = request.nextUrl.clone();
-    url.pathname = '/';
-    url.searchParams.set('from', pathname);
+    url.pathname = "/";
+    url.searchParams.set("from", pathname);
     return NextResponse.redirect(url);
   }
 
   // Handle role-based access control
   if (accessToken && userRole) {
     const url = request.nextUrl.clone();
-    
+
     // Faculty users should not access admin dashboard
-    if (userRole === 'FACULTY' && pathname.startsWith('/dashboard') && !pathname.startsWith('/dashboard/faculty')) {
-      url.pathname = '/faculty/dashboard';
+    if (
+      userRole === "FACULTY" &&
+      pathname.startsWith("/dashboard") &&
+      !pathname.startsWith("/dashboard/faculty")
+    ) {
+      url.pathname = "/faculty/dashboard";
       return NextResponse.redirect(url);
     }
-    
+
     // Program Admin users should not access regular dashboards
-    if (userRole === 'PROGRAM_ADMIN') {
-      if (pathname.startsWith('/dashboard') && !pathname.startsWith('/program-administrator')) {
-        url.pathname = '/program-administrator';
+    if (userRole === "PROGRAM_ADMIN") {
+      if (
+        pathname.startsWith("/dashboard") &&
+        !pathname.startsWith("/program-administrator")
+      ) {
+        url.pathname = "/program-administrator";
         return NextResponse.redirect(url);
       }
-      if (pathname.startsWith('/faculty/dashboard')) {
-        url.pathname = '/program-administrator';
+      if (pathname.startsWith("/faculty/dashboard")) {
+        url.pathname = "/program-administrator";
         return NextResponse.redirect(url);
       }
     }
-    
+
     // Non-faculty users should not access faculty dashboard
-    if (userRole !== 'FACULTY' && pathname.startsWith('/faculty/dashboard')) {
-      url.pathname = '/dashboard';
+    if (userRole !== "FACULTY" && pathname.startsWith("/faculty/dashboard")) {
+      url.pathname = "/dashboard";
       return NextResponse.redirect(url);
     }
-    
+
     // Non-program-admin users should not access program admin dashboard
-    if (userRole !== 'PROGRAM_ADMIN' && pathname.startsWith('/program-administrator')) {
-      if (userRole === 'FACULTY') {
-        url.pathname = '/faculty/dashboard';
+    if (
+      userRole !== "PROGRAM_ADMIN" &&
+      pathname.startsWith("/program-administrator")
+    ) {
+      if (userRole === "FACULTY") {
+        url.pathname = "/faculty/dashboard";
       } else {
-        url.pathname = '/dashboard';
+        url.pathname = "/dashboard";
       }
       return NextResponse.redirect(url);
     }
@@ -135,16 +140,16 @@ export function middleware(request: NextRequest) {
   // Redirect to appropriate dashboard if accessing auth route or root with token
   if ((isAuthRoute || isRootPath) && accessToken) {
     const url = request.nextUrl.clone();
-    
+
     // Route based on user role
-    if (userRole === 'FACULTY') {
-      url.pathname = '/faculty/dashboard';
-    } else if (userRole === 'PROGRAM_ADMIN') {
-      url.pathname = '/program-administrator';
+    if (userRole === "FACULTY") {
+      url.pathname = "/faculty/dashboard";
+    } else if (userRole === "PROGRAM_ADMIN") {
+      url.pathname = "/program-administrator";
     } else {
-      url.pathname = '/dashboard';
+      url.pathname = "/dashboard";
     }
-    
+
     return NextResponse.redirect(url);
   }
 
@@ -162,6 +167,6 @@ export const config = {
      * - favicon.ico (favicon file)
      * - public folder
      */
-    '/((?!_next/static|_next/image|favicon.ico|public).*)',
+    "/((?!_next/static|_next/image|favicon.ico|public).*)",
   ],
 };

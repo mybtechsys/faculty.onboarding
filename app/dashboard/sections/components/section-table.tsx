@@ -9,6 +9,7 @@ import {
   Trash2,
   ArrowUpDown,
   Calendar,
+  UserPlus,
 } from "lucide-react";
 import type { SectionData, Semester, YearLevel, Status } from "../data/schema";
 import { PaginatedResponse } from "@/lib/types/pagination";
@@ -48,6 +49,7 @@ interface SectionTableProps {
   onToggleStatus: (id: string) => void;
   toggleStatusMutation?: any;
   onDelete: (id: string) => void;
+  onLinkProgramAdmin: (section: SectionData) => void;
   isLoading?: boolean;
   onPageChange: (page: number) => void;
   onPageSizeChange: (size: number) => void;
@@ -67,6 +69,7 @@ export function SectionTable({
   onToggleStatus,
   toggleStatusMutation,
   onDelete,
+  onLinkProgramAdmin,
   isLoading = false,
   onPageChange,
   onPageSizeChange,
@@ -369,6 +372,10 @@ export function SectionTable({
               >
                 <Calendar className="mr-2 h-4 w-4" />
                 View Schedule
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onLinkProgramAdmin(section)}>
+                <UserPlus className="mr-2 h-4 w-4" />
+                Link to Program Admin
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onEdit(section)}>
                 <Edit className="mr-2 h-4 w-4" />

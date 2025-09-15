@@ -10,6 +10,7 @@ import {
   ArrowUpDown,
   Calendar,
   UserPlus,
+  BookOpen,
 } from "lucide-react";
 import type { FacultyData } from "../data/schema";
 
@@ -55,6 +56,7 @@ interface FacultyTableProps {
   onToggleStatus: (id: string) => void;
   onDelete: (id: string) => void;
   isLoading?: boolean;
+  isProgramAdmin?: boolean;
   pagination?: {
     currentPage: number;
     totalPages: number;
@@ -78,6 +80,7 @@ export function FacultyTable({
   onToggleStatus,
   onDelete,
   isLoading = false,
+  isProgramAdmin = false,
   pagination,
   onSortChange,
   filters = {},
@@ -123,14 +126,16 @@ export function FacultyTable({
       degreeLevel: faculty.degreeLevel,
       reportsTo: faculty.reportsTo,
       status: faculty.status,
-      registerDate: faculty.createdAt ? new Date(faculty.createdAt).toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric"
-      }) : "N/A",
+      registerDate: faculty.createdAt
+        ? new Date(faculty.createdAt).toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          })
+        : "N/A",
       currentLoadUnits: faculty.currentLoadUnits,
       maxRegularUnits: faculty.maxRegularUnits,
-      isOverloaded: faculty.isOverloaded ? "Yes" : "No"
+      isOverloaded: faculty.isOverloaded ? "Yes" : "No",
     }));
     exportToCSV(
       exportData,
@@ -151,213 +156,220 @@ export function FacultyTable({
     );
   };
 
-  const columns: ColumnDef<FacultyData>[] = useMemo(() => [
-    {
-      id: "schedules",
-      header: "Schedules",
-      cell: ({ row }) => {
-        const faculty = row.original;
-        return (
-          <Button
-            size="sm"
-            onClick={() => router.push(`/dashboard/faculty/${faculty.id}`)}
-          >
-            Schedules
-          </Button>
-        );
+  const columns: ColumnDef<FacultyData>[] = useMemo(
+    () => [
+      {
+        id: "schedules",
+        header: "Schedules",
+        cell: ({ row }) => {
+          const faculty = row.original;
+          return (
+            <Button
+              size="sm"
+              onClick={() => router.push(`/dashboard/faculty/${faculty.id}`)}
+            >
+              Schedules
+            </Button>
+          );
+        },
       },
-    },
-    {
-      accessorKey: "name",
-      header: ({ column }) => (
-        <SortableHeader column={column}>Faculty Member</SortableHeader>
-      ),
-      cell: ({ row }) => {
-        const faculty = row.original;
-        const nameParts = faculty.name.split(" ");
-        const firstInitial = nameParts[0]?.[0]?.toUpperCase() || "";
-        const lastInitial =
-          nameParts[nameParts.length - 1]?.[0]?.toUpperCase() || "";
-        const initials = firstInitial + lastInitial;
+      {
+        accessorKey: "name",
+        header: ({ column }) => (
+          <SortableHeader column={column}>Faculty Member</SortableHeader>
+        ),
+        cell: ({ row }) => {
+          const faculty = row.original;
+          const nameParts = faculty.name.split(" ");
+          const firstInitial = nameParts[0]?.[0]?.toUpperCase() || "";
+          const lastInitial =
+            nameParts[nameParts.length - 1]?.[0]?.toUpperCase() || "";
+          const initials = firstInitial + lastInitial;
 
-        return (
-          <div className="flex items-center gap-3">
-            <Avatar className="h-8 w-8">
-              <AvatarFallback className="text-xs">{initials}</AvatarFallback>
-            </Avatar>
+          return (
+            <div className="flex items-center gap-3">
+              <Avatar className="h-8 w-8">
+                <AvatarFallback className="text-xs">{initials}</AvatarFallback>
+              </Avatar>
+              <div className="flex flex-col">
+                <span className="font-medium">{faculty.name}</span>
+                <span className="text-sm text-muted-foreground">
+                  {faculty.email}
+                </span>
+              </div>
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: "type",
+        header: "Type",
+        cell: ({ row }) => {
+          const type = row.getValue("type") as string;
+          return <FacultyTypeLabel value={type} />;
+        },
+        filterFn: (row, id, value) => {
+          return value.includes(row.getValue(id));
+        },
+        enableColumnFilter: true,
+      },
+      {
+        accessorKey: "institutePrimary",
+        header: "Office",
+        cell: ({ row }) => {
+          const institute = row.original.institutePrimary;
+          return institute?.shortName || "N/A";
+        },
+        filterFn: (row, id, value) => {
+          const institute = row.original.institutePrimary;
+          const officeValue = institute?.shortName || "";
+          return value.includes(officeValue);
+        },
+      },
+      {
+        accessorKey: "designation",
+        header: "Designation",
+        cell: ({ row }) => {
+          const designation = row.getValue("designation") as string;
+          return <DesignationLabel value={designation} />;
+        },
+        filterFn: (row, id, value) => {
+          return value.includes(row.getValue(id));
+        },
+        enableColumnFilter: true,
+      },
+      {
+        accessorKey: "reportsTo",
+        header: "Reports To",
+        cell: ({ row }) => {
+          const reportsTo = row.getValue("reportsTo") as string;
+          return reportsTo || "N/A";
+        },
+      },
+      {
+        accessorKey: "status",
+        header: "Status",
+        cell: ({ row }) => {
+          const faculty = row.original;
+          return (
+            <StatusSwitch
+              checked={faculty.status === "ACTIVE"}
+              onToggle={() => onToggleStatus(faculty.id)}
+              entityName="Faculty"
+            />
+          );
+        },
+        filterFn: (row, id, value) => {
+          return value.includes(row.getValue(id));
+        },
+        enableColumnFilter: true,
+      },
+      {
+        accessorKey: "currentLoadUnits",
+        header: "Load",
+        cell: ({ row }) => {
+          const faculty = row.original;
+          const current = faculty.currentLoadUnits || 0;
+          const max =
+            faculty.maxRegularUnits || (faculty.type === "PART_TIME" ? 9 : 24);
+          const isOverloaded = faculty.isOverloaded || false;
+
+          return (
+            <div className="flex flex-col gap-1">
+              <div className="flex items-center gap-2">
+                <span
+                  className={`font-medium ${
+                    isOverloaded ? "text-orange-600" : ""
+                  }`}
+                >
+                  {current}/{max} units
+                </span>
+                {isOverloaded && (
+                  <Badge variant="destructive" className="text-xs">
+                    +{current - max}
+                  </Badge>
+                )}
+              </div>
+              {faculty.type === "PART_TIME" && (
+                <span className="text-xs text-muted-foreground">Part-time</span>
+              )}
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: "createdAt",
+        header: ({ column }) => (
+          <SortableHeader column={column}>Register Date</SortableHeader>
+        ),
+        cell: ({ row }) => {
+          const createdAt = row.getValue("createdAt") as string;
+          if (!createdAt) return "N/A";
+
+          const date = new Date(createdAt);
+          const formattedDate = date.toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          });
+
+          return (
             <div className="flex flex-col">
-              <span className="font-medium">{faculty.name}</span>
-              <span className="text-sm text-muted-foreground">
-                {faculty.email}
+              <span className="text-sm">{formattedDate}</span>
+              <span className="text-xs text-muted-foreground">
+                {date.toLocaleTimeString("en-US", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
               </span>
             </div>
-          </div>
-        );
+          );
+        },
       },
-    },
-    {
-      accessorKey: "type",
-      header: "Type",
-      cell: ({ row }) => {
-        const type = row.getValue("type") as string;
-        return <FacultyTypeLabel value={type} />;
-      },
-      filterFn: (row, id, value) => {
-        return value.includes(row.getValue(id));
-      },
-      enableColumnFilter: true,
-    },
-    {
-      accessorKey: "institutePrimary",
-      header: "Office",
-      cell: ({ row }) => {
-        const institute = row.original.institutePrimary;
-        return institute?.shortName || "N/A";
-      },
-      filterFn: (row, id, value) => {
-        const institute = row.original.institutePrimary;
-        const officeValue = institute?.shortName || "";
-        return value.includes(officeValue);
-      },
-    },
-    {
-      accessorKey: "designation",
-      header: "Designation",
-      cell: ({ row }) => {
-        const designation = row.getValue("designation") as string;
-        return <DesignationLabel value={designation} />;
-      },
-      filterFn: (row, id, value) => {
-        return value.includes(row.getValue(id));
-      },
-      enableColumnFilter: true,
-    },
-    {
-      accessorKey: "reportsTo",
-      header: "Reports To",
-      cell: ({ row }) => {
-        const reportsTo = row.getValue("reportsTo") as string;
-        return reportsTo || "N/A";
-      },
-    },
-    {
-      accessorKey: "status",
-      header: "Status",
-      cell: ({ row }) => {
-        const faculty = row.original;
-        return (
-          <StatusSwitch
-            checked={faculty.status === "ACTIVE"}
-            onToggle={() => onToggleStatus(faculty.id)}
-            entityName="Faculty"
-          />
-        );
-      },
-      filterFn: (row, id, value) => {
-        return value.includes(row.getValue(id));
-      },
-      enableColumnFilter: true,
-    },
-    {
-      accessorKey: "currentLoadUnits",
-      header: "Load",
-      cell: ({ row }) => {
-        const faculty = row.original;
-        const current = faculty.currentLoadUnits || 0;
-        const max =
-          faculty.maxRegularUnits || (faculty.type === "PART_TIME" ? 9 : 24);
-        const isOverloaded = faculty.isOverloaded || false;
+      {
+        id: "actions",
+        enableHiding: false,
+        cell: ({ row }) => {
+          const faculty = row.original;
 
-        return (
-          <div className="flex flex-col gap-1">
-            <div className="flex items-center gap-2">
-              <span
-                className={`font-medium ${
-                  isOverloaded ? "text-orange-600" : ""
-                }`}
-              >
-                {current}/{max} units
-              </span>
-              {isOverloaded && (
-                <Badge variant="destructive" className="text-xs">
-                  +{current - max}
-                </Badge>
-              )}
-            </div>
-            {faculty.type === "PART_TIME" && (
-              <span className="text-xs text-muted-foreground">Part-time</span>
-            )}
-          </div>
-        );
-      },
-    },
-    {
-      accessorKey: "createdAt",
-      header: ({ column }) => (
-        <SortableHeader column={column}>Register Date</SortableHeader>
-      ),
-      cell: ({ row }) => {
-        const createdAt = row.getValue("createdAt") as string;
-        if (!createdAt) return "N/A";
-        
-        const date = new Date(createdAt);
-        const formattedDate = date.toLocaleDateString("en-US", {
-          month: "short",
-          day: "numeric",
-          year: "numeric"
-        });
-        
-        return (
-          <div className="flex flex-col">
-            <span className="text-sm">{formattedDate}</span>
-            <span className="text-xs text-muted-foreground">
-              {date.toLocaleTimeString("en-US", {
-                hour: "2-digit",
-                minute: "2-digit"
-              })}
-            </span>
-          </div>
-        );
-      },
-    },
-    {
-      id: "actions",
-      enableHiding: false,
-      cell: ({ row }) => {
-        const faculty = row.original;
-
-        return (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="h-8 w-8 p-0">
-                <span className="sr-only">Open menu</span>
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              {!faculty.hasUserAccount && faculty.designation === "PROGRAM_ADMINISTRATOR" && (
-                <DropdownMenuItem onClick={() => handleCreateUserClick(faculty)}>
-                  <UserPlus className="mr-2 h-4 w-4" />
-                  Create User Account
+          return (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="h-8 w-8 p-0">
+                  <span className="sr-only">Open menu</span>
+                  <MoreHorizontal className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {faculty.designation === "PROGRAM_ADMINISTRATOR" && (
+                  <DropdownMenuItem
+                    onClick={() =>
+                      router.push(`/dashboard/faculty/${faculty.id}/sections`)
+                    }
+                  >
+                    <BookOpen className="mr-2 h-4 w-4" />
+                    Sections
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem onClick={() => onEdit(faculty)}>
+                  <Edit className="mr-2 h-4 w-4" />
+                  Edit
                 </DropdownMenuItem>
-              )}
-              <DropdownMenuItem onClick={() => onEdit(faculty)}>
-                <Edit className="mr-2 h-4 w-4" />
-                Edit
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                className="text-destructive"
-                onClick={() => handleDeleteClick(faculty)}
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Delete
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        );
+                <DropdownMenuItem
+                  className="text-destructive"
+                  onClick={() => handleDeleteClick(faculty)}
+                >
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          );
+        },
       },
-    },
-  ], [router, onToggleStatus, onEdit, onDelete, onView]);
+    ],
+    [router, onToggleStatus, onEdit, onDelete, onView]
+  );
 
   return (
     <>
@@ -430,7 +442,10 @@ export function FacultyTable({
           facultyName={facultyForUser.name}
           facultyEmail={facultyForUser.email}
           facultyDesignation={facultyForUser.designation}
-          facultyInstituteId={facultyForUser.institutePrimaryId || facultyForUser.institutePrimary?.id}
+          facultyInstituteId={
+            facultyForUser.institutePrimaryId ||
+            facultyForUser.institutePrimary?.id
+          }
           open={createUserDialogOpen}
           onOpenChange={(open) => {
             setCreateUserDialogOpen(open);

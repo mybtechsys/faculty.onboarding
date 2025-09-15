@@ -9,11 +9,11 @@ import {
   useProgramAdminCurriculums,
   useProgramAdminFaculty,
   useProgramAdminRooms,
-  useProgramAdminCourses,
   useProgramAdminSubjects,
 } from "../../hooks/use-program-admin-options";
 import { toast } from "sonner";
 import api from "@/lib/api";
+import { useActiveEffectivityYears } from "@/app/dashboard/settings/effectivity-years/hooks/use-effectivity-years";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -66,7 +66,7 @@ const formSchema = z
     curriculumId: z.string().min(1, "Curriculum is required"),
     academicYear: z.string().min(1, "Academic year is required"),
     semester: z.string().min(1, "Semester is required"),
-    courseId: z.string().min(1, "Course is required"),
+    yearLevel: z.string().min(1, "Year level is required"),
     subjectId: z.string().min(1, "Subject is required"),
     sectionId: z.string().min(1, "Section is required"),
     roomId: z.string().min(1, "Room is required"),
@@ -91,9 +91,6 @@ const formSchema = z
 
 type FormValues = z.infer<typeof formSchema>;
 
-// Sample academic years
-const academicYears = ["2022-2023", "2023-2024", "2024-2025", "2025-2026"];
-
 interface ProgramAdminAddScheduleDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -106,7 +103,7 @@ interface ProgramAdminAddScheduleDialogProps {
     curriculumId?: string;
     academicYear?: string;
     semester?: string;
-    courseId?: string;
+    yearLevel?: string;
     subjectId?: string;
     sectionId?: string;
     roomId?: string;
@@ -129,20 +126,25 @@ export function ProgramAdminAddScheduleDialog({
     useProgramAdminFaculty(open);
   const { data: roomList = [], isLoading: isLoadingRooms } =
     useProgramAdminRooms(open);
-  const { data: courseList = [], isLoading: isLoadingCourses } =
-    useProgramAdminCourses(open);
+  const { data: effectivityYears = [], isLoading: isLoadingYears } =
+    useActiveEffectivityYears();
 
   const [sections, setSections] = useState<any[]>([]);
   const [isLoadingSections, setIsLoadingSections] = useState(false);
   const [selectedCurriculum, setSelectedCurriculum] = useState<string>("");
-  const [selectedCourse, setSelectedCourse] = useState<any>(null);
-  const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
+  const [selectedSemester, setSelectedSemester] = useState<string>("");
+  const [selectedYearLevel, setSelectedYearLevel] = useState<string>("");
   const [selectedSubject, setSelectedSubject] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Fetch subjects when a course is selected
+  // Fetch subjects based on curriculum, semester, and year level
   const { data: subjectList = [], isLoading: isLoadingSubjects } =
-    useProgramAdminSubjects(selectedCourseId, open);
+    useProgramAdminSubjects(
+      selectedCurriculum || undefined,
+      selectedSemester || undefined,
+      selectedYearLevel || undefined,
+      open
+    );
 
   // Process curriculum options
   const uniqueCurriculumOptions = useMemo(() => {
@@ -290,14 +292,21 @@ export function ProgramAdminAddScheduleDialog({
     );
   };
 
+  // Get default academic year from effectivity years
+  const defaultAcademicYear = useMemo(() => {
+    if (defaultValues?.academicYear) return defaultValues.academicYear;
+    const currentYear = effectivityYears.find(year => year.isCurrent);
+    return currentYear?.yearRange || effectivityYears[0]?.yearRange || "2025-2026";
+  }, [effectivityYears, defaultValues?.academicYear]);
+
   // Initialize the form with default values
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       curriculumId: defaultValues?.curriculumId || "",
-      academicYear: defaultValues?.academicYear || academicYears[1],
+      academicYear: defaultAcademicYear,
       semester: defaultValues?.semester || "FIRST_SEMESTER",
-      courseId: defaultValues?.courseId || "",
+      yearLevel: defaultValues?.yearLevel || "",
       subjectId: defaultValues?.subjectId || "",
       sectionId: defaultValues?.sectionId || "",
       roomId: defaultValues?.roomId || "",
@@ -319,12 +328,19 @@ export function ProgramAdminAddScheduleDialog({
     const curriculumId = form.watch("curriculumId");
     const academicYear = form.watch("academicYear");
     const semester = form.watch("semester");
+    const yearLevel = form.watch("yearLevel");
 
     if (curriculumId) {
       setSelectedCurriculum(curriculumId);
       loadSections(curriculumId, academicYear, semester);
     }
-  }, [form.watch("curriculumId"), form.watch("academicYear"), form.watch("semester")]);
+    if (semester) {
+      setSelectedSemester(semester);
+    }
+    if (yearLevel) {
+      setSelectedYearLevel(yearLevel);
+    }
+  }, [form.watch("curriculumId"), form.watch("academicYear"), form.watch("semester"), form.watch("yearLevel")]);
 
   // Pre-fill sections and course data when defaultValues are provided
   useEffect(() => {
@@ -562,9 +578,14 @@ export function ProgramAdminAddScheduleDialog({
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {academicYears.map((year) => (
-                            <SelectItem key={year} value={year}>
-                              {year}
+                          {effectivityYears.map((year) => (
+                            <SelectItem key={year.id} value={year.yearRange}>
+                              {year.yearRange}
+                              {year.isCurrent && (
+                                <Badge variant="default" className="ml-2">
+                                  Current
+                                </Badge>
+                              )}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -656,44 +677,33 @@ export function ProgramAdminAddScheduleDialog({
               <div className="grid grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
-                  name="courseId"
+                  name="yearLevel"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Course</FormLabel>
-                      <FormControl>
-                        <Autocomplete
-                          options={courseOptions}
-                          value={field.value}
-                          onValueChange={(value) => {
-                            field.onChange(value);
-                            const course = courseList?.find(
-                              (c) => c.id === value
-                            );
-                            setSelectedCourse(course);
-                            setSelectedCourseId(value);
-                            // Reset subject when course changes
-                            form.setValue("subjectId", "");
-                            setSelectedSubject(null);
-                          }}
-                          placeholder={
-                            isLoadingCourses
-                              ? "Loading courses..."
-                              : "Select course..."
-                          }
-                          searchPlaceholder="Search by code or name..."
-                          emptyText="No course found."
-                          disabled={isLoadingCourses}
-                          loading={isLoadingCourses}
-                          renderOption={(option) => (
-                            <div className="flex flex-col">
-                              <span className="font-medium">{option.code}</span>
-                              <span className="text-sm text-muted-foreground">
-                                {option.name}
-                              </span>
-                            </div>
-                          )}
-                        />
-                      </FormControl>
+                      <FormLabel>Year Level</FormLabel>
+                      <Select
+                        onValueChange={(value) => {
+                          field.onChange(value);
+                          setSelectedYearLevel(value);
+                          // Reset subject when year level changes
+                          form.setValue("subjectId", "");
+                          setSelectedSubject(null);
+                        }}
+                        value={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select year level" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {Object.entries(YearLevelLabels).map(([value, label]) => (
+                            <SelectItem key={value} value={value}>
+                              {label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                       <FormMessage />
                     </FormItem>
                   )}

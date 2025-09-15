@@ -107,7 +107,7 @@ export function AddProgramDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className="mx-4 sm:max-w-[650px] md:max-w-[700px]">
         <DialogHeader>
           <DialogTitle>Add New Program</DialogTitle>
           <DialogDescription>

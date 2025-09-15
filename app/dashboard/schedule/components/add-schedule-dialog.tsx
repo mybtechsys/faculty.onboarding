@@ -37,7 +37,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { YearLevelLabels, FacultyTypeLabels } from "@/lib/constants/enums";
+import { YearLevelLabels, FacultyTypeLabels, SemesterLabels } from "@/lib/constants/enums";
 import {
   Dialog,
   DialogContent,
@@ -78,7 +78,7 @@ import {
 } from "@/components/mappers/enum-mappers";
 import {
   useCurriculumOptions,
-  useCourseOptions,
+  useSubjectOptions,
   useFacultyOptions,
   useRoomOptions,
   useSectionOptions,
@@ -96,7 +96,7 @@ const formSchema = z
     curriculumId: z.string().min(1, "Curriculum is required"),
     academicYear: z.string().min(1, "Academic year is required"),
     semester: z.string().min(1, "Semester is required"),
-    courseId: z.string().min(1, "Course is required"),
+    yearLevel: z.string().min(1, "Year level is required"),
     subjectId: z.string().min(1, "Subject is required"),
     facultyId: z.string().min(1, "Faculty is required"),
     sectionId: z.string().min(1, "Section is required"),
@@ -172,8 +172,7 @@ export function AddScheduleDialog({
     additionalUnits: number;
   } | null>(null);
   const [currentStep, setCurrentStep] = useState(1);
-  const [courseSubjects, setCourseSubjects] = useState<SearchableSelectOption[]>([]);
-  const [subjectsLoading, setSubjectsLoading] = useState(false);
+  // Removed courseSubjects state - now using subjects from useSubjectOptions hook
   const [availableRooms, setAvailableRooms] = useState<any[]>([]);
   const [roomsCheckingAvailability, setRoomsCheckingAvailability] = useState(false);
   const router = useRouter();
@@ -186,7 +185,8 @@ export function AddScheduleDialog({
       curriculumId: defaultValues?.curriculumId || "",
       academicYear: defaultValues?.academicYear || "",
       semester: defaultValues?.semester || "",
-      courseId: "",
+      yearLevel: "", // Year level for subject filtering
+      subjectId: "", // Subject filtered by curriculum, semester, and year level
       facultyId: defaultValues?.facultyId || "",
       sectionId: defaultValues?.sectionId || "",
       day: defaultValues?.day || "MONDAY",
@@ -200,16 +200,17 @@ export function AddScheduleDialog({
       lec: undefined,
       lab: undefined,
       prep: undefined,
-      subjectId: "",
     },
   });
 
   // Data hooks
   const { data: curriculums = [], isLoading: curriculumsLoading } =
     useCurriculumOptions();
-  const { data: courses = [], isLoading: coursesLoading } = useCourseOptions(
+  // Subjects are loaded based on curriculum, semester, and year level
+  const { data: subjects = [], isLoading: subjectsLoading } = useSubjectOptions(
     selectedCurriculumId || undefined,
-    form.watch("semester") || undefined
+    form.watch("semester") || undefined,
+    form.watch("yearLevel") || undefined
   );
   const { data: faculty = [], isLoading: facultyLoading } = useFacultyOptions();
   const { data: rooms = [], isLoading: roomsLoading } = useRoomOptions(
@@ -222,39 +223,21 @@ export function AddScheduleDialog({
   );
   const { data: academicYears = [] } = useAcademicYears();
 
-  // Watch courseId separately to avoid circular dependencies
-  const watchedCourseId = form.watch("courseId");
-  
-  // Fetch course subjects when course changes
+  // Watch subjectId to update units automatically
+  const watchedSubjectId = form.watch("subjectId");
+
+  // Update units automatically when subject changes
   useEffect(() => {
-    if (watchedCourseId) {
-      setSubjectsLoading(true);
-      api.get(`/subjects/by-curriculum/${selectedCurriculumId}?courseId=${watchedCourseId}`)
-        .then((response) => {
-          const subjects = response.data?.data || [];
-          const subjectOptions = subjects.map((subject: any) => ({
-            value: subject.id,
-            label: `${subject.code} - ${subject.name}`,
-            description: `${subject.units} units`,
-            units: subject.units,
-            lec: subject.lec,
-            lab: subject.lab,
-            prep: subject.prep,
-          }));
-          setCourseSubjects(subjectOptions);
-        })
-        .catch((error) => {
-          console.error("Failed to fetch course subjects:", error);
-          setCourseSubjects([]);
-        })
-        .finally(() => {
-          setSubjectsLoading(false);
-        });
-    } else {
-      setCourseSubjects([]);
-      form.setValue("subjectId", "");
+    if (watchedSubjectId && subjects.length > 0) {
+      const selectedSubject = subjects.find(s => s.value === watchedSubjectId);
+      if (selectedSubject) {
+        form.setValue("units", selectedSubject.units || 0);
+        form.setValue("lec", selectedSubject.lec || 0);
+        form.setValue("lab", selectedSubject.lab || 0);
+        form.setValue("prep", selectedSubject.prep || 0);
+      }
     }
-  }, [watchedCourseId, selectedCurriculumId]);
+  }, [watchedSubjectId, subjects, form]);
 
   // Use refs to track checking state and last check params to prevent duplicate calls
   const isCheckingRoomsRef = useRef(false);
@@ -403,32 +386,23 @@ export function AddScheduleDialog({
         setSelectedCurriculumId(value.curriculumId);
         // Use setTimeout to avoid synchronous updates
         setTimeout(() => {
-          form.setValue("courseId", ""); // Reset course when curriculum changes
+          form.setValue("subjectId", ""); // Reset subject when curriculum changes
           form.setValue("roomId", ""); // Reset room when curriculum changes (institute filter changes)
         }, 0);
       }
-      if (name === "semester") {
+      if (name === "semester" || name === "yearLevel") {
         setTimeout(() => {
-          form.setValue("courseId", ""); // Reset course when semester changes
-        }, 0);
-      }
-      if (name === "courseId" && value.courseId) {
-        // Clear subject when course changes
-        setTimeout(() => {
-          form.setValue("subjectId", "");
+          form.setValue("subjectId", ""); // Reset subject when semester or year level changes
         }, 0);
       }
     });
     return () => subscription.unsubscribe();
   }, []); // Empty dependency array since we're using the subscription pattern
-  
-  // Watch for subject changes separately
-  const watchedSubjectId = form.watch("subjectId");
-  
+
   // Separate useEffect for subject selection to avoid circular dependency
   useEffect(() => {
-    if (watchedSubjectId && courseSubjects.length > 0) {
-      const selectedSubject = courseSubjects.find((s) => s.value === watchedSubjectId);
+    if (watchedSubjectId && subjects.length > 0) {
+      const selectedSubject = subjects.find((s) => s.value === watchedSubjectId);
       if (selectedSubject) {
         // Use setTimeout to avoid triggering during the same render cycle
         setTimeout(() => {
@@ -443,7 +417,7 @@ export function AddScheduleDialog({
         }, 0);
       }
     }
-  }, [watchedSubjectId, courseSubjects, form]);
+  }, [watchedSubjectId, subjects, form]);
 
   // Reset form when dialog closes
   useEffect(() => {
@@ -500,7 +474,7 @@ export function AddScheduleDialog({
              formValues.semester &&
              formValues.sectionId;
     } else if (currentStep === 2) {
-      return formValues.courseId && 
+      return formValues.yearLevel &&
              formValues.subjectId;
     }
     return true;
@@ -508,11 +482,11 @@ export function AddScheduleDialog({
 
   const canSubmit = () => {
     // Check if all required fields across all steps are filled
-    const step1Valid = formValues.curriculumId && 
-                      formValues.academicYear && 
+    const step1Valid = formValues.curriculumId &&
+                      formValues.academicYear &&
                       formValues.semester &&
                       formValues.sectionId;
-    const step2Valid = formValues.courseId && 
+    const step2Valid = formValues.yearLevel &&
                       formValues.subjectId;
     const step3Valid = formValues.facultyId &&
                       formValues.day &&
@@ -558,11 +532,8 @@ export function AddScheduleDialog({
         (f) => f.value === cleanedValues.facultyId
       );
       const selectedRoom = rooms.find((r) => r.value === cleanedValues.roomId);
-      const selectedCourse = courses.find(
-        (c) => c.value === cleanedValues.courseId
-      );
 
-      const selectedSubject = courseSubjects.find((s) => s.value === cleanedValues.subjectId);
+      const selectedSubject = subjects.find((s) => s.value === cleanedValues.subjectId);
 
       // Extract only the fields we need to send
       const { 
@@ -575,7 +546,7 @@ export function AddScheduleDialog({
         curriculumId: cleanedValues.curriculumId,
         academicYear: cleanedValues.academicYear,
         semester: cleanedValues.semester?.toString().toUpperCase(),
-        courseId: cleanedValues.courseId,
+        yearLevel: cleanedValues.yearLevel,
         subjectId: cleanedValues.subjectId,
         facultyId: cleanedValues.facultyId,
         sectionId: cleanedValues.sectionId,
@@ -696,37 +667,27 @@ export function AddScheduleDialog({
                   </div>
                 )}
 
-                {/* Course & Subject */}
-                {formValues.courseId && (
+                {/* Subject (Primary) & Course (Optional) */}
+                {formValues.subjectId && (
                   <div className="space-y-2">
-                    <h5 className="text-xs font-medium text-muted-foreground">Course & Subject</h5>
+                    <h5 className="text-xs font-medium text-muted-foreground">Subject Information</h5>
                     <div className="space-y-0.5">
                       <div className="flex justify-between items-start gap-2">
-                        <span className="text-sm font-medium shrink-0">Course:</span>
+                        <span className="text-sm font-medium shrink-0">Subject:</span>
                         <span className="text-sm text-muted-foreground text-right break-words">
-                          {courses.find(c => c.value === formValues.courseId)?.label || ""}
+                          {subjects.find(s => s.value === formValues.subjectId)?.label || ""}
                         </span>
                       </div>
-                      {formValues.subjectId && (
-                        <div className="space-y-0.5">
-                          <div className="flex justify-between items-start gap-2">
-                            <span className="text-sm font-medium shrink-0">Subject:</span>
-                            <span className="text-sm text-muted-foreground text-right break-words">
-                              {courseSubjects.find(s => s.value === formValues.subjectId)?.label || ""}
-                            </span>
+                      {(() => {
+                        const selectedSubject = subjects.find(s => s.value === formValues.subjectId);
+                        return selectedSubject?.units && (
+                          <div className="flex justify-end">
+                            <Badge variant="outline" className="text-xs">
+                              {selectedSubject.units} units
+                            </Badge>
                           </div>
-                          {(() => {
-                            const selectedSubject = courseSubjects.find(s => s.value === formValues.subjectId);
-                            return selectedSubject?.units && (
-                              <div className="flex justify-end">
-                                <Badge variant="outline" className="text-xs">
-                                  {selectedSubject.units} units
-                                </Badge>
-                              </div>
-                            );
-                          })()}
-                        </div>
-                      )}
+                        );
+                      })()}
                     </div>
                   </div>
                 )}
@@ -1002,46 +963,12 @@ export function AddScheduleDialog({
               </div>
             )}
 
-            {/* Step 2: Course Selection */}
+            {/* Step 2: Subject Selection */}
             {currentStep === 2 && (
               <div className="space-y-4">
-                <h3 className="text-sm font-medium">Course Selection</h3>
-                <FormField
-                  control={form.control}
-                  name="courseId"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Course *</FormLabel>
-                      <FormControl>
-                        <SearchableSelect
-                          options={courses.map((c) => ({
-                            value: c.value,
-                            label: c.label,
-                            description: c.code,
-                          }))}
-                          value={field.value}
-                          onValueChange={field.onChange}
-                          placeholder={
-                            coursesLoading
-                              ? "Loading courses..."
-                              : "Select course..."
-                          }
-                          disabled={coursesLoading}
-                        />
-                      </FormControl>
-                      <FormDescription>
-                        {!selectedCurriculumId
-                          ? "Showing all courses. Select a curriculum to filter by program."
-                          : `Showing courses for selected curriculum${
-                              form.watch("semester") ? " and semester" : ""
-                            }`}
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                
-                {/* Subject Selection */}
+                <h3 className="text-sm font-medium">Subject Selection</h3>
+
+                {/* Subject Selection - Primary */}
                 <FormField
                   control={form.control}
                   name="subjectId"
@@ -1050,23 +977,56 @@ export function AddScheduleDialog({
                       <FormLabel>Subject *</FormLabel>
                       <FormControl>
                         <SearchableSelect
-                          options={courseSubjects}
+                          options={subjects.map((s) => ({
+                            value: s.value,
+                            label: s.label,
+                            description: `${s.units} units - ${s.code}`,
+                          }))}
                           value={field.value}
                           onValueChange={field.onChange}
                           placeholder={
                             subjectsLoading
                               ? "Loading subjects..."
-                              : courseSubjects.length === 0
-                              ? "Select a course first..."
+                              : subjects.length === 0
+                              ? "Select curriculum, semester, and year level first..."
                               : "Select subject..."
                           }
-                          disabled={subjectsLoading || !form.watch("courseId") || courseSubjects.length === 0}
+                          disabled={subjectsLoading || !selectedCurriculumId || !form.watch("semester") || !form.watch("yearLevel") || subjects.length === 0}
                         />
                       </FormControl>
                       <FormDescription>
-                        {form.watch("courseId") && courseSubjects.length > 0
-                          ? `${courseSubjects.length} subject${courseSubjects.length > 1 ? 's' : ''} available for this course`
-                          : "Select a course to see available subjects"}
+                        {selectedCurriculumId && form.watch("semester") && form.watch("yearLevel") && subjects.length > 0
+                          ? `${subjects.length} subject${subjects.length > 1 ? 's' : ''} available for selected filters`
+                          : "Select curriculum, semester, and year level to see available subjects"}
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                {/* Year Level Selection */}
+                <FormField
+                  control={form.control}
+                  name="yearLevel"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Year Level</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select year level" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {Object.entries(YearLevelLabels).map(([value, label]) => (
+                            <SelectItem key={value} value={value}>
+                              {label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormDescription>
+                        Select the year level to filter subjects
                       </FormDescription>
                       <FormMessage />
                     </FormItem>

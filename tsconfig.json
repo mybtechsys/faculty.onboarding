@@ -28,7 +28,7 @@
     "**/*.tsx",
     ".next/types/**/*.ts",
     "app/admin/users",
-    "cypress/**/*.ts"
+    "components/cypress/**/*.ts"
   ],
   "exclude": ["node_modules"]
 }

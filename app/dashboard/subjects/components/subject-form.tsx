@@ -22,8 +22,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
-import type { SubjectData, SubjectFormData } from "../data/schema";
+import type { SubjectData, CreateSubjectRequest } from "../data/schema";
 import type { CurriculumData } from "@/lib/types/api";
+import { YearLevelLabels, SemesterLabels } from "@/lib/constants/enums";
 
 // Define the form schema
 const formSchema = z.object({
@@ -31,6 +32,8 @@ const formSchema = z.object({
   code: z.string().min(1, "Subject code is required"),
   name: z.string().min(1, "Subject name is required"),
   description: z.string().optional().default(""),
+  yearLevel: z.string().optional(),
+  semester: z.string().optional(),
   units: z.coerce.number().min(0, "Units must be greater than or equal to 0"),
   lec: z.coerce.number().min(0, "Lecture hours must be greater than or equal to 0"),
   lab: z.coerce.number().min(0, "Laboratory hours must be greater than or equal to 0"),
@@ -38,9 +41,11 @@ const formSchema = z.object({
   status: z.enum(["ACTIVE", "INACTIVE"]),
 });
 
+type SubjectFormData = z.infer<typeof formSchema>;
+
 interface SubjectFormProps {
   subject?: SubjectData;
-  onSubmit: (data: SubjectFormData) => void;
+  onSubmit: (data: any) => void;
   curriculums?: CurriculumData[];
 }
 
@@ -52,6 +57,8 @@ export function SubjectForm({ subject, onSubmit, curriculums = [] }: SubjectForm
       code: subject?.code || "",
       name: subject?.name || "",
       description: subject?.description || "",
+      yearLevel: subject?.yearLevel || "",
+      semester: subject?.semester || "",
       units: subject?.units || 0,
       lec: subject?.lec || 0,
       lab: subject?.lab || 0,
@@ -143,6 +150,61 @@ export function SubjectForm({ subject, onSubmit, curriculums = [] }: SubjectForm
             </FormItem>
           )}
         />
+
+        <div className="grid grid-cols-2 gap-4">
+          <FormField
+            control={form.control}
+            name="yearLevel"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Year Level</FormLabel>
+                <Select
+                  onValueChange={field.onChange}
+                  value={field.value || ""}
+                >
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select year level" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {Object.entries(YearLevelLabels).map(([value, label]) => (
+                      <SelectItem key={value} value={value}>
+                        {label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="semester"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Semester</FormLabel>
+                <Select onValueChange={field.onChange} value={field.value}>
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select semester" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {Object.entries(SemesterLabels).map(([value, label]) => (
+                      <SelectItem key={value} value={value}>
+                        {label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
 
         <div className="grid grid-cols-2 gap-4">
           <FormField

@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { FacultyTable } from "./components/faculty-table";
 import { AddFacultyDialog } from "./components/add-faculty-dialog";
 import { EditFacultyDialog } from "./components/edit-faculty-dialog";
+import { useAuthStore } from "@/lib/store/auth-store";
 import {
   useFacultiesPaginated,
   useCreateFaculty,
@@ -22,6 +23,11 @@ import { PaginationParams } from "@/lib/types/pagination";
 
 export default function FacultyPage() {
   const router = useRouter();
+  const { user } = useAuthStore();
+
+  // Debug logging
+  console.log("Current user role:", user?.role);
+
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedFaculty, setSelectedFaculty] = useState<FacultyData | null>(
@@ -37,7 +43,7 @@ export default function FacultyPage() {
   // Filter state
   const [filters, setFilters] = useState<Record<string, string[]>>({});
   const [searchQuery, setSearchQuery] = useState<string>("");
-  
+
   // Debounce the search query to avoid too many API calls
   const debouncedSearchQuery = useDebounce(searchQuery, 500);
 
@@ -76,26 +82,32 @@ export default function FacultyPage() {
     setPaginationParams((prev) => ({ ...prev, size, page: 0 }));
   }, []);
 
-  const handleSortChange = useCallback((sortBy: string, sortDirection: "ASC" | "DESC") => {
-    setPaginationParams((prev) => ({
-      ...prev,
-      sortBy,
-      sortDirection,
-      page: 0,
-    }));
-  }, []);
+  const handleSortChange = useCallback(
+    (sortBy: string, sortDirection: "ASC" | "DESC") => {
+      setPaginationParams((prev) => ({
+        ...prev,
+        sortBy,
+        sortDirection,
+        page: 0,
+      }));
+    },
+    []
+  );
 
   // Filter handlers - using useCallback to prevent recreating functions
-  const handleFilterChange = useCallback((newFilters: Record<string, string[]>) => {
-    setFilters(newFilters);
-    setPaginationParams((prev) => ({ ...prev, page: 0 })); // Reset to first page when filtering
-  }, []);
+  const handleFilterChange = useCallback(
+    (newFilters: Record<string, string[]>) => {
+      setFilters(newFilters);
+      setPaginationParams((prev) => ({ ...prev, page: 0 })); // Reset to first page when filtering
+    },
+    []
+  );
 
   const handleSearchChange = useCallback((query: string) => {
     setSearchQuery(query);
     // Don't reset page immediately - let the debounced effect handle it
   }, []);
-  
+
   // Reset to first page when debounced search actually changes
   useEffect(() => {
     if (debouncedSearchQuery !== undefined) {
@@ -113,7 +125,14 @@ export default function FacultyPage() {
       onPageChange: handlePageChange,
       onPageSizeChange: handlePageSizeChange,
     }),
-    [paginationParams.page, paginationParams.size, totalPages, totalElements, handlePageChange, handlePageSizeChange]
+    [
+      paginationParams.page,
+      paginationParams.size,
+      totalPages,
+      totalElements,
+      handlePageChange,
+      handlePageSizeChange,
+    ]
   );
 
   // Function to add a new faculty
@@ -164,6 +183,7 @@ export default function FacultyPage() {
     setIsEditDialogOpen(true);
   };
 
+
   // Function to delete a faculty
   const handleDeleteFaculty = async (id: string) => {
     try {
@@ -193,8 +213,8 @@ export default function FacultyPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button 
-            variant="outline" 
+          <Button
+            variant="outline"
             onClick={() => router.push("/dashboard/faculty/upload")}
           >
             <Upload className="mr-2 h-4 w-4" />
@@ -206,7 +226,7 @@ export default function FacultyPage() {
           </Button>
         </div>
       </div>
-      
+
       <FacultyTable
         faculties={faculties}
         onView={handleView}
@@ -221,6 +241,9 @@ export default function FacultyPage() {
         searchQuery={searchQuery}
         onSearchChange={handleSearchChange}
         isSearching={searchQuery !== debouncedSearchQuery}
+        isProgramAdmin={
+          user?.role === "PROGRAM_ADMIN" || user?.role === "ADMIN"
+        }
       />
 
       <AddFacultyDialog
@@ -231,13 +254,15 @@ export default function FacultyPage() {
       />
 
       {selectedFaculty && (
-        <EditFacultyDialog
-          open={isEditDialogOpen}
-          onOpenChange={setIsEditDialogOpen}
-          faculty={selectedFaculty}
-          onSave={handleEditFaculty}
-          isLoading={updateFacultyMutation.isPending}
-        />
+        <>
+          <EditFacultyDialog
+            open={isEditDialogOpen}
+            onOpenChange={setIsEditDialogOpen}
+            faculty={selectedFaculty}
+            onSave={handleEditFaculty}
+            isLoading={updateFacultyMutation.isPending}
+          />
+        </>
       )}
     </div>
   );

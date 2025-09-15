@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { SectionTable } from "./components/section-table";
 import { AddSectionDialog } from "./components/add-section-dialog";
 import { EditSectionDialog } from "./components/edit-section-dialog";
+import { LinkProgramAdminDialog } from "./components/link-program-admin-dialog";
 import {
   useSectionsPaginated,
   useCreateSection,
@@ -26,6 +27,7 @@ export default function SectionsPage() {
   const pathname = usePathname();
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isLinkDialogOpen, setIsLinkDialogOpen] = useState(false);
   const [selectedSection, setSelectedSection] = useState<SectionData | null>(
     null
   );
@@ -175,6 +177,12 @@ export default function SectionsPage() {
     updateURL(curriculumId);
   }, [updateURL]);
 
+  // Function to open link program admin dialog
+  const handleLinkProgramAdmin = (section: SectionData) => {
+    setSelectedSection(section);
+    setIsLinkDialogOpen(true);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -197,6 +205,7 @@ export default function SectionsPage() {
         onToggleStatus={handleToggleStatus}
         toggleStatusMutation={toggleStatusMutation}
         onDelete={handleDeleteSection}
+        onLinkProgramAdmin={handleLinkProgramAdmin}
         isLoading={isLoading}
         onPageChange={(newPage) => setPage(newPage)}
         onPageSizeChange={(newSize) => {
@@ -225,13 +234,20 @@ export default function SectionsPage() {
         isLoading={createSectionMutation.isPending}
       />
       {selectedSection && (
-        <EditSectionDialog
-          open={isEditDialogOpen}
-          onOpenChange={setIsEditDialogOpen}
-          section={selectedSection}
-          onSave={handleEditSection}
-          isLoading={updateSectionMutation.isPending}
-        />
+        <>
+          <EditSectionDialog
+            open={isEditDialogOpen}
+            onOpenChange={setIsEditDialogOpen}
+            section={selectedSection}
+            onSave={handleEditSection}
+            isLoading={updateSectionMutation.isPending}
+          />
+          <LinkProgramAdminDialog
+            section={selectedSection}
+            open={isLinkDialogOpen}
+            onOpenChange={setIsLinkDialogOpen}
+          />
+        </>
       )}
     </div>
   );

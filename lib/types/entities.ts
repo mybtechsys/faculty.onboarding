@@ -123,6 +123,8 @@ export interface Subject extends BaseEntity {
   name: string;
   code: string;
   description: string;
+  yearLevel?: "FIRST_YEAR" | "SECOND_YEAR" | "THIRD_YEAR" | "FOURTH_YEAR" | "FIFTH_YEAR";
+  semester?: "FIRST_SEMESTER" | "SECOND_SEMESTER" | "SUMMER";
   units: number;
   lec: number;
   lab: number;
@@ -173,7 +175,13 @@ export interface Schedule extends BaseEntity {
   tag?: string;
   scheduleStatus: string;
   sectionId?: string;
-  courseId: string;
+  // Subject is now primary - required for schedules
+  subjectId: string;
+  subjectName?: string;
+  // Year level for subject filtering
+  yearLevel?: string;
+  // Course is optional - kept for backward compatibility
+  courseId?: string;
   courseName?: string;
   curriculumId: string;
   academicYear: string;
@@ -187,7 +195,6 @@ export interface Schedule extends BaseEntity {
   loadSequence?: number;
   overloadWarning?: string;
   // Legacy fields for backward compatibility
-  subjectId?: string;
   dayOfWeek?: string;
   startTime?: string;
   endTime?: string;

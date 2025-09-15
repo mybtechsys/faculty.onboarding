@@ -223,6 +223,8 @@ export function useSubjectsByCurriculum(curriculumId?: string | null, options?: 
 // Get paginated subjects with filters
 export function useSubjectsPaginated(params?: PaginationParams & {
   status?: string[];
+  yearLevel?: string[];
+  semester?: string[];
   units?: string[];
   lec?: string[];
   lab?: string[];
@@ -239,6 +241,12 @@ export function useSubjectsPaginated(params?: PaginationParams & {
     if (params.sortDirection) queryParams.append('sortDirection', params.sortDirection);
     if (params.status && params.status.length > 0) {
       params.status.forEach(s => queryParams.append('status', s));
+    }
+    if (params.yearLevel && params.yearLevel.length > 0) {
+      params.yearLevel.forEach(y => queryParams.append('yearLevel', y));
+    }
+    if (params.semester && params.semester.length > 0) {
+      params.semester.forEach(s => queryParams.append('semester', s));
     }
     if (params.units && params.units.length > 0) {
       params.units.forEach(u => queryParams.append('units', u));

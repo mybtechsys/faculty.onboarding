@@ -30,6 +30,17 @@ export interface CourseOption extends DropdownOption {
   // Removed units - individual subject units should be used instead
 }
 
+export interface SubjectOption extends DropdownOption {
+  code?: string;
+  units?: number;
+  lec?: number;
+  lab?: number;
+  prep?: number;
+  curriculumId?: string;
+  semester?: string;
+  yearLevel?: string;
+}
+
 export interface CurriculumOption extends DropdownOption {
   programName?: string;
   programShortName?: string;
@@ -166,7 +177,44 @@ export function useSectionOptions(
   });
 }
 
-// Course options hook
+// Subject options hook - PRIMARY way to get course content
+export function useSubjectOptions(curriculumId?: string, semester?: string, yearLevel?: string) {
+  return useQuery<SubjectOption[]>({
+    queryKey: ["options", "subjects", curriculumId, semester, yearLevel],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (curriculumId) params.append("curriculumId", curriculumId);
+      if (semester) params.append("semester", semester);
+      if (yearLevel) params.append("yearLevel", yearLevel);
+
+      const url = params.toString()
+        ? `/subjects/by-curriculum/${curriculumId}?${params}`
+        : "/subjects";
+      const { data } = await api.get(url);
+
+      if (data?.data && Array.isArray(data.data)) {
+        return data.data.map((subject: any) => ({
+          value: subject.id,
+          label: `${subject.code} - ${subject.name} (${subject.units} units)`,
+          code: subject.code,
+          units: subject.units,
+          lec: subject.lec,
+          lab: subject.lab,
+          prep: subject.prep,
+          curriculumId: subject.curriculumId,
+          semester: subject.semester,
+          yearLevel: subject.yearLevel,
+        }));
+      }
+
+      return [];
+    },
+    enabled: !!curriculumId, // Only fetch if curriculum is selected
+    staleTime: 1000 * 60 * 10, // 10 minutes
+  });
+}
+
+// Course options hook - OPTIONAL for backward compatibility
 export function useCourseOptions(curriculumId?: string, semester?: string) {
   return useQuery<CourseOption[]>({
     queryKey: ["options", "courses", curriculumId, semester],

@@ -127,16 +127,27 @@ export function useProgramAdminCourses(enabled = true) {
 }
 
 // Hook to fetch subjects for a specific course
-export function useProgramAdminSubjects(courseId: string | null, enabled = true) {
+export function useProgramAdminSubjects(
+  curriculumId?: string,
+  semester?: string,
+  yearLevel?: string,
+  enabled = true
+) {
   return useQuery({
-    queryKey: ['program-admin-subjects', courseId],
-    enabled: enabled && !!courseId,
+    queryKey: ['program-admin-subjects', curriculumId, semester, yearLevel],
+    enabled: enabled && !!curriculumId && !!semester && !!yearLevel,
     queryFn: async () => {
-      if (!courseId) return [];
-      
-      const response = await api.get(`/program-administrator/options/subjects?courseId=${courseId}`);
+      if (!curriculumId || !semester || !yearLevel) return [];
+
+      const params = new URLSearchParams({
+        curriculumId,
+        semester,
+        yearLevel,
+      });
+
+      const response = await api.get(`/program-administrator/options/subjects?${params}`);
       const data = response.data;
-      
+
       // Handle the API response structure
       if (data?.data) {
         return data.data;

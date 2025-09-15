@@ -8,6 +8,7 @@ import type { SubjectData } from "../data/schema";
 import type { CurriculumData } from "@/lib/types/api";
 
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,6 +17,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { SortableHeader } from "@/components/ui/data-table/sortable-header";
 import { StatusSwitch } from "@/components/mappers/status-switch";
+import { YearLevelLabels, SemesterLabels } from "@/lib/constants/enums";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -91,6 +93,8 @@ export function SubjectTable({
       code: subject.code,
       name: subject.name,
       description: subject.description,
+      yearLevel: subject.yearLevel ? (YearLevelLabels[subject.yearLevel] || subject.yearLevel) : "N/A",
+      semester: subject.semester ? (SemesterLabels[subject.semester] || subject.semester) : "N/A",
       units: subject.units,
       lec: subject.lec,
       lab: subject.lab,
@@ -109,6 +113,8 @@ export function SubjectTable({
         { key: "code", label: "Code" },
         { key: "name", label: "Name" },
         { key: "description", label: "Description" },
+        { key: "yearLevel", label: "Year Level" },
+        { key: "semester", label: "Semester" },
         { key: "units", label: "Units" },
         { key: "lec", label: "Lec Hours" },
         { key: "lab", label: "Lab Hours" },
@@ -146,13 +152,75 @@ export function SubjectTable({
       ),
     },
     {
+      accessorKey: "yearLevel",
+      header: ({ column }) => (
+        <SortableHeader column={column}>Year Level</SortableHeader>
+      ),
+      cell: ({ row }) => {
+        const yearLevel = row.original.yearLevel;
+        if (!yearLevel) return <span className="text-muted-foreground">-</span>;
+
+        const yearVariants: Record<string, "default" | "secondary" | "outline" | "destructive"> = {
+          FIRST_YEAR: "default",
+          SECOND_YEAR: "secondary",
+          THIRD_YEAR: "outline",
+          FOURTH_YEAR: "default",
+          FIFTH_YEAR: "secondary",
+        };
+
+        return (
+          <Badge variant={yearVariants[yearLevel] || "default"} className="font-normal">
+            {YearLevelLabels[yearLevel] || yearLevel}
+          </Badge>
+        );
+      },
+      filterFn: (row, id, value) => {
+        const yearLevel = row.getValue(id);
+        return value.includes(yearLevel);
+      },
+    },
+    {
+      accessorKey: "semester",
+      header: ({ column }) => (
+        <SortableHeader column={column}>Semester</SortableHeader>
+      ),
+      cell: ({ row }) => {
+        const semester = row.original.semester;
+        if (!semester) return <span className="text-muted-foreground">-</span>;
+
+        const semesterColors: Record<string, string> = {
+          FIRST_SEMESTER: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300",
+          SECOND_SEMESTER: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300",
+          SUMMER: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300",
+        };
+
+        return (
+          <Badge
+            variant="outline"
+            className={`font-normal border-0 ${semesterColors[semester] || ""}`}
+          >
+            {SemesterLabels[semester] || semester}
+          </Badge>
+        );
+      },
+      filterFn: (row, id, value) => {
+        const semester = row.getValue(id);
+        return value.includes(semester);
+      },
+    },
+    {
       accessorKey: "units",
       header: ({ column }) => (
         <SortableHeader column={column}>Units</SortableHeader>
       ),
-      cell: ({ row }) => (
-        <span className="text-center">{row.getValue("units")}</span>
-      ),
+      cell: ({ row }) => {
+        const units = row.getValue("units") as number;
+        return (
+          <Badge variant="secondary" className="font-mono">
+            {units} {units === 1 ? "unit" : "units"}
+          </Badge>
+        );
+      },
       filterFn: (row, id, value) => {
         const unitsValue = row.getValue(id) as number;
         return value.some((v: string) => {
@@ -166,9 +234,16 @@ export function SubjectTable({
       header: ({ column }) => (
         <SortableHeader column={column}>Lec</SortableHeader>
       ),
-      cell: ({ row }) => (
-        <span className="text-center">{row.getValue("lec") || 0}</span>
-      ),
+      cell: ({ row }) => {
+        const hours = row.getValue("lec") as number || 0;
+        return (
+          <div className="text-center">
+            <span className="inline-flex items-center justify-center min-w-[2rem] px-2 py-0.5 text-xs font-medium rounded-full bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-400">
+              {hours}h
+            </span>
+          </div>
+        );
+      },
       filterFn: (row, id, value) => {
         const lecValue = row.getValue(id) as number;
         return value.some((v: string) => {
@@ -182,9 +257,16 @@ export function SubjectTable({
       header: ({ column }) => (
         <SortableHeader column={column}>Lab</SortableHeader>
       ),
-      cell: ({ row }) => (
-        <span className="text-center">{row.getValue("lab") || 0}</span>
-      ),
+      cell: ({ row }) => {
+        const hours = row.getValue("lab") as number || 0;
+        return (
+          <div className="text-center">
+            <span className="inline-flex items-center justify-center min-w-[2rem] px-2 py-0.5 text-xs font-medium rounded-full bg-purple-50 text-purple-700 dark:bg-purple-900/20 dark:text-purple-400">
+              {hours}h
+            </span>
+          </div>
+        );
+      },
       filterFn: (row, id, value) => {
         const labValue = row.getValue(id) as number;
         return value.some((v: string) => {
@@ -198,9 +280,16 @@ export function SubjectTable({
       header: ({ column }) => (
         <SortableHeader column={column}>Prep</SortableHeader>
       ),
-      cell: ({ row }) => (
-        <span className="text-center">{row.getValue("prep") || 0}</span>
-      ),
+      cell: ({ row }) => {
+        const hours = row.getValue("prep") as number || 0;
+        return (
+          <div className="text-center">
+            <span className="inline-flex items-center justify-center min-w-[2rem] px-2 py-0.5 text-xs font-medium rounded-full bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-400">
+              {hours}h
+            </span>
+          </div>
+        );
+      },
       filterFn: (row, id, value) => {
         const prepValue = row.getValue(id) as number;
         return value.some((v: string) => {
@@ -335,6 +424,18 @@ export function SubjectTable({
     { label: "4+ Hours", value: "4+" },
   ];
 
+  // Create year level filter options
+  const yearLevelOptions = Object.entries(YearLevelLabels).map(([value, label]) => ({
+    label,
+    value,
+  }));
+
+  // Create semester filter options
+  const semesterOptions = Object.entries(SemesterLabels).map(([value, label]) => ({
+    label,
+    value,
+  }));
+
   // Prepare curriculum options for Combobox
   const curriculumOptions: ComboboxOption[] = React.useMemo(() => {
     const options: ComboboxOption[] = [
@@ -381,6 +482,18 @@ export function SubjectTable({
             title: "Status",
             options: statusOptions,
             selectedValues: filters.status || [],
+          },
+          {
+            id: "yearLevel",
+            title: "Year Level",
+            options: yearLevelOptions,
+            selectedValues: filters.yearLevel || [],
+          },
+          {
+            id: "semester",
+            title: "Semester",
+            options: semesterOptions,
+            selectedValues: filters.semester || [],
           },
           {
             id: "units",
