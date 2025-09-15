@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "framework": "nextjs",
+  "platform": {
+    "name": "Next.js",
+    "version": "15.0.3"
+  },
+  "buildSpec": {
+    "frontend": {
+      "phases": {
+        "preBuild": {
+          "commands": [
+            "npm ci"
+          ]
+        },
+        "build": {
+          "commands": [
+            "npm run build"
+          ]
+        }
+      },
+      "artifacts": {
+        "baseDirectory": ".next",
+        "files": [
+          "**/*"
+        ]
+      },
+      "cache": {
+        "paths": [
+          "node_modules/**/*",
+          ".next/cache/**/*"
+        ]
+      }
+    }
+  },
+  "environmentVariables": {
+    "NEXT_PUBLIC_API_URL": "http://13.238.19.120:5050",
+    "NODE_ENV": "production"
+  }
+}
