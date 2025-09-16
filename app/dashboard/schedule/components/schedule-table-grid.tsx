@@ -165,7 +165,8 @@ export function ScheduleTableGrid({
     timeValue: string,
     isOccupied: boolean
   ) => {
-    if (!isAddMode || isOccupied) return;
+    // Don't start dragging if onCellClick is not provided (readOnly mode) or not in add mode
+    if (!isAddMode || isOccupied || !onCellClick) return;
 
     setSelection({
       isDragging: true,
@@ -198,7 +199,10 @@ export function ScheduleTableGrid({
       ? selection.endCell.timeValue
       : timeValue;
 
-    onCellClick?.(day, startTime, endTimeSlot);
+    // Calculate the actual end time (next time slot after the selected end slot)
+    const timeTo = getNextTimeSlot(endTimeSlot);
+
+    onCellClick?.(day, startTime, timeTo);
 
     setSelection({
       isDragging: false,

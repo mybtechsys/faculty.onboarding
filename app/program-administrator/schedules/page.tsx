@@ -305,6 +305,7 @@ export default function ProgramAdministratorSchedulesPage() {
   };
 
   const handleCellClick = (day: string, timeFrom: string, timeTo: string) => {
+    console.log('Drag and Drop Data:', { day, timeFrom, timeTo });
     setQuickAddData({ day, timeFrom, timeTo });
     setIsAddDialogOpen(true);
   };
@@ -534,6 +535,7 @@ export default function ProgramAdministratorSchedulesPage() {
         onOpenChange={setIsDeleteDialogOpen}
         schedule={scheduleToDelete}
         onConfirm={handleDeleteConfirm}
+        isLoading={deleteScheduleMutation.isPending}
       />
     </div>
   );

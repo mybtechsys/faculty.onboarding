@@ -42,6 +42,10 @@ export function useCreateProgramAdminSchedule() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+      // Invalidate option dropdowns that might be affected by schedule changes
+      queryClient.invalidateQueries({ queryKey: ['program-admin-faculty'] });
+      queryClient.invalidateQueries({ queryKey: ['program-admin-rooms'] });
+      queryClient.invalidateQueries({ queryKey: ['program-admin-subjects'] });
       toast.success("Schedule created successfully");
     },
     onError: (error: any) => {
@@ -61,6 +65,10 @@ export function useUpdateProgramAdminSchedule() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+      // Invalidate option dropdowns that might be affected by schedule changes
+      queryClient.invalidateQueries({ queryKey: ['program-admin-faculty'] });
+      queryClient.invalidateQueries({ queryKey: ['program-admin-rooms'] });
+      queryClient.invalidateQueries({ queryKey: ['program-admin-subjects'] });
       toast.success("Schedule updated successfully");
     },
     onError: (error: any) => {
@@ -79,6 +87,10 @@ export function useDeleteProgramAdminSchedule() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+      // Invalidate option dropdowns that might be affected by schedule changes
+      queryClient.invalidateQueries({ queryKey: ['program-admin-faculty'] });
+      queryClient.invalidateQueries({ queryKey: ['program-admin-rooms'] });
+      queryClient.invalidateQueries({ queryKey: ['program-admin-subjects'] });
       toast.success("Schedule deleted successfully");
     },
     onError: (error: any) => {
@@ -97,6 +109,10 @@ export function useToggleProgramAdminScheduleStatus() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+      // Invalidate option dropdowns that might be affected by schedule changes
+      queryClient.invalidateQueries({ queryKey: ['program-admin-faculty'] });
+      queryClient.invalidateQueries({ queryKey: ['program-admin-rooms'] });
+      queryClient.invalidateQueries({ queryKey: ['program-admin-subjects'] });
       toast.success("Schedule status updated successfully");
     },
     onError: (error: any) => {

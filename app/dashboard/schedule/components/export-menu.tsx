@@ -30,6 +30,12 @@ interface ExportMenuProps {
     programName?: string;
     instituteName?: string;
   };
+  scheduleViewMetadata?: {
+    createdById?: string;
+    createdByName?: string;
+    createdByType?: string;
+    [key: string]: any;
+  };
 }
 
 export function ExportMenu({
@@ -41,6 +47,7 @@ export function ExportMenu({
   entityData,
   academicYear,
   curriculumDetails,
+  scheduleViewMetadata,
 }: ExportMenuProps) {
   const handleExportPDF = async (includeOverload: boolean = true) => {
     console.log(
@@ -143,20 +150,16 @@ export function ExportMenu({
             break;
         }
 
-        // Get the creator name from the first schedule if available
-        // (all schedules in this view should have the same creator)
-        console.log("🔍 Checking for creator in schedule data:", {
-          firstSchedule: schedules[0],
-          createdByName: schedules[0]?.createdByName,
-          createdBy: schedules[0]?.createdBy,
-          createdById: schedules[0]?.createdById,
-          createdByType: schedules[0]?.createdByType
-        });
+        // Get the creator name from metadata if available (from schedule view API)
+        // This avoids N+1 queries as backend only fetches creator from first schedule
+        let creatorName = scheduleViewMetadata?.createdByName || "";
+        let creatorType = scheduleViewMetadata?.createdByType || "PROGRAM_ADMIN";
 
-        let creatorName = schedules[0]?.createdByName ||
-                         schedules[0]?.createdBy ||
-                         "";
-        let creatorType = schedules[0]?.createdByType || "PROGRAM_ADMIN";
+        console.log("🔍 Creator from metadata:", {
+          creatorName,
+          creatorType,
+          metadataAvailable: !!scheduleViewMetadata
+        });
 
         // If no creator name in schedule data, try to fetch from the backend
         if (!creatorName && schedules[0]) {

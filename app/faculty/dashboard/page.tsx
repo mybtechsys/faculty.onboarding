@@ -17,7 +17,7 @@ import { getMaxRegularUnits, getLoadStatusMessage } from "@/lib/utils/faculty-lo
 export default function FacultyDashboard() {
   const router = useRouter();
   const { user, logout } = useAuthStore();
-  
+
   // Call hooks unconditionally at the top level
   const {
     data: faculty,

@@ -26,6 +26,10 @@ export interface ScheduleMetadata {
   totalHours: number;
   primaryLocation?: string;
   department?: string;
+  // Creator information (from first schedule)
+  createdById?: string;
+  createdByName?: string;
+  createdByType?: string;
 }
 
 export interface ScheduleView {

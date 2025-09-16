@@ -233,22 +233,6 @@ export function ProgramAdminAddScheduleDialog({
     });
   }, [roomList]);
 
-  // Process course options
-  const courseOptions = useMemo(() => {
-    if (!courseList || !Array.isArray(courseList)) {
-      return [];
-    }
-
-    return courseList.map((course) => ({
-      value: course.id,
-      label: `${course.code} - ${course.name}`,
-      code: course.code,
-      name: course.name,
-      units: course.units,
-      lectureHours: course.lectureHours,
-      labHours: course.labHours,
-    }));
-  }, [courseList]);
 
   // Process subject options
   const subjectOptions = useMemo(() => {
@@ -270,26 +254,38 @@ export function ProgramAdminAddScheduleDialog({
 
   // Helper function to find matching time slot for start time
   const findStartTimeSlot = (time: string): string => {
-    // Find the first time slot that starts with this time
-    const targetTime = time.padStart(5, "0"); // Ensure format like "08:00"
-    return (
-      TIME_SLOTS.find((slot) => {
-        const parsed = parseTimeSlot(slot);
-        return parsed.timeFrom === targetTime;
-      }) || TIME_SLOTS[0]
-    );
+    // Ensure format like "08:00" and convert to 12-hour format to match TIME_SLOTS
+    const targetTime = time.includes(':') ? time : `${time}:00`;
+    const [hours, minutes] = targetTime.split(':').map(Number);
+
+    // Convert to 12-hour format with AM/PM
+    const period = hours >= 12 ? 'PM' : 'AM';
+    const displayHours = hours === 0 ? 12 : hours > 12 ? hours - 12 : hours;
+    const targetSlot = `${displayHours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')} ${period}`;
+
+    console.log('Finding start time slot for:', time, '-> formatted:', targetSlot);
+
+    return TIME_SLOTS.find(slot => slot === targetSlot) || TIME_SLOTS[0];
   };
 
   // Helper function to find matching time slot for end time
   const findEndTimeSlot = (time: string): string => {
-    // Find the first time slot that ends with this time
-    const targetTime = time.padStart(5, "0"); // Ensure format like "08:30"
-    return (
-      TIME_SLOTS.find((slot) => {
-        const parsed = parseTimeSlot(slot);
-        return parsed.timeTo === targetTime;
-      }) || TIME_SLOTS[1]
-    );
+    // Find the time slot that would END at this time
+    // Since each slot is 30 minutes, we need to find the slot that starts 30 minutes before
+    const targetTime = time.includes(':') ? time : `${time}:00`;
+    const [hours, minutes] = targetTime.split(':').map(Number);
+    const totalMinutes = hours * 60 + minutes - 30; // Subtract 30 minutes
+    const startHours = Math.floor(totalMinutes / 60);
+    const startMins = totalMinutes % 60;
+
+    // Convert to 12-hour format with AM/PM
+    const period = startHours >= 12 ? 'PM' : 'AM';
+    const displayHours = startHours === 0 ? 12 : startHours > 12 ? startHours - 12 : startHours;
+    const targetSlot = `${displayHours.toString().padStart(2, '0')}:${startMins.toString().padStart(2, '0')} ${period}`;
+
+    console.log('Finding end time slot for:', time, '-> formatted:', targetSlot);
+
+    return TIME_SLOTS.find(slot => slot === targetSlot) || TIME_SLOTS[1];
   };
 
   // Get default academic year from effectivity years
@@ -300,6 +296,8 @@ export function ProgramAdminAddScheduleDialog({
   }, [effectivityYears, defaultValues?.academicYear]);
 
   // Initialize the form with default values
+  console.log('Dialog defaultValues:', defaultValues);
+
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -314,10 +312,10 @@ export function ProgramAdminAddScheduleDialog({
       dayOfWeek: defaultValues?.day || "MONDAY",
       timeIn: defaultValues?.timeFrom
         ? findStartTimeSlot(defaultValues.timeFrom)
-        : "07:00 - 07:30 AM",
+        : "07:00 AM",
       timeOut: defaultValues?.timeTo
         ? findEndTimeSlot(defaultValues.timeTo)
-        : "08:00 - 08:30 AM",
+        : "08:00 AM",
       modality: defaultValues?.modality || "FACE_TO_FACE",
       status: "CREATED",
     },
@@ -348,16 +346,33 @@ export function ProgramAdminAddScheduleDialog({
       setSelectedCurriculum(defaultValues.curriculumId);
       loadSections(defaultValues.curriculumId, defaultValues.academicYear, defaultValues.semester);
 
-      // Set selected course for subject loading
-      if (defaultValues.courseId) {
-        setSelectedCourseId(defaultValues.courseId);
-        const course = courseList?.find(c => c.id === defaultValues.courseId);
-        if (course) {
-          setSelectedCourse(course);
-        }
-      }
     }
   }, [open, defaultValues]);
+
+  // Update form values when defaultValues change (e.g., from drag and drop)
+  useEffect(() => {
+    if (open && defaultValues) {
+      console.log('Updating form with defaultValues:', defaultValues);
+
+      // Update time fields if provided
+      if (defaultValues.timeFrom) {
+        const startSlot = findStartTimeSlot(defaultValues.timeFrom);
+        console.log('Setting timeIn to:', startSlot);
+        form.setValue("timeIn", startSlot);
+      }
+
+      if (defaultValues.timeTo) {
+        const endSlot = findEndTimeSlot(defaultValues.timeTo);
+        console.log('Setting timeOut to:', endSlot);
+        form.setValue("timeOut", endSlot);
+      }
+
+      // Update day if provided
+      if (defaultValues.day) {
+        form.setValue("dayOfWeek", defaultValues.day.toUpperCase());
+      }
+    }
+  }, [open, defaultValues?.timeFrom, defaultValues?.timeTo, defaultValues?.day]);
 
   // Reset section selection when academic year or semester changes
   useEffect(() => {
@@ -431,8 +446,8 @@ export function ProgramAdminAddScheduleDialog({
       form.reset();
       setSections([]);
       setSelectedCurriculum("");
-      setSelectedCourse(null);
-      setSelectedCourseId(null);
+      setSelectedSemester("");
+      setSelectedYearLevel("");
       setError(null);
     }
   }, [open, form]);
@@ -450,7 +465,7 @@ export function ProgramAdminAddScheduleDialog({
       curriculumId: values.curriculumId,
       academicYear: values.academicYear,
       semester: values.semester,
-      courseId: values.courseId,
+      yearLevel: values.yearLevel,
       subjectId: values.subjectId,
       sectionId: values.sectionId,
       roomId: values.roomId,
@@ -725,8 +740,8 @@ export function ProgramAdminAddScheduleDialog({
                             setSelectedSubject(subject);
                           }}
                           placeholder={
-                            !selectedCourseId
-                              ? "Select course first..."
+                            !selectedCurriculum || !selectedSemester || !selectedYearLevel
+                              ? "Select curriculum, semester, and year level first..."
                               : isLoadingSubjects
                               ? "Loading subjects..."
                               : subjectOptions.length > 0
@@ -736,7 +751,7 @@ export function ProgramAdminAddScheduleDialog({
                           searchPlaceholder="Search by code or name..."
                           emptyText="No subject found."
                           disabled={
-                            !selectedCourseId ||
+                            !selectedCurriculum || !selectedSemester || !selectedYearLevel ||
                             isLoadingSubjects ||
                             subjectOptions.length === 0
                           }

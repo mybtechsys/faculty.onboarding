@@ -1,32 +1,33 @@
 export const TIME_SLOTS = [
-  "07:00 - 07:30 AM",
-  "07:30 - 08:00 AM",
-  "08:00 - 08:30 AM",
-  "08:30 - 09:00 AM",
-  "09:00 - 09:30 AM",
-  "09:30 - 10:00 AM",
-  "10:00 - 10:30 AM",
-  "10:30 - 11:00 AM",
-  "11:00 - 11:30 AM",
-  "11:30 - 12:00 PM",
-  "12:00 - 12:30 PM",
-  "12:30 - 01:00 PM",
-  "01:00 - 01:30 PM",
-  "01:30 - 02:00 PM",
-  "02:00 - 02:30 PM",
-  "02:30 - 03:00 PM",
-  "03:00 - 03:30 PM",
-  "03:30 - 04:00 PM",
-  "04:00 - 04:30 PM",
-  "04:30 - 05:00 PM",
-  "05:00 - 05:30 PM",
-  "05:30 - 06:00 PM",
-  "06:00 - 06:30 PM",
-  "06:30 - 07:00 PM",
-  "07:00 - 07:30 PM",
-  "07:30 - 08:00 PM",
-  "08:00 - 08:30 PM",
-  "08:30 - 09:00 PM",
+  "07:00 AM",
+  "07:30 AM",
+  "08:00 AM",
+  "08:30 AM",
+  "09:00 AM",
+  "09:30 AM",
+  "10:00 AM",
+  "10:30 AM",
+  "11:00 AM",
+  "11:30 AM",
+  "12:00 PM",
+  "12:30 PM",
+  "01:00 PM",
+  "01:30 PM",
+  "02:00 PM",
+  "02:30 PM",
+  "03:00 PM",
+  "03:30 PM",
+  "04:00 PM",
+  "04:30 PM",
+  "05:00 PM",
+  "05:30 PM",
+  "06:00 PM",
+  "06:30 PM",
+  "07:00 PM",
+  "07:30 PM",
+  "08:00 PM",
+  "08:30 PM",
+  "09:00 PM",
 ];
 
 // TIME_OPTIONS removed - use TIME_SLOTS with parseTimeSlot instead
@@ -38,7 +39,7 @@ export interface ParsedTimeSlot {
 
 /**
  * Parse a time slot string into separate timeFrom and timeTo values
- * @param timeSlot - Time slot string like "08:00 - 08:30 AM"
+ * @param timeSlot - Time slot string like "08:00 AM" (30-minute duration assumed)
  * @returns Object with timeFrom and timeTo in 24-hour format
  */
 export function parseTimeSlot(timeSlot: string): ParsedTimeSlot {
@@ -46,19 +47,21 @@ export function parseTimeSlot(timeSlot: string): ParsedTimeSlot {
     return { timeFrom: "", timeTo: "" };
   }
 
-  // Extract start and end times from the time slot string
-  const timeRegex = /(\d{1,2}:\d{2}) - (\d{1,2}:\d{2}) (AM|PM)/;
+  // Extract time from the time slot string (single time format)
+  const timeRegex = /(\d{1,2}:\d{2}) (AM|PM)/;
   const match = timeSlot.match(timeRegex);
 
   if (!match) {
     return { timeFrom: "", timeTo: "" };
   }
 
-  const [, startTime, endTime, period] = match;
+  const [, startTime, period] = match;
 
-  // Convert to 24-hour format
+  // Convert start time to 24-hour format
   const timeFrom = convertTo24Hour(startTime, period);
-  const timeTo = convertTo24Hour(endTime, period);
+
+  // Calculate end time (30 minutes later)
+  const timeTo = addMinutes(timeFrom, 30);
 
   return { timeFrom, timeTo };
 }
@@ -83,28 +86,33 @@ function convertTo24Hour(time: string, period: string): string {
 }
 
 /**
- * Create a time slot string from timeFrom and timeTo values
- * @param timeFrom - Time in 24-hour format like "08:00"
- * @param timeTo - Time in 24-hour format like "08:30"
- * @returns Time slot string like "08:00 - 08:30 AM"
+ * Add minutes to a time in 24-hour format
+ * @param time24 - Time in 24-hour format like "08:00"
+ * @param minutes - Number of minutes to add
+ * @returns Time in 24-hour format
  */
-export function createTimeSlot(timeFrom: string, timeTo: string): string {
-  if (!timeFrom || !timeTo) {
+function addMinutes(time24: string, minutes: number): string {
+  const [hours, mins] = time24.split(":").map(Number);
+  const totalMinutes = hours * 60 + mins + minutes;
+  const newHours = Math.floor(totalMinutes / 60) % 24;
+  const newMins = totalMinutes % 60;
+
+  return `${newHours.toString().padStart(2, "0")}:${newMins.toString().padStart(2, "0")}`;
+}
+
+/**
+ * Create a time slot string from timeFrom value (single time format)
+ * @param timeFrom - Time in 24-hour format like "08:00"
+ * @param timeTo - Time in 24-hour format (optional, for backward compatibility)
+ * @returns Time slot string like "08:00 AM"
+ */
+export function createTimeSlot(timeFrom: string, timeTo?: string): string {
+  if (!timeFrom) {
     return "";
   }
 
-  const fromDisplay = convertTo12Hour(timeFrom);
-  const toDisplay = convertTo12Hour(timeTo);
-
-  // Determine if we should show AM/PM for both or just the end time
-  const fromPeriod = fromDisplay.includes("AM") ? "AM" : "PM";
-  const toPeriod = toDisplay.includes("AM") ? "AM" : "PM";
-
-  // Remove AM/PM from individual times
-  const fromTime = fromDisplay.replace(/ (AM|PM)/, "");
-  const toTime = toDisplay.replace(/ (AM|PM)/, "");
-
-  return `${fromTime} - ${toTime} ${toPeriod}`;
+  // Convert to 12-hour format and return single time
+  return convertTo12Hour(timeFrom);
 }
 
 /**

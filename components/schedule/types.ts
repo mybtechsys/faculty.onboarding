@@ -56,6 +56,10 @@ export interface ScheduleViewDto {
     totalHours: number;
     department?: string;
     primaryLocation?: string;
+    // Creator information (from first schedule)
+    createdById?: string;
+    createdByName?: string;
+    createdByType?: string;
   };
 }
 

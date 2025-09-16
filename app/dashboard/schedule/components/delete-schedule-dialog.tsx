@@ -11,6 +11,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Loader2 } from "lucide-react";
 import { ScheduleData } from "../data/schema";
 
 interface DeleteScheduleDialogProps {
@@ -59,6 +60,7 @@ export function DeleteScheduleDialog({
             disabled={isLoading}
             variant="destructive"
           >
+            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {isLoading ? "Deleting..." : "Delete Schedule"}
           </Button>
         </AlertDialogFooter>

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, Loader2, WifiOff } from "lucide-react";
+import { Eye, EyeOff, Loader2, WifiOff, AlertCircle } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -25,7 +25,6 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog"
 import { useAuthStore } from "@/lib/store";
-import { LoginErrorAlert } from "./LoginErrorAlert";
 
 // Form validation schema
 const loginFormSchema = z.object({
@@ -39,9 +38,13 @@ export function LoginForm() {
   const router = useRouter();
   const { login, isLoading, error, clearError, clearLoadingAfterLogin } =
     useAuthStore();
+
+  // Debug log to see error state
+  console.log("Current error state:", error);
   const [showPassword, setShowPassword] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const [showForgotPasswordDialog, setShowForgotPasswordDialog] = useState(false);
+  const [isRedirecting, setIsRedirecting] = useState(false);
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginFormSchema),
@@ -73,26 +76,37 @@ export function LoginForm() {
     };
   }, [clearError]);
 
-  // Clear error when user types
+  // Clear error when user types (but only after they start typing)
   useEffect(() => {
-    const subscription = form.watch(() => {
-      if (error) {
-        clearError();
-      }
-      if (apiError) {
-        setApiError(null);
+    const subscription = form.watch((value, { name }) => {
+      // Only clear errors if the user is actually typing (name will be defined)
+      if (name) {
+        if (error) {
+          clearError();
+        }
+        if (apiError) {
+          setApiError(null);
+        }
       }
     });
     return () => subscription.unsubscribe();
   }, [form, error, clearError, apiError]);
 
   const onSubmit = async (data: LoginFormValues) => {
+    // Clear any API connection errors before attempting login
+    setApiError(null);
+
     await login(data.email.trim(), data.password);
 
     // Check if login was successful by checking the auth state
-    const { isAuthenticated, user } = useAuthStore.getState();
+    const { isAuthenticated, user, error: loginError } = useAuthStore.getState();
+
+    // Log for debugging
+    console.log("Login result:", { isAuthenticated, user, error: loginError });
     if (isAuthenticated && user) {
-      // Keep showing loading state while redirecting
+      // Show redirecting state
+      setIsRedirecting(true);
+
       // Redirect based on user role
       if (user.role === "FACULTY") {
         router.push("/faculty/dashboard");
@@ -105,7 +119,8 @@ export function LoginForm() {
       // Clear loading state after a delay to allow for smooth transition
       setTimeout(() => {
         clearLoadingAfterLogin();
-      }, 1000); // 1 second delay for smooth UX
+        setIsRedirecting(false);
+      }, 1500); // 1.5 second delay for smooth UX
     }
   };
 
@@ -121,10 +136,10 @@ export function LoginForm() {
         )}
 
         {error && !apiError && (
-          <LoginErrorAlert
-            error={error}
-            onRetry={() => form.handleSubmit(onSubmit)()}
-          />
+          <div className="flex items-center gap-2 p-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded-md">
+            <AlertCircle className="h-4 w-4 flex-shrink-0" />
+            <span>Invalid Credentials</span>
+          </div>
         )}
 
         <FormField
@@ -137,7 +152,7 @@ export function LoginForm() {
                 <Input
                   placeholder="Enter your email or username"
                   {...field}
-                  disabled={isLoading}
+                  disabled={isLoading || isRedirecting}
                 />
               </FormControl>
               <FormMessage />
@@ -166,7 +181,7 @@ export function LoginForm() {
                     type={showPassword ? "text" : "password"}
                     placeholder="••••••••"
                     {...field}
-                    disabled={isLoading}
+                    disabled={isLoading || isRedirecting}
                   />
                   <Button
                     type="button"
@@ -174,7 +189,7 @@ export function LoginForm() {
                     size="icon"
                     className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
                     onClick={() => setShowPassword(!showPassword)}
-                    disabled={isLoading}
+                    disabled={isLoading || isRedirecting}
                   >
                     {showPassword ? (
                       <EyeOff className="h-4 w-4 text-muted-foreground" />
@@ -192,8 +207,13 @@ export function LoginForm() {
           )}
         />
 
-        <Button className="w-full" type="submit" disabled={isLoading}>
-          {isLoading ? (
+        <Button className="w-full" type="submit" disabled={isLoading || isRedirecting}>
+          {isRedirecting ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Redirecting to dashboard...
+            </>
+          ) : isLoading ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               Logging in...

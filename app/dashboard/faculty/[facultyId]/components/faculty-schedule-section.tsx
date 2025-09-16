@@ -223,18 +223,19 @@ export function FacultyScheduleSection({ facultyId, facultyName, department, fac
               </CardDescription>
             </div>
             <div className="flex gap-2">
-              <ExportMenu 
-                schedules={schedules} 
-                entityName={facultyName} 
+              <ExportMenu
+                schedules={schedules}
+                entityName={facultyName}
                 gridRef={scheduleGridRef}
                 entityType="FACULTY"
-                entityData={facultyData || { 
-                  id: facultyId, 
-                  name: facultyName, 
-                  department: department 
+                entityData={facultyData || {
+                  id: facultyId,
+                  name: facultyName,
+                  department: department
                 }}
                 academicYear={new Date().getFullYear().toString()}
                 semester="CURRENT"
+                scheduleViewMetadata={scheduleData?.metadata}
               />
               {!readOnly && (
                 <Button
@@ -321,27 +322,29 @@ export function FacultyScheduleSection({ facultyId, facultyName, department, fac
         </CardContent>
       </Card>
 
-      {/* Dialogs */}
-      <AddScheduleDialog
-        open={showAddDialog}
-        onOpenChange={(open) => {
-          setShowAddDialog(open);
-          if (!open) setPrefilledTimeSlot(null); // Clear time slot when closing
-        }}
-        onAdd={handleAdd}
-        defaultValues={(() => {
-          const values = {
-            facultyId,
-            facultyName,
-            ...(prefilledTimeSlot && {
-              day: prefilledTimeSlot.day.toUpperCase(),
-              timeFrom: prefilledTimeSlot.timeFrom,
-              timeTo: prefilledTimeSlot.timeTo,
-            }),
-          };
-          return values;
-        })()}
-      />
+      {/* Dialogs - Only render add dialog if not readOnly */}
+      {!readOnly && (
+        <AddScheduleDialog
+          open={showAddDialog}
+          onOpenChange={(open) => {
+            setShowAddDialog(open);
+            if (!open) setPrefilledTimeSlot(null); // Clear time slot when closing
+          }}
+          onAdd={handleAdd}
+          defaultValues={(() => {
+            const values = {
+              facultyId,
+              facultyName,
+              ...(prefilledTimeSlot && {
+                day: prefilledTimeSlot.day.toUpperCase(),
+                timeFrom: prefilledTimeSlot.timeFrom,
+                timeTo: prefilledTimeSlot.timeTo,
+              }),
+            };
+            return values;
+          })()}
+        />
+      )}
 
 
       {viewSchedule && (
@@ -355,7 +358,7 @@ export function FacultyScheduleSection({ facultyId, facultyName, department, fac
         />
       )}
 
-      {editSchedule && (
+      {!readOnly && editSchedule && (
         <EditScheduleDialog
           scheduleId={editSchedule.id}
           open={!!editSchedule}
@@ -364,7 +367,7 @@ export function FacultyScheduleSection({ facultyId, facultyName, department, fac
         />
       )}
 
-      {duplicateSchedule && (
+      {!readOnly && duplicateSchedule && (
         <DuplicateScheduleDialog
           originalSchedule={duplicateSchedule}
           scheduleId={duplicateSchedule.id}

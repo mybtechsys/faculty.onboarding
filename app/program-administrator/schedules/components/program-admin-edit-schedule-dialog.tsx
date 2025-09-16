@@ -9,7 +9,6 @@ import {
   useProgramAdminCurriculums,
   useProgramAdminFaculty,
   useProgramAdminRooms,
-  useProgramAdminCourses,
   useProgramAdminSubjects,
 } from "../../hooks/use-program-admin-options";
 import { toast } from "sonner";
@@ -64,7 +63,7 @@ const formSchema = z
     curriculumId: z.string().min(1, "Curriculum is required"),
     academicYear: z.string().min(1, "Academic year is required"),
     semester: z.string().min(1, "Semester is required"),
-    courseId: z.string().min(1, "Course is required"),
+    yearLevel: z.string().min(1, "Year level is required"),
     subjectId: z.string().min(1, "Subject is required"),
     sectionId: z.string().min(1, "Section is required"),
     roomId: z.string().min(1, "Room is required"),
@@ -114,18 +113,22 @@ export function ProgramAdminEditScheduleDialog({
     useProgramAdminFaculty(open);
   const { data: roomList = [], isLoading: isLoadingRooms } =
     useProgramAdminRooms(open);
-  const { data: courseList = [], isLoading: isLoadingCourses } =
-    useProgramAdminCourses(open);
 
   const [sections, setSections] = useState<any[]>([]);
   const [isLoadingSections, setIsLoadingSections] = useState(false);
   const [selectedCurriculum, setSelectedCurriculum] = useState<string>("");
-  const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
+  const [selectedYearLevel, setSelectedYearLevel] = useState<string | null>(null);
+  const [selectedSemester, setSelectedSemester] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Fetch subjects when a course is selected
+  // Fetch subjects when curriculum, semester, and year level are selected
   const { data: subjectList = [], isLoading: isLoadingSubjects } =
-    useProgramAdminSubjects(selectedCourseId, open);
+    useProgramAdminSubjects(
+      selectedCurriculum,
+      selectedSemester,
+      selectedYearLevel,
+      open && !!selectedCurriculum && !!selectedSemester && !!selectedYearLevel
+    );
 
   // Helper function to find matching time slot
   const findTimeSlot = (time: string): string => {
@@ -151,14 +154,14 @@ export function ProgramAdminEditScheduleDialog({
       curriculumId: "",
       academicYear: academicYears[1],
       semester: "FIRST_SEMESTER",
-      courseId: "",
+      yearLevel: "FIRST_YEAR",
       subjectId: "",
       sectionId: "",
       roomId: "",
       facultyId: "",
       dayOfWeek: "MONDAY",
-      timeIn: "07:00 - 07:30 AM",
-      timeOut: "08:00 - 08:30 AM",
+      timeIn: "07:00 AM",
+      timeOut: "08:00 AM",
       modality: "FACE_TO_FACE",
       status: "CREATED",
     },
@@ -175,6 +178,15 @@ export function ProgramAdminEditScheduleDialog({
       loadSections(curriculumId, academicYear, semester);
     }
   }, [form.watch("curriculumId"), form.watch("academicYear"), form.watch("semester")]);
+
+  // Watch for changes in semester and year level for subject loading
+  useEffect(() => {
+    const semester = form.watch("semester");
+    const yearLevel = form.watch("yearLevel");
+
+    setSelectedSemester(semester);
+    setSelectedYearLevel(yearLevel);
+  }, [form.watch("semester"), form.watch("yearLevel")]);
 
   const loadSections = async (curriculumId: string, academicYear?: string, semester?: string) => {
     setIsLoadingSections(true);
@@ -217,7 +229,7 @@ export function ProgramAdminEditScheduleDialog({
         curriculumId: curriculumId,
         academicYear: schedule.academicYear || academicYears[1],
         semester: schedule.semester || "FIRST_SEMESTER",
-        courseId: schedule.courseId || "",
+        yearLevel: schedule.yearLevel || "FIRST_YEAR",
         subjectId: schedule.subjectId || "",
         sectionId: schedule.sectionId || "",
         roomId: schedule.roomId || "",
@@ -235,10 +247,9 @@ export function ProgramAdminEditScheduleDialog({
         loadSections(curriculumId, schedule.academicYear, schedule.semester);
       }
 
-      // Set selected course for subject loading
-      if (schedule.courseId) {
-        setSelectedCourseId(schedule.courseId);
-      }
+      // Set selected values for subject loading
+      setSelectedSemester(schedule.semester || "FIRST_SEMESTER");
+      setSelectedYearLevel(schedule.yearLevel || "FIRST_YEAR");
     }
   }, [schedule, open]);
 
@@ -310,22 +321,6 @@ export function ProgramAdminEditScheduleDialog({
     });
   }, [roomList]);
 
-  const courseOptions = useMemo(() => {
-    if (!courseList || !Array.isArray(courseList)) {
-      return [];
-    }
-
-    return courseList.map((course) => ({
-      value: course.id,
-      label: `${course.code} - ${course.name}`,
-      code: course.code,
-      name: course.name,
-      units: course.units,
-      lectureHours: course.lectureHours,
-      labHours: course.labHours,
-    }));
-  }, [courseList]);
-
   const subjectOptions = useMemo(() => {
     if (!subjectList || !Array.isArray(subjectList)) {
       return [];
@@ -371,7 +366,7 @@ export function ProgramAdminEditScheduleDialog({
       curriculumId: values.curriculumId,
       academicYear: values.academicYear,
       semester: values.semester,
-      courseId: values.courseId,
+      yearLevel: values.yearLevel,
       subjectId: values.subjectId,
       sectionId: values.sectionId,
       roomId: values.roomId,
@@ -557,34 +552,27 @@ export function ProgramAdminEditScheduleDialog({
 
             {/* Course and Subject */}
             <div className="space-y-4">
-              <h3 className="text-sm font-medium">Course Information</h3>
+              <h3 className="text-sm font-medium">Subject Information</h3>
               <div className="grid grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
-                  name="courseId"
+                  name="yearLevel"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Course</FormLabel>
+                      <FormLabel>Year Level</FormLabel>
                       <FormControl>
-                        <Autocomplete
-                          options={courseOptions}
-                          value={field.value}
-                          onValueChange={(value) => {
-                            field.onChange(value);
-                            setSelectedCourseId(value);
-                            // Reset subject when course changes
-                            form.setValue("subjectId", "");
-                          }}
-                          placeholder={
-                            isLoadingCourses
-                              ? "Loading courses..."
-                              : "Select course..."
-                          }
-                          searchPlaceholder="Search by code or name..."
-                          emptyText="No course found."
-                          disabled={isLoadingCourses}
-                          loading={isLoadingCourses}
-                        />
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select year level" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {Object.entries(YearLevelLabels).map(([value, label]) => (
+                              <SelectItem key={value} value={value}>
+                                {label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -603,15 +591,15 @@ export function ProgramAdminEditScheduleDialog({
                           value={field.value}
                           onValueChange={field.onChange}
                           placeholder={
-                            !selectedCourseId
-                              ? "Select course first"
+                            !selectedCurriculum || !selectedSemester || !selectedYearLevel
+                              ? "Select curriculum, semester, and year level first"
                               : isLoadingSubjects
                               ? "Loading subjects..."
                               : "Select subject..."
                           }
                           searchPlaceholder="Search by code or name..."
                           emptyText="No subject found."
-                          disabled={!selectedCourseId || isLoadingSubjects}
+                          disabled={!selectedCurriculum || !selectedSemester || !selectedYearLevel || isLoadingSubjects}
                           loading={isLoadingSubjects}
                         />
                       </FormControl>

@@ -74,7 +74,7 @@ export function ProgramAdminDuplicateDialog({
         curriculumId: schedule.curriculumId,
         academicYear: schedule.academicYear,
         semester: schedule.semester,
-        courseId: schedule.courseId,
+        yearLevel: schedule.yearLevel,
         subjectId: schedule.subjectId,
         sectionId: schedule.sectionId,
         roomId: schedule.roomId,
@@ -113,19 +113,20 @@ export function ProgramAdminDuplicateDialog({
         <div className="py-4">
           <div className="space-y-2 text-sm">
             <div>
-              <span className="font-medium">Subject:</span> {schedule.subjectCode} - {schedule.subjectName}
+              <span className="font-medium">Subject:</span> {schedule.code || 'N/A'} - {schedule.subjectName || schedule.courseName || 'N/A'}
+              {schedule.units && <span className="text-muted-foreground ml-1">({schedule.units} units)</span>}
             </div>
             <div>
               <span className="font-medium">Time Slot:</span> {convertTo12Hour(schedule.timeFrom)} - {convertTo12Hour(schedule.timeTo)}
             </div>
             <div>
-              <span className="font-medium">Room:</span> {schedule.roomNumber} {schedule.roomBuilding ? `- ${schedule.roomBuilding}` : ''}
+              <span className="font-medium">Room:</span> {schedule.roomName || 'Not specified'}
             </div>
             <div>
-              <span className="font-medium">Faculty:</span> {schedule.facultyName}
+              <span className="font-medium">Faculty:</span> {schedule.facultyName || 'Not specified'}
             </div>
             <div>
-              <span className="font-medium">Section:</span> {schedule.sectionName}
+              <span className="font-medium">Section:</span> {(schedule as any).sectionName || 'Not specified'}
             </div>
             <div>
               <span className="font-medium">Current Day:</span> {schedule.day}
