@@ -31,15 +31,16 @@ interface FacultyOption {
 // Hook to fetch curriculums for Program Admin
 export function useProgramAdminCurriculums(enabled = true) {
   const { user } = useAuthStore();
-  
+
   return useQuery<CurriculumOption[]>({
-    queryKey: ['program-admin-curriculums', user?.instituteId],
+    queryKey: ["program-admin-curriculums", user?.instituteId],
     enabled: enabled && !!user,
     queryFn: async () => {
-      const response = await api.get('/program-administrator/options/curriculums');
-      console.log('Program Admin Curriculums response:', response);
+      const response = await api.get(
+        "/program-administrator/options/curriculums"
+      );
       const data = response.data;
-      
+
       // Handle the API response structure
       if (data?.data) {
         return data.data;
@@ -56,15 +57,15 @@ export function useProgramAdminCurriculums(enabled = true) {
 // Hook to fetch faculty for Program Admin
 export function useProgramAdminFaculty(enabled = true) {
   const { user } = useAuthStore();
-  
+
   return useQuery<FacultyOption[]>({
-    queryKey: ['program-admin-faculty', user?.instituteId],
+    queryKey: ["program-admin-faculty", user?.instituteId],
     enabled: enabled && !!user,
     queryFn: async () => {
-      const response = await api.get('/program-administrator/options/faculty');
-      console.log('Program Admin Faculty response:', response);
+      const response = await api.get("/program-administrator/options/faculty");
+      console.log("Program Admin Faculty response:", response);
       const data = response.data;
-      
+
       // Handle the API response structure
       if (data?.data) {
         return data.data;
@@ -81,14 +82,14 @@ export function useProgramAdminFaculty(enabled = true) {
 // Hook to fetch rooms for Program Admin (if needed)
 export function useProgramAdminRooms(enabled = true) {
   const { user } = useAuthStore();
-  
+
   return useQuery({
-    queryKey: ['program-admin-rooms', user?.instituteId],
+    queryKey: ["program-admin-rooms", user?.instituteId],
     enabled: enabled && !!user,
     queryFn: async () => {
-      const response = await api.get('/program-administrator/options/rooms');
+      const response = await api.get("/program-administrator/options/rooms");
       const data = response.data;
-      
+
       // Handle the API response structure
       if (data?.data) {
         return data.data;
@@ -105,14 +106,14 @@ export function useProgramAdminRooms(enabled = true) {
 // Hook to fetch courses for Program Admin (if needed)
 export function useProgramAdminCourses(enabled = true) {
   const { user } = useAuthStore();
-  
+
   return useQuery({
-    queryKey: ['program-admin-courses', user?.instituteId],
+    queryKey: ["program-admin-courses", user?.instituteId],
     enabled: enabled && !!user,
     queryFn: async () => {
-      const response = await api.get('/program-administrator/options/courses');
+      const response = await api.get("/program-administrator/options/courses");
       const data = response.data;
-      
+
       // Handle the API response structure
       if (data?.data) {
         return data.data;
@@ -134,7 +135,7 @@ export function useProgramAdminSubjects(
   enabled = true
 ) {
   return useQuery({
-    queryKey: ['program-admin-subjects', curriculumId, semester, yearLevel],
+    queryKey: ["program-admin-subjects", curriculumId, semester, yearLevel],
     enabled: enabled && !!curriculumId && !!semester && !!yearLevel,
     queryFn: async () => {
       if (!curriculumId || !semester || !yearLevel) return [];
@@ -145,7 +146,9 @@ export function useProgramAdminSubjects(
         yearLevel,
       });
 
-      const response = await api.get(`/program-administrator/options/subjects?${params}`);
+      const response = await api.get(
+        `/program-administrator/options/subjects?${params}`
+      );
       const data = response.data;
 
       // Handle the API response structure

@@ -52,10 +52,10 @@ const settingsCategories = [
     items: [
       {
         name: "General",
-        description: "Basic system settings",
+        description: "Basic system settings and branding",
         href: "/dashboard/settings/general",
         icon: Settings,
-        disabled: true,
+        disabled: false,
       },
       {
         name: "Notifications",

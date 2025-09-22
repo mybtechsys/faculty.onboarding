@@ -18,7 +18,7 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Loader2, Key, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
-import { apiClient } from "@/lib/api";
+import api from "@/lib/api";
 
 const changePasswordSchema = z.object({
   newPassword: z.string()
@@ -78,7 +78,7 @@ export function ChangePasswordDialog({
     setIsLoading(true);
 
     try {
-      await apiClient.put(`/users/${userId}/change-password`, {
+      await api.put(`/users/${userId}/change-password`, {
         newPassword: data.newPassword,
       });
       

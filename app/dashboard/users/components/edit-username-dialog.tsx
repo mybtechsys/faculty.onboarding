@@ -26,23 +26,15 @@ import {
 import { Input } from "@/components/ui/input";
 import type { UserData } from "../data/schema";
 
-// Define the form schema - only username and password
+// Define the form schema for username only
 const formSchema = z.object({
   id: z.string(),
-  username: z
-    .string()
-    .min(3, "Username must be at least 3 characters")
-    .max(50, "Username must be at most 50 characters"),
-  password: z
-    .string()
-    .min(6, "Password must be at least 6 characters")
-    .optional()
-    .or(z.literal("")),
+  username: z.string().min(3, "Username must be at least 3 characters").max(50),
 });
 
 type FormValues = z.infer<typeof formSchema>;
 
-interface EditUserDialogProps {
+interface EditUsernameDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   user: UserData;
@@ -50,84 +42,65 @@ interface EditUserDialogProps {
   isLoading?: boolean;
 }
 
-export function EditUserDialog({
+export function EditUsernameDialog({
   open,
   onOpenChange,
   user,
   onSave,
   isLoading = false,
-}: EditUserDialogProps) {
+}: EditUsernameDialogProps) {
   // Initialize the form
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      id: user.id,
-      username: user.username,
-      password: "",
+      id: "",
+      username: "",
     },
   });
 
-  // Update form values when user changes
+  // Update form values when dialog opens or user changes
   useEffect(() => {
-    form.reset({
-      id: user.id,
-      username: user.username,
-      password: "",
-    });
-  }, [form, user]);
+    if (open && user) {
+      form.reset({
+        id: user.id,
+        username: user.username || "",
+      });
+    }
+  }, [form, user, open]);
 
   // Handle form submission
   async function onSubmit(values: FormValues) {
-    // Only send password if it's not empty
-    const updateData: any = {
+    onSave({
       id: values.id,
       username: values.username,
-    };
-
-    if (values.password && values.password.trim() !== "") {
-      updateData.password = values.password;
-    }
-
-    onSave(updateData);
+    });
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="mx-4 sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Edit User Credentials</DialogTitle>
+          <DialogTitle>Edit Username</DialogTitle>
           <DialogDescription>
-            Update username or password for this user. Leave password empty to keep the current one.
+            Update the username for this user account.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            {/* Display current username info */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Current Username</label>
+              <div className="text-sm text-muted-foreground">{user?.username || "N/A"}</div>
+            </div>
+
             <FormField
               control={form.control}
               name="username"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Username</FormLabel>
+                  <FormLabel>New Username</FormLabel>
                   <FormControl>
-                    <Input {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="password"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>New Password (Optional)</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="password"
-                      placeholder="Leave empty to keep current password"
-                      {...field}
-                    />
+                    <Input {...field} placeholder="Enter new username" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -145,7 +118,7 @@ export function EditUserDialog({
               </Button>
               <Button type="submit" disabled={isLoading}>
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Save Changes
+                Save Username
               </Button>
             </DialogFooter>
           </form>

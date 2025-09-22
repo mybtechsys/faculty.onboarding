@@ -5,33 +5,120 @@ import { ScheduleView, ScheduleViewItem } from "@/lib/types/schedule";
 import { format24to12Hour } from "./time-format";
 import { TIME_SLOTS, parseTimeSlot } from "@/lib/constants/time-slots";
 
-// Simplified image loading function
+// Simplified image loading function with better error handling
 async function loadImageAsBase64(url: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
+  if (!url) {
+    console.warn("No image URL provided, returning empty string");
+    return "";
+  }
 
-    img.onload = function () {
-      const canvas = document.createElement("canvas");
-      canvas.width = img.width;
-      canvas.height = img.height;
+  try {
+    // For external URLs, try proxy first
+    if (url.startsWith("http://") || url.startsWith("https://")) {
+      console.log(`Loading external image through proxy: ${url}`);
 
-      const ctx = canvas.getContext("2d");
-      if (!ctx) {
-        reject(new Error("Failed to get canvas context"));
-        return;
+      try {
+        // Try fetching through proxy
+        const proxyUrl = `/api/proxy-image?url=${encodeURIComponent(url)}`;
+        const response = await fetch(proxyUrl);
+
+        if (!response.ok) {
+          throw new Error(`Proxy fetch failed: ${response.status}`);
+        }
+
+        const blob = await response.blob();
+
+        // Convert image to ensure white background for transparent PNGs
+        return new Promise((resolve) => {
+          const img = new Image();
+          const objectUrl = URL.createObjectURL(blob);
+
+          img.onload = function() {
+            try {
+              const canvas = document.createElement("canvas");
+              canvas.width = img.width;
+              canvas.height = img.height;
+
+              const ctx = canvas.getContext("2d");
+              if (!ctx) {
+                URL.revokeObjectURL(objectUrl);
+                resolve("");
+                return;
+              }
+
+              // Fill with white background to handle transparent PNGs
+              ctx.fillStyle = "#FFFFFF";
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+              ctx.drawImage(img, 0, 0);
+              URL.revokeObjectURL(objectUrl);
+              resolve(canvas.toDataURL("image/jpeg", 0.95)); // Convert to JPEG
+            } catch (err) {
+              URL.revokeObjectURL(objectUrl);
+              console.warn("Error processing proxied image:", err);
+              resolve("");
+            }
+          };
+
+          img.onerror = function() {
+            URL.revokeObjectURL(objectUrl);
+            console.warn("Failed to process proxied image");
+            resolve("");
+          };
+
+          img.src = objectUrl;
+        });
+      } catch (proxyError) {
+        console.warn(`Proxy failed for ${url}, skipping image:`, proxyError);
+        return ""; // Return empty string to continue PDF generation without image
       }
+    } else {
+      // For local images, load directly
+      return new Promise((resolve) => {
+        const img = new Image();
 
-      ctx.drawImage(img, 0, 0);
-      resolve(canvas.toDataURL());
-    };
+        img.onload = function () {
+          try {
+            const canvas = document.createElement("canvas");
+            canvas.width = img.width;
+            canvas.height = img.height;
 
-    img.onerror = function () {
-      reject(new Error(`Failed to load image: ${url}`));
-    };
+            const ctx = canvas.getContext("2d");
+            if (!ctx) {
+              console.warn("Failed to get canvas context for local image");
+              resolve("");
+              return;
+            }
 
-    // For Next.js public folder, ensure proper path
-    img.src = url.startsWith("/") ? url : `/${url}`;
-  });
+            // Fill with white background to handle transparent PNGs
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.drawImage(img, 0, 0);
+            resolve(canvas.toDataURL("image/jpeg", 0.95)); // Convert to JPEG to avoid transparency issues
+          } catch (err) {
+            console.warn("Error processing local image:", err);
+            resolve("");
+          }
+        };
+
+        img.onerror = function () {
+          console.warn(`Failed to load local image: ${url}, continuing without it`);
+          resolve(""); // Return empty string instead of rejecting
+        };
+
+        // Handle local paths
+        if (url.startsWith("/")) {
+          img.src = url;
+        } else {
+          img.src = `/${url}`;
+        }
+      });
+    }
+  } catch (error) {
+    console.error(`Error loading image ${url}:`, error);
+    return ""; // Always return empty string on error to allow PDF generation to continue
+  }
 }
 
 interface EntitySchedulePDFData {
@@ -82,23 +169,36 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
     timestamp: new Date().toISOString(),
   });
 
-  // Pre-load images before creating PDF
+  // CRITICAL LOG - Check what Dean was passed
+  console.log("🚨🚨🚨 RECEIVED DEAN IN PDF GENERATOR 🚨🚨🚨", {
+    endorsedByName: endorsedBy?.name,
+    endorsedByTitle: endorsedBy?.title,
+    preparedByName: preparedBy?.name,
+    entityType,
+    entityName: scheduleView.entityName
+  });
+
+  // Pre-load images before creating PDF with fallback support
   let leftLogoBase64 = "";
   let rightLogoBase64 = "";
 
+  console.log("📊 PDF Generation - Logos:", { leftLogo, rightLogo });
+
+  // Load left logo with fallback
   if (leftLogo) {
-    try {
-      leftLogoBase64 = await loadImageAsBase64(leftLogo);
-    } catch (error) {
-      console.error("Failed to load left logo:", error);
+    leftLogoBase64 = await loadImageAsBase64(leftLogo);
+    if (!leftLogoBase64) {
+      console.log("Trying default left logo as fallback...");
+      leftLogoBase64 = await loadImageAsBase64("/brand/print-logo.png");
     }
   }
 
+  // Load right logo with fallback
   if (rightLogo) {
-    try {
-      rightLogoBase64 = await loadImageAsBase64(rightLogo);
-    } catch (error) {
-      console.error("Failed to load right logo:", error);
+    rightLogoBase64 = await loadImageAsBase64(rightLogo);
+    if (!rightLogoBase64) {
+      console.log("Trying default right logo as fallback...");
+      rightLogoBase64 = await loadImageAsBase64("/brand/btech-logo.png");
     }
   }
 
@@ -122,7 +222,9 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
   // Left logo
   if (leftLogoBase64) {
     try {
-      doc.addImage(leftLogoBase64, "PNG", margin, logoY, logoSize, logoSize);
+      // Detect format from data URL
+      const format = leftLogoBase64.includes("image/jpeg") || leftLogoBase64.includes("image/jpg") ? "JPEG" : "PNG";
+      doc.addImage(leftLogoBase64, format, margin, logoY, logoSize, logoSize);
     } catch (error) {
       console.error("Failed to add left logo to PDF:", error);
     }
@@ -131,9 +233,11 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
   // Right logo
   if (rightLogoBase64) {
     try {
+      // Detect format from data URL
+      const format = rightLogoBase64.includes("image/jpeg") || rightLogoBase64.includes("image/jpg") ? "JPEG" : "PNG";
       doc.addImage(
         rightLogoBase64,
-        "PNG",
+        format,
         pageWidth - margin - logoSize,
         logoY,
         logoSize,
@@ -251,7 +355,7 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
     case "SECTION":
       headers = [
         "CODE",
-        "COURSE",
+        "SUBJECT",
         "FACULTY",
         "DAY",
         "TIME",
@@ -263,7 +367,7 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
     case "FACULTY":
       headers = [
         "CODE",
-        "COURSE",
+        "SUBJECT",
         "SECTION",
         "DAY",
         "TIME",
@@ -275,7 +379,7 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
     case "ROOM":
       headers = [
         "CODE",
-        "COURSE",
+        "SUBJECT",
         "SECTION",
         "FACULTY",
         "DAY",
@@ -306,6 +410,8 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
       fontStyle: "bold",
       halign: "center",
       fontSize: 11, // MUCH BIGGER - increased from 8 to 11 for headers
+      overflow: "hidden", // Prevent line breaks in headers
+      cellPadding: 1.5, // Reduce padding slightly to fit text
     },
     columnStyles:
       entityType === "ROOM"
@@ -725,7 +831,11 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
     });
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
-    const endorsedTitle = endorsedBy?.title || "Dean";
+    // Ensure Dean title is in proper case, not uppercase
+    let endorsedTitle = endorsedBy?.title || "Dean";
+    if (endorsedTitle === "DEAN") {
+      endorsedTitle = "Dean";
+    }
     doc.text(endorsedTitle, col2X + columnWidth / 2, row1TitleY, {
       align: "center",
     });

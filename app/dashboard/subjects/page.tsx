@@ -3,12 +3,12 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Plus } from 'lucide-react';
+import { Plus, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { SubjectTable } from './components/subject-table';
 import { AddSubjectDialog } from './components/add-subject-dialog';
 import { EditSubjectDialog } from './components/edit-subject-dialog';
-import { useCreateSubject, useUpdateSubject, useDeleteSubject, useToggleSubjectStatus, useSubjectsPaginated } from './hooks/use-subjects';
+import { useCreateSubject, useUpdateSubject, useDeleteSubject, useToggleSubjectStatus, useSubjectsPaginated, useBulkDeleteSubjects } from './hooks/use-subjects';
 import type { SubjectData, CreateSubjectRequest, UpdateSubjectRequest } from './data/schema';
 import { useDebounce } from '@/hooks/use-debounce';
 import { useCurriculumList } from '@/app/dashboard/sections/hooks/use-curriculum-list';
@@ -92,6 +92,7 @@ export default function SubjectsPage() {
   const updateMutation = useUpdateSubject();
   const deleteMutation = useDeleteSubject();
   const toggleStatusMutation = useToggleSubjectStatus();
+  const bulkDeleteMutation = useBulkDeleteSubjects();
 
   const handleAdd = useCallback(async (data: CreateSubjectRequest) => {
     try {
@@ -174,6 +175,15 @@ export default function SubjectsPage() {
     updateURL(curriculumId);
   }, [updateURL]);
 
+  const handleBulkDelete = useCallback(async (ids: string[]) => {
+    try {
+      await bulkDeleteMutation.mutateAsync(ids);
+      refetch(); // Refresh the data after bulk delete
+    } catch (error: any) {
+      // Error handling is done in the mutation hook
+    }
+  }, [bulkDeleteMutation, refetch]);
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -185,10 +195,21 @@ export default function SubjectsPage() {
             Manage academic subjects and course configurations
           </p>
         </div>
-        <Button onClick={() => setIsAddDialogOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" />
-          Add Subject
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => {
+            const params = selectedCurriculumId
+              ? `?curriculum=${selectedCurriculumId}`
+              : '';
+            router.push(`/dashboard/subjects/import${params}`);
+          }}>
+            <Upload className="mr-2 h-4 w-4" />
+            Import CSV
+          </Button>
+          <Button onClick={() => setIsAddDialogOpen(true)}>
+            <Plus className="mr-2 h-4 w-4" />
+            Add Subject
+          </Button>
+        </div>
       </div>
 
       <SubjectTable
@@ -205,6 +226,7 @@ export default function SubjectsPage() {
         onToggleStatus={handleToggleStatus}
         toggleStatusMutation={toggleStatusMutation}
         onDelete={handleDelete}
+        onBulkDelete={handleBulkDelete}
         curriculums={curriculums}
         selectedCurriculumId={selectedCurriculumId}
         onCurriculumChange={handleCurriculumChange}

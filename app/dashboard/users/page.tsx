@@ -8,7 +8,7 @@ import { useDebounce } from "@/hooks/use-debounce";
 import { Button } from "@/components/ui/button";
 import { UserTable } from "./components/user-table";
 import { AddUserDialog } from "./components/add-user-dialog";
-import { EditUserDialog } from "./components/edit-user-dialog";
+import { EditUsernameDialog } from "./components/edit-username-dialog";
 import { UserTypeSelectionDialog } from "./components/user-type-selection-dialog";
 import { AddFacultyDialog } from "./components/add-faculty-dialog";
 import {
@@ -121,21 +121,26 @@ export default function UsersPage() {
     }
   };
 
-  // Function to edit a user
-  const handleEditUser = async (updatedUser: UserData) => {
+  // Function to edit username
+  const handleEditUsername = async (updatedUser: any) => {
     try {
+      // Only send username field
+      const updateData: any = {
+        username: updatedUser.username,
+      };
+
       await updateUserMutation.mutateAsync({
         id: updatedUser.id,
-        data: updatedUser,
+        data: updateData,
       });
       setIsEditDialogOpen(false);
       setSelectedUser(null);
-      toast.success("User updated successfully");
+      toast.success("Username updated successfully");
     } catch (error: any) {
       // Show specific error message from backend
-      const errorMessage = error.message || "Failed to update user";
+      const errorMessage = error.message || "Failed to update username";
       toast.error(errorMessage);
-      console.error("Error updating user:", error);
+      console.error("Error updating username:", error);
     }
   };
 
@@ -257,11 +262,11 @@ export default function UsersPage() {
       />
 
       {selectedUser && (
-        <EditUserDialog
+        <EditUsernameDialog
           open={isEditDialogOpen}
           onOpenChange={setIsEditDialogOpen}
           user={selectedUser}
-          onSave={handleEditUser}
+          onSave={handleEditUsername}
           isLoading={updateUserMutation.isPending}
         />
       )}

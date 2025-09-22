@@ -7,7 +7,6 @@ import {
   Edit,
   MoreHorizontal,
   Trash2,
-  ArrowUpDown,
   Calendar,
 } from "lucide-react";
 import type { SectionData, Semester, YearLevel, Status } from "@/app/dashboard/sections/data/schema";
@@ -15,7 +14,6 @@ import { PaginatedResponse } from "@/lib/types/pagination";
 import { useProgramAdminCurriculums } from "../../hooks/use-program-admin-options";
 
 import { Button } from "@/components/ui/button";
-import { SortableHeader } from "@/components/ui/data-table/sortable-header";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -180,7 +178,7 @@ export function ProgramAdminSectionTable({
   const columns: ColumnDef<SectionData>[] = [
     {
       id: "schedule",
-      header: "Schedule",
+      header: () => <div className="whitespace-nowrap">Schedule</div>,
       cell: ({ row }) => {
         const section = row.original;
         const params = new URLSearchParams();
@@ -199,6 +197,14 @@ export function ProgramAdminSectionTable({
         if (section.semester) {
           params.append('semester', section.semester);
         }
+        // Add year level if available
+        if (section.yearLevel) {
+          params.append('yearLevel', section.yearLevel);
+        }
+        // IMPORTANT: Add section ID so it's pre-selected on the schedules page
+        if (section.id) {
+          params.append('section', section.id);
+        }
 
         return (
           <Button
@@ -214,9 +220,7 @@ export function ProgramAdminSectionTable({
     },
     {
       accessorKey: "name",
-      header: ({ column }) => (
-        <SortableHeader column={column}>Section Name</SortableHeader>
-      ),
+      header: "Section Name",
     },
     {
       accessorKey: "curriculumId",
@@ -230,9 +234,7 @@ export function ProgramAdminSectionTable({
     },
     {
       accessorKey: "curriculum",
-      header: ({ column }) => (
-        <SortableHeader column={column}>Curriculum</SortableHeader>
-      ),
+      header: "Curriculum",
       cell: ({ row }) => {
         const curriculum = row.original.curriculum;
         return getCurriculumDisplayName(curriculum);
@@ -240,9 +242,7 @@ export function ProgramAdminSectionTable({
     },
     {
       accessorKey: "academicYear",
-      header: ({ column }) => (
-        <SortableHeader column={column}>Academic Year</SortableHeader>
-      ),
+      header: "Academic Year",
     },
     {
       accessorKey: "semester",
@@ -270,9 +270,7 @@ export function ProgramAdminSectionTable({
     },
     {
       accessorKey: "yearLevel",
-      header: ({ column }) => (
-        <SortableHeader column={column}>Year Level</SortableHeader>
-      ),
+      header: "Year Level",
       cell: ({ row }) => {
         const yearLevel = row.getValue("yearLevel") as YearLevel;
         const displayText =
@@ -288,9 +286,7 @@ export function ProgramAdminSectionTable({
     },
     {
       accessorKey: "createdAt",
-      header: ({ column }) => (
-        <SortableHeader column={column}>Created Date</SortableHeader>
-      ),
+      header: "Created Date",
       cell: ({ row }) => {
         const createdAt = row.getValue("createdAt") as string;
         if (!createdAt) return "N/A";
@@ -411,6 +407,8 @@ export function ProgramAdminSectionTable({
     { label: "Third Year", value: "THIRD_YEAR" },
     { label: "Fourth Year", value: "FOURTH_YEAR" },
     { label: "Fifth Year", value: "FIFTH_YEAR" },
+    { label: "Grade 11", value: "GRADE_11" },
+    { label: "Grade 12", value: "GRADE_12" },
   ];
 
   // Get unique academic years from all sections (unfiltered)
@@ -492,7 +490,7 @@ export function ProgramAdminSectionTable({
         onPageChange={onPageChange}
         onPageSizeChange={onPageSizeChange}
         onSortChange={onSortChange}
-        searchKey="section/curriculum"
+        searchKey="Section Code"
         searchQuery={localSearchQuery}
         onSearchChange={(query) => {
           setLocalSearchQuery(query);

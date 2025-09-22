@@ -2,6 +2,23 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
+
+  // Production optimizations
+  output: process.env.NODE_ENV === 'production' ? 'standalone' : undefined,
+
+  // Reduce build size
+  productionBrowserSourceMaps: false,
+
+  // Image optimization
+  images: {
+    minimumCacheTTL: 60,
+    formats: ['image/webp'],
+  },
+
+  // Build optimizations
+  swcMinify: true,
+  compress: true,
+
   typescript: {
     // !! WARN !!
     // Dangerously allow production builds to successfully complete even if
@@ -14,7 +31,7 @@ const nextConfig: NextConfig = {
     // your project has ESLint errors.
     ignoreDuringBuilds: true,
   },
-  
+
   // Fast Refresh configuration
   reactStrictMode: true,
   

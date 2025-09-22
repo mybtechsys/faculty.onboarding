@@ -8,5 +8,6 @@ export {
   useToggleFacultyStatus,
   useFacultiesPaginated,
   useProgramDirectors,
+  useProgramAdministratorsByInstitute,
   useFacultyForReportsTo,
 } from "./use-faculty";

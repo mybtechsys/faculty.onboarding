@@ -29,6 +29,17 @@ export function useLinkedSections(facultyId?: string) {
   });
 }
 
+export function useCreatedSections(facultyId?: string) {
+  return useQuery({
+    queryKey: ["faculty", facultyId, "created-sections"],
+    queryFn: async () => {
+      const response = await api.get(`${BASE_URL}/${facultyId}/created-sections`);
+      return response.data?.data || response.data;
+    },
+    enabled: !!facultyId,
+  });
+}
+
 export function useLinkSections() {
   const queryClient = useQueryClient();
 

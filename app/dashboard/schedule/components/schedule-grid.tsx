@@ -4,16 +4,18 @@ import { ScheduleData } from "../data/schema";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { 
-  Clock, 
-  MapPin, 
-  User, 
+import {
+  Clock,
+  MapPin,
+  User,
   Calendar,
   BookOpen,
   MoreVertical,
   Edit,
-  Trash2
+  Trash2,
+  Forward
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -76,20 +78,30 @@ export function ScheduleGrid({
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
       {schedules.map((schedule) => {
-        const statusColor = 
+        const isForwarded = schedule.scheduleStatus === "FORWARDED";
+        const statusColor =
           schedule.scheduleStatus === "CREATED" ? "default" :
           schedule.scheduleStatus === "FINAL" ? "secondary" :
           schedule.scheduleStatus === "CANCELLED" ? "destructive" :
+          schedule.scheduleStatus === "FORWARDED" ? "warning" :
           "outline";
 
         return (
-          <Card key={schedule.id} className="relative hover:shadow-md transition-shadow">
+          <Card key={schedule.id} className={cn(
+            "relative hover:shadow-md transition-shadow",
+            isForwarded && "border-amber-400 bg-amber-50/50"
+          )}>
             <CardHeader className="pb-3">
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
-                  <h3 className="font-semibold text-lg leading-none">
-                    {schedule.code}
-                  </h3>
+                  <div className="flex items-center gap-2">
+                    {isForwarded && (
+                      <Forward className="h-4 w-4 text-amber-600" />
+                    )}
+                    <h3 className="font-semibold text-lg leading-none">
+                      {schedule.code}
+                    </h3>
+                  </div>
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <BookOpen className="h-3.5 w-3.5" />
                     <span>{schedule.units || 0} units</span>

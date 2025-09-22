@@ -100,6 +100,8 @@ export default function SectionDetailClient({ sectionId }: SectionDetailClientPr
       THIRD_YEAR: 'Third Year',
       FOURTH_YEAR: 'Fourth Year',
       FIFTH_YEAR: 'Fifth Year',
+      GRADE_11: 'Grade 11',
+      GRADE_12: 'Grade 12',
     };
     return yearMap[yearLevel] || yearLevel;
   };

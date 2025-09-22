@@ -18,6 +18,7 @@ import {
   useDeleteFaculty,
   useToggleFacultyStatus,
 } from "./hooks/use-faculty";
+import { useInstitutes } from "@/app/dashboard/institutes/hooks/use-institutes";
 import type { FacultyData, CreateFacultyRequest } from "./data/schema";
 import { PaginationParams } from "@/lib/types/pagination";
 
@@ -46,6 +47,9 @@ export default function FacultyPage() {
 
   // Debounce the search query to avoid too many API calls
   const debouncedSearchQuery = useDebounce(searchQuery, 500);
+
+  // Fetch all institutes for the filter
+  const { data: institutesData } = useInstitutes();
 
   // Memoize the query parameters to prevent infinite loops
   const queryParams = useMemo(
@@ -229,6 +233,7 @@ export default function FacultyPage() {
 
       <FacultyTable
         faculties={faculties}
+        institutes={institutesData || []}
         onView={handleView}
         onEdit={handleEdit}
         onToggleStatus={handleToggleStatus}

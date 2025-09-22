@@ -137,7 +137,7 @@ export const sectionSchema = z.object({
   curriculumId: z.string().optional(),
   academicYear: z.string(),
   semester: z.enum(["FIRST_SEMESTER", "SECOND_SEMESTER", "SUMMER"]),
-  yearLevel: z.enum(["FIRST_YEAR", "SECOND_YEAR", "THIRD_YEAR", "FOURTH_YEAR", "FIFTH_YEAR"]),
+  yearLevel: z.enum(["FIRST_YEAR", "SECOND_YEAR", "THIRD_YEAR", "FOURTH_YEAR", "FIFTH_YEAR", "GRADE_11", "GRADE_12"]),
   status: z.enum(["ACTIVE", "INACTIVE"]),
   programId: z.string().optional(),
   capacity: z.number().min(1, "Capacity must be at least 1").optional(),

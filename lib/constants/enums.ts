@@ -101,6 +101,8 @@ export const YearLevelLabels: Record<string, string> = {
   THIRD_YEAR: "Third Year",
   FOURTH_YEAR: "Fourth Year",
   FIFTH_YEAR: "Fifth Year",
+  GRADE_11: "Grade 11",
+  GRADE_12: "Grade 12",
 };
 
 export const ScheduleStatusLabels: Record<string, string> = {

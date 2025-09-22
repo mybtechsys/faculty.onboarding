@@ -11,6 +11,7 @@ import {
   Calendar,
   UserPlus,
   BookOpen,
+  Building2,
 } from "lucide-react";
 import type { FacultyData } from "../data/schema";
 
@@ -51,6 +52,7 @@ import { CreateUserDialog } from "./create-user-dialog";
 
 interface FacultyTableProps {
   faculties: FacultyData[];
+  institutes?: InstituteData[];
   onView: (faculty: FacultyData) => void;
   onEdit: (faculty: FacultyData) => void;
   onToggleStatus: (id: string) => void;
@@ -75,6 +77,7 @@ interface FacultyTableProps {
 
 export function FacultyTable({
   faculties,
+  institutes = [],
   onView,
   onEdit,
   onToggleStatus,
@@ -116,6 +119,15 @@ export function FacultyTable({
     setFacultyForUser(faculty);
     setCreateUserDialogOpen(true);
   };
+
+  // Use all institutes for filtering
+  const instituteOptions = useMemo(() => {
+    return institutes.map((institute) => ({
+      value: institute.shortName || institute.id,
+      label: institute.shortName || institute.name,
+      icon: Building2, // Add icon for institute
+    }));
+  }, [institutes]);
 
   const handleExport = (data: FacultyData[]) => {
     const exportData = data.map((faculty) => ({
@@ -214,17 +226,28 @@ export function FacultyTable({
         enableColumnFilter: true,
       },
       {
-        accessorKey: "institutePrimary",
-        header: "Office",
+        accessorKey: "institute",
+        header: () => (
+          <div className="flex items-center gap-2">
+            <Building2 className="h-4 w-4" />
+            <span>Institute</span>
+          </div>
+        ),
         cell: ({ row }) => {
           const institute = row.original.institutePrimary;
-          return institute?.shortName || "N/A";
+          return (
+            <div className="flex items-center gap-2">
+              <Building2 className="h-3 w-3 text-muted-foreground" />
+              <span>{institute?.shortName || "N/A"}</span>
+            </div>
+          );
         },
         filterFn: (row, id, value) => {
           const institute = row.original.institutePrimary;
           const officeValue = institute?.shortName || "";
           return value.includes(officeValue);
         },
+        enableColumnFilter: true,
       },
       {
         accessorKey: "designation",
@@ -411,6 +434,13 @@ export function FacultyTable({
             title: "Designation",
             options: designationOptions,
             selectedValues: filters.designation || [],
+          },
+          {
+            id: "institute",
+            title: "Institute",
+            icon: Building2,
+            options: instituteOptions,
+            selectedValues: filters.institute || [],
           },
         ]}
         filters={filters}

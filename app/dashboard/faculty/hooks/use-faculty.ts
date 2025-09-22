@@ -139,16 +139,89 @@ export function useProgramDirectors() {
         const response = await apiClient.get<any>(
           `/${FACULTY_ENDPOINT}?size=100&sortBy=name&sortDirection=ASC`
         );
-        
+
         // Handle paginated response
         const allFaculty = response.data?.content || [];
-        const programAdministrators = allFaculty.filter((f: any) => 
+        const programAdministrators = allFaculty.filter((f: any) =>
           f.designation === 'PROGRAM_ADMINISTRATOR' && f.status === 'ACTIVE'
         );
-        
+
         return programAdministrators;
       }
     },
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+// Get program administrators by institute
+export function useProgramAdministratorsByInstitute(instituteId?: string) {
+  return useQuery({
+    queryKey: [FACULTY_ENDPOINT, "program-administrators-by-institute", instituteId],
+    queryFn: async () => {
+      if (!instituteId) return [];
+
+      console.log('🔍 DEBUG useProgramAdministratorsByInstitute - instituteId:', instituteId);
+
+      try {
+        // First try to get faculty by institute and filter for program administrators
+        const response = await apiClient.get<any>(
+          `/${FACULTY_ENDPOINT}?size=500&sortBy=name&sortDirection=ASC`
+        );
+
+        console.log('🔍 DEBUG - Full API response:', response);
+        console.log('🔍 DEBUG - Response data:', response.data);
+
+        // Handle paginated response
+        const allFaculty = response.data?.content || [];
+        console.log('🔍 DEBUG - All faculty count:', allFaculty.length);
+        console.log('🔍 DEBUG - First few faculty:', allFaculty.slice(0, 3));
+
+        // Check the structure of the first faculty object
+        if (allFaculty.length > 0) {
+          console.log('🔍 DEBUG - Faculty object structure (first item):', {
+            ...allFaculty[0],
+            'All keys': Object.keys(allFaculty[0])
+          });
+        }
+
+        // Check what program administrators exist
+        const allProgramAdmins = allFaculty.filter((f: any) => f.designation === 'PROGRAM_ADMINISTRATOR');
+        console.log('🔍 DEBUG - All PROGRAM_ADMINISTRATOR count:', allProgramAdmins.length);
+        console.log('🔍 DEBUG - All PROGRAM_ADMINISTRATOR data:', allProgramAdmins);
+
+        const programAdministrators = allFaculty.filter((f: any) => {
+          const isProgAdmin = f.designation === 'PROGRAM_ADMINISTRATOR';
+          const isActive = f.status === 'ACTIVE';
+          // Check both possible field names for institute ID
+          const facultyInstituteId = f.institutePrimaryId || f.institutePrimary?.id;
+          const matchesInstitute = facultyInstituteId === instituteId;
+
+          console.log(`🔍 DEBUG - Faculty ${f.name}:`, {
+            designation: f.designation,
+            isProgAdmin,
+            status: f.status,
+            isActive,
+            institutePrimaryId: f.institutePrimaryId,
+            'institutePrimary?.id': f.institutePrimary?.id,
+            facultyInstituteId,
+            instituteId,
+            matchesInstitute,
+            finalMatch: isProgAdmin && isActive && matchesInstitute
+          });
+
+          return isProgAdmin && isActive && matchesInstitute;
+        });
+
+        console.log('🔍 DEBUG - Final filtered program administrators:', programAdministrators);
+        console.log('🔍 DEBUG - Final count:', programAdministrators.length);
+
+        return programAdministrators;
+      } catch (error) {
+        console.error('Failed to fetch program administrators by institute:', error);
+        return [];
+      }
+    },
+    enabled: !!instituteId,
     staleTime: 5 * 60 * 1000,
   });
 }

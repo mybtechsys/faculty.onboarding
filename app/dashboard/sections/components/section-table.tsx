@@ -296,6 +296,8 @@ export function SectionTable({
             THIRD_YEAR: "Third Year",
             FOURTH_YEAR: "Fourth Year",
             FIFTH_YEAR: "Fifth Year",
+            GRADE_11: "Grade 11",
+            GRADE_12: "Grade 12",
           }[yearLevel] || yearLevel;
         return displayText;
       },
@@ -413,6 +415,8 @@ export function SectionTable({
     { label: "Third Year", value: "THIRD_YEAR" },
     { label: "Fourth Year", value: "FOURTH_YEAR" },
     { label: "Fifth Year", value: "FIFTH_YEAR" },
+    { label: "Grade 11", value: "GRADE_11" },
+    { label: "Grade 12", value: "GRADE_12" },
   ];
 
   // Combine academic years from effectivity years settings and existing sections

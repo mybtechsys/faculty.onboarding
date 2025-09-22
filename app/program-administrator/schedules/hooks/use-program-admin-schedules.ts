@@ -34,22 +34,25 @@ export function useProgramAdminSchedule(id?: string) {
 // Create schedule
 export function useCreateProgramAdminSchedule() {
   const queryClient = useQueryClient();
-  
+
   return useMutation({
     mutationFn: async (data: Partial<ScheduleData>) => {
       const response = await api.post(BASE_URL, data);
       return response.data?.data || response.data;
     },
     onSuccess: () => {
+      // Invalidate all program-admin-schedules queries (including paginated ones)
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+      // Also invalidate with "paginated" prefix that usePaginatedQuery might use
+      queryClient.invalidateQueries({ queryKey: ["paginated", ...QUERY_KEY] });
       // Invalidate option dropdowns that might be affected by schedule changes
       queryClient.invalidateQueries({ queryKey: ['program-admin-faculty'] });
       queryClient.invalidateQueries({ queryKey: ['program-admin-rooms'] });
       queryClient.invalidateQueries({ queryKey: ['program-admin-subjects'] });
-      toast.success("Schedule created successfully");
+      // Don't show toast here - let the handler show it
     },
     onError: (error: any) => {
-      toast.error(error.response?.data?.message || "Failed to create schedule");
+      // Don't show toast here - let the handler show it
     },
   });
 }
@@ -91,6 +94,11 @@ export function useDeleteProgramAdminSchedule() {
       queryClient.invalidateQueries({ queryKey: ['program-admin-faculty'] });
       queryClient.invalidateQueries({ queryKey: ['program-admin-rooms'] });
       queryClient.invalidateQueries({ queryKey: ['program-admin-subjects'] });
+
+      // CRITICAL: Invalidate forwarded subjects to refresh inbox when schedule is deleted
+      // This ensures that forwarded subjects with status set back to PENDING appear in inbox
+      queryClient.invalidateQueries({ queryKey: ["forwarded-subjects"] });
+
       toast.success("Schedule deleted successfully");
     },
     onError: (error: any) => {

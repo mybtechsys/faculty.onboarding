@@ -89,6 +89,51 @@ export const POST = withAPIHandler(async (req: NextRequest) => {
                 fullName: creatorName,
                 username: user.username
               });
+
+              // Now try to get the faculty record for this user to find their institute
+              let creatorInstituteId = null;
+              if (user.facultyId) {
+                console.log("📡 Fetching faculty record for user's facultyId:", user.facultyId);
+                try {
+                  const facultyResponse = await backendApi.get(
+                    req,
+                    `/api/v1/faculty/${user.facultyId}`
+                  );
+
+                  if (facultyResponse.data) {
+                    const faculty = facultyResponse.data;
+                    console.log("📊 Faculty record found:", {
+                      facultyName: faculty.name,
+                      designation: faculty.designation,
+                      institutePrimaryId: faculty.institutePrimary?.id,
+                      institutePrimaryName: faculty.institutePrimary?.name,
+                      instituteId: faculty.institute?.id,
+                      instituteName: faculty.institute?.name
+                    });
+                    // Get the institute ID from faculty's primary institute
+                    creatorInstituteId = faculty.institutePrimary?.id || faculty.institute?.id;
+                    console.log("✅ Creator's institute resolved:", {
+                      facultyId: user.facultyId,
+                      facultyName: faculty.name,
+                      instituteName: faculty.institutePrimary?.name || faculty.institute?.name,
+                      instituteId: creatorInstituteId
+                    });
+                  }
+                } catch (facultyError) {
+                  console.warn("Could not fetch faculty details for creator:", facultyError);
+                }
+              } else {
+                console.log("⚠️ User has no facultyId linked");
+              }
+
+              // Return the enhanced creator info including institute
+              return NextResponse.json({
+                creatorId,
+                creatorName,
+                creatorType,
+                creatorInstituteId,
+                message: "Creator information with institute fetched successfully"
+              });
             }
           } catch (userError) {
             console.warn("Could not fetch user details:", userError);
@@ -101,16 +146,45 @@ export const POST = withAPIHandler(async (req: NextRequest) => {
       }
     }
 
+    // Try to get institute for any creator we found
+    let creatorInstituteId = null;
+    if (creatorId) {
+      try {
+        // First try to get user details
+        const userResponse = await backendApi.get(
+          req,
+          `/api/v1/users/${creatorId}`
+        );
+
+        if (userResponse.data?.facultyId) {
+          // Then get faculty details for institute
+          const facultyResponse = await backendApi.get(
+            req,
+            `/api/v1/faculty/${userResponse.data.facultyId}`
+          );
+
+          if (facultyResponse.data) {
+            creatorInstituteId = facultyResponse.data.institutePrimary?.id ||
+                                facultyResponse.data.institute?.id;
+          }
+        }
+      } catch (error) {
+        console.warn("Could not fetch institute for creator:", error);
+      }
+    }
+
     console.log("📤 Returning creator info:", {
       creatorId,
       creatorName,
-      creatorType
+      creatorType,
+      creatorInstituteId
     });
 
     return NextResponse.json({
       creatorId,
       creatorName,
       creatorType,
+      creatorInstituteId,
       message: "Creator information fetched successfully"
     });
   } catch (error) {

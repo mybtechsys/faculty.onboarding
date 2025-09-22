@@ -6,7 +6,7 @@ import { z } from "zod";
 import { useEffect } from "react";
 import { Loader2 } from "lucide-react";
 import type { FacultyData } from "../data/schema";
-import { useProgramDirectors } from "../hooks";
+import { useProgramAdministratorsByInstitute } from "../hooks";
 import { useInstituteOptions } from "@/app/dashboard/schedule/hooks/use-dropdown-options";
 import { useActiveDesignations } from "@/app/dashboard/designations/hooks/use-designations";
 
@@ -116,10 +116,6 @@ export function EditFacultyDialog({
   const { data: designations = [], isLoading: isLoadingDesignations } =
     useActiveDesignations();
 
-  // Fetch program directors for "Reports To" field
-  const { data: programDirectors = [], isLoading: isLoadingProgramDirectors } =
-    useProgramDirectors();
-
   // Initialize the form
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -135,6 +131,13 @@ export function EditFacultyDialog({
       reportsTo: faculty.reportsTo,
     },
   });
+
+  // Watch the selected institute
+  const selectedInstituteId = form.watch("institutePrimaryId");
+
+  // Fetch program administrators for "Reports To" field based on selected institute
+  const { data: programAdministrators = [], isLoading: isLoadingProgramAdministrators } =
+    useProgramAdministratorsByInstitute(selectedInstituteId);
 
   // Update form values when faculty changes or dialog opens
   useEffect(() => {
@@ -152,6 +155,13 @@ export function EditFacultyDialog({
       });
     }
   }, [faculty, form, open]); // Reset when dialog opens
+
+  // Clear reportsTo when institute changes (but not on initial load)
+  useEffect(() => {
+    if (selectedInstituteId && selectedInstituteId !== faculty.institutePrimary?.id) {
+      form.setValue('reportsTo', 'none');
+    }
+  }, [selectedInstituteId, form, faculty.institutePrimary?.id]);
 
   // Handle form submission
   function onSubmit(values: FormValues) {
@@ -406,44 +416,47 @@ export function EditFacultyDialog({
                 <FormItem>
                   <FormLabel>Reports To (Optional)</FormLabel>
                   <FormControl>
-                    <Select onValueChange={field.onChange} value={field.value}>
+                    <Select
+                      onValueChange={field.onChange}
+                      value={field.value}
+                      disabled={isLoadingProgramAdministrators || !selectedInstituteId}
+                    >
                       <SelectTrigger>
-                        <SelectValue placeholder="Select reporting manager (optional)" />
+                        <SelectValue placeholder={
+                          !selectedInstituteId
+                            ? "Select an institute first"
+                            : isLoadingProgramAdministrators
+                            ? "Loading program administrators..."
+                            : programAdministrators && programAdministrators.length === 0
+                            ? "No program administrators in this institute"
+                            : "Select program administrator (optional)"
+                        } />
                       </SelectTrigger>
                       <SelectContent className="max-h-[200px] overflow-y-auto">
                         <SelectItem key="none" value="none">
                           None
                         </SelectItem>
-                        {isLoadingProgramDirectors ? (
-                          <SelectItem
-                            key="loading-directors"
-                            value="loading"
-                            disabled
-                          >
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin inline" />
-                            Loading program directors...
-                          </SelectItem>
-                        ) : programDirectors.length > 0 ? (
-                          programDirectors.map(
-                            (director: any, index: number) => (
+                        {programAdministrators && programAdministrators.length > 0 ? (
+                          programAdministrators.map(
+                            (admin: any, index: number) => (
                               <SelectItem
-                                key={director.id || `director-${index}`}
-                                value={director.name}
+                                key={admin.id || `admin-${index}`}
+                                value={admin.name}
                               >
-                                {director.name} -{" "}
-                                {director.institutePrimary?.name ||
-                                  "No Institute"}
+                                {admin.name}
                               </SelectItem>
                             )
                           )
                         ) : (
-                          <SelectItem
-                            key="no-directors"
-                            value="no-directors"
-                            disabled
-                          >
-                            No program directors available
-                          </SelectItem>
+                          !isLoadingProgramAdministrators && selectedInstituteId && (
+                            <SelectItem
+                              key="no-administrators"
+                              value="no-administrators"
+                              disabled
+                            >
+                              No program administrators found in this institute
+                            </SelectItem>
+                          )
                         )}
                       </SelectContent>
                     </Select>

@@ -63,6 +63,8 @@ const formSchema = z.object({
     "THIRD_YEAR",
     "FOURTH_YEAR",
     "FIFTH_YEAR",
+    "GRADE_11",
+    "GRADE_12",
   ]),
   name: z.string().min(2, "Name must be at least 2 characters"),
   status: z.enum(["ACTIVE", "INACTIVE"]),
@@ -319,6 +321,8 @@ export function EditSectionDialog({
                       <SelectItem value="THIRD_YEAR">Third Year</SelectItem>
                       <SelectItem value="FOURTH_YEAR">Fourth Year</SelectItem>
                       <SelectItem value="FIFTH_YEAR">Fifth Year</SelectItem>
+                      <SelectItem value="GRADE_11">Grade 11</SelectItem>
+                      <SelectItem value="GRADE_12">Grade 12</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />

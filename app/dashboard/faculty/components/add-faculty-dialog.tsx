@@ -7,7 +7,7 @@ import { useState, useEffect } from "react";
 import { Loader2, HelpCircle } from "lucide-react";
 import type { CreateFacultyRequest } from "../data/schema";
 import { useInstituteOptions } from "@/app/dashboard/schedule/hooks/use-dropdown-options";
-import { useProgramDirectors } from "../hooks";
+import { useProgramAdministratorsByInstitute } from "../hooks";
 import { useActiveDesignations } from "@/app/dashboard/designations/hooks/use-designations";
 
 import { Button } from "@/components/ui/button";
@@ -86,16 +86,6 @@ export function AddFacultyDialog({
   // Fetch designations data
   const { data: designations = [], isLoading: isLoadingDesignations } =
     useActiveDesignations();
-  
-
-  // Fetch program directors for "Reports To" field
-  const { 
-    data: programDirectors = [], 
-    isLoading: isLoadingProgramDirectors,
-    error: directorsError 
-  } = useProgramDirectors();
-  
-
 
   // Initialize the form
   const form = useForm<FormValues>({
@@ -112,12 +102,29 @@ export function AddFacultyDialog({
     },
   });
 
+  // Watch the selected institute
+  const selectedInstituteId = form.watch("institutePrimaryId");
+
+  // Fetch program administrators for "Reports To" field based on selected institute
+  const {
+    data: programAdministrators = [],
+    isLoading: isLoadingProgramAdministrators,
+    error: administratorsError
+  } = useProgramAdministratorsByInstitute(selectedInstituteId);
+
   // Reset form when dialog closes
   useEffect(() => {
     if (!open) {
       form.reset();
     }
   }, [open]); // Remove form from dependencies to prevent infinite loop
+
+  // Clear reportsTo when institute changes
+  useEffect(() => {
+    if (selectedInstituteId) {
+      form.setValue('reportsTo', undefined);
+    }
+  }, [selectedInstituteId, form]);
 
   // Handle form submission
   function onSubmit(values: FormValues) {
@@ -346,18 +353,19 @@ export function AddFacultyDialog({
                       </PopoverTrigger>
                       <PopoverContent className="w-80" side="right" align="start">
                         <div className="space-y-2">
-                          <h4 className="font-medium">How to add Program Directors:</h4>
+                          <h4 className="font-medium">How to add Program Administrators:</h4>
                           <p className="text-sm text-muted-foreground">
-                            This field shows faculty members with "Program Director" designation. To add more options:
+                            This field shows faculty members with "Program Administrator" designation from the selected institute. To add more options:
                           </p>
                           <ol className="text-sm text-muted-foreground list-decimal list-inside space-y-1">
+                            <li>First select an institute above</li>
                             <li>Go to the Faculty page and click "Add Faculty"</li>
-                            <li>Set the designation as "Program Director"</li>
+                            <li>Set the institute and designation as "Program Administrator"</li>
                             <li>Save the new faculty member</li>
-                            <li>They will automatically appear in this dropdown</li>
+                            <li>They will appear in this dropdown for their institute</li>
                           </ol>
                           <p className="text-xs text-muted-foreground mt-2">
-                            Note: The list refreshes automatically after adding new program directors.
+                            Note: Only program administrators from the selected institute are shown.
                           </p>
                         </div>
                       </PopoverContent>
@@ -366,44 +374,46 @@ export function AddFacultyDialog({
                   <Select
                     onValueChange={field.onChange}
                     value={field.value}
-                    disabled={isLoadingProgramDirectors}
+                    disabled={isLoadingProgramAdministrators || !selectedInstituteId}
                   >
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue 
                           placeholder={
-                            isLoadingProgramDirectors 
-                              ? "Loading program directors..." 
-                              : directorsError
-                              ? "Error loading program directors"
-                              : programDirectors && programDirectors.length === 0
-                              ? "No program directors available"
-                              : "Select program director (optional)"
+                            !selectedInstituteId
+                              ? "Select an institute first"
+                              : isLoadingProgramAdministrators
+                              ? "Loading program administrators..."
+                              : administratorsError
+                              ? "Error loading program administrators"
+                              : programAdministrators && programAdministrators.length === 0
+                              ? "No program administrators in this institute"
+                              : "Select program administrator (optional)"
                           } 
                         />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent className="max-h-[200px] overflow-y-auto">
                       <SelectItem key="none" value="none">None</SelectItem>
-                      {programDirectors && programDirectors.length > 0 ? (
-                        programDirectors.map((director: any, index: number) => (
-                          <SelectItem key={director.id || `director-${index}`} value={director.name}>
-                            {director.name} - {director.institutePrimary?.name || 'No Institute'}
+                      {programAdministrators && programAdministrators.length > 0 ? (
+                        programAdministrators.map((admin: any, index: number) => (
+                          <SelectItem key={admin.id || `admin-${index}`} value={admin.name}>
+                            {admin.name}
                           </SelectItem>
                         ))
                       ) : (
-                        !isLoadingProgramDirectors && !directorsError && (
-                          <SelectItem key="no-directors" value="no-directors" disabled>
-                            No program directors found
+                        !isLoadingProgramAdministrators && !administratorsError && selectedInstituteId && (
+                          <SelectItem key="no-administrators" value="no-administrators" disabled>
+                            No program administrators found in this institute
                           </SelectItem>
                         )
                       )}
                     </SelectContent>
                   </Select>
                   <FormMessage />
-                  {directorsError && (
+                  {administratorsError && (
                     <p className="text-sm text-red-500 mt-1">
-                      Error loading program directors. Please try again.
+                      Error loading program administrators. Please try again.
                     </p>
                   )}
                 </FormItem>

@@ -219,13 +219,13 @@ export function UserTable({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => onEdit(user)}>
+                <Edit className="mr-2 h-4 w-4" />
+                Edit Username
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => setChangePasswordUser(user)}>
                 <Key className="mr-2 h-4 w-4" />
                 Change Password
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => onEdit(user)}>
-                <Edit className="mr-2 h-4 w-4" />
-                Edit
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => setDeleteUserId(user.id)}
@@ -320,7 +320,11 @@ export function UserTable({
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem onClick={() => onEdit(user)}>
                     <Edit className="mr-2 h-4 w-4" />
-                    Edit
+                    Edit Username
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setChangePasswordUser(user)}>
+                    <Key className="mr-2 h-4 w-4" />
+                    Change Password
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => setDeleteUserId(user.id)}

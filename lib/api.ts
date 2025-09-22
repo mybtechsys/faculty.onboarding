@@ -28,12 +28,12 @@ api.interceptors.request.use(
   async (config: InternalAxiosRequestConfig) => {
     // Ensure cookies are sent with requests
     config.withCredentials = true;
-    
+
     // Skip token check for auth endpoints
     if (config.url?.includes("/auth/")) {
       return config;
     }
-    
+
     // Check if token needs refresh before making request
     if (typeof window !== "undefined" && tokenManager.isTokenExpired()) {
       try {
@@ -43,13 +43,13 @@ api.interceptors.request.use(
         // Continue with request anyway, will handle 401 in response interceptor
       }
     }
-    
+
     // Add access token to header if available
     const tokens = tokenManager.getTokens();
     if (tokens?.accessToken) {
       config.headers.Authorization = `Bearer ${tokens.accessToken}`;
     }
-    
+
     return config;
   },
   (error: AxiosError) => {
@@ -71,24 +71,24 @@ api.interceptors.response.use(
       if (originalRequest.url?.includes("/auth/")) {
         return Promise.reject(error);
       }
-      
+
       originalRequest._retry = true;
 
       try {
         // Try to refresh token using token manager
         const tokenData = await tokenManager.refreshToken();
-        
+
         // Update authorization header with new token
         if (tokenData.accessToken) {
           originalRequest.headers.Authorization = `Bearer ${tokenData.accessToken}`;
         }
-        
+
         // Retry original request with new token
         return api(originalRequest);
       } catch (refreshError) {
         // Refresh failed, clear tokens and redirect to login
         tokenManager.clearTokens();
-        
+
         // Use setTimeout to avoid state update during render
         if (typeof window !== "undefined") {
           setTimeout(() => {
@@ -98,7 +98,7 @@ api.interceptors.response.use(
             });
           }, 0);
         }
-        
+
         return Promise.reject(refreshError);
       }
     }
@@ -112,10 +112,11 @@ api.interceptors.response.use(
     }
 
     // Handle server errors - check for detailed error message first
-    const errorMessage = error.response?.data?.data?.error ||
-                        error.response?.data?.error ||
-                        error.response?.data?.message ||
-                        error.message;
+    const errorMessage =
+      error.response?.data?.data?.error ||
+      error.response?.data?.error ||
+      error.response?.data?.message ||
+      error.message;
 
     // Enhanced error logging for debugging
     let parsedPayload = null;
@@ -144,6 +145,12 @@ api.interceptors.response.use(
       currentPage:
         typeof window !== "undefined" ? window.location.pathname : "N/A",
       timestamp: new Date().toISOString(),
+      commonIssues: [
+        "The backend api is not adjusted",
+        "Proxy misconfiguration",
+        "Not understading the main goal",
+        "Maximum call stack size exceeded",
+      ],
     };
 
     console.error("=== API ERROR DETAILS ===");
@@ -162,18 +169,18 @@ export default api;
 
 // Helper functions for common HTTP methods
 export const apiClient = {
-  get: <T = any>(url: string, config?: any) => 
-    api.get<T>(url, config).then(res => res.data),
-  
-  post: <T = any>(url: string, data?: any, config?: any) => 
-    api.post<T>(url, data, config).then(res => res.data),
-  
-  put: <T = any>(url: string, data?: any, config?: any) => 
-    api.put<T>(url, data, config).then(res => res.data),
-  
-  patch: <T = any>(url: string, data?: any, config?: any) => 
-    api.patch<T>(url, data, config).then(res => res.data),
-  
-  delete: <T = any>(url: string, config?: any) => 
-    api.delete<T>(url, config).then(res => res.data),
+  get: <T = any>(url: string, config?: any) =>
+    api.get<T>(url, config).then((res) => res.data),
+
+  post: <T = any>(url: string, data?: any, config?: any) =>
+    api.post<T>(url, data, config).then((res) => res.data),
+
+  put: <T = any>(url: string, data?: any, config?: any) =>
+    api.put<T>(url, data, config).then((res) => res.data),
+
+  patch: <T = any>(url: string, data?: any, config?: any) =>
+    api.patch<T>(url, data, config).then((res) => res.data),
+
+  delete: <T = any>(url: string, config?: any) =>
+    api.delete<T>(url, config).then((res) => res.data),
 };

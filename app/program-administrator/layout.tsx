@@ -1,27 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter, usePathname } from "next/navigation";
-import { useAuthStore } from "@/lib/store/auth-store";
-import api from "@/lib/api";
-import {
-  Building2,
-  Users,
-  Calendar,
-  FileText,
-  LayoutDashboard,
-  LogOut,
-  ChevronDown,
-} from "lucide-react";
-import Link from "next/link";
-import { Logo } from "@/components/ui/logo";
-import { LogoutButton } from "@/features/auth/components";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Logo } from "@/components/ui/logo";
 import {
   Sidebar,
   SidebarContent,
@@ -38,6 +25,29 @@ import {
   SidebarRail,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
+import { LogoutButton } from "@/features/auth/components";
+import api from "@/lib/api";
+import { useAuthStore } from "@/lib/store/auth-store";
+import { useSettingsStore } from "@/lib/store/settings-store";
+import {
+  Building2,
+  Calendar,
+  ChevronDown,
+  Forward,
+  Globe,
+  HelpCircle,
+  LayoutDashboard,
+  LogOut,
+  Mail,
+  MapPin,
+  Phone,
+  Search,
+  Users,
+} from "lucide-react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { usePendingForwardsCount } from "./forwarded-subjects/hooks/use-forwarded-subjects";
 
 const sidebarItems = [
   {
@@ -55,7 +65,34 @@ const sidebarItems = [
     href: "/program-administrator/schedules",
     icon: Calendar,
   },
+  {
+    title: "Subjects",
+    href: "/program-administrator/all-schedules",
+    icon: Calendar,
+  },
+  {
+    title: "Search",
+    href: "/program-administrator/search-subject",
+    icon: Search,
+  },
+  {
+    title: "Forwarded Subjects",
+    href: "/program-administrator/forwarded-subjects",
+    icon: Forward,
+  },
+  {
+    title: "Help Center",
+    href: "/program-administrator/help-center",
+    icon: HelpCircle,
+  },
 ];
+
+interface InstituteInfo {
+  id: string;
+  name: string;
+  logoUrl?: string;
+  shortName?: string;
+}
 
 interface FacultyInfo {
   id: string;
@@ -63,6 +100,8 @@ interface FacultyInfo {
   email: string;
   firstName?: string;
   lastName?: string;
+  institutePrimary?: InstituteInfo;
+  institute?: InstituteInfo;
 }
 
 export default function ProgramAdministratorLayout({
@@ -75,6 +114,62 @@ export default function ProgramAdministratorLayout({
   const { user, isLoading, logout } = useAuthStore();
   const [facultyInfo, setFacultyInfo] = useState<FacultyInfo | null>(null);
   const [loadingFaculty, setLoadingFaculty] = useState(false);
+  const [logoCache, setLogoCache] = useState<string | null>(() => {
+    // Try to get cached logo from localStorage on initial load
+    if (typeof window !== "undefined") {
+      return localStorage.getItem("instituteLogoUrl");
+    }
+    return null;
+  });
+  const [logoLoading, setLogoLoading] = useState(true);
+  const { data: pendingCount = 0 } = usePendingForwardsCount();
+
+  // Get institute contact information from settings
+  const {
+    institutionAddress,
+    institutionEmail,
+    institutionPhone,
+    institutionWebsite,
+    loadSettings,
+  } = useSettingsStore();
+
+  // Load settings on mount
+  useEffect(() => {
+    loadSettings();
+  }, [loadSettings]);
+
+  // Cache and preload institute logo
+  useEffect(() => {
+    const logoUrl =
+      facultyInfo?.institutePrimary?.logoUrl || facultyInfo?.institute?.logoUrl;
+
+    if (!logoUrl || logoUrl === logoCache) {
+      // Already cached or no logo
+      setLogoLoading(false);
+      return;
+    }
+
+    setLogoLoading(true);
+
+    // Preload image in browser cache
+    const img = new Image();
+    img.onload = () => {
+      setLogoCache(logoUrl);
+      setLogoLoading(false);
+      // Save to localStorage for faster subsequent loads
+      if (typeof window !== "undefined") {
+        localStorage.setItem("instituteLogoUrl", logoUrl);
+      }
+    };
+    img.onerror = () => {
+      setLogoLoading(false);
+      // Clear cache on error
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("instituteLogoUrl");
+      }
+    };
+    img.src = logoUrl;
+  }, [facultyInfo, logoCache]);
 
   // Fetch faculty information
   useEffect(() => {
@@ -208,7 +303,17 @@ export default function ProgramAdministratorLayout({
                     >
                       <Link href={item.href}>
                         <item.icon className="h-4 w-4" />
-                        <span>{item.title}</span>
+                        <span className="flex-1">{item.title}</span>
+                        {item.href ===
+                          "/program-administrator/forwarded-subjects" &&
+                          pendingCount > 0 && (
+                            <Badge
+                              variant="destructive"
+                              className="ml-auto h-5 px-1.5 text-xs"
+                            >
+                              {pendingCount}
+                            </Badge>
+                          )}
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -217,10 +322,108 @@ export default function ProgramAdministratorLayout({
             </SidebarGroupContent>
           </SidebarGroup>
         </SidebarContent>
-        <SidebarFooter>
+        <SidebarFooter className="space-y-3">
+          {/* Institute Information Card */}
+          {facultyInfo &&
+            (facultyInfo.institutePrimary || facultyInfo.institute) && (
+              <Card className="border-muted bg-gradient-to-b from-primary/5 to-background">
+                <CardContent className="p-4">
+                  <div className="flex flex-col items-center text-center space-y-3">
+                    {/* Large Institute Logo */}
+                    <div className="flex-shrink-0">
+                      {logoLoading ? (
+                        // Loading state
+                        <div className="h-20 w-20 rounded-lg bg-primary/10 animate-pulse" />
+                      ) : logoCache ? (
+                        // Cached logo
+                        <img
+                          src={logoCache}
+                          alt={
+                            facultyInfo.institutePrimary?.name ||
+                            facultyInfo.institute?.name
+                          }
+                          className="h-20 w-20 object-contain"
+                          loading="lazy"
+                        />
+                      ) : (
+                        // Fallback icon
+                        <div className="h-20 w-20 rounded-lg bg-primary/10 flex items-center justify-center">
+                          <Building2 className="h-10 w-10 text-primary" />
+                        </div>
+                      )}
+                    </div>
+                    {/* Centered Institute Information */}
+                    <div className="space-y-1">
+                      <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">
+                        Institute
+                      </p>
+                      <p className="font-semibold text-sm leading-tight">
+                        {facultyInfo.institutePrimary?.name ||
+                          facultyInfo.institute?.name}
+                      </p>
+                      {(facultyInfo.institutePrimary?.shortName ||
+                        facultyInfo.institute?.shortName) && (
+                        <p className="text-xs text-muted-foreground">
+                          {facultyInfo.institutePrimary?.shortName ||
+                            facultyInfo.institute?.shortName}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Contact Information */}
+                    <div className="w-full space-y-2 pt-2 border-t">
+                      {institutionAddress && (
+                        <div className="flex items-start gap-2 text-xs">
+                          <MapPin className="h-3 w-3 text-muted-foreground mt-0.5 flex-shrink-0" />
+                          <span className="text-left text-muted-foreground leading-tight">
+                            {institutionAddress}
+                          </span>
+                        </div>
+                      )}
+                      {institutionEmail && (
+                        <div className="flex items-center gap-2 text-xs">
+                          <Mail className="h-3 w-3 text-muted-foreground flex-shrink-0" />
+                          <span className="text-muted-foreground truncate">
+                            {institutionEmail}
+                          </span>
+                        </div>
+                      )}
+                      {institutionPhone && (
+                        <div className="flex items-center gap-2 text-xs">
+                          <Phone className="h-3 w-3 text-muted-foreground flex-shrink-0" />
+                          <span className="text-muted-foreground">
+                            {institutionPhone}
+                          </span>
+                        </div>
+                      )}
+                      {institutionWebsite && (
+                        <div className="flex items-center gap-2 text-xs">
+                          <Globe className="h-3 w-3 text-muted-foreground flex-shrink-0" />
+                          <a
+                            href={
+                              institutionWebsite.startsWith("http")
+                                ? institutionWebsite
+                                : `https://${institutionWebsite}`
+                            }
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-muted-foreground hover:text-primary transition-colors truncate"
+                          >
+                            {institutionWebsite}
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
           <SidebarMenu>
             <SidebarMenuItem>
-              <LogoutButton variant="outline" className="w-full text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200" />
+              <LogoutButton
+                variant="outline"
+                className="w-full text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
+              />
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarFooter>
@@ -257,13 +460,17 @@ export default function ProgramAdministratorLayout({
                             .join("")
                             .toUpperCase()
                         : user?.firstName && user?.lastName
-                        ? `${user.firstName.charAt(0)}${user.lastName.charAt(0)}`.toUpperCase()
+                        ? `${user.firstName.charAt(0)}${user.lastName.charAt(
+                            0
+                          )}`.toUpperCase()
                         : "PA"}
                     </span>
                   </div>
                   {facultyInfo ? (
                     <div className="text-left">
-                      <div className="font-medium text-sm">{facultyInfo.name}</div>
+                      <div className="font-medium text-sm">
+                        {facultyInfo.name}
+                      </div>
                       <div className="text-xs text-muted-foreground">
                         {facultyInfo.email}
                       </div>

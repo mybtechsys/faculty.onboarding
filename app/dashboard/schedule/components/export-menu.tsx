@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -14,9 +15,10 @@ import {
   generatePrintableSchedule,
 } from "@/lib/utils/schedule-export";
 import { getProgramAdminForInstitute, getScheduleCreator, getDeanForInstitute } from "@/lib/utils/schedule-creator";
-import { Printer } from "lucide-react";
+import { Printer, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import type { ScheduleData } from "../data/schema";
+import { useSettingsStore } from "@/lib/store/settings-store";
 
 interface ExportMenuProps {
   schedules: ScheduleData[];
@@ -49,7 +51,17 @@ export function ExportMenu({
   curriculumDetails,
   scheduleViewMetadata,
 }: ExportMenuProps) {
+  // Get logo settings from the store (right logo comes from program)
+  const { leftLogoUrl, institutionName, loadSettings } = useSettingsStore();
+  const [isProcessing, setIsProcessing] = useState(false);
+
+  // Load settings on mount
+  useEffect(() => {
+    loadSettings();
+  }, [loadSettings]);
+
   const handleExportPDF = async (includeOverload: boolean = true) => {
+    setIsProcessing(true);
     console.log(
       `🖨️ Print Schedule clicked - ${entityType}: ${entityName} (${
         includeOverload ? "with" : "without"
@@ -85,7 +97,7 @@ export function ExportMenu({
             startTime: schedule.timeFrom,
             endTime: schedule.timeTo,
             courseCode: schedule.code || "",
-            courseName: schedule.courseName || "",
+            courseName: schedule.subjectName || schedule.courseName || "",
             faculty: schedule.facultyName || "TBA",
             room: schedule.roomName || "TBA",
             section: schedule.sectionName || entityName,
@@ -122,9 +134,7 @@ export function ExportMenu({
           },
         };
 
-        // Determine institution and department names based on entity type
-        const institutionName =
-          "Dalubhasaang Politekniko ng Lungsod ng Baliwag";
+        // Determine department name based on entity type (institution name comes from settings)
         let departmentName = "";
         let programName = "";
 
@@ -154,6 +164,7 @@ export function ExportMenu({
         // This avoids N+1 queries as backend only fetches creator from first schedule
         let creatorName = scheduleViewMetadata?.createdByName || "";
         let creatorType = scheduleViewMetadata?.createdByType || "PROGRAM_ADMIN";
+        let creatorInstituteId: string | undefined;
 
         console.log("🔍 Creator from metadata:", {
           creatorName,
@@ -184,6 +195,7 @@ export function ExportMenu({
             console.log("✅ Creator fetched from backend:", creatorInfo);
             creatorName = creatorInfo.name;
             creatorType = creatorInfo.type as any;
+            creatorInstituteId = creatorInfo.instituteId;
           } catch (error) {
             console.warn("❌ Could not fetch schedule creator:", error);
           }
@@ -191,11 +203,13 @@ export function ExportMenu({
 
         // If still no creator name, try to fetch the Program Admin for the institute
         if (!creatorName && entityData?.curriculum?.program?.institute?.id) {
+          const institute = entityData.curriculum.program.institute;
           console.log("🔍 Trying to fetch Program Admin for institute:",
-            entityData.curriculum.program.institute.id);
+            institute.id, "shortName:", institute.shortName);
           try {
             creatorName = await getProgramAdminForInstitute(
-              entityData.curriculum.program.institute.id
+              institute.id,
+              institute.shortName
             );
             console.log("✅ Program Admin found:", creatorName);
           } catch (error) {
@@ -216,48 +230,118 @@ export function ExportMenu({
         let deanName = "REINA T. PAYONGAYONG, MIT";
         let deanTitle = "Dean";
 
-        // Determine the institute ID based on entity type
-        let instituteId: string | undefined;
+        // Determine the institute ID and logo based on entity type
+        let instituteIdForLogo: string | undefined;
+        let instituteLogo: string | undefined;
+        let instituteIdForDean: string | undefined;
+        let instituteShortName: string | undefined;
 
         switch (entityType) {
           case "SECTION":
-            // For sections: Section → Curriculum → Program → Institute
-            instituteId = entityData?.curriculum?.program?.institute?.id;
+            // For sections: Section → Curriculum → Program → Institute (for logo)
+            const sectionInstitute = entityData?.curriculum?.program?.institute;
+            console.log("🔍 Section entity data:", {
+              curriculum: entityData?.curriculum,
+              program: entityData?.curriculum?.program,
+              institute: sectionInstitute,
+              instituteShortName: sectionInstitute?.shortName,
+              creatorInstituteId
+            });
+            instituteIdForLogo = sectionInstitute?.id;
+            instituteLogo = sectionInstitute?.logoUrl;
+            instituteShortName = sectionInstitute?.shortName;
+            // For SECTION: Use creator's institute for Dean lookup
+            instituteIdForDean = creatorInstituteId || instituteIdForLogo;
+            console.log("🎯 Section Dean lookup - using creator's institute:", {
+              creatorInstituteId,
+              fallbackInstituteId: instituteIdForLogo,
+              instituteShortName,
+              finalInstituteId: instituteIdForDean
+            });
             break;
           case "FACULTY":
-            // For faculty: Use faculty's primary institute
-            instituteId = entityData?.institutePrimary?.id || entityData?.institute?.id;
+            // For faculty: Use faculty's primary institute for logo
+            const facultyInstitute = entityData?.institutePrimary || entityData?.institute;
+            instituteIdForLogo = facultyInstitute?.id;
+            instituteLogo = facultyInstitute?.logoUrl;
+            instituteShortName = facultyInstitute?.shortName;
+            // For FACULTY: Also use creator's institute for Dean lookup
+            instituteIdForDean = creatorInstituteId || instituteIdForLogo;
+            console.log("🎯 Faculty Dean lookup - using creator's institute:", {
+              creatorInstituteId,
+              fallbackInstituteId: instituteIdForLogo,
+              instituteShortName,
+              finalInstituteId: instituteIdForDean
+            });
             break;
           case "ROOM":
-            // For rooms: Use room's institute
-            instituteId = entityData?.institutePrimary?.id;
+            // For rooms: Use room's institute (no creator logic for rooms)
+            const roomInstitute = entityData?.institutePrimary;
+            instituteIdForLogo = roomInstitute?.id;
+            instituteLogo = roomInstitute?.logoUrl;
+            instituteShortName = roomInstitute?.shortName;
+            instituteIdForDean = instituteIdForLogo;
             break;
         }
 
-        if (instituteId) {
-          console.log("🔍 Fetching Dean for institute:", instituteId);
+        if (instituteIdForDean && instituteShortName) {
+          console.log("🎓 === DEAN RESOLUTION FOR PDF ===");
+          console.log("🎓 Entity Type:", entityType);
+          console.log("🎓 Entity Name:", entityName);
+          console.log("🎓 Creator Name:", creatorName);
+          console.log("🎓 Creator Institute ID:", creatorInstituteId);
+          console.log("🎓 Entity Institute ID:", instituteIdForLogo);
+          console.log("🎓 Institute Short Name:", instituteShortName);
+          console.log("🎓 Final Institute ID for Dean:", instituteIdForDean);
+
           try {
-            const deanInfo = await getDeanForInstitute(instituteId);
+            // Pass both institute ID and short name for proper lookup
+            const deanInfo = await getDeanForInstitute(instituteIdForDean, instituteShortName);
             deanName = deanInfo.name;
             deanTitle = deanInfo.title;
-            console.log("✅ Dean found:", deanName);
+            console.log("✅ Dean resolved for PDF:", {
+              name: deanName,
+              title: deanTitle,
+              forEntity: entityName,
+              instituteUsed: instituteIdForDean,
+              instituteShortName
+            });
           } catch (error) {
             console.warn("❌ Could not fetch Dean:", error);
           }
         } else {
-          console.log("⚠️ No institute ID found for Dean lookup");
+          console.log("⚠️ No institute ID or short name found for Dean lookup");
         }
 
-        // Use unified PDF generator for all entity types
+        // Use unified PDF generator for all entity types with dynamic logos
+        console.log("🎯 Generating PDF with parameters:", {
+          entityType,
+          hasEntityData: !!entityData,
+          scheduleViewItems: scheduleViewItems.length,
+          leftLogo: leftLogoUrl || "/brand/print-logo.png",
+          rightLogo: instituteLogo || leftLogoUrl || "/brand/print-logo.png"
+        });
+
+        // CRITICAL LOG - Final Dean being passed to PDF
+        console.log("🚨🚨🚨 FINAL DEAN FOR PDF 🚨🚨🚨", {
+          entityType,
+          entityName,
+          deanName,
+          deanTitle,
+          instituteIdUsed: instituteIdForDean,
+          creatorInstituteId,
+          timestamp: new Date().toISOString()
+        });
+
         const pdf = await generateEntitySchedulePDF({
           entityType,
           entityData,
           scheduleView,
-          institutionName,
+          institutionName: institutionName || "Dalubhasaang Politekniko ng Lungsod ng Baliwag",
           departmentName,
           programName,
-          leftLogo: "/brand/print-logo.png",
-          rightLogo: "/brand/btech-logo.png",
+          leftLogo: leftLogoUrl || "/brand/print-logo.png",
+          rightLogo: instituteLogo || leftLogoUrl || "/brand/print-logo.png", // Use institute logo with fallback to same as left
           gridRef: null, // Don't include DOM grid - use only programmatic grid
           preparedBy: {
             name: creatorName,
@@ -269,18 +353,32 @@ export function ExportMenu({
           },
         });
 
+        console.log("📄 PDF generated successfully, creating blob...");
+
         // Open in new window for print preview instead of downloading
         const pdfBlob = pdf.output("blob");
         const pdfUrl = URL.createObjectURL(pdfBlob);
+
+        console.log("🔗 PDF URL created:", pdfUrl);
+
         const printWindow = window.open(pdfUrl, "_blank");
 
         if (printWindow) {
+          console.log("✅ Print window opened successfully");
           printWindow.addEventListener("load", () => {
             // Automatically trigger print dialog after PDF loads
             setTimeout(() => {
               printWindow.print();
             }, 100);
           });
+        } else {
+          console.error("❌ Failed to open print window - popup may be blocked");
+          // Fallback: download the PDF
+          const link = document.createElement("a");
+          link.href = pdfUrl;
+          link.download = `${entityName.replace(/\s+/g, "_")}_schedule.pdf`;
+          link.click();
+          toast.info("Popup was blocked. Downloading PDF instead.");
         }
 
         console.log(
@@ -302,10 +400,13 @@ export function ExportMenu({
           status: "ERROR",
         });
         toast.error("Failed to export schedule as PDF");
+      } finally {
+        setIsProcessing(false);
       }
     } else {
       // No entity data provided - cannot generate PDF
       toast.error("Entity data not available for PDF export");
+      setIsProcessing(false);
     }
   };
 
@@ -317,17 +418,26 @@ export function ExportMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm">
-          <Printer className="mr-2 h-4 w-4" />
-          Print Schedule
+        <Button variant="outline" size="sm" disabled={isProcessing}>
+          {isProcessing ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Printing...
+            </>
+          ) : (
+            <>
+              <Printer className="mr-2 h-4 w-4" />
+              Print Schedule
+            </>
+          )}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={() => handleExportPDF(true)}>
+        <DropdownMenuItem onClick={() => handleExportPDF(true)} disabled={isProcessing}>
           <Printer className="mr-2 h-4 w-4" />
           Print Schedule (with Overload)
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => handleExportPDF(false)}>
+        <DropdownMenuItem onClick={() => handleExportPDF(false)} disabled={isProcessing}>
           <Printer className="mr-2 h-4 w-4" />
           Print Schedule (without Overload)
         </DropdownMenuItem>

@@ -36,6 +36,10 @@ export type CreateCourseRequest = CreateRequest<Course>;
 export type UpdateFacultyRequest = UpdateRequest<Faculty>;
 export type UpdateInstituteRequest = UpdateRequest<Institute>;
 export type UpdateUserRequest = UpdateRequest<User>;
+export type UpdateUserCredentialsRequest = {
+  username: string;
+  password?: string;
+};
 export type UpdateProgramRequest = UpdateRequest<Program>;
 export type UpdateSubjectRequest = UpdateRequest<Subject>;
 export type UpdateRoomRequest = UpdateRequest<Room>;

@@ -7,59 +7,90 @@ export interface BaseEntity {
 
 // Generic types for forms and API operations
 export type FormData<T> = Omit<T, keyof BaseEntity>;
-export type CreateRequest<T> = Omit<T, keyof BaseEntity | 'institutePrimary' | 'instituteTagged' | 'instituteSecondary'>;
-export type UpdateRequest<T> = Omit<T, 'createdAt' | 'updatedAt' | 'institutePrimary' | 'instituteTagged' | 'instituteSecondary'>;
+export type CreateRequest<T> = Omit<
+  T,
+  | keyof BaseEntity
+  | "institutePrimary"
+  | "instituteTagged"
+  | "instituteSecondary"
+>;
+export type UpdateRequest<T> = Omit<
+  T,
+  | "createdAt"
+  | "updatedAt"
+  | "institutePrimary"
+  | "instituteTagged"
+  | "instituteSecondary"
+>;
 
 // Faculty Types - matching API structure
 export interface Faculty extends BaseEntity {
   // Basic Information
   name: string;
   email: string;
-  
+
   // Professional Details
   type: "FULL_TIME" | "PART_TIME" | "GUEST_LECTURER" | "PERMANENT" | "CASUAL";
-  designation: "PRESIDENT" | "VICE_PRESIDENT" | "EXECUTIVE_ASSISTANT" |
-    "ADMINISTRATIVE_ASSISTANT" | "DEAN" | "PROGRAM_ADMINISTRATOR" |
-    "SUBJECT_COORDINATOR" | "PRINCIPAL" | "ASSISTANT_PRINCIPAL" |
-    "PROFESSOR" | "ASSOCIATE_PROFESSOR" | "ASSISTANT_PROFESSOR" |
-    "INSTRUCTOR" | "DEPARTMENT_CHAIR" | "ACADEMIC_DIRECTOR" |
-    "RESEARCH_DIRECTOR" | "LAB_COORDINATOR" | "LIBRARIAN" |
-    "COUNSELOR" | "CASHIER" | "REGISTRAR" |
-    "HEAD" | "STAFF" | "FACULTY" |
-    "SYSTEM_ADMINISTRATOR" | "SYSTEM_ENCODER" | "CUSTOM";
+  designation:
+    | "PRESIDENT"
+    | "VICE_PRESIDENT"
+    | "EXECUTIVE_ASSISTANT"
+    | "ADMINISTRATIVE_ASSISTANT"
+    | "DEAN"
+    | "PROGRAM_ADMINISTRATOR"
+    | "SUBJECT_COORDINATOR"
+    | "PRINCIPAL"
+    | "ASSISTANT_PRINCIPAL"
+    | "PROFESSOR"
+    | "ASSOCIATE_PROFESSOR"
+    | "ASSISTANT_PROFESSOR"
+    | "INSTRUCTOR"
+    | "DEPARTMENT_CHAIR"
+    | "ACADEMIC_DIRECTOR"
+    | "RESEARCH_DIRECTOR"
+    | "LAB_COORDINATOR"
+    | "LIBRARIAN"
+    | "COUNSELOR"
+    | "CASHIER"
+    | "REGISTRAR"
+    | "HEAD"
+    | "STAFF"
+    | "FACULTY"
+    | "SYSTEM_ADMINISTRATOR"
+    | "SYSTEM_ENCODER"
+    | "CUSTOM";
   degreeLevel: "DOCTORATE_DEGREE" | "MASTERS_DEGREE" | "UNDERGRADUATE_DIPLOMA";
-  
+
   // Administrative
   status: "ACTIVE" | "INACTIVE";
   reportsTo?: string;
-  
+
   // Institute Associations
   institutePrimaryId?: string;
   instituteTaggedId?: string;
   institutePrimary?: Institute;
   instituteTagged?: Institute;
-  
+
   // Load tracking
   currentLoadUnits?: number;
   maxRegularUnits?: number;
   isOverloaded?: boolean;
   overloadUnits?: number;
-  
+
   // User account status
   hasUserAccount?: boolean;
-  
+
   // Related entities
   sections?: any[];
   focalPrograms?: any[];
   schedules?: any[];
 }
 
-
 // Faculty Load Types
 export interface FacultyLoadData {
   facultyId: string;
   facultyName: string;
-  facultyType: Faculty['type'];
+  facultyType: Faculty["type"];
   currentLoadUnits: number;
   maxRegularUnits: number;
   overloadUnits: number;
@@ -79,7 +110,6 @@ export interface Institute extends BaseEntity {
   description?: string;
   logoUrl?: string;
 }
-
 
 // User Types
 export interface User extends BaseEntity {
@@ -101,7 +131,6 @@ export interface User extends BaseEntity {
   githubUrl?: string;
 }
 
-
 // Program Types
 export interface Program extends BaseEntity {
   name: string;
@@ -116,14 +145,21 @@ export interface Program extends BaseEntity {
   credits?: number;
 }
 
-
 // Subject Types
 export interface Subject extends BaseEntity {
   curriculumId: string;
+  curriculumName?: string; // Added to match backend response
   name: string;
   code: string;
   description: string;
-  yearLevel?: "FIRST_YEAR" | "SECOND_YEAR" | "THIRD_YEAR" | "FOURTH_YEAR" | "FIFTH_YEAR";
+  yearLevel?:
+    | "FIRST_YEAR"
+    | "SECOND_YEAR"
+    | "THIRD_YEAR"
+    | "FOURTH_YEAR"
+    | "FIFTH_YEAR"
+    | "GRADE_11"
+    | "GRADE_12";
   semester?: "FIRST_SEMESTER" | "SECOND_SEMESTER" | "SUMMER";
   units: number;
   lec: number;
@@ -133,7 +169,6 @@ export interface Subject extends BaseEntity {
   status: "ACTIVE" | "INACTIVE";
   curriculum?: Curriculum;
 }
-
 
 // Room Types
 export interface Room extends BaseEntity {
@@ -149,7 +184,6 @@ export interface Room extends BaseEntity {
   institutePrimary?: Institute;
   instituteSecondary?: Institute;
 }
-
 
 // Schedule Types
 export interface Schedule extends BaseEntity {
@@ -201,7 +235,6 @@ export interface Schedule extends BaseEntity {
   status?: "ACTIVE" | "INACTIVE";
 }
 
-
 // Section Types
 export interface Section extends BaseEntity {
   name: string;
@@ -209,7 +242,14 @@ export interface Section extends BaseEntity {
   curriculum?: Curriculum;
   academicYear: string;
   semester: "FIRST_SEMESTER" | "SECOND_SEMESTER" | "SUMMER";
-  yearLevel: "FIRST_YEAR" | "SECOND_YEAR" | "THIRD_YEAR" | "FOURTH_YEAR" | "FIFTH_YEAR";
+  yearLevel:
+    | "FIRST_YEAR"
+    | "SECOND_YEAR"
+    | "THIRD_YEAR"
+    | "FOURTH_YEAR"
+    | "FIFTH_YEAR"
+    | "GRADE_11"
+    | "GRADE_12";
   status: "ACTIVE" | "INACTIVE";
   programId?: string; // Keep for backward compatibility
   capacity?: number; // Keep for backward compatibility
@@ -224,12 +264,12 @@ export interface Section extends BaseEntity {
   scheduleCount?: number;
 }
 
-
 // Curriculum Types
 export interface Curriculum extends BaseEntity {
   program?: {
     id: string;
     name: string;
+    shortName: string;
   };
   programId?: string; // For forms
   effectivity: string;
@@ -238,7 +278,6 @@ export interface Curriculum extends BaseEntity {
   subjectIds?: string[]; // Keep for backward compatibility
   description?: string;
 }
-
 
 // Course Types
 export interface Course extends BaseEntity {
@@ -255,24 +294,22 @@ export interface Course extends BaseEntity {
   semester?: string;
   curriculumId?: string;
   curriculum?: Curriculum;
-  
+
   // Legacy single subject support (backward compatibility)
   subjectId?: string;
   subject?: Subject;
-  
+
   // New multiple subjects support
   subjectIds?: string[];
   subjects?: Subject[];
-  
+
   // Calculated totals from all subjects
   totalLec?: number;
   totalLab?: number;
   totalPrep?: number;
   totalUnits?: number;
-  
+
   // Legacy fields for backward compatibility
   facultyId?: string;
   sectionId?: string;
 }
-
-

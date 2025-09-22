@@ -45,6 +45,11 @@ export function middleware(request: NextRequest) {
       "/api/designations", // Added designations endpoint
       "/api/program-administrator", // Added program-administrator endpoint
       "/api/effectivity-years", // Added effectivity-years endpoint
+      "/api/forwarded-schedules", // Added forwarded-schedules endpoint
+      "/api/forwarded-subjects", // Added forwarded-subjects endpoint
+      "/api/system-settings", // Added system-settings endpoint
+      "/api/version", // Added version endpoint
+      "/api/proxy-image", // Added proxy-image endpoint for external images
     ];
 
     const isValidApiPath = validApiPaths.some((path) =>

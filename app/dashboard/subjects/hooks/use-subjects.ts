@@ -2,6 +2,7 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/api";
+import { toast } from "sonner";
 import { PaginationParams } from "@/lib/types/pagination";
 import type { 
   SubjectData, 
@@ -262,7 +263,9 @@ export function useSubjectsPaginated(params?: PaginationParams & {
     }
     if (params.search) queryParams.append('search', params.search);
     // Add curriculum as a filter parameter
-    if (params.curriculumId) queryParams.append('curriculumId', params.curriculumId);
+    if (params.curriculumId) {
+      queryParams.append('curriculumId', params.curriculumId);
+    }
   }
 
   return useQuery({
@@ -272,5 +275,83 @@ export function useSubjectsPaginated(params?: PaginationParams & {
       return data?.data || data;
     },
     staleTime: 1000 * 60 * 5,
+  });
+}
+
+// Check for duplicate subject codes
+export function useCheckSubjectCodes() {
+  return useMutation<string[], Error, { curriculumId: string; codes: string[] }>({
+    mutationFn: async ({ curriculumId, codes }) => {
+      const { data } = await api.post(`${BASE_URL}/check-codes`, {
+        curriculumId,
+        codes,
+      });
+      // Return array of duplicate codes
+      return data?.data || [];
+    },
+  });
+}
+
+// Bulk import subjects
+export function useBulkImportSubjects() {
+  const queryClient = useQueryClient();
+
+  return useMutation<SubjectData[], Error, {
+    curriculumId: string;
+    subjects: Array<{
+      code: string;
+      name: string;
+      description?: string;
+      yearLevel: string;
+      semester: string;
+      units: number;
+      lec: number;
+      lab: number;
+      prep: number;
+      status?: 'ACTIVE' | 'INACTIVE';
+    }>;
+  }>({
+    mutationFn: async ({ curriculumId, subjects }) => {
+      const { data } = await api.post(`${BASE_URL}/bulk-import`, {
+        curriculumId,
+        subjects,
+      });
+      return data?.data || [];
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+    },
+    onError: (error: any) => {
+      console.error("Failed to bulk import subjects:", error);
+      const errorMessage =
+        error.response?.data?.message ||
+        error.message ||
+        "Failed to import subjects";
+      throw new Error(errorMessage);
+    },
+  });
+}
+
+// Bulk delete subjects
+export function useBulkDeleteSubjects() {
+  const queryClient = useQueryClient();
+
+  return useMutation<void, Error, string[]>({
+    mutationFn: async (ids: string[]) => {
+      // Delete subjects one by one (or create a bulk delete endpoint in backend)
+      const deletePromises = ids.map(id =>
+        api.delete(`${BASE_URL}/${id}`)
+      );
+      await Promise.all(deletePromises);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+      toast.success('Subjects deleted successfully');
+    },
+    onError: (error: any) => {
+      console.error('Failed to delete subjects:', error);
+      const errorMessage = error.response?.data?.message || error.message || 'Failed to delete subjects';
+      toast.error(errorMessage);
+    },
   });
 }

@@ -76,7 +76,7 @@ export function CurriculumDetailDialog({
   }, 0) || 0;
 
   // Sort year levels
-  const yearLevelOrder = ["FIRST_YEAR", "SECOND_YEAR", "THIRD_YEAR", "FOURTH_YEAR", "FIFTH_YEAR", "UNASSIGNED"];
+  const yearLevelOrder = ["FIRST_YEAR", "SECOND_YEAR", "THIRD_YEAR", "FOURTH_YEAR", "FIFTH_YEAR", "GRADE_11", "GRADE_12", "UNASSIGNED"];
   const sortedYearLevels = Object.keys(groupedCourses).sort(
     (a, b) => yearLevelOrder.indexOf(a) - yearLevelOrder.indexOf(b)
   );

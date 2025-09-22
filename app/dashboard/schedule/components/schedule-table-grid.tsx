@@ -25,6 +25,10 @@ interface ScheduleTableGridProps {
   onDeleteSchedule?: (schedule: ScheduleData) => void;
   onDuplicateSchedule?: (schedule: ScheduleData) => void;
   onViewSchedule?: (schedule: ScheduleData) => void;
+  viewOnlyMode?: boolean;
+  onQuickAdd?: (day: string, timeFrom: string, timeTo: string) => void;
+  quickAddData?: any;
+  highlightedSubjectId?: string;
 }
 
 interface GridCell {
@@ -51,6 +55,10 @@ export function ScheduleTableGrid({
   onDeleteSchedule,
   onDuplicateSchedule,
   onViewSchedule,
+  viewOnlyMode = false,
+  onQuickAdd,
+  quickAddData,
+  highlightedSubjectId,
 }: ScheduleTableGridProps) {
   const [selection, setSelection] = useState<SelectionState>({
     isDragging: false,
@@ -249,8 +257,10 @@ export function ScheduleTableGrid({
     rowIndex: number
   ) => {
     const duration = getScheduleDuration(schedule);
+    const isForwarded = schedule.scheduleStatus === "FORWARDED";
     const colorClass = getScheduleColor(schedule);
     const isOverload = schedule.isOverload || false;
+    const isHighlightedSubject = highlightedSubjectId && schedule.subjectId === highlightedSubjectId;
 
     const scheduleWidth = totalInCell > 1 ? `${100 / totalInCell}%` : "100%";
     const leftPosition =
@@ -264,11 +274,23 @@ export function ScheduleTableGrid({
       <div
         key={schedule.id}
         className={cn(
-          "absolute p-1 cursor-pointer transition-all rounded-md overflow-hidden",
-          colorClass,
-          "hover:shadow-md hover:z-10 border-2",
-          hoveredSchedule === schedule.id && "ring-2 ring-primary shadow-lg",
-          selection.isDragging && "pointer-events-none"
+          "absolute p-1 transition-all rounded-md overflow-hidden",
+          // Color hierarchy:
+          // 1. Highlighted forwarded subject (yellow)
+          // 2. Forwarded schedule (purple)
+          // 3. Regular schedule (default colors)
+          isHighlightedSubject
+            ? "bg-yellow-200 border-yellow-500 text-yellow-900"
+            : isForwarded
+            ? "bg-purple-200 border-purple-500 text-purple-900"
+            : (!viewOnlyMode ? colorClass : "bg-gray-200 border-gray-400 text-gray-700"),
+          !viewOnlyMode && "cursor-pointer hover:shadow-md hover:z-10",
+          viewOnlyMode && !isHighlightedSubject && "cursor-not-allowed",
+          "border-2",
+          hoveredSchedule === schedule.id && !viewOnlyMode && "ring-2 ring-primary shadow-lg",
+          selection.isDragging && "pointer-events-none",
+          isHighlightedSubject && "ring-2 ring-yellow-400",
+          isForwarded && !isHighlightedSubject && "ring-1 ring-purple-300"
         )}
         style={{
           width: `calc(${scheduleWidth} - 4px)`, // Subtract for borders
@@ -278,17 +300,23 @@ export function ScheduleTableGrid({
           zIndex: hoveredSchedule === schedule.id ? 15 : 10,
         }}
         onMouseEnter={() =>
-          !selection.isDragging && setHoveredSchedule(schedule.id)
+          !selection.isDragging && (!viewOnlyMode || isHighlightedSubject) && setHoveredSchedule(schedule.id)
         }
-        onMouseLeave={() => !selection.isDragging && setHoveredSchedule(null)}
+        onMouseLeave={() => !selection.isDragging && (!viewOnlyMode || isHighlightedSubject) && setHoveredSchedule(null)}
         onClick={(e) => {
-          if (!selection.isDragging) {
+          if (!selection.isDragging && (!viewOnlyMode || isHighlightedSubject)) {
             e.stopPropagation();
             onScheduleClick?.(schedule);
           }
         }}
       >
         <div className="flex flex-col h-full relative overflow-hidden p-2 justify-center items-center text-center">
+          {/* Forwarded Badge */}
+          {isForwarded && (
+            <div className="absolute top-1 left-1 bg-amber-500 text-white text-xs font-bold px-2 py-1 rounded-full z-20">
+              FWD
+            </div>
+          )}
           {/* Overload Badge */}
           {isOverload && (
             <div className="absolute top-1 right-1 bg-orange-500 text-white text-xs font-bold px-2 py-1 rounded-full z-20">
@@ -482,6 +510,18 @@ export function ScheduleTableGrid({
           <div className="flex items-center gap-2">
             <div className="w-5 h-5 bg-yellow-100 border-2 border-yellow-400 rounded"></div>
             <span className="font-medium">📚 Modular</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-5 h-5 bg-purple-200 border-2 border-purple-500 rounded">
+              <span className="text-[10px] font-bold flex items-center justify-center h-full text-purple-900">
+                FWD
+              </span>
+            </div>
+            <span className="font-medium">📤 Forwarded Schedule</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-5 h-5 bg-yellow-200 border-2 border-yellow-500 rounded"></div>
+            <span className="font-medium">✅ Assigned Forwarded</span>
           </div>
         </div>
       </div>

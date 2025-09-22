@@ -337,11 +337,15 @@ export function useDeleteSchedule() {
       console.log("Delete successful for ID:", id);
       // Invalidate to ensure fresh data from server
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
-      
+
       // Also invalidate faculty queries to refresh their load units
       queryClient.invalidateQueries({ queryKey: ["faculty"] });
       queryClient.invalidateQueries({ queryKey: ["options", "faculty"] });
-      
+
+      // CRITICAL: Invalidate forwarded subjects to refresh inbox when schedule is deleted
+      // This ensures that forwarded subjects with status set back to PENDING appear in inbox
+      queryClient.invalidateQueries({ queryKey: ["forwarded-subjects"] });
+
       // Note: For delete, we invalidate all faculty since we don't have the facultyId here
       // The optimistic update in onMutate should handle immediate UI updates
     },

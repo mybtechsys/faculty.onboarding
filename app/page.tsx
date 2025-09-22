@@ -7,7 +7,8 @@ import {
 } from "@/components/ui/card";
 import { LoginForm } from "@/features/auth/components";
 import { Logo } from "@/components/ui/logo";
-import { GraduationCap, Users, BookOpen, Award } from "lucide-react";
+import { GraduationCap, Users, BookOpen, Award, Info } from "lucide-react";
+import Link from "next/link";
 
 export default function Home() {
   return (
@@ -82,6 +83,10 @@ export default function Home() {
               <p className="text-sm text-muted-foreground">
                 © 2025 Faculty Onboarding System. All rights reserved.
               </p>
+              <Link href="/version" className="text-xs text-muted-foreground hover:text-primary mt-2 inline-flex items-center gap-1">
+                <Info className="h-3 w-3" />
+                Version Info
+              </Link>
             </div>
           </div>
         </div>

@@ -14,7 +14,8 @@ export function useCurriculum() {
   return useQuery<CurriculumData[]>({
     queryKey: QUERY_KEY,
     queryFn: async () => {
-      const response = await api.get(BASE_URL);
+      // Fetch all curriculums with a large page size
+      const response = await api.get(`${BASE_URL}?size=500`);
       const data = response.data;
 
       // Handle Spring Boot paginated response structure

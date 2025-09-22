@@ -52,13 +52,18 @@ export function getScheduleDuration(schedule: ScheduleData): number {
 }
 
 export function getScheduleColor(schedule: ScheduleData): string {
-  // Check if schedule is marked as overload first
+  // Check if schedule is forwarded
+  if (schedule.scheduleStatus === 'FORWARDED') {
+    return 'bg-amber-100 border-amber-400 text-amber-900 hover:bg-amber-200';
+  }
+
+  // Check if schedule is marked as overload
   if (schedule.isOverload) {
     return 'bg-orange-100 border-orange-400 text-orange-900 hover:bg-orange-200';
   }
-  
+
   const modality = schedule.modality?.toUpperCase() || 'FACE_TO_FACE';
-  
+
   switch (modality) {
     case 'FACE_TO_FACE':
       return 'bg-blue-100 border-blue-400 text-blue-900 hover:bg-blue-200';

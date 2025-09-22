@@ -34,6 +34,7 @@ import { useFacultyById } from "../../hooks/use-faculty";
 import {
   useAvailableSections,
   useLinkedSections,
+  useCreatedSections,
   useLinkSections,
   useUnlinkSection,
 } from "../../hooks/use-section-linking";
@@ -66,8 +67,14 @@ export default function FacultySectionsPage() {
   const { data: faculty, isLoading: loadingFaculty } = useFacultyById(facultyId);
   const { data: availableSections = [], isLoading: loadingAvailable } = useAvailableSections(facultyId);
   const { data: linkedSections = [], isLoading: loadingLinked, refetch: refetchLinked } = useLinkedSections(facultyId);
+  const { data: createdSections = [], isLoading: loadingCreated, refetch: refetchCreated } = useCreatedSections(facultyId);
   const linkSectionsMutation = useLinkSections();
   const unlinkSectionMutation = useUnlinkSection();
+
+  // For Program Administrators, show created sections instead of linked sections
+  const isProgAdmin = faculty?.designation === "PROGRAM_ADMINISTRATOR";
+  const sectionsToShow = isProgAdmin ? createdSections : linkedSections;
+  const loadingSections = isProgAdmin ? loadingCreated : loadingLinked;
 
   // Get sections that are not yet linked
   const unlinkedSections = availableSections.filter(
@@ -133,7 +140,7 @@ export default function FacultySectionsPage() {
     }
   };
 
-  const isLoading = loadingFaculty || loadingAvailable || loadingLinked;
+  const isLoading = loadingFaculty || loadingAvailable || loadingSections;
 
   if (isLoading) {
     return (
@@ -199,22 +206,25 @@ export default function FacultySectionsPage() {
             <div>
               <CardTitle className="flex items-center gap-2">
                 <BookOpen className="h-5 w-5" />
-                Assigned Sections
+                {isProgAdmin ? "Created Sections" : "Assigned Sections"}
               </CardTitle>
               <CardDescription>
-                Sections managed by this Program Administrator
+                {isProgAdmin
+                  ? "Sections created by this Program Administrator"
+                  : "Sections assigned to this faculty member"}
               </CardDescription>
             </div>
-            <DropdownMenu open={isAddMenuOpen} onOpenChange={setIsAddMenuOpen}>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  size="sm"
-                  disabled={unlinkedSections.length === 0}
-                >
-                  <Plus className="mr-2 h-4 w-4" />
-                  Add Section
-                </Button>
-              </DropdownMenuTrigger>
+            {!isProgAdmin && (
+              <DropdownMenu open={isAddMenuOpen} onOpenChange={setIsAddMenuOpen}>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    size="sm"
+                    disabled={unlinkedSections.length === 0}
+                  >
+                    <Plus className="mr-2 h-4 w-4" />
+                    Add Section
+                  </Button>
+                </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-80">
                 <DropdownMenuLabel>Available Sections</DropdownMenuLabel>
                 <DropdownMenuSeparator />
@@ -239,17 +249,22 @@ export default function FacultySectionsPage() {
                   </div>
                 )}
               </DropdownMenuContent>
-            </DropdownMenu>
+              </DropdownMenu>
+            )}
           </div>
         </CardHeader>
         <CardContent>
-          {linkedSections.length === 0 ? (
+          {sectionsToShow.length === 0 ? (
             <div className="text-center py-12">
               <BookOpen className="mx-auto h-12 w-12 text-muted-foreground/50" />
-              <h3 className="mt-4 text-lg font-semibold">No sections assigned</h3>
+              <h3 className="mt-4 text-lg font-semibold">
+                {isProgAdmin ? "No sections created" : "No sections assigned"}
+              </h3>
               <p className="text-muted-foreground mt-2">
-                {unlinkedSections.length > 0
-                  ? "Click the 'Add Section' button to assign sections to this Program Administrator."
+                {isProgAdmin
+                  ? "This Program Administrator has not created any sections yet."
+                  : unlinkedSections.length > 0
+                  ? "Click the 'Add Section' button to assign sections to this faculty member."
                   : "No sections are available to assign at this time."}
               </p>
             </div>
@@ -266,7 +281,7 @@ export default function FacultySectionsPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {linkedSections.map((section: Section) => (
+                  {sectionsToShow.map((section: Section) => (
                     <TableRow key={section.id}>
                       <TableCell className="font-medium">
                         {section.name}

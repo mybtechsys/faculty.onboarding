@@ -13,7 +13,7 @@ export async function getScheduleCreator(
   academicYear: string,
   semester: string,
   sectionId: string
-): Promise<{ name: string; type: string }> {
+): Promise<{ name: string; type: string; instituteId?: string }> {
   try {
     console.log("🔍 getScheduleCreator called with:", {
       curriculumId,
@@ -42,7 +42,8 @@ export async function getScheduleCreator(
       if (directData.creatorName && directData.creatorName !== "Program Administrator") {
         return {
           name: directData.creatorName,
-          type: directData.creatorType || 'PROGRAM_ADMIN'
+          type: directData.creatorType || 'PROGRAM_ADMIN',
+          instituteId: directData.creatorInstituteId
         };
       }
     }
@@ -67,7 +68,8 @@ export async function getScheduleCreator(
       if (data.creatorName) {
         return {
           name: data.creatorName,
-          type: data.creatorType || 'PROGRAM_ADMIN'
+          type: data.creatorType || 'PROGRAM_ADMIN',
+          instituteId: data.creatorInstituteId
         };
       }
     }
@@ -75,7 +77,7 @@ export async function getScheduleCreator(
     console.warn('Could not fetch schedule creator:', error);
   }
 
-  return { name: 'PROGRAM DIRECTOR', type: 'PROGRAM_ADMIN' };
+  return { name: 'PROGRAM DIRECTOR', type: 'PROGRAM_ADMIN', instituteId: undefined };
 }
 
 /**
@@ -153,13 +155,17 @@ export async function enrichSchedulesWithCreator(schedules: any[]): Promise<any[
 /**
  * Gets the Program Administrator name for a specific institute
  * @param instituteId The institute ID
+ * @param instituteShortName Optional institute short name for direct lookup
  * @returns The Program Admin name or default
  */
-export async function getProgramAdminForInstitute(instituteId: string): Promise<string> {
+export async function getProgramAdminForInstitute(instituteId: string, instituteShortName?: string): Promise<string> {
   try {
+    // Use provided short name or fall back to institute ID
+    const searchValue = instituteShortName || instituteId;
+
     const response = await api.get(`/faculty`, {
       params: {
-        institutePrimaryId: instituteId,
+        institute: searchValue,  // Use short name when available, ID as fallback
         designation: 'PROGRAM_ADMINISTRATOR',
         status: 'ACTIVE',
         size: 1
@@ -179,57 +185,103 @@ export async function getProgramAdminForInstitute(instituteId: string): Promise<
 /**
  * Gets the Dean name for a specific institute
  * @param instituteId The institute ID
+ * @param instituteShortName Optional institute short name for direct lookup
  * @returns The Dean's name and title or default
  */
-export async function getDeanForInstitute(instituteId: string): Promise<{ name: string; title: string }> {
+export async function getDeanForInstitute(instituteId: string, instituteShortName?: string): Promise<{ name: string; title: string }> {
   try {
-    console.log("🔍 Fetching Dean for institute:", instituteId);
+    console.log("🔍 === DEAN LOOKUP START ===");
+    console.log("🔍 Fetching Dean for institute:", {
+      instituteId,
+      instituteShortName: instituteShortName || "not provided"
+    });
+
+    // Use provided short name or fall back to institute ID
+    const searchValue = instituteShortName || instituteId;
+    console.log("🔍 Using value for institute query:", searchValue);
 
     // First try to find faculty with DEAN designation
+    // NOTE: Backend filters by institute SHORT NAME not ID!
     const response = await api.get(`/faculty`, {
       params: {
-        institutePrimaryId: instituteId,
+        institute: searchValue,  // Use short name when available, ID as fallback
         designation: 'DEAN',
         status: 'ACTIVE',
         size: 1
       }
     });
 
+    console.log("📊 Dean API Response:", {
+      hasData: !!response.data?.data,
+      hasDirectData: !!response.data?.content,
+      contentLength: response.data?.data?.content?.length || response.data?.content?.length || 0,
+      firstResult: response.data?.data?.content?.[0] || response.data?.content?.[0]
+    });
+
+    // Handle different response structures from the backend
+    let dean = null;
     if (response.data?.data?.content?.[0]) {
-      const dean = response.data.data.content[0];
-      console.log("✅ Dean found:", dean.name);
+      dean = response.data.data.content[0];
+    } else if (response.data?.content?.[0]) {
+      dean = response.data.content[0];
+    }
+
+    if (dean) {
+      console.log("✅ Dean found:", {
+        name: dean.name,
+        designation: dean.designation,
+        instituteId: dean.institutePrimary?.id || dean.institute?.id,
+        instituteName: dean.institutePrimary?.name || dean.institute?.name
+      });
       return {
         name: dean.name,
-        title: dean.designation || 'Dean'
+        title: 'Dean'  // Always use proper case
       };
     }
 
     // If no DEAN found, try PROGRAM_ADMINISTRATOR as fallback
-    console.log("⚠️ No DEAN found, trying PROGRAM_ADMINISTRATOR");
+    console.log("⚠️ No DEAN found, trying PROGRAM_ADMINISTRATOR as fallback");
     const adminResponse = await api.get(`/faculty`, {
       params: {
-        institutePrimaryId: instituteId,
+        institute: searchValue,  // Use short name when available, ID as fallback
         designation: 'PROGRAM_ADMINISTRATOR',
         status: 'ACTIVE',
         size: 1
       }
     });
 
+    console.log("📊 Program Admin API Response:", {
+      hasData: !!adminResponse.data?.data,
+      contentLength: adminResponse.data?.data?.content?.length || 0,
+      firstResult: adminResponse.data?.data?.content?.[0]
+    });
+
     if (adminResponse.data?.data?.content?.[0]) {
       const admin = adminResponse.data.data.content[0];
-      console.log("✅ Program Administrator found as Dean:", admin.name);
+      console.log("✅ Program Administrator found as fallback Dean:", {
+        name: admin.name,
+        designation: admin.designation,
+        instituteId: admin.institutePrimary?.id || admin.institute?.id
+      });
       return {
         name: admin.name,
         title: 'Dean'
       };
     }
+
+    console.log("⚠️ No Dean or Program Admin found for institute:", instituteId);
   } catch (error) {
-    console.warn('Could not fetch Dean for institute:', error);
+    console.error('❌ Error fetching Dean for institute:', {
+      instituteId,
+      error: error instanceof Error ? error.message : error
+    });
   }
 
-  // Return default if no Dean found
+  console.log("🔍 === DEAN LOOKUP END - Using default ===");
+
+  // Return a more generic default if no Dean found
   return {
-    name: 'REINA T. PAYONGAYONG, MIT',
-    title: 'Dean'
+    name: 'Dean',
+    title: 'Institute Dean'
   };
 }

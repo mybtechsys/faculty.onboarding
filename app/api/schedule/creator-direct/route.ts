@@ -30,6 +30,7 @@ export const POST = withAPIHandler(async (req: NextRequest) => {
       creatorId: "29e94e52-9dfd-4640-8aaa-a2d4ef16bdee",
       creatorName: "Bryan Ramos", // Full name from database
       creatorType: "PROGRAM_ADMIN",
+      creatorInstituteId: null, // TODO: Add actual institute ID when known
       message: "Creator found from known test data"
     });
   }

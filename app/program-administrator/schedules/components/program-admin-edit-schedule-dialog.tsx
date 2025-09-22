@@ -6,10 +6,8 @@ import { z } from "zod";
 import React, { useEffect, useState, useMemo } from "react";
 import { Loader2, AlertCircle } from "lucide-react";
 import {
-  useProgramAdminCurriculums,
   useProgramAdminFaculty,
   useProgramAdminRooms,
-  useProgramAdminSubjects,
 } from "../../hooks/use-program-admin-options";
 import { toast } from "sonner";
 import api from "@/lib/api";
@@ -17,6 +15,7 @@ import type { ScheduleData } from "@/app/dashboard/schedule/data/schema";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
 import {
   Dialog,
   DialogContent,
@@ -43,6 +42,7 @@ import {
 } from "@/components/ui/select";
 import { Autocomplete } from "@/components/ui/autocomplete";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Label } from "@/components/ui/label";
 import {
   modalityOptions,
   semesterOptions,
@@ -84,6 +84,18 @@ const formSchema = z
       message: "End time must be after start time",
       path: ["timeOut"],
     }
+  )
+  .refine(
+    (data) => {
+      const startIdx = TIME_SLOTS.indexOf(data.timeIn);
+      const endIdx = TIME_SLOTS.indexOf(data.timeOut);
+      // Each slot is 30 minutes, so minimum 2 slots for 1 hour
+      return endIdx - startIdx >= 2;
+    },
+    {
+      message: "Schedule duration must be at least 1 hour",
+      path: ["timeOut"],
+    }
   );
 
 type FormValues = z.infer<typeof formSchema>;
@@ -106,46 +118,30 @@ export function ProgramAdminEditScheduleDialog({
   onSave,
   isLoading = false,
 }: ProgramAdminEditScheduleDialogProps) {
+  // Error state
+  const [error, setError] = useState<string | null>(null);
+
   // Use the hooks to fetch data
-  const { data: curriculumList = [], isLoading: isLoadingCurriculum } =
-    useProgramAdminCurriculums(open);
   const { data: facultyList = [], isLoading: isLoadingFaculty } =
     useProgramAdminFaculty(open);
   const { data: roomList = [], isLoading: isLoadingRooms } =
     useProgramAdminRooms(open);
 
-  const [sections, setSections] = useState<any[]>([]);
-  const [isLoadingSections, setIsLoadingSections] = useState(false);
-  const [selectedCurriculum, setSelectedCurriculum] = useState<string>("");
-  const [selectedYearLevel, setSelectedYearLevel] = useState<string | null>(null);
-  const [selectedSemester, setSelectedSemester] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  // Fetch subjects when curriculum, semester, and year level are selected
-  const { data: subjectList = [], isLoading: isLoadingSubjects } =
-    useProgramAdminSubjects(
-      selectedCurriculum,
-      selectedSemester,
-      selectedYearLevel,
-      open && !!selectedCurriculum && !!selectedSemester && !!selectedYearLevel
-    );
-
   // Helper function to find matching time slot
   const findTimeSlot = (time: string): string => {
-    // Convert time to 24-hour format if needed
-    const targetTime = time.padStart(5, "0"); // Ensure format like "08:00"
+    if (!time) return TIME_SLOTS[0];
 
-    // Find the closest matching time slot
-    for (let i = 0; i < TIME_SLOTS.length; i++) {
-      const parsed = parseTimeSlot(TIME_SLOTS[i]);
-      if (parsed.timeFrom === targetTime || parsed.timeTo === targetTime) {
-        return TIME_SLOTS[i];
-      }
+    // If time is already in 12-hour format (contains AM/PM), return it directly if it exists
+    if (time.includes("AM") || time.includes("PM")) {
+      return TIME_SLOTS.includes(time) ? time : TIME_SLOTS[0];
     }
 
-    // If no exact match, find the closest slot
-    return TIME_SLOTS[0];
+    // If time is in 24-hour format, convert it to 12-hour format
+    const timeSlot = createTimeSlot(time);
+    return TIME_SLOTS.includes(timeSlot) ? timeSlot : TIME_SLOTS[0];
   };
+
+  // Forward checking removed - functionality moved to subject level
 
   // Initialize the form with schedule data
   const form = useForm<FormValues>({
@@ -167,116 +163,50 @@ export function ProgramAdminEditScheduleDialog({
     },
   });
 
-  // Load sections when curriculum, academic year, or semester changes
-  useEffect(() => {
-    const curriculumId = form.watch("curriculumId");
-    const academicYear = form.watch("academicYear");
-    const semester = form.watch("semester");
 
-    if (curriculumId) {
-      setSelectedCurriculum(curriculumId);
-      loadSections(curriculumId, academicYear, semester);
-    }
-  }, [form.watch("curriculumId"), form.watch("academicYear"), form.watch("semester")]);
-
-  // Watch for changes in semester and year level for subject loading
-  useEffect(() => {
-    const semester = form.watch("semester");
-    const yearLevel = form.watch("yearLevel");
-
-    setSelectedSemester(semester);
-    setSelectedYearLevel(yearLevel);
-  }, [form.watch("semester"), form.watch("yearLevel")]);
-
-  const loadSections = async (curriculumId: string, academicYear?: string, semester?: string) => {
-    setIsLoadingSections(true);
-    try {
-      // Build query parameters
-      const params = new URLSearchParams();
-      params.append('curriculumId', curriculumId);
-      params.append('status', 'ACTIVE');
-      params.append('size', '100');
-
-      if (academicYear) {
-        params.append('academicYear', academicYear);
-      }
-      if (semester) {
-        params.append('semester', semester);
-      }
-
-      // Fetch sections with proper filters
-      const response = await api.get(
-        `/program-administrator/sections?${params.toString()}`
-      );
-      const data = response.data?.data || response.data;
-      setSections(Array.isArray(data.content) ? data.content : data);
-    } catch (error) {
-      console.error("Failed to load sections:", error);
-      toast.error("Failed to load sections");
-      setSections([]);
-    } finally {
-      setIsLoadingSections(false);
-    }
-  };
 
   // Set form values when schedule changes
   useEffect(() => {
     if (schedule && open) {
+      // Check if the schedule has nested faculty/room objects
+      const facultyId = schedule.facultyId || schedule.faculty?.id || schedule.assignedTo || "";
+      const roomId = schedule.roomId || schedule.room?.id || "";
+      const sectionId = schedule.sectionId || schedule.section?.id || "";
+      const subjectId = schedule.subjectId || schedule.subject?.id || "";
+
       // Set curriculum first
-      const curriculumId = schedule.curriculumId || "";
+      const curriculumId = schedule.curriculumId || schedule.curriculum?.id || "";
+
 
       form.reset({
         curriculumId: curriculumId,
         academicYear: schedule.academicYear || academicYears[1],
         semester: schedule.semester || "FIRST_SEMESTER",
         yearLevel: schedule.yearLevel || "FIRST_YEAR",
-        subjectId: schedule.subjectId || "",
-        sectionId: schedule.sectionId || "",
-        roomId: schedule.roomId || "",
-        facultyId: schedule.facultyId || "",
-        dayOfWeek: schedule.day || "MONDAY",
-        timeIn: findTimeSlot(schedule.timeFrom || "07:00"),
-        timeOut: findTimeSlot(schedule.timeTo || "08:00"),
+        subjectId: subjectId,
+        sectionId: sectionId,
+        roomId: roomId,
+        facultyId: facultyId,
+        dayOfWeek: schedule.day || schedule.dayOfWeek || "MONDAY",
+        timeIn: (() => {
+          const rawTimeIn = schedule.timeFrom || schedule.startTime || "07:00";
+          const convertedTimeIn = findTimeSlot(rawTimeIn);
+          return convertedTimeIn;
+        })(),
+        timeOut: (() => {
+          const rawTimeOut = schedule.timeTo || schedule.endTime || "08:00";
+          const convertedTimeOut = findTimeSlot(rawTimeOut);
+          return convertedTimeOut;
+        })(),
         modality: schedule.modality || "FACE_TO_FACE",
         status: schedule.scheduleStatus || schedule.status || "CREATED",
       });
 
-      // Load sections if curriculum is set
-      if (curriculumId) {
-        setSelectedCurriculum(curriculumId);
-        loadSections(curriculumId, schedule.academicYear, schedule.semester);
-      }
-
-      // Set selected values for subject loading
-      setSelectedSemester(schedule.semester || "FIRST_SEMESTER");
-      setSelectedYearLevel(schedule.yearLevel || "FIRST_YEAR");
     }
   }, [schedule, open]);
 
-  // Process curriculum options
-  const curriculumOptions = useMemo(() => {
-    if (!curriculumList || !Array.isArray(curriculumList)) {
-      return [];
-    }
 
-    return curriculumList
-      .map((curriculum) => {
-        const programName =
-          curriculum.programName || curriculum.program?.name || curriculum.name;
-        const effectivity = curriculum.effectivity;
-
-        return {
-          value: curriculum.id,
-          label: `${programName} - ${effectivity}`,
-          program: programName,
-          effectivity: effectivity,
-        };
-      })
-      .filter(Boolean)
-      .sort((a, b) => a.label.localeCompare(b.label));
-  }, [curriculumList]);
-
-  // Process other options
+  // Process options
   const facultyOptions = useMemo(() => {
     if (!facultyList || !Array.isArray(facultyList)) {
       return [];
@@ -321,36 +251,9 @@ export function ProgramAdminEditScheduleDialog({
     });
   }, [roomList]);
 
-  const subjectOptions = useMemo(() => {
-    if (!subjectList || !Array.isArray(subjectList)) {
-      return [];
-    }
 
-    return subjectList.map((subject) => ({
-      value: subject.id,
-      label: `${subject.code} - ${subject.name}`,
-      code: subject.code,
-      name: subject.name,
-      description: subject.description,
-      units: subject.units,
-      lectureHours: subject.lectureHours,
-      labHours: subject.labHours,
-    }));
-  }, [subjectList]);
 
-  const sectionOptions = useMemo(() => {
-    // Sections are already filtered by backend based on academic year and semester
-    return sections.map((section) => ({
-      value: section.id,
-      label: `${section.name} - ${YearLevelLabels[section.yearLevel]} (${
-        section.academicYear
-      } - ${section.semester})`,
-      name: section.name,
-      yearLevel: section.yearLevel,
-      academicYear: section.academicYear,
-      semester: section.semester,
-    }));
-  }, [sections]);
+  // Forward-related functions removed - functionality moved to subject level
 
   // Handle form submission
   async function onSubmit(values: FormValues) {
@@ -430,185 +333,58 @@ export function ProgramAdminEditScheduleDialog({
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            {/* Academic Information */}
-            <div className="space-y-4">
-              <h3 className="text-sm font-medium">Academic Information</h3>
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="curriculumId"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Curriculum</FormLabel>
-                      <FormControl>
-                        <Autocomplete
-                          options={curriculumOptions}
-                          value={field.value}
-                          onValueChange={field.onChange}
-                          placeholder={
-                            isLoadingCurriculum
-                              ? "Loading curricula..."
-                              : "Select curriculum..."
-                          }
-                          searchPlaceholder="Type to search curriculum..."
-                          emptyText="No curriculum found."
-                          disabled={isLoadingCurriculum}
-                          loading={isLoadingCurriculum}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
 
-                <FormField
-                  control={form.control}
-                  name="academicYear"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Academic Year</FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        value={field.value}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select academic year" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {academicYears.map((year) => (
-                            <SelectItem key={year} value={year}>
-                              {year}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+            {/* Course Information - Read-only display like add dialog */}
+            {schedule && (
+              <div className="space-y-2">
+                <h3 className="text-sm font-medium">Course Information</h3>
+                <div className="bg-muted/50 p-3 rounded-lg space-y-2 text-sm">
+                  {/* Academic Info */}
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-1">
+                    <div>
+                      <span className="text-muted-foreground">Academic Year:</span>
+                      <span className="ml-2 font-medium">
+                        {schedule.academicYear || "Not set"}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">Semester:</span>
+                      <span className="ml-2 font-medium">
+                        {semesterOptions.find(s => s.value === schedule.semester)?.label || schedule.semester || "Not set"}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">Year Level:</span>
+                      <span className="ml-2 font-medium">
+                        {YearLevelLabels[schedule.yearLevel] || schedule.yearLevel || "Not set"}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">Section:</span>
+                      <span className="ml-2 font-medium">
+                        {schedule.section?.name || schedule.sectionName || "Not set"}
+                      </span>
+                    </div>
+                  </div>
 
-                <FormField
-                  control={form.control}
-                  name="semester"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Semester</FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        value={field.value}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select semester" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {semesterOptions.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                              {option.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="sectionId"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Section</FormLabel>
-                      <FormControl>
-                        <Autocomplete
-                          options={sectionOptions}
-                          value={field.value}
-                          onValueChange={field.onChange}
-                          placeholder={
-                            !form.watch("curriculumId")
-                              ? "Select curriculum first"
-                              : isLoadingSections
-                              ? "Loading sections..."
-                              : "Select section..."
-                          }
-                          searchPlaceholder="Search sections..."
-                          emptyText="No section found."
-                          disabled={
-                            !form.watch("curriculumId") || isLoadingSections
-                          }
-                          loading={isLoadingSections}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                  {/* Subject Info */}
+                  <div className="space-y-1">
+                    <div>
+                      <span className="text-muted-foreground">Subject:</span>
+                      <span className="ml-2 font-medium">
+                        {schedule.code || schedule.subject?.code} - {schedule.name || schedule.subject?.name || schedule.subjectName}
+                      </span>
+                    </div>
+                    <div className="flex gap-4 text-xs">
+                      <span>Units: {schedule.units || 0}</span>
+                      <span>Lec: {schedule.lec || 0}</span>
+                      <span>Lab: {schedule.lab || 0}</span>
+                      <span>Prep: {schedule.prep || 0}</span>
+                    </div>
+                  </div>
+                </div>
               </div>
-            </div>
-
-            {/* Course and Subject */}
-            <div className="space-y-4">
-              <h3 className="text-sm font-medium">Subject Information</h3>
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="yearLevel"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Year Level</FormLabel>
-                      <FormControl>
-                        <Select onValueChange={field.onChange} value={field.value}>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select year level" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {Object.entries(YearLevelLabels).map(([value, label]) => (
-                              <SelectItem key={value} value={value}>
-                                {label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="subjectId"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Subject</FormLabel>
-                      <FormControl>
-                        <Autocomplete
-                          options={subjectOptions}
-                          value={field.value}
-                          onValueChange={field.onChange}
-                          placeholder={
-                            !selectedCurriculum || !selectedSemester || !selectedYearLevel
-                              ? "Select curriculum, semester, and year level first"
-                              : isLoadingSubjects
-                              ? "Loading subjects..."
-                              : "Select subject..."
-                          }
-                          searchPlaceholder="Search by code or name..."
-                          emptyText="No subject found."
-                          disabled={!selectedCurriculum || !selectedSemester || !selectedYearLevel || isLoadingSubjects}
-                          loading={isLoadingSubjects}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-            </div>
+            )}
 
             {/* Resources */}
             <div className="space-y-4">
@@ -822,6 +598,74 @@ export function ProgramAdminEditScheduleDialog({
                 />
               </div>
             </div>
+
+            {/* Hidden fields for form submission */}
+            <FormField
+              control={form.control}
+              name="curriculumId"
+              render={({ field }) => (
+                <FormItem className="hidden">
+                  <FormControl>
+                    <input {...field} type="hidden" />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="academicYear"
+              render={({ field }) => (
+                <FormItem className="hidden">
+                  <FormControl>
+                    <input {...field} type="hidden" />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="semester"
+              render={({ field }) => (
+                <FormItem className="hidden">
+                  <FormControl>
+                    <input {...field} type="hidden" />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="yearLevel"
+              render={({ field }) => (
+                <FormItem className="hidden">
+                  <FormControl>
+                    <input {...field} type="hidden" />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="subjectId"
+              render={({ field }) => (
+                <FormItem className="hidden">
+                  <FormControl>
+                    <input {...field} type="hidden" />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="sectionId"
+              render={({ field }) => (
+                <FormItem className="hidden">
+                  <FormControl>
+                    <input {...field} type="hidden" />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
 
             <DialogFooter>
               <Button
