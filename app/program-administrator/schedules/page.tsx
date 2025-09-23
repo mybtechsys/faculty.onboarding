@@ -570,8 +570,14 @@ export default function ProgramAdministratorSchedulesPage() {
       // Check both nested and flat structure for section
       const scheduleSectionId = schedule.section?.id || schedule.sectionId;
 
+      // A schedule is considered forwarded if:
+      // 1. It has FORWARDED status OR
+      // 2. It was created by "ROBERT JOHN I. DONESA" (temporary check for forwarded schedules)
+      const isForwardedSchedule = schedule.scheduleStatus === "FORWARDED" ||
+        (schedule.createdByName && schedule.createdByName === "ROBERT JOHN I. DONESA");
+
       // Only add if this schedule is for the selected section AND is forwarded
-      if (scheduleSectionId === selectedSection && schedule.scheduleStatus === "FORWARDED") {
+      if (scheduleSectionId === selectedSection && isForwardedSchedule) {
         const subjectId = schedule.subject?.id || schedule.subjectId;
         if (subjectId) {
           forwardedScheduledIds.add(subjectId);

@@ -89,6 +89,7 @@ export function ScheduleDetailsDialog({
   onDelete,
   onDuplicate,
 }: ScheduleDetailsDialogProps) {
+
   // Handle backward compatibility - convert old schedule format to new data format
   const scheduleData =
     data ||

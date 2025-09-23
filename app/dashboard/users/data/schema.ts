@@ -9,6 +9,7 @@ export type {
 
 export const USER_ROLES = [
   { value: "ADMIN", label: "Admin" },
+  { value: "PROGRAM_ADMIN", label: "Program Administrator" },
   { value: "FACULTY", label: "Faculty" },
   { value: "STAFF", label: "Staff" },
   { value: "USER", label: "User" },

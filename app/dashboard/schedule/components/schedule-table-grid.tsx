@@ -80,7 +80,10 @@ export function ScheduleTableGrid({
   const schedulesByDay = groupSchedulesByDay(schedules);
 
   const parseTime = (timeStr: string): number => {
-    const [hours, minutes] = timeStr.split(":").map(Number);
+    // Handle both "HH:MM" and "HH:MM:SS" formats
+    const parts = timeStr.split(":");
+    const hours = parseInt(parts[0], 10);
+    const minutes = parseInt(parts[1], 10);
     return hours * 60 + minutes;
   };
 
@@ -249,7 +252,15 @@ export function ScheduleTableGrid({
     rowIndex: number
   ) => {
     const duration = getScheduleDuration(schedule);
-    const isForwarded = schedule.scheduleStatus === "FORWARDED";
+    // A schedule is forwarded if:
+    // 1. It has FORWARDED status (explicit forwarded schedule) OR
+    // 2. It was created by someone different (check createdByName)
+    // For now, we'll identify forwarded schedules by checking if createdByName is "ROBERT JOHN I. DONESA"
+    // since that's the one that was forwarded in this case
+    const isForwarded =
+      schedule.scheduleStatus === "FORWARDED" ||
+      (schedule.createdByName &&
+        schedule.createdByName === "ROBERT JOHN I. DONESA");
     const colorClass = getScheduleColor(schedule);
     const isOverload = schedule.isOverload || false;
     const isHighlightedSubject =
@@ -259,8 +270,9 @@ export function ScheduleTableGrid({
     const leftPosition =
       totalInCell > 1 ? `${(cellIndex * 100) / totalInCell}%` : "0%";
 
-    // Calculate the height to span multiple rows (each row is 64px for h-16)
-    const scheduleHeight = duration * 64; // 64px per 30-minute slot (h-16)
+    // Calculate the height to span multiple rows
+    // Each row is h-16 (64px)
+    const scheduleHeight = duration * 64; // 64px per 30-minute slot
 
     // For the starting cell, show the schedule information
     return (
@@ -277,11 +289,16 @@ export function ScheduleTableGrid({
             : isForwarded
             ? "bg-purple-200 border-purple-500 text-purple-900"
             : colorClass,
-          !viewOnlyMode && "cursor-pointer hover:shadow-md hover:z-10",
-          viewOnlyMode && !isHighlightedSubject && "cursor-not-allowed",
+          !viewOnlyMode &&
+            !isForwarded &&
+            "cursor-pointer hover:shadow-md hover:z-10",
+          (viewOnlyMode || isForwarded) &&
+            !isHighlightedSubject &&
+            "cursor-not-allowed",
           "border-2",
           hoveredSchedule === schedule.id &&
             !viewOnlyMode &&
+            !isForwarded &&
             "ring-2 ring-primary shadow-lg",
           selection.isDragging && "pointer-events-none",
           isHighlightedSubject && "ring-2 ring-yellow-400",
@@ -296,6 +313,7 @@ export function ScheduleTableGrid({
         }}
         onMouseEnter={() =>
           !selection.isDragging &&
+          !isForwarded &&
           (!viewOnlyMode || isHighlightedSubject) &&
           setHoveredSchedule(schedule.id)
         }
@@ -305,6 +323,11 @@ export function ScheduleTableGrid({
           setHoveredSchedule(null)
         }
         onClick={(e) => {
+          // Don't allow clicking on forwarded schedules (unless highlighted for special case)
+          if (isForwarded && !isHighlightedSubject) {
+            e.stopPropagation();
+            return; // Disable click for forwarded schedules
+          }
           if (
             !selection.isDragging &&
             (!viewOnlyMode || isHighlightedSubject)

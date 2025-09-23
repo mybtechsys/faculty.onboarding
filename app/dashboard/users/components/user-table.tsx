@@ -269,6 +269,7 @@ export function UserTable({
 
   const roleOptions = useMemo(() => [
     { label: "Admin", value: "ADMIN" },
+    { label: "Program Administrator", value: "PROGRAM_ADMIN" },
     { label: "Faculty", value: "FACULTY" },
     { label: "Staff", value: "STAFF" },
     { label: "User", value: "USER" },

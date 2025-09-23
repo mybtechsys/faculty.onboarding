@@ -27,28 +27,22 @@ export function getTimeSlots() {
 
 export function getScheduleDuration(schedule: ScheduleData): number {
   const parseTime = (timeStr: string): number => {
-    const [hours, minutes] = timeStr.split(':').map(Number);
+    // Handle both "HH:MM" and "HH:MM:SS" formats
+    const parts = timeStr.split(':');
+    const hours = parseInt(parts[0], 10);
+    const minutes = parseInt(parts[1], 10);
     return hours * 60 + minutes;
   };
-  
+
   const startTime = parseTime(schedule.timeFrom);
   const endTime = parseTime(schedule.timeTo);
   const durationInMinutes = endTime - startTime;
+
+  // Original simple calculation - just divide by 30 and round up
   const slots = Math.ceil(durationInMinutes / 30);
-  
-  // Debug log for problematic schedules
-  if (schedule.timeFrom === "11:00" && schedule.timeTo === "13:00") {
-    console.log("Duration Calculation:", {
-      timeFrom: schedule.timeFrom,
-      timeTo: schedule.timeTo,
-      startMinutes: startTime,
-      endMinutes: endTime,
-      durationInMinutes,
-      slots
-    });
-  }
-  
-  return slots;
+
+  // Always add 1 extra slot (30 minutes) to capture more space
+  return slots + 1;
 }
 
 export function getScheduleColor(schedule: ScheduleData): string {

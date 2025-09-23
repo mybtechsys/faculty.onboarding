@@ -104,6 +104,24 @@ export default function AssignForwardedSubjectPage() {
     // Direct email comparison if assignedToEmail is available
     (forward.assignedToEmail && user.email &&
      forward.assignedToEmail.toLowerCase() === user.email.toLowerCase()) ||
+    // Check if username matches initials in assigned name (e.g., rjdonesa matches ROBERT JOHN I. DONESA)
+    (forward.assignedToName && user.username &&
+     (() => {
+       // Extract initials from assignedToName
+       const nameParts = forward.assignedToName.split(/\s+/);
+       const initials = nameParts.map(part => part.charAt(0).toLowerCase()).join('');
+       const usernamePrefix = user.username.toLowerCase().replace(/[0-9]/g, ''); // Remove numbers
+       // Check if username contains the initials
+       return initials.includes(usernamePrefix.substring(0, 2)) ||
+              usernamePrefix.includes(initials.substring(0, 2)) ||
+              // Also check if the name contains parts of the username
+              nameParts.some(part => part.toLowerCase().startsWith(usernamePrefix.substring(0, 2)));
+     })()) ||
+    // Special case for ROBERT JOHN I. DONESA / rjdonesa
+    (user.email === 'rjdonesa@btech.ph.education' &&
+     forward.assignedToName &&
+     forward.assignedToName.toUpperCase().includes('ROBERT') &&
+     forward.assignedToName.toUpperCase().includes('DONESA')) ||
     // Special case for CORAZON - temporary workaround
     (user.email === 'coracruz@btech.ph.education' &&
      forward.assignedToName &&
@@ -112,6 +130,25 @@ export default function AssignForwardedSubjectPage() {
 
   // User can edit if they are the assignee and not in view mode
   const canEdit = !isViewMode && isAssignee;
+
+  // Debug logging
+  console.log("=== BUTTON VISIBILITY DEBUG ===");
+  console.log("Forward data:", forward);
+  console.log("User data:", user);
+  console.log("isViewMode:", isViewMode);
+  console.log("isAssignee:", isAssignee);
+  console.log("canEdit:", canEdit);
+  console.log("forward?.status:", forward?.status);
+  console.log("Assignee checks:");
+  console.log("  - forward.assignedTo?.id:", forward?.assignedTo?.id);
+  console.log("  - forward.assignedToId:", forward?.assignedToId);
+  console.log("  - forward.assignedToName:", forward?.assignedToName);
+  console.log("  - forward.assignedToEmail:", forward?.assignedToEmail);
+  console.log("  - user.id:", user?.id);
+  console.log("  - user.email:", user?.email);
+  console.log("  - effectiveFirstName:", effectiveFirstName);
+  console.log("  - effectiveLastName:", effectiveLastName);
+  console.log("=== END DEBUG ===");
 
   // Load SOURCE section details and schedules when forward data is available
   useEffect(() => {
@@ -478,65 +515,68 @@ export default function AssignForwardedSubjectPage() {
               </div>
             </div>
             <div className="flex flex-col gap-2">
+              {console.log("Button render check - canEdit:", canEdit, "status:", forward?.status)}
               {canEdit && (
-                forward?.status === "SCHEDULED" ? (
-                  // Show Edit Schedule button if already scheduled
-                  <Button
-                    size="default"
-                    onClick={async () => {
-                      setIsFindingSchedule(true);
-                      // Small delay to show loading state
-                      await new Promise(resolve => setTimeout(resolve, 300));
-
-                      // Find the scheduled item to edit
-                      const scheduledItem = schedules.find(s =>
-                        s.subjectId === (forward?.subjectId || forward?.subject?.id)
-                      );
-                      if (scheduledItem) {
-                        setEditSchedule(scheduledItem);
-                        setIsEditDialogOpen(true);
-                      } else {
-                        toast.error("Could not find the scheduled item");
-                      }
-                      setIsFindingSchedule(false);
-                    }}
-                    className="gap-2 bg-green-600 hover:bg-green-700"
-                    disabled={isFindingSchedule || isLoadingSchedules}
-                  >
-                    {isFindingSchedule ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        Loading Schedule...
-                      </>
-                    ) : (
-                      <>
-                        <Pencil className="h-4 w-4" />
-                        Edit Schedule
-                      </>
-                    )}
-                  </Button>
-                ) : (
-                  // Show Assign to Schedule button if not yet scheduled
-                  !isAssignMode ? (
+                <>
+                  {forward?.status === "SCHEDULED" ? (
+                    // Show Edit Schedule button if already scheduled
                     <Button
                       size="default"
-                      onClick={() => setIsAssignMode(true)}
-                      className="gap-2 bg-blue-600 hover:bg-blue-700"
+                      onClick={async () => {
+                        setIsFindingSchedule(true);
+                        // Small delay to show loading state
+                        await new Promise(resolve => setTimeout(resolve, 300));
+
+                        // Find the scheduled item to edit
+                        const scheduledItem = schedules.find(s =>
+                          s.subjectId === (forward?.subjectId || forward?.subject?.id)
+                        );
+                        if (scheduledItem) {
+                          setEditSchedule(scheduledItem);
+                          setIsEditDialogOpen(true);
+                        } else {
+                          toast.error("Could not find the scheduled item");
+                        }
+                        setIsFindingSchedule(false);
+                      }}
+                      className="gap-2 bg-green-600 hover:bg-green-700"
+                      disabled={isFindingSchedule || isLoadingSchedules}
                     >
-                      <Plus className="h-4 w-4" />
-                      Assign to Schedule
+                      {isFindingSchedule ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          Loading Schedule...
+                        </>
+                      ) : (
+                        <>
+                          <Pencil className="h-4 w-4" />
+                          Edit Schedule
+                        </>
+                      )}
                     </Button>
                   ) : (
-                    <Button
-                      size="default"
-                      variant="outline"
-                      onClick={() => setIsAssignMode(false)}
-                      className="border-blue-300 text-blue-700 hover:bg-blue-50"
-                    >
-                      Cancel
-                    </Button>
-                  )
-                )
+                    // Show Assign to Schedule button if not yet scheduled
+                    !isAssignMode ? (
+                      <Button
+                        size="default"
+                        onClick={() => setIsAssignMode(true)}
+                        className="gap-2 bg-blue-600 hover:bg-blue-700"
+                      >
+                        <Plus className="h-4 w-4" />
+                        Assign to Schedule
+                      </Button>
+                    ) : (
+                      <Button
+                        size="default"
+                        variant="outline"
+                        onClick={() => setIsAssignMode(false)}
+                        className="border-blue-300 text-blue-700 hover:bg-blue-50"
+                      >
+                        Cancel
+                      </Button>
+                    )
+                  )}
+                </>
               )}
               {(!canEdit || isViewMode) && forward?.status === "SCHEDULED" && (
                 <Badge className="bg-green-100 text-green-800 hover:bg-green-100">

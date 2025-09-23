@@ -50,51 +50,77 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { usePendingForwardsCount } from "./forwarded-subjects/hooks/use-forwarded-subjects";
 
-const sidebarItems = [
+const sidebarGroups = [
   {
-    title: "Dashboard",
-    href: "/program-administrator",
-    icon: LayoutDashboard,
+    label: "Main",
+    items: [
+      {
+        title: "Dashboard",
+        href: "/program-administrator",
+        icon: LayoutDashboard,
+      },
+    ],
   },
   {
-    title: "Sections",
-    href: "/program-administrator/sections",
-    icon: Users,
+    label: "Management",
+    items: [
+      {
+        title: "Sections",
+        href: "/program-administrator/sections",
+        icon: Users,
+      },
+      {
+        title: "Faculty",
+        href: "/program-administrator/faculty",
+        icon: Users,
+      },
+      {
+        title: "Rooms",
+        href: "/program-administrator/rooms",
+        icon: DoorOpen,
+      },
+    ],
   },
   {
-    title: "Faculty",
-    href: "/program-administrator/faculty",
-    icon: Users,
+    label: "Scheduling",
+    items: [
+      {
+        title: "Schedules",
+        href: "/program-administrator/schedules",
+        icon: Calendar,
+      },
+      {
+        title: "All Subjects",
+        href: "/program-administrator/all-schedules",
+        icon: Calendar,
+      },
+      {
+        title: "Forwarded Subjects",
+        href: "/program-administrator/forwarded-subjects",
+        icon: Forward,
+        showBadge: true,
+      },
+    ],
   },
   {
-    title: "Rooms",
-    href: "/program-administrator/rooms",
-    icon: DoorOpen,
+    label: "Tools",
+    items: [
+      {
+        title: "Search Subject",
+        href: "/program-administrator/search-subject",
+        icon: Search,
+      },
+    ],
   },
   {
-    title: "Schedules",
-    href: "/program-administrator/schedules",
-    icon: Calendar,
-  },
-  {
-    title: "Subjects",
-    href: "/program-administrator/all-schedules",
-    icon: Calendar,
-  },
-  {
-    title: "Search",
-    href: "/program-administrator/search-subject",
-    icon: Search,
-  },
-  {
-    title: "Forwarded Subjects",
-    href: "/program-administrator/forwarded-subjects",
-    icon: Forward,
-  },
-  {
-    title: "Help Center",
-    href: "/program-administrator/help-center",
-    icon: HelpCircle,
+    label: "Support",
+    items: [
+      {
+        title: "Help Center",
+        href: "/program-administrator/help-center",
+        icon: HelpCircle,
+      },
+    ],
   },
 ];
 
@@ -302,36 +328,37 @@ export default function ProgramAdministratorLayout({
           </SidebarMenu>
         </SidebarHeader>
         <SidebarContent>
-          <SidebarGroup>
-            <SidebarGroupLabel>Navigation</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {sidebarItems.map((item) => (
-                  <SidebarMenuItem key={item.href}>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={pathname === item.href}
-                    >
-                      <Link href={item.href}>
-                        <item.icon className="h-4 w-4" />
-                        <span className="flex-1">{item.title}</span>
-                        {item.href ===
-                          "/program-administrator/forwarded-subjects" &&
-                          pendingCount > 0 && (
-                            <Badge
-                              variant="destructive"
-                              className="ml-auto h-5 px-1.5 text-xs"
-                            >
-                              {pendingCount}
-                            </Badge>
-                          )}
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
+          {sidebarGroups.map((group) => (
+            <SidebarGroup key={group.label}>
+              <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {group.items.map((item) => (
+                    <SidebarMenuItem key={item.href}>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={pathname === item.href}
+                      >
+                        <Link href={item.href}>
+                          <item.icon className="h-4 w-4" />
+                          <span className="flex-1">{item.title}</span>
+                          {item.showBadge &&
+                            pendingCount > 0 && (
+                              <Badge
+                                variant="destructive"
+                                className="ml-auto h-5 px-1.5 text-xs"
+                              >
+                                {pendingCount}
+                              </Badge>
+                            )}
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          ))}
         </SidebarContent>
         <SidebarFooter className="space-y-3">
           {/* Institute Information Card */}

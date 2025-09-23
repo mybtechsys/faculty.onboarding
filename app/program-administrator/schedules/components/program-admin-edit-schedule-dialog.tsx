@@ -118,6 +118,7 @@ export function ProgramAdminEditScheduleDialog({
   onSave,
   isLoading = false,
 }: ProgramAdminEditScheduleDialogProps) {
+
   // Error state
   const [error, setError] = useState<string | null>(null);
 
@@ -131,14 +132,59 @@ export function ProgramAdminEditScheduleDialog({
   const findTimeSlot = (time: string): string => {
     if (!time) return TIME_SLOTS[0];
 
+
     // If time is already in 12-hour format (contains AM/PM), return it directly if it exists
     if (time.includes("AM") || time.includes("PM")) {
-      return TIME_SLOTS.includes(time) ? time : TIME_SLOTS[0];
+      const result = TIME_SLOTS.includes(time) ? time : TIME_SLOTS[0];
+      return result;
     }
 
-    // If time is in 24-hour format, convert it to 12-hour format
-    const timeSlot = createTimeSlot(time);
-    return TIME_SLOTS.includes(timeSlot) ? timeSlot : TIME_SLOTS[0];
+    // Handle database time format (HH:MM:SS or HH:MM)
+    // Remove seconds if present
+    const cleanTime = time.includes(':') ? time.split(':').slice(0, 2).join(':') : time;
+
+    // Parse hours and minutes
+    const [hours, minutes] = cleanTime.split(':');
+    let hour12 = parseInt(hours, 10);
+    const period = hour12 >= 12 ? "PM" : "AM";
+
+    if (hour12 === 0) {
+      hour12 = 12;
+    } else if (hour12 > 12) {
+      hour12 -= 12;
+    }
+
+    // Format with padding for ALL hours (not just single digits)
+    // PM times 1-9 need "01:00 PM" not "1:00 PM" to match TIME_SLOTS
+    const formattedHour = hour12.toString().padStart(2, "0");
+    const timeSlot = `${formattedHour}:${minutes} ${period}`;
+
+    // Find exact match in TIME_SLOTS
+    if (TIME_SLOTS.includes(timeSlot)) {
+      return timeSlot;
+    }
+
+    // If no exact match found, this is likely due to seconds being cut off
+    // or some data inconsistency. Log it for debugging.
+
+    // Don't try to find "closest" match - that was causing the 30-minute shift!
+    // Instead, return the converted time slot if it's valid, otherwise default
+    const hourNum = parseInt(formattedHour, 10);
+    const minuteNum = parseInt(minutes, 10);
+
+    // Check if it's a valid time
+    if (hourNum >= 1 && hourNum <= 12 && minuteNum >= 0 && minuteNum < 60) {
+      // If it's a valid time but not in our slots, it might be on a different interval
+      // Round to nearest 30-minute interval
+      const roundedMinutes = minuteNum < 15 ? "00" : minuteNum < 45 ? "30" : "00";
+      const roundedTimeSlot = `${formattedHour}:${roundedMinutes} ${period}`;
+
+      if (TIME_SLOTS.includes(roundedTimeSlot)) {
+        return roundedTimeSlot;
+      }
+    }
+
+    return TIME_SLOTS[0];
   };
 
   // Forward checking removed - functionality moved to subject level
@@ -168,6 +214,14 @@ export function ProgramAdminEditScheduleDialog({
   // Set form values when schedule changes
   useEffect(() => {
     if (schedule && open) {
+      console.log("=== EDIT DIALOG SCHEDULE DATA ===");
+      console.log("Full schedule object:", schedule);
+      console.log("timeFrom:", schedule.timeFrom);
+      console.log("timeTo:", schedule.timeTo);
+      console.log("startTime:", schedule.startTime);
+      console.log("endTime:", schedule.endTime);
+      console.log("=================================");
+
       // Check if the schedule has nested faculty/room objects
       const facultyId = schedule.facultyId || schedule.faculty?.id || schedule.assignedTo || "";
       const roomId = schedule.roomId || schedule.room?.id || "";
@@ -259,9 +313,23 @@ export function ProgramAdminEditScheduleDialog({
   async function onSubmit(values: FormValues) {
     setError(null);
 
-    // Parse the time slots to get individual times
-    const parsedTimeIn = parseTimeSlot(values.timeIn);
-    const parsedTimeOut = parseTimeSlot(values.timeOut);
+    // Convert 12-hour format times back to 24-hour format for the backend
+    const convertTimeToBackend = (time12: string): string => {
+      // Extract time and period from format like "10:30 AM"
+      const match = time12.match(/(\d{1,2}):(\d{2}) (AM|PM)/);
+      if (!match) return time12;
+
+      const [, hours, minutes, period] = match;
+      let hour24 = parseInt(hours, 10);
+
+      if (period === "PM" && hour24 !== 12) {
+        hour24 += 12;
+      } else if (period === "AM" && hour24 === 12) {
+        hour24 = 0;
+      }
+
+      return `${hour24.toString().padStart(2, "0")}:${minutes}:00`;
+    };
 
     // Transform the values to match backend expectations
     const transformedValues = {
@@ -275,8 +343,8 @@ export function ProgramAdminEditScheduleDialog({
       roomId: values.roomId,
       facultyId: values.facultyId,
       day: values.dayOfWeek,
-      timeFrom: parsedTimeIn.timeFrom,
-      timeTo: parsedTimeOut.timeTo,
+      timeFrom: convertTimeToBackend(values.timeIn),
+      timeTo: convertTimeToBackend(values.timeOut),
       modality: values.modality,
       scheduleStatus: values.status,
       assignedTo: values.facultyId,

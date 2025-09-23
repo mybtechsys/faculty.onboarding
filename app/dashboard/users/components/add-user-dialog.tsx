@@ -48,7 +48,7 @@ const formSchema = z.object({
   code: z.string().optional(),
   position: z.string().optional(),
   institute: z.string().optional(),
-  role: z.enum(["ADMIN", "FACULTY", "STAFF", "USER"]),
+  role: z.enum(["ADMIN", "PROGRAM_ADMIN", "FACULTY", "STAFF", "USER"]),
   status: z.enum(["ACTIVE", "INACTIVE", "PENDING", "SUSPENDED"]),
 });
 

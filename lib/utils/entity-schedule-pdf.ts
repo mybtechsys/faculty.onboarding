@@ -264,31 +264,49 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
     align: "center",
   });
 
-  doc.setFontSize(9);
-  doc.text(
-    programName || entityData.curriculum?.program?.name || "PROGRAM NAME",
-    centerX,
-    24,
-    { align: "center" }
-  );
+  // Skip program name for faculty schedules since faculty don't belong to a specific program
+  if (entityType !== "FACULTY") {
+    doc.setFontSize(9);
+    doc.text(
+      programName || entityData.curriculum?.program?.name || "PROGRAM NAME",
+      centerX,
+      24,
+      { align: "center" }
+    );
+  }
 
   // Add semester info
   doc.setFontSize(9);
-  const semester = scheduleView.semester.includes("A.Y.")
-    ? scheduleView.semester
-    : `${formatSemester(
-        scheduleView.semester
-      )} A.Y. ${new Date().getFullYear()}`;
-  doc.text(semester, centerX, 29, { align: "center" });
+  // Format semester properly: "Second Semester A.Y. 2025-2026"
+  let semester = scheduleView.semester;
+
+  // Check if it's in the format "Second Semester 2025-2026" (with year but no A.Y.)
+  const yearOnlyMatch = semester.match(/^(.*?)\s+(\d{4}-\d{4})$/);
+  if (yearOnlyMatch) {
+    // Add A.Y. prefix to the year: "Second Semester A.Y. 2025-2026"
+    semester = `${yearOnlyMatch[1]} A.Y. ${yearOnlyMatch[2]}`;
+  } else if (!semester.includes("A.Y.")) {
+    // If no year at all, add current academic year
+    const currentYear = new Date().getFullYear();
+    const nextYear = currentYear + 1;
+    semester = `${formatSemester(scheduleView.semester)} A.Y. ${currentYear}-${nextYear}`;
+  }
+  // Adjust Y position based on whether program name was shown
+  const semesterY = entityType === "FACULTY" ? 24 : 29;
+  doc.text(semester, centerX, semesterY, { align: "center" });
 
   // Add entity name in larger font
   doc.setFontSize(14);
   doc.setFont("helvetica", "bold");
-  doc.text(scheduleView.entityName, centerX, 36, { align: "center" });
+  // Adjust Y position based on whether program name was shown
+  const entityNameY = entityType === "FACULTY" ? 31 : 36;
+  doc.text(scheduleView.entityName, centerX, entityNameY, { align: "center" });
 
   // Add date
   doc.setFontSize(9);
   doc.setFont("helvetica", "normal");
+  // Adjust Y position based on whether program name was shown
+  const dateY = entityType === "FACULTY" ? 37 : 42;
   doc.text(
     `Date: ${new Date().toLocaleDateString("en-US", {
       month: "long",
@@ -296,12 +314,12 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
       year: "numeric",
     })}`,
     pageWidth - margin,
-    42,
+    dateY,
     { align: "right" }
   );
 
   // Calculate start position for table
-  const tableStartY = 48;
+  const tableStartY = entityType === "FACULTY" ? 43 : 48;
 
   // Prepare schedule data for table (same format as section)
   const tableData = scheduleView.schedules.map((schedule) => {
@@ -1100,10 +1118,13 @@ function addWeeklyScheduleGrid(doc: jsPDF, schedules: any[], startY: number) {
 
     if (startSlotIndex === -1) return;
 
+    // Add 1 extra slot (30 minutes) to make cards appear larger
+    const adjustedEndSlotIndex = endSlotIndex === -1 ? startSlotIndex + 1 : endSlotIndex + 1;
+
     const blockHeight =
       endSlotIndex === -1
-        ? cellHeight
-        : (endSlotIndex - startSlotIndex) * cellHeight;
+        ? cellHeight * 2  // If no end slot found, use 2 slots minimum
+        : (adjustedEndSlotIndex - startSlotIndex) * cellHeight;
 
     const x = margin + timeColWidth + dayIndex * dayCellWidth;
     const y = startY + headerHeight + startSlotIndex * cellHeight;
