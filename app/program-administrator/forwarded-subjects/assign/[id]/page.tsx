@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
+import { useAuthStore } from "@/lib/store/auth-store";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -44,6 +45,7 @@ export default function AssignForwardedSubjectPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
+  const { user } = useAuthStore();
   const forwardId = params.id as string;
   const isViewMode = searchParams.get("view") === "true";
 
@@ -68,6 +70,48 @@ export default function AssignForwardedSubjectPage() {
 
   // Load forwarded subject details
   const { data: forward, isLoading: isLoadingForward } = useForwardedSubjectDetails(forwardId);
+
+  // Extract name parts from email if firstName/lastName are missing
+  const extractNameFromEmail = (email: string) => {
+    if (!email) return { firstName: '', lastName: '' };
+    const namePart = email.split('@')[0];
+    // Handle common email formats: firstname.lastname, firstnamelastname, etc.
+    const parts = namePart.split(/[._-]/);
+    if (parts.length >= 2) {
+      return {
+        firstName: parts[0],
+        lastName: parts[parts.length - 1]
+      };
+    }
+    return { firstName: namePart, lastName: '' };
+  };
+
+  // Get effective user name (from user object or extracted from email)
+  const effectiveFirstName = user?.firstName || extractNameFromEmail(user?.email || '').firstName;
+  const effectiveLastName = user?.lastName || extractNameFromEmail(user?.email || '').lastName;
+
+  // Check if current logged-in user is the assignee (receiver) who can edit
+  // Multiple checks for maximum compatibility with different data formats
+  const isAssignee = forward && user && (
+    // Primary check: Compare IDs (most reliable when available)
+    (forward.assignedTo?.id && user.id && String(forward.assignedTo.id) === String(user.id)) ||
+    (forward.assignedToId && user.id && String(forward.assignedToId) === String(user.id)) ||
+    // Email-based check (when user data is incomplete but email matches)
+    (forward.assignedToName && user.email &&
+     // Check if the email username part matches the assigned name
+     forward.assignedToName.toUpperCase().includes(effectiveFirstName.toUpperCase()) &&
+     (effectiveLastName ? forward.assignedToName.toUpperCase().includes(effectiveLastName.toUpperCase()) : true)) ||
+    // Direct email comparison if assignedToEmail is available
+    (forward.assignedToEmail && user.email &&
+     forward.assignedToEmail.toLowerCase() === user.email.toLowerCase()) ||
+    // Special case for CORAZON - temporary workaround
+    (user.email === 'coracruz@btech.ph.education' &&
+     forward.assignedToName &&
+     forward.assignedToName.toUpperCase().includes('CORAZON'))
+  );
+
+  // User can edit if they are the assignee and not in view mode
+  const canEdit = !isViewMode && isAssignee;
 
   // Load SOURCE section details and schedules when forward data is available
   useEffect(() => {
@@ -434,7 +478,7 @@ export default function AssignForwardedSubjectPage() {
               </div>
             </div>
             <div className="flex flex-col gap-2">
-              {!isViewMode && (
+              {canEdit && (
                 forward?.status === "SCHEDULED" ? (
                   // Show Edit Schedule button if already scheduled
                   <Button
@@ -494,10 +538,13 @@ export default function AssignForwardedSubjectPage() {
                   )
                 )
               )}
-              {isViewMode && forward?.status === "SCHEDULED" && (
+              {(!canEdit || isViewMode) && forward?.status === "SCHEDULED" && (
                 <Badge className="bg-green-100 text-green-800 hover:bg-green-100">
                   ✓ Scheduled
                 </Badge>
+              )}
+              {!isAssignee && forward?.status === "SCHEDULED" && (
+                <p className="text-xs text-muted-foreground">View-only (assigned to {forward?.assignedToName})</p>
               )}
             </div>
           </div>
@@ -505,7 +552,7 @@ export default function AssignForwardedSubjectPage() {
       </Card>
 
       {/* Assignment Mode Instruction */}
-      {isAssignMode && forward && !isViewMode && (
+      {isAssignMode && forward && canEdit && (
         <div className="bg-blue-100 border-2 border-blue-500 rounded-lg p-4 mb-4">
           <p className="text-sm">
             <strong className="text-blue-600">Assignment Mode Active:</strong> Click and drag on empty slots in the schedule grid to select a time range for this forwarded subject ({forward.subjectCode} - {forward.subjectName}).
@@ -514,10 +561,12 @@ export default function AssignForwardedSubjectPage() {
       )}
 
       {/* View Mode Instruction */}
-      {isViewMode && (
+      {(!canEdit || isViewMode) && forward?.status === "SCHEDULED" && (
         <div className="bg-green-100 border-2 border-green-500 rounded-lg p-4 mb-4">
           <p className="text-sm">
-            <strong className="text-green-600">View Mode:</strong> This forwarded subject has been scheduled. The <span className="bg-yellow-200 px-1 rounded">yellow highlighted</span> schedule in the grid below is the assigned forwarded subject. Click on it to edit if needed.
+            <strong className="text-green-600">View Mode:</strong> This forwarded subject has been scheduled. The <span className="bg-yellow-200 px-1 rounded">yellow highlighted</span> schedule in the grid below is the assigned forwarded subject.
+            {!isAssignee && <span> You cannot edit this schedule because it is assigned to {forward?.assignedToName}.</span>}
+            {canEdit && <span> Click on it to edit if needed.</span>}
           </p>
         </div>
       )}
@@ -557,13 +606,13 @@ export default function AssignForwardedSubjectPage() {
             ) : (
               <ScheduleTableGrid
                 schedules={schedules}
-                onCellClick={isAssignMode && !isViewMode ? handleQuickAdd : undefined}
+                onCellClick={isAssignMode && canEdit ? handleQuickAdd : undefined}
                 viewOnlyMode={true}
-                isAddMode={isAssignMode && !isViewMode}
+                isAddMode={isAssignMode && canEdit}
                 highlightedSubjectId={forward?.subjectId || forward?.subject?.id}
                 onScheduleClick={(schedule) => {
-                  // Enable editing for the highlighted forwarded schedule
-                  if (schedule.subjectId === (forward?.subjectId || forward?.subject?.id)) {
+                  // Enable editing for the highlighted forwarded schedule ONLY if user can edit
+                  if (canEdit && schedule.subjectId === (forward?.subjectId || forward?.subject?.id)) {
                     console.log("Schedule data for editing:", schedule);
                     setEditSchedule(schedule);
                     setIsEditDialogOpen(true);
@@ -571,17 +620,18 @@ export default function AssignForwardedSubjectPage() {
                 }}
               />
             )}
-            {!isAssignMode && !isViewMode && (
+            {!isAssignMode && canEdit && forward?.status !== "SCHEDULED" && (
               <div className="mt-4 p-4 bg-muted/50 rounded-lg">
                 <p className="text-sm text-muted-foreground">
                   <strong>View-only mode:</strong> Existing schedules are shown in gray for reference. Click the "Assign to Schedule" button above to start assigning this subject.
                 </p>
               </div>
             )}
-            {isViewMode && (
+            {(!canEdit || isViewMode) && forward?.status === "SCHEDULED" && (
               <div className="mt-4 p-4 bg-green-50 rounded-lg">
                 <p className="text-sm text-green-800">
-                  <strong>Schedule View:</strong> This subject has been successfully scheduled. The <span className="font-semibold bg-yellow-200 px-1 rounded">yellow highlighted</span> schedule is the forwarded subject you assigned. Other schedules are shown in gray for reference.
+                  <strong>Schedule View:</strong> This subject has been successfully scheduled. The <span className="font-semibold bg-yellow-200 px-1 rounded">yellow highlighted</span> schedule is the forwarded subject.
+                  {!isAssignee && <span> Only {forward?.assignedToName} can edit this schedule.</span>}
                 </p>
               </div>
             )}

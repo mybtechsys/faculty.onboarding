@@ -285,12 +285,14 @@ export function FacultyScheduleSection({ facultyId, facultyName, department, fac
                     <ScheduleTableGrid
                       schedules={schedules}
                       onScheduleClick={handleView}
+                      viewOnlyMode={readOnly}
+                      isAddMode={false}
                       onCellClick={!readOnly ? (day, timeFrom, timeTo) => {
-                        
+
                         // Set the time slot data in the same format as the main schedule page
                         // The AddScheduleDialog will convert these to TIME_SLOTS format
-                        setPrefilledTimeSlot({ 
-                          day, 
+                        setPrefilledTimeSlot({
+                          day,
                           timeFrom, // Keep as 24-hour format (e.g., "10:00")
                           timeTo   // Keep as 24-hour format (e.g., "10:30")
                         });
@@ -352,9 +354,9 @@ export function FacultyScheduleSection({ facultyId, facultyName, department, fac
           schedule={viewSchedule}
           open={!!viewSchedule}
           onOpenChange={(open) => !open && setViewSchedule(null)}
-          onEdit={handleEdit}
-          onDuplicate={handleDuplicate}
-          onDelete={handleDelete}
+          onEdit={!readOnly ? handleEdit : undefined}
+          onDuplicate={!readOnly ? handleDuplicate : undefined}
+          onDelete={!readOnly ? handleDelete : undefined}
         />
       )}
 

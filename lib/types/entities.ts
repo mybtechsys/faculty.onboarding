@@ -28,6 +28,7 @@ export interface Faculty extends BaseEntity {
   // Basic Information
   name: string;
   email: string;
+  employeeNumber?: string; // Format: "24-20052"
 
   // Professional Details
   type: "FULL_TIME" | "PART_TIME" | "GUEST_LECTURER" | "PERMANENT" | "CASUAL";
@@ -173,6 +174,7 @@ export interface Subject extends BaseEntity {
 // Room Types
 export interface Room extends BaseEntity {
   roomNumber: string;
+  building?: string;
   isLecture: boolean;
   isLaboratory: boolean;
   capacity?: number;

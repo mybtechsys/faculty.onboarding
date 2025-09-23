@@ -153,9 +153,7 @@ api.interceptors.response.use(
       ],
     };
 
-    console.error("=== API ERROR DETAILS ===");
     console.error(JSON.stringify(debugObject, null, 2));
-    console.error("========================");
 
     // Preserve the original error structure but with a better message
     const enhancedError = error;

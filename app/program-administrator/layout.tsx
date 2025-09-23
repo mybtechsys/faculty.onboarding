@@ -33,6 +33,7 @@ import {
   Building2,
   Calendar,
   ChevronDown,
+  DoorOpen,
   Forward,
   Globe,
   HelpCircle,
@@ -59,6 +60,16 @@ const sidebarItems = [
     title: "Sections",
     href: "/program-administrator/sections",
     icon: Users,
+  },
+  {
+    title: "Faculty",
+    href: "/program-administrator/faculty",
+    icon: Users,
+  },
+  {
+    title: "Rooms",
+    href: "/program-administrator/rooms",
+    icon: DoorOpen,
   },
   {
     title: "Schedules",

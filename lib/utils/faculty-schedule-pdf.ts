@@ -101,7 +101,7 @@ export async function generateFacultySchedulePDF(options: FacultySchedulePDFOpti
   // Add faculty info
   doc.setFontSize(11);
   doc.setFont('helvetica', 'normal');
-  doc.text(`Faculty: ${faculty.facultyName}`, margin, 40);
+  doc.text(`Faculty: ${faculty.facultyName?.toUpperCase() || 'N/A'}`, margin, 40);
   doc.text(`Faculty Type: ${formatFacultyType(faculty.facultyType)}`, margin, 46);
   doc.text(`Academic Year: ${academicYear || 'N/A'}`, margin, 52);
   doc.text(`Semester: ${formatSemester(semester || '')}`, margin, 58);

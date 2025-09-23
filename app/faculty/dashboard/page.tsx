@@ -117,6 +117,9 @@ export default function FacultyDashboard() {
                   </Badge>
                 </div>
                 <div className="flex flex-wrap items-center gap-4 mt-2 text-sm text-muted-foreground">
+                  {faculty.employeeNumber && (
+                    <span className="font-mono">#{faculty.employeeNumber}</span>
+                  )}
                   {faculty.designation && <span>{faculty.designation}</span>}
                   {faculty.email && (
                     <div className="flex items-center gap-1">
@@ -126,8 +129,8 @@ export default function FacultyDashboard() {
                   )}
                   {faculty.type && (
                     <Badge variant="outline" className="text-xs">
-                      {faculty.type === "FULL_TIME" ? "Full Time" : 
-                       faculty.type === "PART_TIME" ? "Part Time" : 
+                      {faculty.type === "FULL_TIME" ? "Full Time" :
+                       faculty.type === "PART_TIME" ? "Part Time" :
                        faculty.type?.replace(/_/g, " ")}
                     </Badge>
                   )}

@@ -13,6 +13,7 @@ export const DayOfWeekLabels: Record<string, string> = {
 export const DegreeLevelLabels: Record<string, string> = {
   DOCTORATE_DEGREE: "Doctorate Degree",
   MASTERS_DEGREE: "Masters Degree",
+  BACHELORS_DEGREE: "Bachelors Degree",
   UNDERGRADUATE_DIPLOMA: "Undergraduate Diploma",
 };
 

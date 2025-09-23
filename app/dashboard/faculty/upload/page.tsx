@@ -16,6 +16,7 @@ import api from "@/lib/api";
 import Papa from "papaparse";
 
 interface FacultyRecord {
+  employeeNumber: string;
   name: string;
   email: string;
   institute: string;
@@ -23,6 +24,8 @@ interface FacultyRecord {
   designation: string;
   degreeLevel: string;
   status: string;
+  username?: string;
+  password?: string;
 }
 
 interface UploadResult {
@@ -39,8 +42,9 @@ interface ValidationError {
   message: string;
 }
 
-const BATCH_SIZE = 25;
-const REQUIRED_COLUMNS = ["NAME", "EMAIL", "INSTITUTE", "TYPE", "DESIGNATION", "DEGREE LEVEL", "STATUS"];
+const BATCH_SIZE = 25; // Process 25 records at a time to prevent API timeouts
+const BATCH_DELAY = 500; // 500ms delay between batches to prevent overload
+const REQUIRED_COLUMNS = ["EMPLOYEE NUMBER", "NAME", "EMAIL", "INSTITUTE", "TYPE", "DESIGNATION", "DEGREE LEVEL", "STATUS"];
 
 export default function FacultyUploadPage() {
   const [file, setFile] = useState<File | null>(null);
@@ -75,6 +79,12 @@ export default function FacultyUploadPage() {
 
   const validateRecord = (record: any, rowIndex: number): ValidationError[] => {
     const errors: ValidationError[] = [];
+    console.log(`🔍 Validating row ${rowIndex}:`, record);
+
+    if (!record.employeeNumber || record.employeeNumber.trim() === "") {
+      console.log(`  ❌ Row ${rowIndex}: Missing employee number`);
+      errors.push({ row: rowIndex, field: "EMPLOYEE NUMBER", message: "Employee number is required" });
+    }
 
     if (!record.name || record.name.trim() === "") {
       errors.push({ row: rowIndex, field: "NAME", message: "Name is required" });
@@ -123,10 +133,10 @@ export default function FacultyUploadPage() {
     // Validate degree level if provided
     const validDegreeLevels = ["DOCTORATE_DEGREE", "MASTERS_DEGREE", "BACHELORS_DEGREE", "UNDERGRADUATE_DIPLOMA"];
     if (record.degreeLevel && record.degreeLevel.trim() !== "" && !validDegreeLevels.includes(record.degreeLevel)) {
-      errors.push({ 
-        row: rowIndex, 
-        field: "DEGREE LEVEL", 
-        message: `Degree Level must be one of: ${validDegreeLevels.join(", ")}` 
+      errors.push({
+        row: rowIndex,
+        field: "DEGREE LEVEL",
+        message: `Degree Level must be one of: ${validDegreeLevels.join(", ")}`
       });
     }
 
@@ -185,7 +195,10 @@ export default function FacultyUploadPage() {
         const allErrors: ValidationError[] = [];
 
         data.forEach((row, index) => {
+          console.log(`📋 Processing row ${index + 2}:`, row);
+
           const record: FacultyRecord = {
+            employeeNumber: row["EMPLOYEE NUMBER"]?.trim() || "",
             name: row["NAME"]?.trim() || "",
             email: row["EMAIL"]?.trim().toLowerCase() || "",
             institute: row["INSTITUTE"]?.trim() || "",
@@ -193,9 +206,18 @@ export default function FacultyUploadPage() {
             designation: row["DESIGNATION"]?.trim() || "FACULTY", // Default to FACULTY
             degreeLevel: row["DEGREE LEVEL"]?.trim() || "",
             status: row["STATUS"]?.trim() || "ACTIVE", // Default to ACTIVE
+            username: row["USERNAME"]?.trim() || undefined,
+            password: row["PASSWORD"]?.trim() || undefined,
           };
 
+          console.log(`✏️ Parsed record:`, record);
+
           const errors = validateRecord(record, index + 2); // +2 for 1-based index + header row
+          if (errors.length > 0) {
+            console.log(`❌ Validation errors for row ${index + 2}:`, errors);
+          } else {
+            console.log(`✅ Row ${index + 2} passed validation`);
+          }
           allErrors.push(...errors);
 
           if (errors.length === 0) {
@@ -227,41 +249,70 @@ export default function FacultyUploadPage() {
   }, [file]);
 
   const uploadBatch = async (batch: FacultyRecord[], batchNumber: number): Promise<UploadResult[]> => {
+    console.log(`📤 Uploading batch ${batchNumber} with ${batch.length} records`);
+    console.log(`📝 Batch data:`, batch);
+
     try {
-      const response = await api.post("/faculty/bulk", { 
-        faculties: batch 
+      const response = await api.post("/faculty/bulk", {
+        faculties: batch
       });
-      
+
+      console.log(`✅ Batch ${batchNumber} response:`, response);
+      console.log(`📊 Response data:`, response.data);
+
       const results = response.data?.data || [];
-      return results.map((result: any) => ({
+      const processedResults = results.map((result: any) => ({
         success: result.success !== false,
         email: result.email,
         name: result.name,
         message: result.message,
         error: result.error
       }));
+
+      console.log(`📦 Processed results for batch ${batchNumber}:`, processedResults);
+      return processedResults;
     } catch (error: any) {
-      console.error(`Batch ${batchNumber} failed:`, error);
+      console.error(`❌ Batch ${batchNumber} failed:`, error);
+      console.error(`🔍 Error details:`, {
+        message: error.message,
+        response: error.response,
+        data: error.response?.data,
+        status: error.response?.status
+      });
+
+      // Check if it's a validation error from backend
+      if (error.response?.data?.message) {
+        console.log(`⚠️ Backend validation error: ${error.response.data.message}`);
+      }
+
       return batch.map(record => ({
         success: false,
         email: record.email,
         name: record.name,
-        error: error.message || "Upload failed"
+        error: error.response?.data?.message || error.message || "Upload failed"
       }));
     }
   };
 
   const handleUpload = async () => {
+    console.log("🚀 Starting upload process...");
+    console.log(`📊 Parsed data count: ${parsedData.length}`);
+    console.log(`⚠️ Validation errors count: ${validationErrors.length}`);
+    console.log("📦 Parsed data:", parsedData);
+
     if (parsedData.length === 0) {
+      console.log("❌ No valid data to upload");
       toast.error("No valid data to upload");
       return;
     }
 
     if (validationErrors.length > 0) {
+      console.log("❌ Validation errors found:", validationErrors);
       toast.error("Please fix validation errors before uploading");
       return;
     }
 
+    console.log("✅ Validation passed, starting upload...");
     setUploading(true);
     setUploadResults([]);
     setProgress(0);
@@ -282,19 +333,31 @@ export default function FacultyUploadPage() {
       setCurrentBatch(i + 1);
       
       try {
+        console.log(`📤 Processing batch ${i + 1}/${totalBatches} (records ${start + 1}-${end})`);
         const batchResults = await uploadBatch(batch, i + 1);
         allResults.push(...batchResults);
         setUploadResults([...allResults]);
-        
+
         const progressPercentage = Math.round(((i + 1) / totalBatches) * 100);
         setProgress(progressPercentage);
-        
+
         // Add a small delay between batches to avoid overwhelming the server
         if (i < totalBatches - 1) {
-          await new Promise(resolve => setTimeout(resolve, 500));
+          console.log(`⏱️ Waiting ${BATCH_DELAY}ms before next batch...`);
+          await new Promise(resolve => setTimeout(resolve, BATCH_DELAY));
         }
       } catch (error) {
-        console.error(`Error uploading batch ${i + 1}:`, error);
+        console.error(`❌ Error uploading batch ${i + 1}:`, error);
+        // Add failed results for this batch
+        const failedBatch = batch.map(record => ({
+          success: false,
+          email: record.email,
+          name: record.name,
+          error: `Batch ${i + 1} failed: ${error instanceof Error ? error.message : 'Unknown error'}`
+        }));
+        allResults.push(...failedBatch);
+        setUploadResults([...allResults]);
+        // Continue processing remaining batches
       }
     }
 
@@ -321,11 +384,11 @@ export default function FacultyUploadPage() {
   };
 
   const downloadTemplate = () => {
-    const template = "NAME,EMAIL,INSTITUTE,TYPE,DESIGNATION,DEGREE LEVEL,STATUS\n" +
-      "John Doe,john.doe@university.edu,Computer Science,FULL_TIME,FACULTY,MASTERS_DEGREE,ACTIVE\n" +
-      "Jane Smith,jane.smith@university.edu,Engineering,PART_TIME,DEAN,DOCTORATE_DEGREE,ACTIVE\n" +
-      "Bob Johnson,bob.johnson@university.edu,Mathematics,GUEST_LECTURER,FACULTY,UNDERGRADUATE_DIPLOMA,INACTIVE\n" +
-      "Alice Brown,alice.brown@university.edu,Physics,PERMANENT,PROGRAM_ADMINISTRATOR,MASTERS_DEGREE,ACTIVE";
+    const template = "EMPLOYEE NUMBER,NAME,EMAIL,INSTITUTE,TYPE,DESIGNATION,DEGREE LEVEL,STATUS,USERNAME,PASSWORD\n" +
+      "24-20001,John Doe,john.doe@university.edu,Computer Science,FULL_TIME,FACULTY,MASTERS_DEGREE,ACTIVE,jdoe,Pass123!\n" +
+      "24-20002,Jane Smith,jane.smith@university.edu,Engineering,PART_TIME,DEAN,DOCTORATE_DEGREE,ACTIVE,jsmith,Pass456!\n" +
+      "24-20003,Bob Johnson,bob.johnson@university.edu,Mathematics,GUEST_LECTURER,FACULTY,UNDERGRADUATE_DIPLOMA,INACTIVE,bjohnson,Pass789!\n" +
+      "24-20004,Alice Brown,alice.brown@university.edu,Physics,PERMANENT,PROGRAM_ADMINISTRATOR,MASTERS_DEGREE,ACTIVE,abrown,Pass321!";
     
     const blob = new Blob([template], { type: "text/csv" });
     const url = window.URL.createObjectURL(blob);
@@ -526,6 +589,15 @@ export default function FacultyUploadPage() {
                 </TableHeader>
                 <TableBody>
                   <TableRow>
+                    <TableCell className="font-medium">EMPLOYEE NUMBER</TableCell>
+                    <TableCell>
+                      <Badge variant="destructive" className="text-xs">Required</Badge>
+                    </TableCell>
+                    <TableCell>Employee ID format</TableCell>
+                    <TableCell className="font-mono text-sm">24-20001</TableCell>
+                    <TableCell className="text-sm text-muted-foreground">Unique employee identifier</TableCell>
+                  </TableRow>
+                  <TableRow>
                     <TableCell className="font-medium">NAME</TableCell>
                     <TableCell>
                       <Badge variant="destructive" className="text-xs">Required</Badge>
@@ -630,6 +702,24 @@ export default function FacultyUploadPage() {
                     </TableCell>
                     <TableCell className="font-mono text-sm">ACTIVE</TableCell>
                     <TableCell className="text-sm text-muted-foreground">Defaults to "ACTIVE" if empty</TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell className="font-medium">USERNAME</TableCell>
+                    <TableCell>
+                      <Badge variant="secondary" className="text-xs">Optional</Badge>
+                    </TableCell>
+                    <TableCell>Login username</TableCell>
+                    <TableCell className="font-mono text-sm">rmcalimlim</TableCell>
+                    <TableCell className="text-sm text-muted-foreground">Creates user account if provided with password</TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell className="font-medium">PASSWORD</TableCell>
+                    <TableCell>
+                      <Badge variant="secondary" className="text-xs">Optional</Badge>
+                    </TableCell>
+                    <TableCell>Account password</TableCell>
+                    <TableCell className="font-mono text-sm">2410121</TableCell>
+                    <TableCell className="text-sm text-muted-foreground">Required if username is provided</TableCell>
                   </TableRow>
                 </TableBody>
               </Table>

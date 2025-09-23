@@ -7,12 +7,8 @@ export const GET = withAPIHandler(
   async (req: NextRequest, { params }: { params: Promise<{ id: string }> }) => {
     const { id } = await params;
     const response = await backendApi.get(req, `/api/v1/faculty/${id}`);
-    
-    // Extract the faculty data from the ApiResponse wrapper
-    if (response.data?.data) {
-      return NextResponse.json(response.data.data, { status: 200 });
-    }
-    
+
+    // Return the full response with ApiResponse wrapper
     return NextResponse.json(response.data, { status: 200 });
   }
 );
@@ -27,12 +23,8 @@ export const PUT = withAPIHandler(
       `/api/v1/faculty/${id}`,
       body
     );
-    
-    // Extract the faculty data from the ApiResponse wrapper
-    if (response.data?.data) {
-      return NextResponse.json(response.data.data, { status: 200 });
-    }
-    
+
+    // Return the full response with ApiResponse wrapper
     return NextResponse.json(response.data, { status: 200 });
   }
 );

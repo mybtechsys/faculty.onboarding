@@ -144,12 +144,10 @@ export default function FacultyPage() {
     try {
       await createFacultyMutation.mutateAsync(faculty);
       setIsAddDialogOpen(false);
-      toast.success("Faculty member added successfully");
+      // Toast is handled by the mutation hook's onSuccess
       // Form will be reset when dialog closes and reopens
     } catch (error: any) {
-      // Show specific error message from backend
-      const errorMessage = error.message || "Failed to add faculty member";
-      toast.error(errorMessage);
+      // Error toast is handled by the mutation hook's onError
       // Don't close dialog on error so user can try again
     }
   };
@@ -163,11 +161,9 @@ export default function FacultyPage() {
       });
       setIsEditDialogOpen(false);
       setSelectedFaculty(null);
-      toast.success("Faculty member updated successfully");
+      // Toast is handled by the mutation hook's onSuccess
     } catch (error: any) {
-      // Show specific error message from backend
-      const errorMessage = error.message || "Failed to update faculty member";
-      toast.error(errorMessage);
+      // Error toast is handled by the mutation hook's onError
     }
   };
 
@@ -192,11 +188,9 @@ export default function FacultyPage() {
   const handleDeleteFaculty = async (id: string) => {
     try {
       await deleteFacultyMutation.mutateAsync(id);
-      toast.success("Faculty member deleted successfully");
+      // Toast is handled by the mutation hook's onSuccess
     } catch (error: any) {
-      // Show specific error message from backend
-      const errorMessage = error.message || "Failed to delete faculty member";
-      toast.error(errorMessage);
+      // Error toast is handled by the mutation hook's onError
     }
   };
 

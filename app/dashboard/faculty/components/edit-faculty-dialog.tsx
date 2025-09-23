@@ -41,6 +41,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 const formSchema = z.object({
   id: z.string(),
   email: z.string().email("Invalid email address"),
+  employeeNumber: z.string().optional().nullable(),
   institutePrimaryId: z.string().min(1, "Primary institute is required"),
   type: z.enum([
     "FULL_TIME",
@@ -145,6 +146,7 @@ export function EditFacultyDialog({
       form.reset({
         id: faculty.id,
         email: faculty.email,
+        employeeNumber: faculty.employeeNumber || "",
         institutePrimaryId: faculty.institutePrimary?.id || "",
         type: faculty.type || "FULL_TIME",
         designation: faculty.designation,
@@ -204,6 +206,20 @@ export function EditFacultyDialog({
                   <FormLabel>Name</FormLabel>
                   <FormControl>
                     <Input {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="employeeNumber"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Employee Number (Optional)</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g., 24-20052" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

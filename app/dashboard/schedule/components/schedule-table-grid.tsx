@@ -100,14 +100,6 @@ export function ScheduleTableGrid({
       .padStart(2, "0")}`;
   };
 
-  // Convert military time to 12-hour format with AM/PM
-  const formatTimeToSlot = (militaryTime: string): string => {
-    const [hours, minutes] = militaryTime.split(":").map(Number);
-    const period = hours >= 12 ? "PM" : "AM";
-    const displayHours = hours === 0 ? 12 : hours > 12 ? hours - 12 : hours;
-    return `${displayHours}:${minutes.toString().padStart(2, "0")} ${period}`;
-  };
-
   const createGridData = (): GridCell[][] => {
     const grid: GridCell[][] = [];
 
@@ -260,14 +252,15 @@ export function ScheduleTableGrid({
     const isForwarded = schedule.scheduleStatus === "FORWARDED";
     const colorClass = getScheduleColor(schedule);
     const isOverload = schedule.isOverload || false;
-    const isHighlightedSubject = highlightedSubjectId && schedule.subjectId === highlightedSubjectId;
+    const isHighlightedSubject =
+      highlightedSubjectId && schedule.subjectId === highlightedSubjectId;
 
     const scheduleWidth = totalInCell > 1 ? `${100 / totalInCell}%` : "100%";
     const leftPosition =
       totalInCell > 1 ? `${(cellIndex * 100) / totalInCell}%` : "0%";
 
-    // Calculate the height to span multiple rows (each row is 80px)
-    const scheduleHeight = duration * 80; // 80px per 30-minute slot
+    // Calculate the height to span multiple rows (each row is 64px for h-16)
+    const scheduleHeight = duration * 64; // 64px per 30-minute slot (h-16)
 
     // For the starting cell, show the schedule information
     return (
@@ -283,11 +276,13 @@ export function ScheduleTableGrid({
             ? "bg-yellow-200 border-yellow-500 text-yellow-900"
             : isForwarded
             ? "bg-purple-200 border-purple-500 text-purple-900"
-            : (!viewOnlyMode ? colorClass : "bg-gray-200 border-gray-400 text-gray-700"),
+            : colorClass,
           !viewOnlyMode && "cursor-pointer hover:shadow-md hover:z-10",
           viewOnlyMode && !isHighlightedSubject && "cursor-not-allowed",
           "border-2",
-          hoveredSchedule === schedule.id && !viewOnlyMode && "ring-2 ring-primary shadow-lg",
+          hoveredSchedule === schedule.id &&
+            !viewOnlyMode &&
+            "ring-2 ring-primary shadow-lg",
           selection.isDragging && "pointer-events-none",
           isHighlightedSubject && "ring-2 ring-yellow-400",
           isForwarded && !isHighlightedSubject && "ring-1 ring-purple-300"
@@ -300,11 +295,20 @@ export function ScheduleTableGrid({
           zIndex: hoveredSchedule === schedule.id ? 15 : 10,
         }}
         onMouseEnter={() =>
-          !selection.isDragging && (!viewOnlyMode || isHighlightedSubject) && setHoveredSchedule(schedule.id)
+          !selection.isDragging &&
+          (!viewOnlyMode || isHighlightedSubject) &&
+          setHoveredSchedule(schedule.id)
         }
-        onMouseLeave={() => !selection.isDragging && (!viewOnlyMode || isHighlightedSubject) && setHoveredSchedule(null)}
+        onMouseLeave={() =>
+          !selection.isDragging &&
+          (!viewOnlyMode || isHighlightedSubject) &&
+          setHoveredSchedule(null)
+        }
         onClick={(e) => {
-          if (!selection.isDragging && (!viewOnlyMode || isHighlightedSubject)) {
+          if (
+            !selection.isDragging &&
+            (!viewOnlyMode || isHighlightedSubject)
+          ) {
             e.stopPropagation();
             onScheduleClick?.(schedule);
           }
@@ -323,38 +327,38 @@ export function ScheduleTableGrid({
               OL
             </div>
           )}
-          
+
           {/* Course Code */}
-          <div className="text-sm font-bold mb-1">
-            {schedule.code || "N/A"}
-          </div>
-          
+          <div className="text-sm font-bold mb-1">{schedule.code || "N/A"}</div>
+
           {/* Room */}
           {schedule.roomName && (
-            <div className="text-xs opacity-90 mb-0.5">
-              {schedule.roomName}
-            </div>
+            <div className="text-xs opacity-90 mb-0.5">{schedule.roomName}</div>
           )}
-          
+
           {/* Faculty */}
           {schedule.facultyName && (
             <div className="text-xs opacity-80 mb-0.5 truncate w-full">
               {schedule.facultyName}
             </div>
           )}
-          
+
           {/* Section */}
           {schedule.sectionName && (
             <div className="text-xs opacity-75 mb-0.5">
               {schedule.sectionName}
             </div>
           )}
-          
+
           {/* Modality */}
           <div className="text-xs opacity-70">
-            {schedule.modality === "FACE_TO_FACE" ? "F2F" : 
-             schedule.modality === "ONLINE" ? "Online" :
-             schedule.modality === "HYBRID" ? "Hybrid" : "F2F"}
+            {schedule.modality === "FACE_TO_FACE"
+              ? "F2F"
+              : schedule.modality === "ONLINE"
+              ? "Online"
+              : schedule.modality === "HYBRID"
+              ? "Hybrid"
+              : "F2F"}
           </div>
         </div>
       </div>
@@ -382,11 +386,7 @@ export function ScheduleTableGrid({
 
         <tbody className="relative">
           {gridData.map((row, rowIndex) => (
-            <tr
-              key={timeSlots[rowIndex].value}
-              className="h-20"
-              style={{ height: "80px" }}
-            >
+            <tr key={timeSlots[rowIndex].value}>
               <td className="border border-gray-300 bg-muted/50 p-2 text-sm font-medium text-center pointer-events-none select-none">
                 {timeSlots[rowIndex].label}
               </td>
@@ -405,7 +405,7 @@ export function ScheduleTableGrid({
                   <td
                     key={`${cell.day}-${cell.timeValue}`}
                     className={cn(
-                      "border border-gray-300 p-0 relative overflow-visible h-20",
+                      "border border-gray-300 p-0 relative overflow-visible h-16",
                       !cell.isOccupied && isAddMode && "cursor-pointer",
                       !cell.isOccupied &&
                         !selection.isDragging &&
@@ -415,7 +415,6 @@ export function ScheduleTableGrid({
                       isStartCell && "bg-primary/30 ring-2 ring-primary",
                       isEndCell && "bg-primary/40 ring-2 ring-primary"
                     )}
-                    style={{ height: "80px" }}
                     onMouseDown={() =>
                       handleCellMouseDown(
                         cell.day,

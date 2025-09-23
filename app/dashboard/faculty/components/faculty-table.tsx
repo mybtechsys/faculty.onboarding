@@ -214,6 +214,18 @@ export function FacultyTable({
         },
       },
       {
+        accessorKey: "employeeNumber",
+        header: "Employee No.",
+        cell: ({ row }) => {
+          const employeeNumber = row.getValue("employeeNumber") as string | null;
+          return employeeNumber ? (
+            <span className="font-mono text-sm">{employeeNumber}</span>
+          ) : (
+            <span className="text-muted-foreground">-</span>
+          );
+        },
+      },
+      {
         accessorKey: "type",
         header: "Type",
         cell: ({ row }) => {

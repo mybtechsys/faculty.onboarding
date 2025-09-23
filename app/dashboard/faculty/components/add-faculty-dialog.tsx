@@ -45,6 +45,7 @@ import {
 // Define the form schema
 const formSchema = z.object({
   email: z.string().email("Invalid email address"),
+  employeeNumber: z.string().optional().nullable(),
   institutePrimaryId: z.string().min(1, "Institute is required"),
   type: z.enum([
     "FULL_TIME",
@@ -92,6 +93,7 @@ export function AddFacultyDialog({
     resolver: zodResolver(formSchema),
     defaultValues: {
       email: "",
+      employeeNumber: "",
       institutePrimaryId: "",
       type: "FULL_TIME",
       designation: "",
@@ -156,6 +158,20 @@ export function AddFacultyDialog({
                   <FormLabel>Name</FormLabel>
                   <FormControl>
                     <Input placeholder="Dr. Alan Turing" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="employeeNumber"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Employee Number</FormLabel>
+                  <FormControl>
+                    <Input placeholder="24-20052" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
