@@ -537,8 +537,8 @@ export default function ForwardedSubjectsPage() {
                       <TableHead>Subject</TableHead>
                       <TableHead>Section</TableHead>
                       <TableHead>Institute</TableHead>
-                      <TableHead>Assigned To</TableHead>
-                      <TableHead>Date Assigned</TableHead>
+                      <TableHead>Forwarded By</TableHead>
+                      <TableHead>Date Forwarded</TableHead>
                       <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -588,7 +588,7 @@ export default function ForwardedSubjectsPage() {
                           <TableCell>
                             <div className="flex items-center text-sm">
                               <User className="mr-1 h-3 w-3" />
-                              {forward.assignedToName}
+                              {forward.forwardedByName || forward.assignedToName}
                             </div>
                           </TableCell>
                           <TableCell>

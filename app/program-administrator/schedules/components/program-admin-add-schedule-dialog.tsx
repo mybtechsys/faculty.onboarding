@@ -55,7 +55,6 @@ import {
 } from "@/components/mappers/enum-mappers";
 import {
   TIME_SLOTS,
-  parseTimeSlot,
   convertTo12Hour,
   createTimeSlot,
 } from "@/lib/constants/time-slots";
@@ -537,9 +536,23 @@ export function ProgramAdminAddScheduleDialog({
   async function onSubmit(values: FormValues) {
     setError(null); // Clear any previous errors
 
-    // Parse the time slots to get individual times
-    const parsedTimeIn = parseTimeSlot(values.timeIn);
-    const parsedTimeOut = parseTimeSlot(values.timeOut);
+    // Convert 12-hour format times back to 24-hour format for the backend
+    const convertTimeToBackend = (time12: string): string => {
+      // Extract time and period from format like "10:30 AM"
+      const match = time12.match(/(\d{1,2}):(\d{2}) (AM|PM)/);
+      if (!match) return time12;
+
+      const [, hours, minutes, period] = match;
+      let hour24 = parseInt(hours, 10);
+
+      if (period === "PM" && hour24 !== 12) {
+        hour24 += 12;
+      } else if (period === "AM" && hour24 === 12) {
+        hour24 = 0;
+      }
+
+      return `${hour24.toString().padStart(2, "0")}:${minutes}:00`;
+    };
 
     // Transform the values to match backend expectations
     const transformedValues = {
@@ -552,8 +565,8 @@ export function ProgramAdminAddScheduleDialog({
       roomId: values.roomId,
       facultyId: values.facultyId,
       day: values.dayOfWeek, // Backend expects 'day' not 'dayOfWeek'
-      timeFrom: parsedTimeIn.timeFrom, // Extract just the start time (e.g., "11:00")
-      timeTo: parsedTimeOut.timeTo, // Extract just the end time (e.g., "12:30")
+      timeFrom: convertTimeToBackend(values.timeIn), // Convert to 24-hour format with seconds
+      timeTo: convertTimeToBackend(values.timeOut), // Convert to 24-hour format with seconds
       modality: values.modality,
       scheduleStatus: values.status, // Backend expects 'scheduleStatus' not 'status'
       assignedTo: values.facultyId, // Backend expects 'assignedTo' field

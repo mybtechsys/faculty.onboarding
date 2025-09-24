@@ -394,12 +394,12 @@ export default function ProgramAdministratorSchedulesPage() {
       toast.success("Schedule created successfully");
 
       // Invalidate all relevant queries to refresh the data
-      // await queryClient.invalidateQueries({ queryKey: ["program-admin-schedules"] });
-      // await queryClient.invalidateQueries({ queryKey: ["paginated", "program-admin-schedules"] });
-      // await queryClient.invalidateQueries({ queryKey: ["program-admin-subjects"] });
-      // await queryClient.invalidateQueries({ queryKey: ["forwarded-subjects"] });
+      await queryClient.invalidateQueries({ queryKey: ["program-admin-schedules"] });
+      await queryClient.invalidateQueries({ queryKey: ["paginated", "program-admin-schedules"] });
+      await queryClient.invalidateQueries({ queryKey: ["program-admin-subjects"] });
+      await queryClient.invalidateQueries({ queryKey: ["forwarded-subjects"] });
       // CRITICAL: Invalidate faculty data to refresh load units after adding schedule
-      // await queryClient.invalidateQueries({ queryKey: ["program-admin-faculty"] });
+      await queryClient.invalidateQueries({ queryKey: ["program-admin-faculty"] });
 
       // Force refetch to ensure immediate UI update
       // await refetch();

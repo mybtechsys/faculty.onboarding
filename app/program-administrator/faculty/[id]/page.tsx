@@ -1,7 +1,8 @@
 "use client";
 
+import { useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
-import { ArrowLeft, Calendar, User, Mail, GraduationCap } from "lucide-react";
+import { ArrowLeft, Calendar, User, Mail, GraduationCap, BadgeCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -10,11 +11,21 @@ import { Progress } from "@/components/ui/progress";
 import { FacultyScheduleSection } from "@/app/dashboard/faculty/[facultyId]/components/faculty-schedule-section";
 import { useProgramAdminFacultyById } from "../hooks/use-program-admin-faculty";
 import { getMaxRegularUnits, getLoadStatusMessage } from "@/lib/utils/faculty-load";
+import { useQueryClient } from "@tanstack/react-query";
 
 export default function FacultySchedulePage() {
   const router = useRouter();
   const params = useParams();
   const facultyId = params.id as string;
+  const queryClient = useQueryClient();
+
+  // Invalidate schedule query when page loads to refresh data
+  useEffect(() => {
+    // Invalidate the schedule view query to force refresh
+    queryClient.invalidateQueries({
+      queryKey: ['/api/schedules/view', 'faculty', facultyId]
+    });
+  }, [facultyId, queryClient]);
 
   // Fetch faculty details from backend
   const { data: facultyData, isLoading: isLoadingFaculty, error: facultyError } = useProgramAdminFacultyById(facultyId);
@@ -134,6 +145,12 @@ export default function FacultySchedulePage() {
                   </Badge>
                 </div>
                 <div className="flex flex-wrap items-center gap-4 mt-2 text-sm text-muted-foreground">
+                  {faculty.employeeNumber && (
+                    <div className="flex items-center gap-1">
+                      <BadgeCheck className="h-3 w-3" />
+                      <span className="font-mono">{faculty.employeeNumber}</span>
+                    </div>
+                  )}
                   {faculty.designation && <span>{formatDesignation(faculty.designation)}</span>}
                   {faculty.email && (
                     <div className="flex items-center gap-1">

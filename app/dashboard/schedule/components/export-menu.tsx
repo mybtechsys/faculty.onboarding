@@ -114,9 +114,9 @@ export function ExportMenu({
           entityId: entityData.id,
           entityName: entityName,
           entityType: entityType,
-          semester: `${semester.replace(/_/g, " ")} ${
-            academicYear || new Date().getFullYear()
-          }`,
+          semester: semester?.toLowerCase() === "current" || !semester
+            ? `${academicYear || `${new Date().getFullYear()}-${new Date().getFullYear() + 1}`}`
+            : `${semester.replace(/_/g, " ")} ${academicYear || `${new Date().getFullYear()}-${new Date().getFullYear() + 1}`}`,
           schedules: scheduleViewItems,
           metadata: {
             totalClasses: filteredSchedules.length,

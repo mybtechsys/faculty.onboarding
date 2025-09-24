@@ -182,23 +182,36 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
   let leftLogoBase64 = "";
   let rightLogoBase64 = "";
 
-  console.log("📊 PDF Generation - Logos:", { leftLogo, rightLogo });
+  // Check if running on localhost
+  const isLocalhost = typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' ||
+     window.location.hostname === '127.0.0.1' ||
+     window.location.hostname.startsWith('192.168.'));
 
-  // Load left logo with fallback
-  if (leftLogo) {
-    leftLogoBase64 = await loadImageAsBase64(leftLogo);
-    if (!leftLogoBase64) {
-      console.log("Trying default left logo as fallback...");
-      leftLogoBase64 = await loadImageAsBase64("/brand/print-logo.png");
+  console.log("📊 PDF Generation - Logos:", { leftLogo, rightLogo, isLocalhost });
+
+  // On localhost, always use fallback images for better performance
+  if (isLocalhost) {
+    console.log("Running on localhost - using fallback images for better performance");
+    leftLogoBase64 = await loadImageAsBase64("/brand/print-logo.png");
+    rightLogoBase64 = await loadImageAsBase64("/brand/btech-logo.png");
+  } else {
+    // Load left logo with fallback
+    if (leftLogo) {
+      leftLogoBase64 = await loadImageAsBase64(leftLogo);
+      if (!leftLogoBase64) {
+        console.log("Trying default left logo as fallback...");
+        leftLogoBase64 = await loadImageAsBase64("/brand/print-logo.png");
+      }
     }
-  }
 
-  // Load right logo with fallback
-  if (rightLogo) {
-    rightLogoBase64 = await loadImageAsBase64(rightLogo);
-    if (!rightLogoBase64) {
-      console.log("Trying default right logo as fallback...");
-      rightLogoBase64 = await loadImageAsBase64("/brand/btech-logo.png");
+    // Load right logo with fallback
+    if (rightLogo) {
+      rightLogoBase64 = await loadImageAsBase64(rightLogo);
+      if (!rightLogoBase64) {
+        console.log("Trying default right logo as fallback...");
+        rightLogoBase64 = await loadImageAsBase64("/brand/btech-logo.png");
+      }
     }
   }
 
@@ -280,16 +293,38 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
   // Format semester properly: "Second Semester A.Y. 2025-2026"
   let semester = scheduleView.semester;
 
-  // Check if it's in the format "Second Semester 2025-2026" (with year but no A.Y.)
-  const yearOnlyMatch = semester.match(/^(.*?)\s+(\d{4}-\d{4})$/);
-  if (yearOnlyMatch) {
-    // Add A.Y. prefix to the year: "Second Semester A.Y. 2025-2026"
-    semester = `${yearOnlyMatch[1]} A.Y. ${yearOnlyMatch[2]}`;
-  } else if (!semester.includes("A.Y.")) {
-    // If no year at all, add current academic year
-    const currentYear = new Date().getFullYear();
-    const nextYear = currentYear + 1;
-    semester = `${formatSemester(scheduleView.semester)} A.Y. ${currentYear}-${nextYear}`;
+  // Check if it's just a single year (e.g., "2025")
+  if (/^\d{4}$/.test(semester)) {
+    const year = parseInt(semester);
+    semester = `A.Y. ${year}-${year + 1}`;
+  }
+  // Check if it's a year range (e.g., "2025-2026")
+  else if (/^\d{4}-\d{4}$/.test(semester)) {
+    semester = `A.Y. ${semester}`;
+  }
+  // Check if semester starts with "Current" (fallback value)
+  else if (semester.startsWith("Current")) {
+    // Extract year if present, otherwise use current year
+    const yearMatch = semester.match(/(\d{4}-\d{4})/);
+    if (yearMatch) {
+      semester = `A.Y. ${yearMatch[1]}`;
+    } else {
+      const currentYear = new Date().getFullYear();
+      const nextYear = currentYear + 1;
+      semester = `A.Y. ${currentYear}-${nextYear}`;
+    }
+  } else {
+    // Check if it's in the format "Second Semester 2025-2026" (with year but no A.Y.)
+    const yearOnlyMatch = semester.match(/^(.*?)\s+(\d{4}-\d{4})$/);
+    if (yearOnlyMatch) {
+      // Add A.Y. prefix to the year: "Second Semester A.Y. 2025-2026"
+      semester = `${yearOnlyMatch[1]} A.Y. ${yearOnlyMatch[2]}`;
+    } else if (!semester.includes("A.Y.")) {
+      // If no year at all, add current academic year
+      const currentYear = new Date().getFullYear();
+      const nextYear = currentYear + 1;
+      semester = `${formatSemester(scheduleView.semester)} A.Y. ${currentYear}-${nextYear}`;
+    }
   }
   // Adjust Y position based on whether program name was shown
   const semesterY = entityType === "FACULTY" ? 24 : 29;
@@ -544,18 +579,10 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
       align: "center",
     });
 
-    // Faculty type
-    const row1TypeY = row1NameY + 4;
+    // Faculty designation
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
-    const facultyType = entityData.type || "FULL_TIME";
-    const formattedType =
-      facultyType === "FULL_TIME"
-        ? "Full Time"
-        : facultyType === "PART_TIME"
-        ? "Part Time"
-        : facultyType?.replace(/_/g, " ");
-    doc.text(`Faculty, ${formattedType}`, col1X + columnWidth / 2, row1TypeY, {
+    doc.text("Faculty", col1X + columnWidth / 2, row1NameY + 4, {
       align: "center",
     });
 
@@ -581,7 +608,7 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
     const preparedTitle = preparedBy?.title || "Administrative Assistant";
-    doc.text(preparedTitle, col2X + columnWidth / 2, row1TypeY, {
+    doc.text(preparedTitle, col2X + columnWidth / 2, row1NameY + 4, {
       align: "center",
     });
 

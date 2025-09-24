@@ -20,6 +20,7 @@ interface FacultyOption {
   label: string;  // For dropdown display
   id?: string;    // Original ID (optional for backward compat)
   name: string;
+  employeeNumber?: string;  // Employee number
   type?: string;  // Faculty type (FULL_TIME, PART_TIME)
   accountType?: string;  // Legacy field
   currentLoadUnits: number;
