@@ -58,6 +58,7 @@ const formSchema = z.object({
   degreeLevel: z.enum([
     "DOCTORATE_DEGREE",
     "MASTERS_DEGREE",
+    "BACHELORS_DEGREE",
     "UNDERGRADUATE_DIPLOMA",
   ]),
   name: z.string().min(3, "Name must be at least 3 characters"),

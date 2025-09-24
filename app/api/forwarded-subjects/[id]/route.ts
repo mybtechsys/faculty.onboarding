@@ -9,3 +9,12 @@ export const GET = withAPIHandler(async (
   const response = await backendApi.get(req, `/api/v1/forwarded-subjects/${params.id}`);
   return NextResponse.json(response.data);
 });
+
+// DELETE (cancel) forwarded subject
+export const DELETE = withAPIHandler(async (
+  req: NextRequest,
+  { params }: { params: { id: string } }
+) => {
+  const response = await backendApi.delete(req, `/api/v1/forwarded-subjects/${params.id}`);
+  return NextResponse.json(response.data);
+});

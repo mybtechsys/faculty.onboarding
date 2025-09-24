@@ -2,8 +2,8 @@
 
 import { useState, useMemo, useCallback, useEffect } from "react";
 import { Plus, Upload } from "lucide-react";
-import { toast } from "sonner";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { useDebounce } from "@/hooks/use-debounce";
 
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ import {
   useUpdateFaculty,
   useDeleteFaculty,
   useToggleFacultyStatus,
+  useSyncFacultyUnits,
 } from "./hooks/use-faculty";
 import { useInstitutes } from "@/app/dashboard/institutes/hooks/use-institutes";
 import type { FacultyData, CreateFacultyRequest } from "./data/schema";
@@ -24,6 +25,7 @@ import { PaginationParams } from "@/lib/types/pagination";
 
 export default function FacultyPage() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { user } = useAuthStore();
 
   // Debug logging
@@ -76,6 +78,7 @@ export default function FacultyPage() {
   const updateFacultyMutation = useUpdateFaculty();
   const deleteFacultyMutation = useDeleteFaculty();
   const toggleStatusMutation = useToggleFacultyStatus();
+  const syncUnitsMutation = useSyncFacultyUnits();
 
   // Pagination handlers - using useCallback to prevent recreating functions
   const handlePageChange = useCallback((page: number) => {
@@ -179,6 +182,16 @@ export default function FacultyPage() {
 
   // Function to open edit dialog
   const handleEdit = (faculty: FacultyData) => {
+    console.log("=== EDITING FACULTY ===");
+    console.log("Faculty Data:", faculty);
+    console.log("Faculty ID:", faculty.id);
+    console.log("Faculty Name:", faculty.name);
+    console.log("Employee ID:", faculty.employeeId);
+    console.log("Institute:", faculty.institute);
+    console.log("Institute ID:", faculty.instituteId);
+    console.log("Full Faculty Object:", JSON.stringify(faculty, null, 2));
+    console.log("===================");
+
     setSelectedFaculty(faculty);
     setIsEditDialogOpen(true);
   };
@@ -191,6 +204,16 @@ export default function FacultyPage() {
       // Toast is handled by the mutation hook's onSuccess
     } catch (error: any) {
       // Error toast is handled by the mutation hook's onError
+    }
+  };
+
+  // Function to sync faculty units
+  const handleSyncUnits = async (id: string) => {
+    try {
+      await syncUnitsMutation.mutateAsync(id);
+    } catch (error) {
+      // Error is already handled by the mutation hook
+      console.error("Failed to sync units:", error);
     }
   };
 
@@ -232,6 +255,7 @@ export default function FacultyPage() {
         onEdit={handleEdit}
         onToggleStatus={handleToggleStatus}
         onDelete={handleDeleteFaculty}
+        onSyncUnits={handleSyncUnits}
         isLoading={isLoading}
         pagination={paginationProps}
         onSortChange={handleSortChange}

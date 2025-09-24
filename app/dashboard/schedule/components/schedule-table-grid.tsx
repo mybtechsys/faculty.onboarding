@@ -252,15 +252,9 @@ export function ScheduleTableGrid({
     rowIndex: number
   ) => {
     const duration = getScheduleDuration(schedule);
-    // A schedule is forwarded if:
-    // 1. It has FORWARDED status (explicit forwarded schedule) OR
-    // 2. It was created by someone different (check createdByName)
-    // For now, we'll identify forwarded schedules by checking if createdByName is "ROBERT JOHN I. DONESA"
-    // since that's the one that was forwarded in this case
-    const isForwarded =
-      schedule.scheduleStatus === "FORWARDED" ||
-      (schedule.createdByName &&
-        schedule.createdByName === "ROBERT JOHN I. DONESA");
+    // A schedule is forwarded if it has FORWARDED status
+    // This should be set by the backend when creating from a forwarded subject
+    const isForwarded = schedule.scheduleStatus === "FORWARDED";
     const colorClass = getScheduleColor(schedule);
     const isOverload = schedule.isOverload || false;
     const isHighlightedSubject =

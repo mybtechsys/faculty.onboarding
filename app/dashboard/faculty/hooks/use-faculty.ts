@@ -281,5 +281,23 @@ export function useFacultyByEmail(email: string) {
   });
 }
 
+// Sync faculty units
+export function useSyncFacultyUnits() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiClient.post(`/${FACULTY_ENDPOINT}/${id}/sync-units`),
+    onSuccess: (data, id) => {
+      queryClient.invalidateQueries({ queryKey: [FACULTY_ENDPOINT] });
+      queryClient.invalidateQueries({ queryKey: [FACULTY_ENDPOINT, id] });
+      toast.success("Faculty units synchronized successfully");
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || "Failed to sync faculty units");
+    },
+  });
+}
+
 // Export useFaculties as an alias for useFaculty to match component expectations
 export const useFaculties = useFaculty;

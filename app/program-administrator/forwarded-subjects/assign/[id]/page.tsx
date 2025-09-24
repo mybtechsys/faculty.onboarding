@@ -235,7 +235,15 @@ export default function AssignForwardedSubjectPage() {
       const response = await api.delete(`/schedules/${editSchedule.id}`);
 
       if (response.data?.success || response.status === 200 || response.status === 204) {
-        toast.success("Forwarded schedule deleted successfully!");
+        // Reset the forwarded subject status to PENDING
+        try {
+          await api.patch(`/forwarded-subjects/${forwardId}/reset-status`);
+          toast.success("Forwarded schedule deleted and status reset to pending!");
+        } catch (resetError) {
+          console.error("Failed to reset forwarded subject status:", resetError);
+          toast.warning("Schedule deleted but failed to reset forwarded status");
+        }
+
         setIsEditDialogOpen(false);
         setEditSchedule(null);
 
@@ -243,6 +251,12 @@ export default function AssignForwardedSubjectPage() {
         queryClient.invalidateQueries({ queryKey: ["schedules"] });
         queryClient.invalidateQueries({ queryKey: ["program-admin-schedules"] });
         queryClient.invalidateQueries({ queryKey: ["forwarded-subject", forwardId] });
+
+        // IMPORTANT: Invalidate forwarded subjects queries to refresh the list page
+        queryClient.invalidateQueries({ queryKey: ["forwarded-subjects"] });
+        queryClient.invalidateQueries({ queryKey: ["forwarded-subjects-inbox"] });
+        queryClient.invalidateQueries({ queryKey: ["forwarded-subjects-sent"] });
+        queryClient.invalidateQueries({ queryKey: ["forwarded-subjects-all"] });
 
         // Reload the schedules for this section
         if (forward?.sourceSectionId) {

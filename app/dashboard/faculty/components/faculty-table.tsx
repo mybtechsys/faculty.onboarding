@@ -12,6 +12,7 @@ import {
   UserPlus,
   BookOpen,
   Building2,
+  RefreshCw,
 } from "lucide-react";
 import type { FacultyData } from "../data/schema";
 
@@ -57,6 +58,7 @@ interface FacultyTableProps {
   onEdit: (faculty: FacultyData) => void;
   onToggleStatus: (id: string) => void;
   onDelete: (id: string) => void;
+  onSyncUnits?: (id: string) => void;
   isLoading?: boolean;
   isProgramAdmin?: boolean;
   pagination?: {
@@ -82,6 +84,7 @@ export function FacultyTable({
   onEdit,
   onToggleStatus,
   onDelete,
+  onSyncUnits,
   isLoading = false,
   isProgramAdmin = false,
   pagination,
@@ -396,6 +399,12 @@ export function FacultyTable({
                   <Edit className="mr-2 h-4 w-4" />
                   Edit
                 </DropdownMenuItem>
+                {onSyncUnits && (
+                  <DropdownMenuItem onClick={() => onSyncUnits(faculty.id)}>
+                    <RefreshCw className="mr-2 h-4 w-4" />
+                    Sync Units
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem
                   className="text-destructive"
                   onClick={() => handleDeleteClick(faculty)}

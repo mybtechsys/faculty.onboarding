@@ -3,7 +3,7 @@
 import { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { Plus, TableIcon, CalendarDays, BookOpen, Edit, Forward, Trash2 } from "lucide-react";
+import { Plus, TableIcon, CalendarDays, BookOpen, Edit, Forward, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -64,7 +64,7 @@ export default function ProgramAdministratorSchedulesPage() {
   const [isForwardDialogOpen, setIsForwardDialogOpen] = useState(false);
   const [isViewForwardDialogOpen, setIsViewForwardDialogOpen] = useState(false);
   const [selectedSubjectForForward, setSelectedSubjectForForward] = useState<any>(null);
-  const [forwardedSubjects, setForwardedSubjects] = useState<Set<string>>(new Set());
+  const [forwardedSubjects, setForwardedSubjects] = useState<Map<string, any>>(new Map());
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isDuplicateDialogOpen, setIsDuplicateDialogOpen] = useState(false);
   const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
@@ -472,12 +472,27 @@ export default function ProgramAdministratorSchedulesPage() {
     }
   };
 
+  const handleCancelForward = async (forwardId: string, subjectCode: string) => {
+    try {
+      await api.delete(`/forwarded-subjects/${forwardId}`);
+      toast.success(`Cancelled forward for ${subjectCode}`);
+
+      // Refresh the forwarded subjects list
+      if (selectedSection) {
+        checkForwardedSubjects(selectedSection);
+      }
+    } catch (error: any) {
+      console.error("Failed to cancel forward:", error);
+      toast.error(error.response?.data?.message || "Failed to cancel forwarded subject");
+    }
+  };
+
   const checkForwardedSubjects = async (sectionId: string) => {
     try {
       const response = await api.get(`/forwarded-subjects/check?sectionId=${sectionId}`);
       const forwardedData = response.data?.data || [];
-      const forwardedSet = new Set(forwardedData.map((f: any) => f.subjectId));
-      setForwardedSubjects(forwardedSet);
+      const forwardedMap = new Map(forwardedData.map((f: any) => [f.subjectId, f]));
+      setForwardedSubjects(forwardedMap);
     } catch (error) {
       console.error("Failed to check forwarded subjects:", error);
     }
@@ -488,7 +503,7 @@ export default function ProgramAdministratorSchedulesPage() {
     if (selectedSection) {
       checkForwardedSubjects(selectedSection);
     } else {
-      setForwardedSubjects(new Set());
+      setForwardedSubjects(new Map());
     }
   }, [selectedSection]);
 
@@ -566,27 +581,32 @@ export default function ProgramAdministratorSchedulesPage() {
     }
 
     const forwardedScheduledIds = new Set<string>();
+
+    // Check each schedule to see if it's a forwarded schedule
     schedules.forEach(schedule => {
       // Check both nested and flat structure for section
       const scheduleSectionId = schedule.section?.id || schedule.sectionId;
+      const subjectId = schedule.subject?.id || schedule.subjectId;
 
-      // A schedule is considered forwarded if:
-      // 1. It has FORWARDED status OR
-      // 2. It was created by "ROBERT JOHN I. DONESA" (temporary check for forwarded schedules)
-      const isForwardedSchedule = schedule.scheduleStatus === "FORWARDED" ||
-        (schedule.createdByName && schedule.createdByName === "ROBERT JOHN I. DONESA");
+      if (scheduleSectionId === selectedSection && subjectId) {
+        // Check if this subject has a SCHEDULED forwarded subject entry
+        const forwardedSubject = forwardedSubjects.get(subjectId);
 
-      // Only add if this schedule is for the selected section AND is forwarded
-      if (scheduleSectionId === selectedSection && isForwardedSchedule) {
-        const subjectId = schedule.subject?.id || schedule.subjectId;
-        if (subjectId) {
+        // A schedule is considered forwarded if:
+        // 1. There's a forwarded subject with SCHEDULED status for this subject
+        // 2. OR it has FORWARDED status in scheduleStatus
+        const isForwardedSchedule =
+          (forwardedSubject && forwardedSubject.status === "SCHEDULED") ||
+          schedule.scheduleStatus === "FORWARDED";
+
+        if (isForwardedSchedule) {
           forwardedScheduledIds.add(subjectId);
         }
       }
     });
 
     return forwardedScheduledIds;
-  }, [schedules, selectedSection]);
+  }, [schedules, selectedSection, forwardedSubjects]);
 
   // Check if all filters are selected
   const allFiltersSelected =
@@ -906,7 +926,8 @@ export default function ProgramAdministratorSchedulesPage() {
                     <TableBody>
                       {subjects.map((subject: any) => {
                         const hasSchedule = scheduledSubjects.has(subject.id);
-                        const isForwarded = forwardedSubjects.has(subject.id);
+                        const forwardedSubject = forwardedSubjects.get(subject.id);
+                        const isForwarded = !!forwardedSubject;
                         return (
                           <TableRow key={subject.id} className={hasSchedule ? "bg-green-50 dark:bg-green-900/10" : isForwarded ? "bg-blue-50 dark:bg-blue-900/10" : ""}>
                             <TableCell className="text-center">
@@ -936,16 +957,42 @@ export default function ProgramAdministratorSchedulesPage() {
                             <TableCell className="text-center">{subject.prep || 0}</TableCell>
                             <TableCell className="text-right">
                               <div className="flex items-center justify-end gap-2">
-                                {selectedSection && !hasSchedule && (
+                                {selectedSection && !hasSchedule && isForwarded && (
+                                  <>
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => handleForwardSubject(subject, true)}
+                                      disabled={!selectedSection || isCheckingSections}
+                                      title={`View forwarding details for ${subject.code}`}
+                                    >
+                                      <Forward className="h-4 w-4 mr-1" />
+                                      View
+                                    </Button>
+                                    {forwardedSubject?.status === "PENDING" && (
+                                      <Button
+                                        size="sm"
+                                        variant="destructive"
+                                        onClick={() => handleCancelForward(forwardedSubject.id, subject.code)}
+                                        disabled={!selectedSection || isCheckingSections}
+                                        title={`Cancel forwarded subject ${subject.code}`}
+                                      >
+                                        <X className="h-4 w-4 mr-1" />
+                                        Cancel
+                                      </Button>
+                                    )}
+                                  </>
+                                )}
+                                {selectedSection && !hasSchedule && !isForwarded && (
                                   <Button
                                     size="sm"
-                                    variant={isForwarded ? "outline" : "secondary"}
-                                    onClick={() => handleForwardSubject(subject, isForwarded)}
+                                    variant="secondary"
+                                    onClick={() => handleForwardSubject(subject, false)}
                                     disabled={!selectedSection || isCheckingSections}
-                                    title={isForwarded ? `View forwarding details for ${subject.code}` : `Forward ${subject.code} to another institute`}
+                                    title={`Forward ${subject.code} to another institute`}
                                   >
                                     <Forward className="h-4 w-4 mr-1" />
-                                    {isForwarded ? "View Forward" : "Forward"}
+                                    Forward
                                   </Button>
                                 )}
                                 {/* Don't show Edit/Add button for forwarded subjects or forwarded scheduled subjects */}

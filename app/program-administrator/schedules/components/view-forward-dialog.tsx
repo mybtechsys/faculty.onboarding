@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Loader2, Forward, Building2, User, Calendar, FileText, ArrowRight } from "lucide-react";
+import { Loader2, Forward, Building2, User, Calendar, FileText, ArrowRight, X } from "lucide-react";
 import { toast } from "sonner";
 import api from "@/lib/api";
 import { format } from "date-fns";
+import { useQueryClient } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -34,9 +35,11 @@ export function ViewForwardDialog({
   sectionId,
   onSuccess,
 }: ViewForwardDialogProps) {
+  const queryClient = useQueryClient();
   const [forwardDetails, setForwardDetails] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [showReForwardDialog, setShowReForwardDialog] = useState(false);
+  const [isCancelling, setIsCancelling] = useState(false);
 
   useEffect(() => {
     if (open && subject && sectionId) {
@@ -81,6 +84,31 @@ export function ViewForwardDialog({
     setShowReForwardDialog(false);
     onOpenChange(false);
     onSuccess?.();
+  };
+
+  const handleCancelForward = async () => {
+    if (!forwardDetails?.id) {
+      toast.error("No forward details available");
+      return;
+    }
+
+    setIsCancelling(true);
+    try {
+      await api.delete(`/forwarded-subjects/${forwardDetails.id}`);
+      toast.success("Forwarded subject cancelled successfully");
+
+      // Invalidate related queries
+      queryClient.invalidateQueries({ queryKey: ["forwarded-subjects"] });
+      queryClient.invalidateQueries({ queryKey: ["program-admin-schedules"] });
+
+      onOpenChange(false);
+      onSuccess?.();
+    } catch (error: any) {
+      console.error("Failed to cancel forward:", error);
+      toast.error(error.response?.data?.message || "Failed to cancel forwarded subject");
+    } finally {
+      setIsCancelling(false);
+    }
   };
 
   if (!subject) return null;
@@ -239,6 +267,20 @@ export function ViewForwardDialog({
             <Button variant="outline" onClick={() => onOpenChange(false)}>
               Close
             </Button>
+            {forwardDetails && forwardDetails.status === "PENDING" && (
+              <Button
+                variant="destructive"
+                onClick={handleCancelForward}
+                disabled={isCancelling}
+              >
+                {isCancelling ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <X className="mr-2 h-4 w-4" />
+                )}
+                {isCancelling ? "Cancelling..." : "Cancel Forward"}
+              </Button>
+            )}
             {forwardDetails && forwardDetails.status !== "SCHEDULED" && (
               <Button onClick={handleReForward}>
                 <Forward className="mr-2 h-4 w-4" />

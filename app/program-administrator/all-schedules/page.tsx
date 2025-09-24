@@ -69,7 +69,7 @@ export default function AllSchedulesPage() {
   const [selectedSchedule, setSelectedSchedule] = useState<ScheduleData | null>(
     null
   );
-  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [deleteId, setDeleteId] = useState<string | null>(null); // Kept for when delete is re-enabled
   const [viewId, setViewId] = useState<string | null>(null);
 
   // Invalidate queries EVERY time landing on this page
@@ -247,8 +247,19 @@ export default function AllSchedulesPage() {
       CREATED: "secondary",
       CONFIRMED: "default",
       CANCELLED: "destructive",
+      FORWARDED: "default", // Will use custom className for purple
     };
     const displayStatus = status?.replace(/_/g, " ");
+
+    // Special handling for FORWARDED status with purple badge
+    if (status === "FORWARDED") {
+      return (
+        <Badge className="bg-purple-600 text-white hover:bg-purple-700">
+          {displayStatus}
+        </Badge>
+      );
+    }
+
     return (
       <Badge variant={variants[status] || "outline"}>{displayStatus}</Badge>
     );
@@ -273,10 +284,13 @@ export default function AllSchedulesPage() {
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold">All My Schedules</h1>
+          <h1 className="text-3xl font-bold">All Subjects - My Created Schedules</h1>
           <p className="text-muted-foreground mt-1">
-            View all schedules you have created across all semesters and
-            programs
+            View all subjects with schedules you have personally created across all semesters and programs
+          </p>
+          <p className="text-sm text-amber-600 mt-2">
+            <span className="font-medium">⚠️ Important:</span> This page only shows subjects where you created the schedules.
+            Subjects scheduled by other program administrators are not visible here.
           </p>
         </div>
       </div>
@@ -519,15 +533,19 @@ export default function AllSchedulesPage() {
                         {getStatusBadge(schedule.scheduleStatus)}
                       </TableCell>
                       <TableCell>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleViewInSchedules(schedule)}
-                          className="flex items-center gap-1"
-                        >
-                          <ExternalLink className="h-3 w-3" />
-                          <span className="text-xs">Schedules</span>
-                        </Button>
+                        {schedule.scheduleStatus !== "FORWARDED" ? (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleViewInSchedules(schedule)}
+                            className="flex items-center gap-1"
+                          >
+                            <ExternalLink className="h-3 w-3" />
+                            <span className="text-xs">Schedules</span>
+                          </Button>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">-</span>
+                        )}
                       </TableCell>
                       <TableCell className="text-right">
                         <DropdownMenu>
@@ -543,6 +561,7 @@ export default function AllSchedulesPage() {
                               <Copy className="mr-2 h-4 w-4" />
                               Copy ID
                             </DropdownMenuItem>
+                            {/* Delete functionality temporarily hidden
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
                               onClick={() => setDeleteId(schedule.id)}
@@ -551,6 +570,7 @@ export default function AllSchedulesPage() {
                               <Trash2 className="mr-2 h-4 w-4" />
                               Delete
                             </DropdownMenuItem>
+                            */}
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </TableCell>
@@ -585,6 +605,7 @@ export default function AllSchedulesPage() {
         />
       )}
 
+      {/* Delete dialog temporarily hidden
       {deleteId && (
         <DeleteScheduleDialog
           open={!!deleteId}
@@ -596,6 +617,7 @@ export default function AllSchedulesPage() {
           isLoading={deleteSchedule.isPending}
         />
       )}
+      */}
     </div>
   );
 }
