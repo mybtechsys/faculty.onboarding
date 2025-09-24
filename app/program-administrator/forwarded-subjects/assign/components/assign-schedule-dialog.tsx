@@ -88,6 +88,14 @@ export function AssignScheduleDialog({
   const { data: roomList = [], isLoading: isLoadingRooms } =
     useProgramAdminRooms(open);
 
+  // Overload management state
+  const [overloadInfo, setOverloadInfo] = useState<{
+    facultyName: string;
+    currentLoad: number;
+    maxLoad: number;
+    additionalUnits: number;
+  } | null>(null);
+
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -104,10 +112,12 @@ export function AssignScheduleDialog({
   // Process faculty options with full details - filtered by curriculum institute
   const facultyOptions = useMemo(() => {
     if (!facultyList) {
+      console.log("Faculty list is empty or not loaded");
       return [];
     }
     // Handle both array and object with data property
     const facultyArray = Array.isArray(facultyList) ? facultyList : (facultyList.data || []);
+    console.log("Total faculty loaded:", facultyArray.length);
 
     // Get the source curriculum's institute ID from forwarded subject
     const selectedCurriculumData = curriculumList.find(
@@ -119,17 +129,46 @@ export function AssignScheduleDialog({
                                   selectedCurriculumData?.program?.institute?.id ||
                                   selectedCurriculumData?.instituteId;
 
+    console.log("Forwarded subject data:", {
+      sourceInstituteId: forwardedSubject?.sourceInstituteId,
+      sourceCurriculumId: sourceCurriculumId,
+      curriculumInstituteId: curriculumInstituteId,
+      selectedCurriculumData: selectedCurriculumData
+    });
+
     // Filter faculty by institute if we have a curriculum selected
     const filteredFaculty = curriculumInstituteId
       ? facultyArray.filter((faculty: any) => {
-          return faculty.instituteId === curriculumInstituteId;
+          const matches = faculty.instituteId === curriculumInstituteId;
+          if (!matches && facultyArray.length < 10) {
+            console.log(`Faculty ${faculty.name} institute ${faculty.instituteId} doesn't match ${curriculumInstituteId}`);
+          }
+          return matches;
         })
       : facultyArray; // If no institute filter needed, show all
 
+    console.log("Filtered faculty count:", filteredFaculty.length);
+    if (filteredFaculty.length === 0 && facultyArray.length > 0) {
+      console.warn("No faculty match the institute filter. Showing all faculty.");
+      // If filtering results in no faculty, show all faculty as fallback
+      const allFaculty = facultyArray;
+      return allFaculty.map((faculty: any) => ({
+        value: faculty.id || faculty.value,
+        label: faculty.name || faculty.label,
+        name: faculty.name,
+        accountType: faculty.accountType || faculty.type,
+        currentLoad: faculty.currentLoadUnits || 0,
+        maxLoad: faculty.maxRegularUnits || 0,
+        isOverloaded: faculty.isOverloaded || false,
+        overloadUnits: faculty.overloadUnits || 0,
+      }));
+    }
+
     return filteredFaculty.map((faculty: any) => ({
-      value: faculty.id,
-      label: faculty.name,
-      accountType: faculty.accountType,
+      value: faculty.id || faculty.value,
+      label: faculty.name || faculty.label,
+      name: faculty.name,
+      accountType: faculty.accountType || faculty.type,
       currentLoad: faculty.currentLoadUnits || 0,
       maxLoad: faculty.maxRegularUnits || 0,
       isOverloaded: faculty.isOverloaded || false,
@@ -194,6 +233,38 @@ export function AssignScheduleDialog({
     }
   }, [forwardedSubject, form]);
 
+  // Check for faculty overload when faculty changes
+  useEffect(() => {
+    const facultyId = form.watch("facultyId");
+    // Get subject units from forwarded subject
+    const subjectUnits = forwardedSubject?.units || forwardedSubject?.subject?.units || 3;
+
+    if (facultyId && subjectUnits) {
+      // Find the selected faculty from the facultyOptions list
+      const selectedFaculty = facultyOptions.find((f) => f.value === facultyId);
+
+      if (selectedFaculty) {
+        const currentLoad = selectedFaculty.currentLoad || 0;
+        const maxLoad = selectedFaculty.maxLoad || 24;
+        const newTotal = currentLoad + subjectUnits;
+
+        // Check if this would cause overload
+        if (newTotal > maxLoad) {
+          setOverloadInfo({
+            facultyName: selectedFaculty.label,
+            currentLoad: currentLoad,
+            maxLoad: maxLoad,
+            additionalUnits: subjectUnits,
+          });
+        } else {
+          setOverloadInfo(null);
+        }
+      }
+    } else {
+      setOverloadInfo(null);
+    }
+  }, [form.watch("facultyId"), facultyOptions, forwardedSubject]);
+
   async function onSubmit(values: FormValues) {
     onConfirm(values);
   }
@@ -209,6 +280,25 @@ export function AssignScheduleDialog({
             Complete the schedule details for this forwarded subject
           </DialogDescription>
         </DialogHeader>
+
+        {/* Overload Warning Alert */}
+        {overloadInfo && (
+          <Alert variant="destructive" className="border-amber-200 bg-amber-50">
+            <AlertTriangle className="h-4 w-4 text-amber-600" />
+            <AlertDescription className="text-amber-800">
+              <strong>⚠️ FACULTY OVERLOAD WARNING</strong>
+              <br />
+              {overloadInfo.facultyName} currently has {overloadInfo.currentLoad} units (max: {overloadInfo.maxLoad} units).
+              <br />
+              Adding this {overloadInfo.additionalUnits}-unit schedule will result in{" "}
+              <strong>{overloadInfo.currentLoad + overloadInfo.additionalUnits} total units</strong>,
+              which exceeds the maximum by{" "}
+              <strong>{overloadInfo.currentLoad + overloadInfo.additionalUnits - overloadInfo.maxLoad} units</strong>.
+              <br />
+              <em>This schedule will be automatically tagged as an overload schedule.</em>
+            </AlertDescription>
+          </Alert>
+        )}
 
         {/* Subject Info */}
         <div className="space-y-3 pb-4">
@@ -309,6 +399,21 @@ export function AssignScheduleDialog({
                     />
                   </FormControl>
                   <FormMessage />
+                  {/* Overload Warning Badge */}
+                  {overloadInfo && field.value && (
+                    <div className="mt-2 flex items-center gap-2">
+                      <Badge
+                        variant="outline"
+                        className="text-amber-500 border-red-300 bg-amber-50"
+                      >
+                        <AlertTriangle className="h-4 w-4 text-amber-500 mr-2" />
+                        OVERLOAD WARNING
+                      </Badge>
+                      <span className="text-xs text-muted-foreground">
+                        ({overloadInfo.currentLoad} + {overloadInfo.additionalUnits} = {overloadInfo.currentLoad + overloadInfo.additionalUnits} units)
+                      </span>
+                    </div>
+                  )}
                 </FormItem>
               )}
             />

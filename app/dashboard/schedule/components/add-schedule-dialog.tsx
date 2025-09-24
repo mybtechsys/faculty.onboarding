@@ -429,11 +429,50 @@ export function AddScheduleDialog({
       setHasShownNoSectionsDialog(false);
       setShowNoSectionsDialog(false);
       setCurrentStep(1); // Reset to step 1
+      setShowOverloadDialog(false);
+      setOverloadInfo(null);
+      setPendingScheduleData(null);
     } else if (defaultValues?.curriculumId) {
       // Set the selected curriculum ID when dialog opens with default values
       setSelectedCurriculumId(defaultValues.curriculumId);
     }
   }, [open, form, defaultValues]);
+
+  // Check for faculty overload when faculty or subject changes
+  useEffect(() => {
+    const facultyId = form.watch("facultyId");
+    const subjectId = form.watch("subjectId");
+
+    if (facultyId && subjectId && faculty.length > 0 && subjects.length > 0) {
+      // Find the selected faculty from the list
+      const selectedFaculty = faculty.find(f => f.value === facultyId);
+      const selectedSubject = subjects.find(s => s.value === subjectId);
+
+      if (selectedFaculty && selectedSubject) {
+        const currentLoad = selectedFaculty.currentLoadUnits || 0;
+        const maxLoad = selectedFaculty.maxRegularUnits || 24;
+        const subjectUnits = selectedSubject.units || 0;
+        const newTotal = currentLoad + subjectUnits;
+
+        // Check if this would cause overload
+        if (newTotal > maxLoad) {
+          console.log(`Faculty overload detected: ${selectedFaculty.label} - Current: ${currentLoad}, Adding: ${subjectUnits}, Max: ${maxLoad}`);
+          setOverloadInfo({
+            facultyName: selectedFaculty.label?.split(" (")[0] || "Selected Faculty",
+            currentLoad: currentLoad,
+            maxLoad: maxLoad,
+            additionalUnits: subjectUnits
+          });
+        } else {
+          // Clear overload info if no longer overloaded
+          setOverloadInfo(null);
+        }
+      }
+    } else {
+      // Clear overload info if faculty or subject is not selected
+      setOverloadInfo(null);
+    }
+  }, [form.watch("facultyId"), form.watch("subjectId"), faculty, subjects]);
 
   // Update form when prefilled data changes (from calendar click)
   useEffect(() => {
@@ -507,10 +546,19 @@ export function AddScheduleDialog({
     }
   };
 
-  // Handle form submission  
+  // Handle form submission
   async function onSubmit(values: FormValues) {
     setSubmitStatus({ type: null, message: "" });
     setIsSubmitting(true);
+
+    // Check if this would cause overload and we haven't confirmed yet
+    if (overloadInfo && !pendingScheduleData) {
+      // Store the pending data and show the overload dialog
+      setPendingScheduleData(values);
+      setShowOverloadDialog(true);
+      setIsSubmitting(false);
+      return; // Don't submit yet
+    }
 
     try {
       // Parse the time slots to get the actual times
@@ -568,6 +616,7 @@ export function AddScheduleDialog({
           : undefined,
         // Required field for backend validation
         assignedTo: cleanedValues.facultyId || '', // Backend expects assignedTo field
+        confirmOverload: !!pendingScheduleData, // Include overload confirmation flag if this was confirmed
       };
 
       // Call the parent's onAdd function
@@ -609,6 +658,17 @@ export function AddScheduleDialog({
       setIsSubmitting(false);
     }
   }
+
+  // Handle overload confirmation
+  const handleOverloadConfirm = async () => {
+    setShowOverloadDialog(false);
+
+    if (pendingScheduleData) {
+      // Re-submit the form with the pending data
+      await onSubmit(pendingScheduleData);
+      setPendingScheduleData(null);
+    }
+  };
 
   return (
     <>
@@ -1083,6 +1143,18 @@ export function AddScheduleDialog({
                           />
                         </FormControl>
                         <FormMessage />
+                        {/* Overload Warning Badge */}
+                        {overloadInfo && field.value && (
+                          <div className="mt-2 flex items-center gap-2">
+                            <AlertTriangle className="h-4 w-4 text-amber-500" />
+                            <Badge variant="outline" className="text-amber-600 border-amber-300 bg-amber-50">
+                              This schedule will be tagged as OVERLOAD
+                            </Badge>
+                            <span className="text-xs text-muted-foreground">
+                              ({overloadInfo.currentLoad} + {overloadInfo.additionalUnits} = {overloadInfo.currentLoad + overloadInfo.additionalUnits} units)
+                            </span>
+                          </div>
+                        )}
                       </FormItem>
                     )}
                   />
@@ -1378,8 +1450,11 @@ export function AddScheduleDialog({
       <OverloadConfirmationDialog
         open={showOverloadDialog}
         onOpenChange={setShowOverloadDialog}
-        onConfirm={() => {/* Handle overload confirmation */}}
-        facultyInfo={overloadInfo}
+        onConfirm={handleOverloadConfirm}
+        facultyName={overloadInfo?.facultyName}
+        currentLoad={overloadInfo?.currentLoad}
+        maxLoad={overloadInfo?.maxLoad}
+        additionalUnits={overloadInfo?.additionalUnits}
       />
     </>
   );

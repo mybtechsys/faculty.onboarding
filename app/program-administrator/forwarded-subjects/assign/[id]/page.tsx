@@ -195,9 +195,20 @@ export default function AssignForwardedSubjectPage() {
       return;
     }
 
-    // Validate minimum 1-hour duration
+    // Subtract 30 minutes from the end time to match user expectation
+    // When they drag to 08:30, they want it to end at 08:30, not 09:00
+    const adjustedEndTime = (() => {
+      const [hours, minutes] = timeTo.split(":").map(Number);
+      const totalMinutes = hours * 60 + minutes - 30; // Subtract 30 minutes
+      if (totalMinutes < 0) return timeTo; // Safety check
+      const newHours = Math.floor(totalMinutes / 60);
+      const newMinutes = totalMinutes % 60;
+      return `${newHours.toString().padStart(2, "0")}:${newMinutes.toString().padStart(2, "0")}`;
+    })();
+
+    // Validate minimum 1-hour duration using adjusted time
     const startIdx = TIME_SLOTS.indexOf(timeFrom);
-    const endIdx = TIME_SLOTS.indexOf(timeTo);
+    const endIdx = TIME_SLOTS.indexOf(adjustedEndTime);
 
     if (startIdx === -1 || endIdx === -1) {
       toast.error("Invalid time selection");
@@ -210,8 +221,8 @@ export default function AssignForwardedSubjectPage() {
       return;
     }
 
-    // Store the selected time slot and open the dialog
-    setSelectedTimeSlot({ day, timeFrom, timeTo });
+    // Store the selected time slot with adjusted end time
+    setSelectedTimeSlot({ day, timeFrom, timeTo: adjustedEndTime });
     setIsDialogOpen(true);
   };
 

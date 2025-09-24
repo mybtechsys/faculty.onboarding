@@ -16,13 +16,17 @@ interface CurriculumOption {
 }
 
 interface FacultyOption {
-  id: string;
+  value: string;  // For dropdown compatibility
+  label: string;  // For dropdown display
+  id?: string;    // Original ID (optional for backward compat)
   name: string;
-  accountType: string;
+  type?: string;  // Faculty type (FULL_TIME, PART_TIME)
+  accountType?: string;  // Legacy field
   currentLoadUnits: number;
   maxRegularUnits: number;
   isOverloaded: boolean;
   overloadUnits: number;
+  availableUnits?: number;
   instituteId?: string;
   instituteName?: string;
   instituteShortName?: string;
@@ -66,16 +70,45 @@ export function useProgramAdminFaculty(enabled = true) {
       console.log("Program Admin Faculty response:", response);
       const data = response.data;
 
-      // Handle the API response structure
+      // Handle the API response structure and add load information
+      let facultyList = [];
       if (data?.data) {
-        return data.data;
+        facultyList = data.data;
+      } else if (Array.isArray(data)) {
+        facultyList = data;
       }
-      if (Array.isArray(data)) {
-        return data;
-      }
-      return [];
+
+      // Format faculty options with load information
+      return facultyList.map((faculty: any) => {
+        const currentLoad = faculty.currentLoadUnits || 0;
+        const maxLoad = faculty.maxRegularUnits || (faculty.type === 'PART_TIME' ? 9 : 24);
+        const availableUnits = maxLoad - currentLoad;
+        const isOverloaded = currentLoad > maxLoad;
+        const overloadUnits = isOverloaded ? currentLoad - maxLoad : 0;
+
+        let loadInfo = '';
+        if (availableUnits > 0) {
+          loadInfo = `${availableUnits} units available`;
+        } else if (isOverloaded) {
+          loadInfo = `Overloaded by ${overloadUnits} units`;
+        } else {
+          loadInfo = 'At capacity';
+        }
+
+        return {
+          value: faculty.id,
+          label: `${faculty.name} (${loadInfo})`,
+          name: faculty.name,
+          type: faculty.type,
+          currentLoadUnits: currentLoad,
+          maxRegularUnits: maxLoad,
+          isOverloaded: isOverloaded,
+          overloadUnits: overloadUnits,
+          availableUnits: availableUnits
+        };
+      });
     },
-    staleTime: 1000 * 60 * 5, // Cache for 5 minutes
+    staleTime: 1000 * 10, // Cache for 10 seconds to show updated load frequently
   });
 }
 

@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import React, { useEffect, useState, useMemo } from "react";
-import { Loader2, AlertCircle } from "lucide-react";
+import { Loader2, AlertCircle, AlertTriangle } from "lucide-react";
 import {
   useProgramAdminFaculty,
   useProgramAdminRooms,
@@ -118,9 +118,16 @@ export function ProgramAdminEditScheduleDialog({
   onSave,
   isLoading = false,
 }: ProgramAdminEditScheduleDialogProps) {
-
   // Error state
   const [error, setError] = useState<string | null>(null);
+
+  // Overload management state
+  const [overloadInfo, setOverloadInfo] = useState<{
+    facultyName: string;
+    currentLoad: number;
+    maxLoad: number;
+    additionalUnits: number;
+  } | null>(null);
 
   // Use the hooks to fetch data
   const { data: facultyList = [], isLoading: isLoadingFaculty } =
@@ -132,7 +139,6 @@ export function ProgramAdminEditScheduleDialog({
   const findTimeSlot = (time: string): string => {
     if (!time) return TIME_SLOTS[0];
 
-
     // If time is already in 12-hour format (contains AM/PM), return it directly if it exists
     if (time.includes("AM") || time.includes("PM")) {
       const result = TIME_SLOTS.includes(time) ? time : TIME_SLOTS[0];
@@ -141,10 +147,12 @@ export function ProgramAdminEditScheduleDialog({
 
     // Handle database time format (HH:MM:SS or HH:MM)
     // Remove seconds if present
-    const cleanTime = time.includes(':') ? time.split(':').slice(0, 2).join(':') : time;
+    const cleanTime = time.includes(":")
+      ? time.split(":").slice(0, 2).join(":")
+      : time;
 
     // Parse hours and minutes
-    const [hours, minutes] = cleanTime.split(':');
+    const [hours, minutes] = cleanTime.split(":");
     let hour12 = parseInt(hours, 10);
     const period = hour12 >= 12 ? "PM" : "AM";
 
@@ -176,7 +184,8 @@ export function ProgramAdminEditScheduleDialog({
     if (hourNum >= 1 && hourNum <= 12 && minuteNum >= 0 && minuteNum < 60) {
       // If it's a valid time but not in our slots, it might be on a different interval
       // Round to nearest 30-minute interval
-      const roundedMinutes = minuteNum < 15 ? "00" : minuteNum < 45 ? "30" : "00";
+      const roundedMinutes =
+        minuteNum < 15 ? "00" : minuteNum < 45 ? "30" : "00";
       const roundedTimeSlot = `${formattedHour}:${roundedMinutes} ${period}`;
 
       if (TIME_SLOTS.includes(roundedTimeSlot)) {
@@ -209,8 +218,6 @@ export function ProgramAdminEditScheduleDialog({
     },
   });
 
-
-
   // Set form values when schedule changes
   useEffect(() => {
     if (schedule && open) {
@@ -223,14 +230,15 @@ export function ProgramAdminEditScheduleDialog({
       console.log("=================================");
 
       // Check if the schedule has nested faculty/room objects
-      const facultyId = schedule.facultyId || schedule.faculty?.id || schedule.assignedTo || "";
+      const facultyId =
+        schedule.facultyId || schedule.faculty?.id || schedule.assignedTo || "";
       const roomId = schedule.roomId || schedule.room?.id || "";
       const sectionId = schedule.sectionId || schedule.section?.id || "";
       const subjectId = schedule.subjectId || schedule.subject?.id || "";
 
       // Set curriculum first
-      const curriculumId = schedule.curriculumId || schedule.curriculum?.id || "";
-
+      const curriculumId =
+        schedule.curriculumId || schedule.curriculum?.id || "";
 
       form.reset({
         curriculumId: curriculumId,
@@ -255,10 +263,8 @@ export function ProgramAdminEditScheduleDialog({
         modality: schedule.modality || "FACE_TO_FACE",
         status: schedule.scheduleStatus || schedule.status || "CREATED",
       });
-
     }
   }, [schedule, open]);
-
 
   // Process options
   const facultyOptions = useMemo(() => {
@@ -267,13 +273,15 @@ export function ProgramAdminEditScheduleDialog({
     }
 
     return facultyList.map((faculty) => ({
-      value: faculty.id,
-      label: faculty.name,
-      accountType: faculty.accountType,
-      currentLoad: faculty.currentLoadUnits,
-      maxLoad: faculty.maxRegularUnits,
-      isOverloaded: faculty.isOverloaded,
-      overloadUnits: faculty.overloadUnits,
+      value: faculty.id || faculty.value,
+      label: faculty.name || faculty.label,
+      name: faculty.name,
+      accountType: faculty.accountType || faculty.type,
+      currentLoad: faculty.currentLoadUnits || 0,
+      maxLoad: faculty.maxRegularUnits || 0,
+      isOverloaded: faculty.isOverloaded || false,
+      overloadUnits: faculty.overloadUnits || 0,
+      availableUnits: faculty.availableUnits || 0,
     }));
   }, [facultyList]);
 
@@ -305,7 +313,41 @@ export function ProgramAdminEditScheduleDialog({
     });
   }, [roomList]);
 
+  // Check for faculty overload ONLY when faculty is CHANGED from original
+  useEffect(() => {
+    const currentFacultyId = form.watch("facultyId");
+    // Get the original faculty ID from the schedule
+    const originalFacultyId = schedule?.facultyId || schedule?.faculty?.id || schedule?.assignedTo;
+    // Get subject units from schedule data
+    const subjectUnits = schedule?.units || schedule?.subject?.units || 3;
 
+    // Only show overload warning if faculty has been CHANGED from the original
+    if (currentFacultyId && subjectUnits && currentFacultyId !== originalFacultyId) {
+      // Find the selected faculty from the facultyOptions list
+      const selectedFaculty = facultyOptions.find((f) => f.value === currentFacultyId);
+
+      if (selectedFaculty) {
+        const currentLoad = selectedFaculty.currentLoad || 0;
+        const maxLoad = selectedFaculty.maxLoad || 24;
+        const newTotal = currentLoad + subjectUnits;
+
+        // Check if this would cause overload
+        if (newTotal > maxLoad) {
+          setOverloadInfo({
+            facultyName: selectedFaculty.name || selectedFaculty.label,
+            currentLoad: currentLoad,
+            maxLoad: maxLoad,
+            additionalUnits: subjectUnits,
+          });
+        } else {
+          setOverloadInfo(null);
+        }
+      }
+    } else {
+      // Clear overload info if faculty hasn't changed or no faculty selected
+      setOverloadInfo(null);
+    }
+  }, [form.watch("facultyId"), facultyOptions, schedule]);
 
   // Forward-related functions removed - functionality moved to subject level
 
@@ -387,7 +429,8 @@ export function ProgramAdminEditScheduleDialog({
         <DialogHeader>
           <DialogTitle>Edit Schedule</DialogTitle>
           <DialogDescription>
-            Update the schedule details. Only resources from your institute are available.
+            Update the schedule details. Only resources from your institute are
+            available.
           </DialogDescription>
         </DialogHeader>
 
@@ -399,9 +442,27 @@ export function ProgramAdminEditScheduleDialog({
           </Alert>
         )}
 
+        {/* Overload Warning Alert */}
+        {overloadInfo && (
+          <Alert variant="destructive" className="border-amber-200 bg-amber-50">
+            <AlertTriangle className="h-4 w-4 text-amber-600" />
+            <AlertDescription className="text-amber-800">
+              <strong>⚠️ FACULTY OVERLOAD WARNING</strong>
+              <br />
+              {overloadInfo.facultyName} currently has {overloadInfo.currentLoad} units (max: {overloadInfo.maxLoad} units).
+              <br />
+              Adding this {overloadInfo.additionalUnits}-unit schedule will result in{" "}
+              <strong>{overloadInfo.currentLoad + overloadInfo.additionalUnits} total units</strong>,
+              which exceeds the maximum by{" "}
+              <strong>{overloadInfo.currentLoad + overloadInfo.additionalUnits - overloadInfo.maxLoad} units</strong>.
+              <br />
+              <em>This schedule will be automatically tagged as an overload schedule.</em>
+            </AlertDescription>
+          </Alert>
+        )}
+
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-
             {/* Course Information - Read-only display like add dialog */}
             {schedule && (
               <div className="space-y-2">
@@ -410,7 +471,9 @@ export function ProgramAdminEditScheduleDialog({
                   {/* Academic Info */}
                   <div className="grid grid-cols-2 gap-x-4 gap-y-1">
                     <div>
-                      <span className="text-muted-foreground">Academic Year:</span>
+                      <span className="text-muted-foreground">
+                        Academic Year:
+                      </span>
                       <span className="ml-2 font-medium">
                         {schedule.academicYear || "Not set"}
                       </span>
@@ -418,19 +481,27 @@ export function ProgramAdminEditScheduleDialog({
                     <div>
                       <span className="text-muted-foreground">Semester:</span>
                       <span className="ml-2 font-medium">
-                        {semesterOptions.find(s => s.value === schedule.semester)?.label || schedule.semester || "Not set"}
+                        {semesterOptions.find(
+                          (s) => s.value === schedule.semester
+                        )?.label ||
+                          schedule.semester ||
+                          "Not set"}
                       </span>
                     </div>
                     <div>
                       <span className="text-muted-foreground">Year Level:</span>
                       <span className="ml-2 font-medium">
-                        {YearLevelLabels[schedule.yearLevel] || schedule.yearLevel || "Not set"}
+                        {YearLevelLabels[schedule.yearLevel] ||
+                          schedule.yearLevel ||
+                          "Not set"}
                       </span>
                     </div>
                     <div>
                       <span className="text-muted-foreground">Section:</span>
                       <span className="ml-2 font-medium">
-                        {schedule.section?.name || schedule.sectionName || "Not set"}
+                        {schedule.section?.name ||
+                          schedule.sectionName ||
+                          "Not set"}
                       </span>
                     </div>
                   </div>
@@ -440,7 +511,10 @@ export function ProgramAdminEditScheduleDialog({
                     <div>
                       <span className="text-muted-foreground">Subject:</span>
                       <span className="ml-2 font-medium">
-                        {schedule.code || schedule.subject?.code} - {schedule.name || schedule.subject?.name || schedule.subjectName}
+                        {schedule.code || schedule.subject?.code} -{" "}
+                        {schedule.name ||
+                          schedule.subject?.name ||
+                          schedule.subjectName}
                       </span>
                     </div>
                     <div className="flex gap-4 text-xs">
@@ -457,13 +531,15 @@ export function ProgramAdminEditScheduleDialog({
             {/* Resources */}
             <div className="space-y-4">
               <h3 className="text-sm font-medium">Resources</h3>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4">
                 <FormField
                   control={form.control}
                   name="facultyId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Faculty</FormLabel>
+                      <FormLabel>
+                        Faculty {facultyOptions.length > 0 && `(${facultyOptions.length})`}
+                      </FormLabel>
                       <FormControl>
                         <Autocomplete
                           options={facultyOptions}
@@ -472,15 +548,61 @@ export function ProgramAdminEditScheduleDialog({
                           placeholder={
                             isLoadingFaculty
                               ? "Loading faculty..."
-                              : "Select faculty..."
+                              : facultyOptions.length > 0
+                                ? `Select from ${facultyOptions.length} faculty member${facultyOptions.length === 1 ? '' : 's'}...`
+                                : "No faculty members available"
                           }
-                          searchPlaceholder="Search faculty..."
-                          emptyText="No faculty found."
+                          searchPlaceholder="Search faculty by name..."
+                          emptyText="No faculty members found with FACULTY designation."
                           disabled={isLoadingFaculty}
                           loading={isLoadingFaculty}
+                          renderOption={(option) => (
+                            <div className="flex items-center justify-between w-full">
+                              <div className="flex flex-col">
+                                <span className="font-medium">
+                                  {option.label}
+                                </span>
+                                <span className="text-sm text-muted-foreground">
+                                  {FacultyTypeLabels[option.accountType] || option.accountType}
+                                </span>
+                              </div>
+                              <div className="flex flex-col items-end">
+                                <Badge
+                                  variant={
+                                    option.isOverloaded
+                                      ? "destructive"
+                                      : "secondary"
+                                  }
+                                  className="text-xs"
+                                >
+                                  {option.currentLoad}/{option.maxLoad} units
+                                </Badge>
+                                {option.isOverloaded && (
+                                  <span className="text-xs text-destructive mt-1">
+                                    +{option.overloadUnits} overload
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          )}
                         />
                       </FormControl>
                       <FormMessage />
+                      {/* Overload Warning Badge */}
+                      {overloadInfo && field.value && (
+                        <div className="mt-2 flex items-center gap-2">
+                          <Badge
+                            variant="outline"
+                            className="text-amber-500 border-red-300 bg-amber-50"
+                          >
+                            <AlertTriangle className="h-4 w-4 text-amber-500 mr-2" />
+                            OVERLOAD WARNING
+                          </Badge>
+                          <span className="text-xs text-muted-foreground">
+                            ({overloadInfo.currentLoad} + {overloadInfo.additionalUnits} = {overloadInfo.currentLoad + overloadInfo.additionalUnits} units)
+                          </span>
+                        </div>
+                      )}
                     </FormItem>
                   )}
                 />

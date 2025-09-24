@@ -14,6 +14,7 @@ import {
 import { toast } from "sonner";
 import api from "@/lib/api";
 import { useActiveEffectivityYears } from "@/app/dashboard/settings/effectivity-years/hooks/use-effectivity-years";
+import { OverloadConfirmationDialog } from "@/app/dashboard/schedule/components/overload-confirmation-dialog";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -156,6 +157,17 @@ export function ProgramAdminAddScheduleDialog({
   const [selectedYearLevel, setSelectedYearLevel] = useState<string>("");
   const [selectedSubject, setSelectedSubject] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // Overload management states
+  const [showOverloadDialog, setShowOverloadDialog] = useState(false);
+  const [overloadInfo, setOverloadInfo] = useState<{
+    facultyName: string;
+    currentLoad: number;
+    maxLoad: number;
+    additionalUnits: number;
+  } | null>(null);
+  const [pendingScheduleData, setPendingScheduleData] = useState<any>(null);
+  const [allowOverload, setAllowOverload] = useState(false);
 
   // Check if we're in "time-first" mode (dragged from calendar without subject)
   const isTimeFirstMode =
@@ -317,7 +329,6 @@ export function ProgramAdminAddScheduleDialog({
     },
   });
 
-
   // Process faculty options - filter by matching institute only (API already filters by FACULTY designation)
   const facultyOptions = useMemo(() => {
     if (!rawFacultyOptions || rawFacultyOptions.length === 0) {
@@ -345,13 +356,15 @@ export function ProgramAdminAddScheduleDialog({
       : rawFacultyOptions; // If no institute filter needed, show all
 
     return filteredFaculty.map((faculty: any) => ({
-      value: faculty.id,
-      label: faculty.name,
-      accountType: faculty.accountType,
+      value: faculty.value || faculty.id, // Use value if available (from our updated hook), else id
+      label: faculty.label || faculty.name, // Use label if available (from our updated hook), else name
+      name: faculty.name,
+      accountType: faculty.accountType || faculty.type,
       currentLoad: faculty.currentLoadUnits,
       maxLoad: faculty.maxRegularUnits,
       isOverloaded: faculty.isOverloaded,
       overloadUnits: faculty.overloadUnits,
+      availableUnits: faculty.availableUnits,
     }));
   }, [
     rawFacultyOptions,
@@ -477,8 +490,48 @@ export function ProgramAdminAddScheduleDialog({
       setSelectedSemester("");
       setSelectedYearLevel("");
       setError(null);
+      setShowOverloadDialog(false);
+      setOverloadInfo(null);
+      setPendingScheduleData(null);
+      setAllowOverload(false);
     }
   }, [open, form]);
+
+  // Check for faculty overload when faculty or subject changes
+  useEffect(() => {
+    const facultyId = form.watch("facultyId");
+    const subjectId = form.watch("subjectId");
+
+    if (facultyId && subjectId) {
+      // Find the selected faculty from the filtered facultyOptions list
+      const selectedFaculty = facultyOptions.find((f) => f.value === facultyId);
+      const selectedSubject = subjectList.find((s: any) => s.id === subjectId);
+
+      if (selectedFaculty && selectedSubject) {
+        const currentLoad = selectedFaculty.currentLoad || 0;
+        const maxLoad = selectedFaculty.maxLoad || 24;
+        const subjectUnits = selectedSubject.units || 0;
+        const newTotal = currentLoad + subjectUnits;
+        // Check if this would cause overload
+        if (newTotal > maxLoad) {
+          // We'll set the overload info but won't show dialog until form submission
+          const overloadData = {
+            facultyName: selectedFaculty.name,
+            currentLoad: currentLoad,
+            maxLoad: maxLoad,
+            additionalUnits: subjectUnits,
+          };
+          setOverloadInfo(overloadData);
+        } else {
+          // Clear overload info if no longer overloaded
+          setOverloadInfo(null);
+        }
+      }
+    } else {
+      // Clear overload info if faculty or subject is not selected
+      setOverloadInfo(null);
+    }
+  }, [form.watch("facultyId"), facultyOptions]);
 
   // Handle form submission
   async function onSubmit(values: FormValues) {
@@ -508,7 +561,21 @@ export function ProgramAdminAddScheduleDialog({
     };
 
     try {
-      await onAdd(transformedValues);
+      const result = await onAdd(transformedValues);
+
+      // Show overload success message if overload badge was showing
+      if (overloadInfo) {
+        toast.success(
+          `Schedule created successfully! ⚠️ OVERLOAD: ${
+            overloadInfo.facultyName
+          } now has ${
+            overloadInfo.currentLoad + overloadInfo.additionalUnits
+          } units (max: ${overloadInfo.maxLoad})`,
+          { duration: 8000 }
+        );
+      } else {
+        toast.success("Schedule created successfully!");
+      }
     } catch (error: any) {
       // Extract error message from the error object
       // Check multiple possible error structures
@@ -522,6 +589,32 @@ export function ProgramAdminAddScheduleDialog({
       setError(errorMessage);
     }
   }
+
+  // Handle overload confirmation
+  const handleOverloadConfirm = async () => {
+    setAllowOverload(true);
+    setShowOverloadDialog(false);
+
+    if (pendingScheduleData) {
+      try {
+        // Add the confirmation flag and submit
+        const dataWithOverload = {
+          ...pendingScheduleData,
+          confirmOverload: true,
+        };
+        await onAdd(dataWithOverload);
+      } catch (error: any) {
+        const errorMessage =
+          error?.response?.data?.message ||
+          error?.message ||
+          "Failed to create schedule. Please try again.";
+        setError(errorMessage);
+      } finally {
+        setPendingScheduleData(null);
+        setAllowOverload(false);
+      }
+    }
+  };
 
   // Calculate duration
   const calculateDuration = (timeIn: string, timeOut: string) => {
@@ -539,547 +632,636 @@ export function ProgramAdminAddScheduleDialog({
   );
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Add New Schedule</DialogTitle>
-          <DialogDescription>
-            Create a new class schedule. Only resources from your institute are
-            available.
-          </DialogDescription>
-        </DialogHeader>
+    <>
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Add New Schedule</DialogTitle>
+            <DialogDescription>
+              Create a new class schedule. Only resources from your institute
+              are available.
+            </DialogDescription>
+          </DialogHeader>
 
-        {/* Error Alert */}
-        {error && (
-          <Alert variant="destructive">
-            <AlertCircle className="h-4 w-4" />
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
+          {/* Error Alert */}
+          {error && (
+            <Alert variant="destructive">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
 
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
-            {/* Subject Selection - Only show in time-first mode */}
-            {isTimeFirstMode && (
-              <div className="space-y-3">
-                <h3 className="text-sm font-medium">Select Subject</h3>
-                <FormField
-                  control={form.control}
-                  name="subjectId"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>
-                        Subject{" "}
-                        {subjectOptions.length > 0 &&
-                          `(${subjectOptions.length} unscheduled)`}
-                      </FormLabel>
-                      <FormControl>
-                        <Autocomplete
-                          options={subjectOptions}
-                          value={field.value}
-                          onValueChange={(value) => {
-                            field.onChange(value);
-                            // Update selected subject details
-                            const subject = subjectOptions.find(
-                              (s) => s.value === value
-                            );
-                            if (subject) {
-                              setSelectedSubject({
-                                id: subject.value,
-                                code: subject.code,
-                                name: subject.name,
-                                units: subject.units,
-                                lec: subject.lec,
-                                lab: subject.lab,
-                                prep: subject.prep,
-                              });
+          {/* Overload Warning Alert */}
+          {overloadInfo &&
+            (() => {
+              return (
+                <Alert
+                  variant="destructive"
+                  className="border-amber-200 bg-amber-50"
+                >
+                  <AlertTriangle className="h-4 w-4 text-amber-600" />
+                  <AlertDescription className="text-amber-800">
+                    <strong>⚠️ FACULTY OVERLOAD WARNING</strong>
+                    <br />
+                    {overloadInfo.facultyName} currently has{" "}
+                    {overloadInfo.currentLoad} units (max:{" "}
+                    {overloadInfo.maxLoad} units).
+                    <br />
+                    Adding this {overloadInfo.additionalUnits}-unit schedule
+                    will result in{" "}
+                    <strong>
+                      {overloadInfo.currentLoad + overloadInfo.additionalUnits}{" "}
+                      total units
+                    </strong>
+                    , which exceeds the maximum by{" "}
+                    <strong>
+                      {overloadInfo.currentLoad +
+                        overloadInfo.additionalUnits -
+                        overloadInfo.maxLoad}{" "}
+                      units
+                    </strong>
+                    .
+                    <br />
+                    <em>
+                      This schedule will be automatically tagged as an overload
+                      schedule.
+                    </em>
+                  </AlertDescription>
+                </Alert>
+              );
+            })()}
+
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
+              {/* Subject Selection - Only show in time-first mode */}
+              {isTimeFirstMode && (
+                <div className="space-y-3">
+                  <h3 className="text-sm font-medium">Select Subject</h3>
+                  <FormField
+                    control={form.control}
+                    name="subjectId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>
+                          Subject{" "}
+                          {subjectOptions.length > 0 &&
+                            `(${subjectOptions.length} unscheduled)`}
+                        </FormLabel>
+                        <FormControl>
+                          <Autocomplete
+                            options={subjectOptions}
+                            value={field.value}
+                            onValueChange={(value) => {
+                              field.onChange(value);
+                              // Update selected subject details
+                              const subject = subjectOptions.find(
+                                (s) => s.value === value
+                              );
+                              if (subject) {
+                                setSelectedSubject({
+                                  id: subject.value,
+                                  code: subject.code,
+                                  name: subject.name,
+                                  units: subject.units,
+                                  lec: subject.lec,
+                                  lab: subject.lab,
+                                  prep: subject.prep,
+                                });
+                              }
+                            }}
+                            placeholder={
+                              subjectOptions.length > 0
+                                ? "Select an unscheduled subject..."
+                                : "All subjects have been scheduled"
                             }
-                          }}
-                          placeholder={
-                            subjectOptions.length > 0
-                              ? "Select an unscheduled subject..."
-                              : "All subjects have been scheduled"
-                          }
-                          searchPlaceholder="Search subjects..."
-                          emptyText="No unscheduled subjects found."
-                          disabled={subjectOptions.length === 0}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                      {subjectOptions.length === 0 && (
-                        <p className="text-xs text-green-600 dark:text-green-400">
-                          ✓ All subjects have been scheduled for this section
-                        </p>
-                      )}
-                    </FormItem>
+                            searchPlaceholder="Search subjects..."
+                            emptyText="No unscheduled subjects found."
+                            disabled={subjectOptions.length === 0}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                        {subjectOptions.length === 0 && (
+                          <p className="text-xs text-green-600 dark:text-green-400">
+                            ✓ All subjects have been scheduled for this section
+                          </p>
+                        )}
+                      </FormItem>
+                    )}
+                  />
+                  {selectedSubject && (
+                    <div className="bg-muted/50 p-3 rounded-lg text-sm space-y-1">
+                      <div className="font-medium">
+                        {selectedSubject.code} - {selectedSubject.name}
+                      </div>
+                      <div className="text-xs text-muted-foreground flex gap-3">
+                        <span>Units: {selectedSubject.units}</span>
+                        <span>Lec: {selectedSubject.lec}</span>
+                        <span>Lab: {selectedSubject.lab}</span>
+                        <span>Prep: {selectedSubject.prep}</span>
+                      </div>
+                    </div>
                   )}
-                />
-                {selectedSubject && (
-                  <div className="bg-muted/50 p-3 rounded-lg text-sm space-y-1">
-                    <div className="font-medium">
-                      {selectedSubject.code} - {selectedSubject.name}
-                    </div>
-                    <div className="text-xs text-muted-foreground flex gap-3">
-                      <span>Units: {selectedSubject.units}</span>
-                      <span>Lec: {selectedSubject.lec}</span>
-                      <span>Lab: {selectedSubject.lab}</span>
-                      <span>Prep: {selectedSubject.prep}</span>
-                    </div>
-                  </div>
-                )}
-                <Separator />
-              </div>
-            )}
+                  <Separator />
+                </div>
+              )}
 
-            {/* Main Input Fields - At the top for easy access */}
-            <div className="space-y-3">
-              {/* Assignment Fields - Faculty and Room */}
-              <h3 className="text-sm font-medium">Assignment</h3>
-              <div className="grid grid-cols-2 gap-3">
-                <FormField
-                  control={form.control}
-                  name="facultyId"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>
-                        Faculty{" "}
-                        {facultyOptions.length > 0 &&
-                          `(${facultyOptions.length})`}
-                      </FormLabel>
-                      <FormControl>
-                        <Autocomplete
-                          options={facultyOptions}
-                          value={field.value}
-                          onValueChange={field.onChange}
-                          placeholder={
-                            isLoadingFaculty
-                              ? "Loading faculty..."
-                              : facultyOptions.length > 0
-                              ? `Select from ${
-                                  facultyOptions.length
-                                } faculty member${
-                                  facultyOptions.length === 1 ? "" : "s"
-                                }...`
-                              : "No faculty members available"
-                          }
-                          searchPlaceholder="Search faculty by name..."
-                          emptyText="No faculty members found with FACULTY designation."
-                          disabled={isLoadingFaculty}
-                          loading={isLoadingFaculty}
-                          renderOption={(option) => (
-                            <div className="flex items-center justify-between w-full">
-                              <div className="flex flex-col">
-                                <span className="font-medium">
-                                  {option.label}
-                                </span>
-                                <span className="text-sm text-muted-foreground">
-                                  {FacultyTypeLabels[option.accountType] ||
-                                    option.accountType}
-                                </span>
-                              </div>
-                              <div className="flex flex-col items-end">
-                                <Badge
-                                  variant={
-                                    option.isOverloaded
-                                      ? "destructive"
-                                      : "secondary"
-                                  }
-                                  className="text-xs"
-                                >
-                                  {option.currentLoad}/{option.maxLoad} units
-                                </Badge>
-                                {option.isOverloaded && (
-                                  <span className="text-xs text-destructive mt-1">
-                                    +{option.overloadUnits} overload
+              {/* Main Input Fields - At the top for easy access */}
+              <div className="space-y-3">
+                {/* Assignment Fields - Faculty and Room */}
+                <h3 className="text-sm font-medium">Assignment</h3>
+                <div className="grid grid-cols-1 gap-3">
+                  <FormField
+                    control={form.control}
+                    name="facultyId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>
+                          Faculty{" "}
+                          {facultyOptions.length > 0 &&
+                            `(${facultyOptions.length})`}
+                        </FormLabel>
+                        <FormControl>
+                          <Autocomplete
+                            options={facultyOptions}
+                            value={field.value}
+                            onValueChange={field.onChange}
+                            placeholder={
+                              isLoadingFaculty
+                                ? "Loading faculty..."
+                                : facultyOptions.length > 0
+                                ? `Select from ${
+                                    facultyOptions.length
+                                  } faculty member${
+                                    facultyOptions.length === 1 ? "" : "s"
+                                  }...`
+                                : "No faculty members available"
+                            }
+                            searchPlaceholder="Search faculty by name..."
+                            emptyText="No faculty members found with FACULTY designation."
+                            disabled={isLoadingFaculty}
+                            loading={isLoadingFaculty}
+                            renderOption={(option) => (
+                              <div className="flex items-center justify-between w-full">
+                                <div className="flex flex-col">
+                                  <span className="font-medium">
+                                    {option.label}
                                   </span>
-                                )}
+                                  <span className="text-sm text-muted-foreground">
+                                    {FacultyTypeLabels[option.accountType] ||
+                                      option.accountType}
+                                  </span>
+                                </div>
+                                <div className="flex flex-col items-end">
+                                  <Badge
+                                    variant={
+                                      option.isOverloaded
+                                        ? "destructive"
+                                        : "secondary"
+                                    }
+                                    className="text-xs"
+                                  >
+                                    {option.currentLoad}/{option.maxLoad} units
+                                  </Badge>
+                                  {option.isOverloaded && (
+                                    <span className="text-xs text-destructive mt-1">
+                                      +{option.overloadUnits} overload
+                                    </span>
+                                  )}
+                                </div>
                               </div>
-                            </div>
-                          )}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                            )}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                        {/* Overload Warning Badge */}
+                        {overloadInfo && field.value && (
+                          <div className="mt-2 flex items-center gap-2">
+                            <Badge
+                              variant="outline"
+                              className="text-amber-500 border-red-300 bg-amber-50"
+                            >
+                              <AlertTriangle className="h-4 w-4 text-amber-500 mr-2" />
+                              OVERLOAD WARNING
+                            </Badge>
+                            <span className="text-xs text-muted-foreground">
+                              ({overloadInfo.currentLoad} +{" "}
+                              {overloadInfo.additionalUnits} ={" "}
+                              {overloadInfo.currentLoad +
+                                overloadInfo.additionalUnits}{" "}
+                              units)
+                            </span>
+                          </div>
+                        )}
+                      </FormItem>
+                    )}
+                  />
 
-                <FormField
-                  control={form.control}
-                  name="roomId"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>
-                        Room{" "}
-                        {roomOptions.length > 0 && `(${roomOptions.length})`}
-                      </FormLabel>
-                      <FormControl>
-                        <Autocomplete
-                          options={roomOptions}
-                          value={field.value}
-                          onValueChange={field.onChange}
-                          placeholder={
-                            isLoadingRooms
-                              ? "Loading rooms..."
-                              : "Select room..."
-                          }
-                          searchPlaceholder="Search rooms..."
-                          emptyText="No room found."
-                          disabled={isLoadingRooms}
-                          loading={isLoadingRooms}
-                          renderOption={(option) => (
-                            <div className="flex flex-col">
-                              <div className="flex items-center gap-2">
-                                <span className="font-medium">
-                                  {option.roomNumber}
+                  <FormField
+                    control={form.control}
+                    name="roomId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>
+                          Room{" "}
+                          {roomOptions.length > 0 && `(${roomOptions.length})`}
+                        </FormLabel>
+                        <FormControl>
+                          <Autocomplete
+                            options={roomOptions}
+                            value={field.value}
+                            onValueChange={field.onChange}
+                            placeholder={
+                              isLoadingRooms
+                                ? "Loading rooms..."
+                                : "Select room..."
+                            }
+                            searchPlaceholder="Search rooms..."
+                            emptyText="No room found."
+                            disabled={isLoadingRooms}
+                            loading={isLoadingRooms}
+                            renderOption={(option) => (
+                              <div className="flex flex-col">
+                                <div className="flex items-center gap-2">
+                                  <span className="font-medium">
+                                    {option.roomNumber}
+                                  </span>
+                                  <Badge
+                                    variant={
+                                      option.isLaboratory
+                                        ? "secondary"
+                                        : option.isLecture
+                                        ? "outline"
+                                        : "default"
+                                    }
+                                    className="text-xs"
+                                  >
+                                    {option.roomType}
+                                  </Badge>
+                                </div>
+                                <span className="text-sm text-muted-foreground">
+                                  {option.locationInfo} • Capacity:{" "}
+                                  {option.capacity}
                                 </span>
-                                <Badge
-                                  variant={
-                                    option.isLaboratory
-                                      ? "secondary"
-                                      : option.isLecture
-                                      ? "outline"
-                                      : "default"
-                                  }
-                                  className="text-xs"
-                                >
-                                  {option.roomType}
-                                </Badge>
                               </div>
-                              <span className="text-sm text-muted-foreground">
-                                {option.locationInfo} • Capacity:{" "}
-                                {option.capacity}
-                              </span>
-                            </div>
-                          )}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              {/* Schedule Time Details */}
-              <h3 className="text-sm font-medium mt-3">Schedule Time</h3>
-              <div className="grid grid-cols-2 gap-3">
-                <FormField
-                  control={form.control}
-                  name="dayOfWeek"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Day of Week</FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        defaultValue={field.value}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select day" />
-                          </SelectTrigger>
+                            )}
+                          />
                         </FormControl>
-                        <SelectContent>
-                          {dayOfWeekOptions.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                              {option.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="modality"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Modality</FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        defaultValue={field.value}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select modality" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {modalityOptions.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                              {option.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              {/* Time slots */}
-              <div className="grid grid-cols-3 gap-3">
-                <FormField
-                  control={form.control}
-                  name="timeIn"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Start Time</FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        defaultValue={field.value}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Start time" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {TIME_SLOTS.map((time) => (
-                            <SelectItem key={time} value={time}>
-                              {time}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="timeOut"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>End Time</FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        defaultValue={field.value}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="End time" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {TIME_SLOTS.map((time) => (
-                            <SelectItem key={time} value={time}>
-                              {time}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                      {duration > 0 && (
-                        <FormDescription className="text-xs">
-                          {duration} hour{duration !== 1 ? "s" : ""}
-                        </FormDescription>
-                      )}
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="status"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Status</FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        defaultValue={field.value}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Status" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {scheduleStatusOptions.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                              {option.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-            </div>
-
-            <Separator />
-
-            {/* Course Information - Compact read-only section */}
-            <div className="space-y-2">
-              <h3 className="text-sm font-medium">Course Information</h3>
-              <div className="bg-muted/50 p-3 rounded-lg space-y-2 text-sm">
-                {/* Academic Info */}
-                <div className="grid grid-cols-2 gap-x-4 gap-y-1">
-                  <div>
-                    <span className="text-muted-foreground">
-                      Academic Year:
-                    </span>
-                    <span className="ml-2 font-medium">
-                      {form.watch("academicYear") ||
-                        defaultValues?.academicYear ||
-                        "Not set"}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-muted-foreground">Semester:</span>
-                    <span className="ml-2 font-medium">
-                      {semesterOptions.find(
-                        (s) =>
-                          s.value ===
-                          (form.watch("semester") || defaultValues?.semester)
-                      )?.label || "Not set"}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-muted-foreground">Year Level:</span>
-                    <span className="ml-2 font-medium">
-                      {YearLevelLabels[
-                        form.watch("yearLevel") ||
-                          defaultValues?.yearLevel ||
-                          ""
-                      ] || "Not set"}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-muted-foreground">Section:</span>
-                    <span className="ml-2 font-medium">
-                      {defaultValues?.sectionName || "Not set"}
-                    </span>
-                  </div>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 </div>
 
-                {/* Subject Info - Show either from defaultValues or selectedSubject */}
-                {(defaultValues?.subjectCode ||
-                  defaultValues?.subjectName ||
-                  selectedSubject) && (
-                  <>
-                    <Separator className="my-2" />
-                    <div className="space-y-1">
-                      <div>
-                        <span className="text-muted-foreground">Subject:</span>
-                        <span className="ml-2 font-medium">
-                          {selectedSubject
-                            ? `${selectedSubject.code} - ${selectedSubject.name}`
-                            : `${defaultValues?.subjectCode} - ${defaultValues?.subjectName}`}
-                        </span>
-                      </div>
-                      <div className="flex gap-4 text-xs">
-                        <span>
-                          Units:{" "}
-                          {selectedSubject?.units || defaultValues?.units || 0}
-                        </span>
-                        <span>
-                          Lec: {selectedSubject?.lec || defaultValues?.lec || 0}
-                        </span>
-                        <span>
-                          Lab: {selectedSubject?.lab || defaultValues?.lab || 0}
-                        </span>
-                        <span>
-                          Prep:{" "}
-                          {selectedSubject?.prep || defaultValues?.prep || 0}
-                        </span>
-                      </div>
-                    </div>
-                  </>
-                )}
+                {/* Schedule Time Details */}
+                <h3 className="text-sm font-medium mt-3">Schedule Time</h3>
+                <div className="grid grid-cols-2 gap-3">
+                  <FormField
+                    control={form.control}
+                    name="dayOfWeek"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Day of Week</FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select day" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {dayOfWeekOptions.map((option) => (
+                              <SelectItem
+                                key={option.value}
+                                value={option.value}
+                              >
+                                {option.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="modality"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Modality</FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select modality" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {modalityOptions.map((option) => (
+                              <SelectItem
+                                key={option.value}
+                                value={option.value}
+                              >
+                                {option.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                {/* Time slots */}
+                <div className="grid grid-cols-3 gap-3">
+                  <FormField
+                    control={form.control}
+                    name="timeIn"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Start Time</FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Start time" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {TIME_SLOTS.map((time) => (
+                              <SelectItem key={time} value={time}>
+                                {time}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="timeOut"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>End Time</FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="End time" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {TIME_SLOTS.map((time) => (
+                              <SelectItem key={time} value={time}>
+                                {time}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                        {duration > 0 && (
+                          <FormDescription className="text-xs">
+                            {duration} hour{duration !== 1 ? "s" : ""}
+                          </FormDescription>
+                        )}
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="status"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Status</FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Status" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {scheduleStatusOptions.map((option) => (
+                              <SelectItem
+                                key={option.value}
+                                value={option.value}
+                              >
+                                {option.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
               </div>
-            </div>
 
-            {/* Hidden fields for form submission */}
-            <FormField
-              control={form.control}
-              name="curriculumId"
-              render={({ field }) => (
-                <FormItem className="hidden">
-                  <FormControl>
-                    <Input {...field} type="hidden" />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="academicYear"
-              render={({ field }) => (
-                <FormItem className="hidden">
-                  <FormControl>
-                    <Input {...field} type="hidden" />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="semester"
-              render={({ field }) => (
-                <FormItem className="hidden">
-                  <FormControl>
-                    <Input {...field} type="hidden" />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="yearLevel"
-              render={({ field }) => (
-                <FormItem className="hidden">
-                  <FormControl>
-                    <Input {...field} type="hidden" />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="subjectId"
-              render={({ field }) => (
-                <FormItem className="hidden">
-                  <FormControl>
-                    <Input {...field} type="hidden" />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="sectionId"
-              render={({ field }) => (
-                <FormItem className="hidden">
-                  <FormControl>
-                    <Input {...field} type="hidden" />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
+              <Separator />
 
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => onOpenChange(false)}
-                disabled={isLoading}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" disabled={isLoading}>
-                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Add Schedule
-              </Button>
-            </DialogFooter>
-          </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
+              {/* Course Information - Compact read-only section */}
+              <div className="space-y-2">
+                <h3 className="text-sm font-medium">Course Information</h3>
+                <div className="bg-muted/50 p-3 rounded-lg space-y-2 text-sm">
+                  {/* Academic Info */}
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-1">
+                    <div>
+                      <span className="text-muted-foreground">
+                        Academic Year:
+                      </span>
+                      <span className="ml-2 font-medium">
+                        {form.watch("academicYear") ||
+                          defaultValues?.academicYear ||
+                          "Not set"}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">Semester:</span>
+                      <span className="ml-2 font-medium">
+                        {semesterOptions.find(
+                          (s) =>
+                            s.value ===
+                            (form.watch("semester") || defaultValues?.semester)
+                        )?.label || "Not set"}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">Year Level:</span>
+                      <span className="ml-2 font-medium">
+                        {YearLevelLabels[
+                          form.watch("yearLevel") ||
+                            defaultValues?.yearLevel ||
+                            ""
+                        ] || "Not set"}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">Section:</span>
+                      <span className="ml-2 font-medium">
+                        {defaultValues?.sectionName || "Not set"}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Subject Info - Show either from defaultValues or selectedSubject */}
+                  {(defaultValues?.subjectCode ||
+                    defaultValues?.subjectName ||
+                    selectedSubject) && (
+                    <>
+                      <Separator className="my-2" />
+                      <div className="space-y-1">
+                        <div>
+                          <span className="text-muted-foreground">
+                            Subject:
+                          </span>
+                          <span className="ml-2 font-medium">
+                            {selectedSubject
+                              ? `${selectedSubject.code} - ${selectedSubject.name}`
+                              : `${defaultValues?.subjectCode} - ${defaultValues?.subjectName}`}
+                          </span>
+                        </div>
+                        <div className="flex gap-4 text-xs">
+                          <span>
+                            Units:{" "}
+                            {selectedSubject?.units ||
+                              defaultValues?.units ||
+                              0}
+                          </span>
+                          <span>
+                            Lec:{" "}
+                            {selectedSubject?.lec || defaultValues?.lec || 0}
+                          </span>
+                          <span>
+                            Lab:{" "}
+                            {selectedSubject?.lab || defaultValues?.lab || 0}
+                          </span>
+                          <span>
+                            Prep:{" "}
+                            {selectedSubject?.prep || defaultValues?.prep || 0}
+                          </span>
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {/* Hidden fields for form submission */}
+              <FormField
+                control={form.control}
+                name="curriculumId"
+                render={({ field }) => (
+                  <FormItem className="hidden">
+                    <FormControl>
+                      <Input {...field} type="hidden" />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="academicYear"
+                render={({ field }) => (
+                  <FormItem className="hidden">
+                    <FormControl>
+                      <Input {...field} type="hidden" />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="semester"
+                render={({ field }) => (
+                  <FormItem className="hidden">
+                    <FormControl>
+                      <Input {...field} type="hidden" />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="yearLevel"
+                render={({ field }) => (
+                  <FormItem className="hidden">
+                    <FormControl>
+                      <Input {...field} type="hidden" />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="subjectId"
+                render={({ field }) => (
+                  <FormItem className="hidden">
+                    <FormControl>
+                      <Input {...field} type="hidden" />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="sectionId"
+                render={({ field }) => (
+                  <FormItem className="hidden">
+                    <FormControl>
+                      <Input {...field} type="hidden" />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => onOpenChange(false)}
+                  disabled={isLoading}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={isLoading}>
+                  {isLoading && (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  )}
+                  Add Schedule
+                </Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Overload Confirmation Dialog */}
+      <OverloadConfirmationDialog
+        open={showOverloadDialog}
+        onOpenChange={setShowOverloadDialog}
+        onConfirm={handleOverloadConfirm}
+        facultyName={overloadInfo?.facultyName}
+        currentLoad={overloadInfo?.currentLoad}
+        maxLoad={overloadInfo?.maxLoad}
+        additionalUnits={overloadInfo?.additionalUnits}
+      />
+    </>
   );
 }

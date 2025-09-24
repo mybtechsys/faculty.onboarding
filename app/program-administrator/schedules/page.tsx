@@ -3,7 +3,16 @@
 import { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { Plus, TableIcon, CalendarDays, BookOpen, Edit, Forward, Trash2, X } from "lucide-react";
+import {
+  Plus,
+  TableIcon,
+  CalendarDays,
+  BookOpen,
+  Edit,
+  Forward,
+  Trash2,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -31,12 +40,12 @@ import { semesterOptions } from "@/components/mappers/enum-mappers";
 import { useProgramAdminCurriculums } from "../hooks/use-program-admin-options";
 import { useActiveEffectivityYears } from "@/app/dashboard/settings/effectivity-years/hooks/use-effectivity-years";
 import { PaginationParams } from "@/lib/types/pagination";
-import { 
-  useProgramAdminSchedulesPaginated, 
-  useCreateProgramAdminSchedule, 
-  useUpdateProgramAdminSchedule, 
-  useDeleteProgramAdminSchedule, 
-  useToggleProgramAdminScheduleStatus 
+import {
+  useProgramAdminSchedulesPaginated,
+  useCreateProgramAdminSchedule,
+  useUpdateProgramAdminSchedule,
+  useDeleteProgramAdminSchedule,
+  useToggleProgramAdminScheduleStatus,
 } from "./hooks/use-program-admin-schedules";
 import { ScheduleTable } from "@/app/dashboard/schedule/components/schedule-table";
 import { ScheduleTableGrid } from "@/app/dashboard/schedule/components/schedule-table-grid";
@@ -53,7 +62,6 @@ import { Badge } from "@/components/ui/badge";
 import api from "@/lib/api";
 import { ExportMenu } from "@/app/dashboard/schedule/components/export-menu";
 
-
 export default function ProgramAdministratorSchedulesPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -63,13 +71,20 @@ export default function ProgramAdministratorSchedulesPage() {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isForwardDialogOpen, setIsForwardDialogOpen] = useState(false);
   const [isViewForwardDialogOpen, setIsViewForwardDialogOpen] = useState(false);
-  const [selectedSubjectForForward, setSelectedSubjectForForward] = useState<any>(null);
-  const [forwardedSubjects, setForwardedSubjects] = useState<Map<string, any>>(new Map());
+  const [selectedSubjectForForward, setSelectedSubjectForForward] =
+    useState<any>(null);
+  const [forwardedSubjects, setForwardedSubjects] = useState<Map<string, any>>(
+    new Map()
+  );
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isDuplicateDialogOpen, setIsDuplicateDialogOpen] = useState(false);
   const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
-  const [selectedSchedule, setSelectedSchedule] = useState<ScheduleData | null>(null);
-  const [scheduleToDelete, setScheduleToDelete] = useState<ScheduleData | null>(null);
+  const [selectedSchedule, setSelectedSchedule] = useState<ScheduleData | null>(
+    null
+  );
+  const [scheduleToDelete, setScheduleToDelete] = useState<ScheduleData | null>(
+    null
+  );
   const [viewMode, setViewMode] = useState<"table" | "grid">("grid");
   const [quickAddData, setQuickAddData] = useState<{
     day?: string;
@@ -134,22 +149,31 @@ export default function ProgramAdministratorSchedulesPage() {
       router.push(newUrl, { scroll: false });
 
       // Reset page to 0 when filters change
-      setPaginationParams(prev => ({ ...prev, page: 0 }));
+      setPaginationParams((prev) => ({ ...prev, page: 0 }));
     }, 300); // Debounce for 300ms
 
     return () => clearTimeout(timeoutId);
-  }, [selectedCurriculum, selectedAcademicYear, selectedSemester, selectedYearLevel, selectedSection, router]);
+  }, [
+    selectedCurriculum,
+    selectedAcademicYear,
+    selectedSemester,
+    selectedYearLevel,
+    selectedSection,
+    router,
+  ]);
 
   // Fetch curriculums
-  const { data: curriculumList = [], isLoading: isLoadingCurriculum } = useProgramAdminCurriculums(true);
+  const { data: curriculumList = [], isLoading: isLoadingCurriculum } =
+    useProgramAdminCurriculums(true);
 
   // Fetch effectivity years
-  const { data: effectivityYears = [], isLoading: isLoadingYears } = useActiveEffectivityYears();
+  const { data: effectivityYears = [], isLoading: isLoadingYears } =
+    useActiveEffectivityYears();
 
   // Set default academic year to current year when effectivity years are loaded
   useEffect(() => {
     if (!selectedAcademicYear && effectivityYears.length > 0) {
-      const currentYear = effectivityYears.find(year => year.isCurrent);
+      const currentYear = effectivityYears.find((year) => year.isCurrent);
       if (currentYear) {
         setSelectedAcademicYear(currentYear.yearRange);
       } else {
@@ -162,7 +186,13 @@ export default function ProgramAdministratorSchedulesPage() {
   // Check for available sections when filters change with debounce
   useEffect(() => {
     // Skip if filters are not complete
-    if (!selectedCurriculum || selectedCurriculum === "all" || !selectedAcademicYear || !selectedSemester || !selectedYearLevel) {
+    if (
+      !selectedCurriculum ||
+      selectedCurriculum === "all" ||
+      !selectedAcademicYear ||
+      !selectedSemester ||
+      !selectedYearLevel
+    ) {
       setAvailableSections([]);
       // Only clear section if no URL parameter exists
       if (!searchParams.get("section")) {
@@ -176,24 +206,29 @@ export default function ProgramAdministratorSchedulesPage() {
         setIsCheckingSections(true);
         try {
           const params = new URLSearchParams();
-          params.append('curriculumId', selectedCurriculum);
-          params.append('status', 'ACTIVE');
-          params.append('size', '100');
-          params.append('academicYear', selectedAcademicYear);
-          params.append('semester', selectedSemester);
-          params.append('yearLevel', selectedYearLevel);
+          params.append("curriculumId", selectedCurriculum);
+          params.append("status", "ACTIVE");
+          params.append("size", "100");
+          params.append("academicYear", selectedAcademicYear);
+          params.append("semester", selectedSemester);
+          params.append("yearLevel", selectedYearLevel);
 
-          const response = await api.get(`/program-administrator/sections?${params.toString()}`);
+          const response = await api.get(
+            `/program-administrator/sections?${params.toString()}`
+          );
           const data = response.data?.data || response.data;
           const sections = Array.isArray(data.content) ? data.content : data;
           setAvailableSections(sections);
 
           // Preserve section from URL if it exists in available sections
           const urlSection = searchParams.get("section");
-          if (urlSection && sections.some(s => s.id === urlSection)) {
+          if (urlSection && sections.some((s) => s.id === urlSection)) {
             // Keep the URL section if it's valid
             setSelectedSection(urlSection);
-          } else if (selectedSection && !sections.some(s => s.id === selectedSection)) {
+          } else if (
+            selectedSection &&
+            !sections.some((s) => s.id === selectedSection)
+          ) {
             // Clear selected section only if it's not in available sections
             setSelectedSection("");
           }
@@ -213,7 +248,12 @@ export default function ProgramAdministratorSchedulesPage() {
     }, 500); // Wait 500ms before checking sections
 
     return () => clearTimeout(timeoutId);
-  }, [selectedCurriculum, selectedAcademicYear, selectedSemester, selectedYearLevel]);
+  }, [
+    selectedCurriculum,
+    selectedAcademicYear,
+    selectedSemester,
+    selectedYearLevel,
+  ]);
 
   // Process curriculum options
   const curriculumOptions = useMemo(() => {
@@ -221,15 +261,19 @@ export default function ProgramAdministratorSchedulesPage() {
       return [];
     }
 
-    return curriculumList.map((curriculum) => {
-      const programName = curriculum.programName || curriculum.program?.name || curriculum.name;
-      const effectivity = curriculum.effectivity;
+    return curriculumList
+      .map((curriculum) => {
+        const programName =
+          curriculum.programName || curriculum.program?.name || curriculum.name;
+        const effectivity = curriculum.effectivity;
 
-      return {
-        value: curriculum.id,
-        label: `${programName} - ${effectivity}`,
-      };
-    }).filter(Boolean).sort((a, b) => a.label.localeCompare(b.label));
+        return {
+          value: curriculum.id,
+          label: `${programName} - ${effectivity}`,
+        };
+      })
+      .filter(Boolean)
+      .sort((a, b) => a.label.localeCompare(b.label));
   }, [curriculumList]);
 
   // Prepare academic year options for Combobox
@@ -247,9 +291,18 @@ export default function ProgramAdministratorSchedulesPage() {
     // Fallback to generated options if API is not available
     const currentYear = new Date().getFullYear();
     return [
-      { value: `${currentYear - 1}-${currentYear}`, label: `${currentYear - 1}-${currentYear}` },
-      { value: `${currentYear}-${currentYear + 1}`, label: `${currentYear}-${currentYear + 1}` },
-      { value: `${currentYear + 1}-${currentYear + 2}`, label: `${currentYear + 1}-${currentYear + 2}` },
+      {
+        value: `${currentYear - 1}-${currentYear}`,
+        label: `${currentYear - 1}-${currentYear}`,
+      },
+      {
+        value: `${currentYear}-${currentYear + 1}`,
+        label: `${currentYear}-${currentYear + 1}`,
+      },
+      {
+        value: `${currentYear + 1}-${currentYear + 2}`,
+        label: `${currentYear + 1}-${currentYear + 2}`,
+      },
     ];
   }, [effectivityYears]);
 
@@ -266,29 +319,40 @@ export default function ProgramAdministratorSchedulesPage() {
   const debouncedSearchQuery = useDebounce(searchQuery, 500);
 
   // Query params - backend automatically filters by current user
-  const queryParams = useMemo(
-    () => {
-      const params = {
-        ...paginationParams,
-        filters: {
-          ...filters,
-          ...(debouncedSearchQuery && { search: debouncedSearchQuery }),
-          ...(selectedCurriculum !== "all" && { curriculumId: selectedCurriculum }),
-          ...(selectedAcademicYear && { academicYear: selectedAcademicYear }),
-          ...(selectedSemester && { semester: selectedSemester }),
-          ...(selectedYearLevel && { yearLevel: selectedYearLevel }),
-          ...(selectedSection && { sectionId: selectedSection }), // Add section filter
-        },
-      };
+  const queryParams = useMemo(() => {
+    const params = {
+      ...paginationParams,
+      filters: {
+        ...filters,
+        ...(debouncedSearchQuery && { search: debouncedSearchQuery }),
+        ...(selectedCurriculum !== "all" && {
+          curriculumId: selectedCurriculum,
+        }),
+        ...(selectedAcademicYear && { academicYear: selectedAcademicYear }),
+        ...(selectedSemester && { semester: selectedSemester }),
+        ...(selectedYearLevel && { yearLevel: selectedYearLevel }),
+        ...(selectedSection && { sectionId: selectedSection }), // Add section filter
+      },
+    };
 
-
-      return params;
-    },
-    [paginationParams, filters, debouncedSearchQuery, selectedCurriculum, selectedAcademicYear, selectedSemester, selectedYearLevel, selectedSection]
-  );
+    return params;
+  }, [
+    paginationParams,
+    filters,
+    debouncedSearchQuery,
+    selectedCurriculum,
+    selectedAcademicYear,
+    selectedSemester,
+    selectedYearLevel,
+    selectedSection,
+  ]);
 
   // React Query hooks - using program-administrator specific endpoints
-  const { data: paginatedData, isLoading, refetch } = useProgramAdminSchedulesPaginated(queryParams);
+  const {
+    data: paginatedData,
+    isLoading,
+    refetch,
+  } = useProgramAdminSchedulesPaginated(queryParams);
   const createScheduleMutation = useCreateProgramAdminSchedule();
   const updateScheduleMutation = useUpdateProgramAdminSchedule();
   const deleteScheduleMutation = useDeleteProgramAdminSchedule();
@@ -303,14 +367,20 @@ export default function ProgramAdministratorSchedulesPage() {
     setPaginationParams((prev) => ({ ...prev, page: 0, size }));
   }, []);
 
-  const handleSortChange = useCallback((sortBy: string, sortDirection: "ASC" | "DESC") => {
-    setPaginationParams((prev) => ({ ...prev, sortBy, sortDirection }));
-  }, []);
+  const handleSortChange = useCallback(
+    (sortBy: string, sortDirection: "ASC" | "DESC") => {
+      setPaginationParams((prev) => ({ ...prev, sortBy, sortDirection }));
+    },
+    []
+  );
 
-  const handleFilterChange = useCallback((newFilters: Record<string, string[]>) => {
-    setFilters(newFilters);
-    setPaginationParams((prev) => ({ ...prev, page: 0 }));
-  }, []);
+  const handleFilterChange = useCallback(
+    (newFilters: Record<string, string[]>) => {
+      setFilters(newFilters);
+      setPaginationParams((prev) => ({ ...prev, page: 0 }));
+    },
+    []
+  );
 
   const handleSearchChange = useCallback((query: string) => {
     setSearchQuery(query);
@@ -324,13 +394,15 @@ export default function ProgramAdministratorSchedulesPage() {
       toast.success("Schedule created successfully");
 
       // Invalidate all relevant queries to refresh the data
-      await queryClient.invalidateQueries({ queryKey: ["program-admin-schedules"] });
-      await queryClient.invalidateQueries({ queryKey: ["paginated", "program-admin-schedules"] });
-      await queryClient.invalidateQueries({ queryKey: ["program-admin-subjects"] });
-      await queryClient.invalidateQueries({ queryKey: ["forwarded-subjects"] });
+      // await queryClient.invalidateQueries({ queryKey: ["program-admin-schedules"] });
+      // await queryClient.invalidateQueries({ queryKey: ["paginated", "program-admin-schedules"] });
+      // await queryClient.invalidateQueries({ queryKey: ["program-admin-subjects"] });
+      // await queryClient.invalidateQueries({ queryKey: ["forwarded-subjects"] });
+      // CRITICAL: Invalidate faculty data to refresh load units after adding schedule
+      // await queryClient.invalidateQueries({ queryKey: ["program-admin-faculty"] });
 
       // Force refetch to ensure immediate UI update
-      await refetch();
+      // await refetch();
     } catch (error: any) {
       // Re-throw the error so the dialog can catch and display it
       throw error;
@@ -348,9 +420,15 @@ export default function ProgramAdministratorSchedulesPage() {
       toast.success("Schedule updated successfully");
 
       // Invalidate all relevant queries to refresh the data
-      await queryClient.invalidateQueries({ queryKey: ["program-admin-schedules"] });
-      await queryClient.invalidateQueries({ queryKey: ["paginated", "program-admin-schedules"] });
-      await queryClient.invalidateQueries({ queryKey: ["program-admin-subjects"] });
+      await queryClient.invalidateQueries({
+        queryKey: ["program-admin-schedules"],
+      });
+      await queryClient.invalidateQueries({
+        queryKey: ["paginated", "program-admin-schedules"],
+      });
+      await queryClient.invalidateQueries({
+        queryKey: ["program-admin-subjects"],
+      });
       await queryClient.invalidateQueries({ queryKey: ["forwarded-subjects"] });
 
       // Force refetch to ensure immediate UI update
@@ -370,8 +448,10 @@ export default function ProgramAdministratorSchedulesPage() {
   };
 
   const handleDelete = (scheduleOrId: ScheduleData | string) => {
-    if (typeof scheduleOrId === 'string') {
-      const schedule = paginatedData?.content?.find((s: ScheduleData) => s.id === scheduleOrId);
+    if (typeof scheduleOrId === "string") {
+      const schedule = paginatedData?.content?.find(
+        (s: ScheduleData) => s.id === scheduleOrId
+      );
       if (schedule) {
         setScheduleToDelete(schedule);
         setIsDeleteDialogOpen(true);
@@ -384,17 +464,17 @@ export default function ProgramAdministratorSchedulesPage() {
 
   const handleDeleteConfirm = async () => {
     if (!scheduleToDelete) return;
-    
+
     try {
       await deleteScheduleMutation.mutateAsync(scheduleToDelete.id);
-      toast.success('Schedule deleted successfully!');
+      toast.success("Schedule deleted successfully!");
       setIsDeleteDialogOpen(false);
       setScheduleToDelete(null);
       setIsViewDialogOpen(false);
       setIsEditDialogOpen(false);
       setSelectedSchedule(null);
     } catch (error: any) {
-      toast.error(error.message || 'Failed to delete schedule');
+      toast.error(error.message || "Failed to delete schedule");
     }
   };
 
@@ -420,21 +500,24 @@ export default function ProgramAdministratorSchedulesPage() {
       setIsDuplicateDialogOpen(false);
       setSelectedSchedule(null);
     } catch (error: any) {
-      toast.error(error?.response?.data?.data?.error ||
-                  error?.response?.data?.error ||
-                  error?.message ||
-                  "Failed to duplicate schedule");
+      toast.error(
+        error?.response?.data?.data?.error ||
+          error?.response?.data?.error ||
+          error?.message ||
+          "Failed to duplicate schedule"
+      );
       throw error; // Re-throw for dialog to handle
     }
   };
 
   const handleCellClick = (day: string, timeFrom: string, timeTo: string) => {
     // Get the selected section info
-    const section = availableSections.find(s => s.id === selectedSection);
+    const section = availableSections.find((s) => s.id === selectedSection);
 
     // Get list of unscheduled subjects (exclude both scheduled and forwarded subjects)
-    const unscheduledSubjects = subjects.filter((subject: any) =>
-      !scheduledSubjects.has(subject.id) && !forwardedSubjects.has(subject.id)
+    const unscheduledSubjects = subjects.filter(
+      (subject: any) =>
+        !scheduledSubjects.has(subject.id) && !forwardedSubjects.has(subject.id)
     );
 
     // Pre-populate with time slot data and unscheduled subjects list
@@ -455,12 +538,15 @@ export default function ProgramAdministratorSchedulesPage() {
   };
 
   const handleForwardSubject = (subject: any, isForwarded: boolean) => {
-    const currentSection = availableSections.find(s => s.id === selectedSection);
+    const currentSection = availableSections.find(
+      (s) => s.id === selectedSection
+    );
     setSelectedSubjectForForward({
       ...subject,
       sectionId: selectedSection,
       sectionName: currentSection?.name,
-      currentInstituteId: currentSection?.instituteId || currentSection?.institute?.id
+      currentInstituteId:
+        currentSection?.instituteId || currentSection?.institute?.id,
     });
 
     if (isForwarded) {
@@ -472,7 +558,10 @@ export default function ProgramAdministratorSchedulesPage() {
     }
   };
 
-  const handleCancelForward = async (forwardId: string, subjectCode: string) => {
+  const handleCancelForward = async (
+    forwardId: string,
+    subjectCode: string
+  ) => {
     try {
       await api.delete(`/forwarded-subjects/${forwardId}`);
       toast.success(`Cancelled forward for ${subjectCode}`);
@@ -483,15 +572,21 @@ export default function ProgramAdministratorSchedulesPage() {
       }
     } catch (error: any) {
       console.error("Failed to cancel forward:", error);
-      toast.error(error.response?.data?.message || "Failed to cancel forwarded subject");
+      toast.error(
+        error.response?.data?.message || "Failed to cancel forwarded subject"
+      );
     }
   };
 
   const checkForwardedSubjects = async (sectionId: string) => {
     try {
-      const response = await api.get(`/forwarded-subjects/check?sectionId=${sectionId}`);
+      const response = await api.get(
+        `/forwarded-subjects/check?sectionId=${sectionId}`
+      );
       const forwardedData = response.data?.data || [];
-      const forwardedMap = new Map(forwardedData.map((f: any) => [f.subjectId, f]));
+      const forwardedMap = new Map(
+        forwardedData.map((f: any) => [f.subjectId, f])
+      );
       setForwardedSubjects(forwardedMap);
     } catch (error) {
       console.error("Failed to check forwarded subjects:", error);
@@ -507,9 +602,12 @@ export default function ProgramAdministratorSchedulesPage() {
     }
   }, [selectedSection]);
 
-  const handleAddScheduleFromSubject = (subject: any, isEdit: boolean = false) => {
+  const handleAddScheduleFromSubject = (
+    subject: any,
+    isEdit: boolean = false
+  ) => {
     // Find the selected section to get its name
-    const section = availableSections.find(s => s.id === selectedSection);
+    const section = availableSections.find((s) => s.id === selectedSection);
 
     if (isEdit && selectedSection) {
       // Find the existing schedule for this subject and section
@@ -518,7 +616,10 @@ export default function ProgramAdministratorSchedulesPage() {
         const scheduleSubjectId = schedule.subject?.id || schedule.subjectId;
         const scheduleSectionId = schedule.section?.id || schedule.sectionId;
 
-        return scheduleSubjectId === subject.id && scheduleSectionId === selectedSection;
+        return (
+          scheduleSubjectId === subject.id &&
+          scheduleSectionId === selectedSection
+        );
       });
 
       if (existingSchedule) {
@@ -558,7 +659,7 @@ export default function ProgramAdministratorSchedulesPage() {
     }
 
     const scheduledIds = new Set<string>();
-    schedules.forEach(schedule => {
+    schedules.forEach((schedule) => {
       // Check both nested and flat structure for section
       const scheduleSectionId = schedule.section?.id || schedule.sectionId;
 
@@ -583,7 +684,7 @@ export default function ProgramAdministratorSchedulesPage() {
     const forwardedScheduledIds = new Set<string>();
 
     // Check each schedule to see if it's a forwarded schedule
-    schedules.forEach(schedule => {
+    schedules.forEach((schedule) => {
       // Check both nested and flat structure for section
       const scheduleSectionId = schedule.section?.id || schedule.sectionId;
       const subjectId = schedule.subject?.id || schedule.subjectId;
@@ -616,11 +717,13 @@ export default function ProgramAdministratorSchedulesPage() {
     selectedYearLevel;
 
   // Fetch subjects based on filters
-  const { data: subjects = [], isLoading: isLoadingSubjects } = useProgramAdminSubjects({
-    curriculumId: selectedCurriculum !== "all" ? selectedCurriculum : undefined,
-    yearLevel: selectedYearLevel || undefined,
-    semester: selectedSemester,
-  });
+  const { data: subjects = [], isLoading: isLoadingSubjects } =
+    useProgramAdminSubjects({
+      curriculumId:
+        selectedCurriculum !== "all" ? selectedCurriculum : undefined,
+      yearLevel: selectedYearLevel || undefined,
+      semester: selectedSemester,
+    });
 
   return (
     <div className="space-y-6">
@@ -648,11 +751,13 @@ export default function ProgramAdministratorSchedulesPage() {
                 disabled={isLoadingCurriculum}
               >
                 <SelectTrigger id="curriculum">
-                  <SelectValue placeholder={
-                    isLoadingCurriculum
-                      ? "Loading curricula..."
-                      : "Select curriculum"
-                  } />
+                  <SelectValue
+                    placeholder={
+                      isLoadingCurriculum
+                        ? "Loading curricula..."
+                        : "Select curriculum"
+                    }
+                  />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Curricula</SelectItem>
@@ -671,7 +776,9 @@ export default function ProgramAdministratorSchedulesPage() {
                 options={academicYearOptions}
                 value={selectedAcademicYear}
                 onValueChange={setSelectedAcademicYear}
-                placeholder={isLoadingYears ? "Loading..." : "Select academic year"}
+                placeholder={
+                  isLoadingYears ? "Loading..." : "Select academic year"
+                }
                 searchPlaceholder="Search years..."
                 emptyText="No academic year found"
                 className="w-full"
@@ -733,341 +840,491 @@ export default function ProgramAdministratorSchedulesPage() {
       </Card>
 
       {/* Section Selection Card - Show after filters are selected */}
-      {selectedCurriculum !== "all" && selectedAcademicYear && selectedSemester && selectedYearLevel && (
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <BookOpen className="h-5 w-5" />
-                <CardTitle>Section Selection</CardTitle>
-              </div>
-              {selectedSection && (
-                <Badge variant="secondary" className="text-sm">
-                  Selected: {availableSections.find(s => s.id === selectedSection)?.name}
-                </Badge>
-              )}
-            </div>
-          </CardHeader>
-          <CardContent>
-            {availableSections.length === 0 && !isCheckingSections && selectedCurriculum && selectedCurriculum !== "all" && selectedYearLevel && (
-              <div className="mb-4 p-4 rounded-lg border border-destructive/50 bg-destructive/10">
-                <p className="text-sm text-destructive font-medium">
-                  ⚠️ No sections available for the selected filters
-                </p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  You need to create sections for this combination of curriculum, academic year, semester, and year level before you can add schedules.
-                </p>
-              </div>
-            )}
-            {availableSections.length > 0 && !isCheckingSections && (
-              <div className="mb-4 p-4 rounded-lg border-2 border-green-500/30 bg-green-50/50 dark:bg-green-900/10">
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2">
-                    <div className="flex h-6 w-6 items-center justify-center rounded-full bg-green-500 text-white">
-                      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                      </svg>
-                    </div>
-                    <p className="text-sm font-medium text-green-700 dark:text-green-400">
-                      {availableSections.length} {availableSections.length === 1 ? 'Section' : 'Sections'} Found - Select one to add schedules:
-                    </p>
-                  </div>
-                  <RadioGroup value={selectedSection} onValueChange={setSelectedSection}>
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-2">
-                      {availableSections.map((section) => (
-                        <div key={section.id}>
-                          <input
-                            type="radio"
-                            id={section.id}
-                            name="section"
-                            value={section.id}
-                            checked={selectedSection === section.id}
-                            onChange={(e) => setSelectedSection(e.target.value)}
-                            className="peer sr-only"
-                          />
-                          <Label
-                            htmlFor={section.id}
-                            className="flex items-center justify-center rounded-md border-2 border-muted bg-white px-3 py-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground peer-checked:border-primary peer-checked:bg-primary/10 peer-checked:text-primary cursor-pointer transition-all"
-                          >
-                            {section.name}
-                          </Label>
-                        </div>
-                      ))}
-                    </div>
-                  </RadioGroup>
-                  {!selectedSection && (
-                    <p className="text-xs text-muted-foreground">
-                      Please select a section to continue.
-                    </p>
-                  )}
+      {selectedCurriculum !== "all" &&
+        selectedAcademicYear &&
+        selectedSemester &&
+        selectedYearLevel && (
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <BookOpen className="h-5 w-5" />
+                  <CardTitle>Section Selection</CardTitle>
                 </div>
+                {selectedSection && (
+                  <Badge variant="secondary" className="text-sm">
+                    Selected:{" "}
+                    {
+                      availableSections.find((s) => s.id === selectedSection)
+                        ?.name
+                    }
+                  </Badge>
+                )}
               </div>
-            )}
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Subjects Table - Show when filters are selected */}
-      {selectedCurriculum !== "all" && selectedAcademicYear && selectedSemester && selectedYearLevel && (
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <BookOpen className="h-5 w-5" />
-                <CardTitle>Available Subjects</CardTitle>
-              </div>
-              {selectedSection ? (
-                <Badge variant="secondary">
-                  Section: {availableSections.find(s => s.id === selectedSection)?.name}
-                </Badge>
-              ) : availableSections.length === 0 ? (
-                <Badge variant="destructive">
-                  No sections available
-                </Badge>
-              ) : (
-                <Badge variant="outline">
-                  Select a section above
-                </Badge>
-              )}
-            </div>
-          </CardHeader>
-          <CardContent>
-            {/* Warning when no sections are available */}
-            {availableSections.length === 0 && !isCheckingSections && (
-              <div className="mb-4 p-4 rounded-lg border-2 border-amber-500/50 bg-amber-50/50 dark:bg-amber-900/10">
-                <div className="flex items-start gap-2">
-                  <span className="text-amber-600 dark:text-amber-500 mt-0.5">⚠️</span>
-                  <div className="space-y-1">
-                    <p className="text-sm font-medium text-amber-700 dark:text-amber-400">
-                      No sections available - Schedules cannot be added yet
+            </CardHeader>
+            <CardContent>
+              {availableSections.length === 0 &&
+                !isCheckingSections &&
+                selectedCurriculum &&
+                selectedCurriculum !== "all" &&
+                selectedYearLevel && (
+                  <div className="mb-4 p-4 rounded-lg border border-destructive/50 bg-destructive/10">
+                    <p className="text-sm text-destructive font-medium">
+                      ⚠️ No sections available for the selected filters
                     </p>
-                    <p className="text-xs text-muted-foreground">
-                      Showing subjects for reference only. You need to create sections for {selectedYearLevel?.replace(/_/g, " ")}, {selectedSemester?.replace(/_/g, " ")} before you can add schedules.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {isLoadingSubjects ? (
-              <div className="text-center py-8 text-muted-foreground">
-                Loading subjects...
-              </div>
-            ) : subjects.length === 0 ? (
-              <div className="text-center py-8 text-muted-foreground">
-                No subjects found for the selected filters.
-              </div>
-            ) : (
-              <>
-                {/* Display filtered Year Level and Semester */}
-                <div className="mb-3 flex items-center justify-between">
-                  <div className="flex items-center gap-3 text-sm">
-                    <span className="text-muted-foreground">Showing subjects for:</span>
-                    <Badge variant="outline" className="font-medium">
-                      {selectedYearLevel?.replace(/_/g, " ")}
-                    </Badge>
-                    <Badge variant="secondary" className="font-medium">
-                      {selectedSemester?.replace(/_/g, " ")}
-                    </Badge>
-                  </div>
-
-                  {/* Progress indicator */}
-                  {selectedSection && (
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm text-muted-foreground">
-                        Schedule Progress:
-                      </span>
-                      <Badge
-                        variant={scheduledSubjects.size === subjects.length ? "default" : "outline"}
-                        className="font-medium"
-                      >
-                        {scheduledSubjects.size} / {subjects.length} subjects scheduled
-                      </Badge>
-                      {scheduledSubjects.size === subjects.length ? (
-                        <Badge variant="default" className="bg-green-600">
-                          ✓ Complete
-                        </Badge>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">
-                          (All subjects must be scheduled)
-                        </span>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                {/* Warning when not all subjects are scheduled */}
-                {selectedSection && scheduledSubjects.size > 0 && scheduledSubjects.size < subjects.length && (
-                  <div className="mb-4 p-4 rounded-lg border border-amber-500/50 bg-amber-50 dark:bg-amber-900/10">
-                    <p className="text-sm font-medium text-amber-800 dark:text-amber-200">
-                      ⚠️ Incomplete Schedule Setup
-                    </p>
-                    <p className="text-xs text-amber-700 dark:text-amber-300 mt-1">
-                      You must schedule all {subjects.length} subjects before the section schedule can be finalized.
-                      {subjects.length - scheduledSubjects.size} subject(s) still need to be scheduled.
+                    <p className="text-xs text-muted-foreground mt-1">
+                      You need to create sections for this combination of
+                      curriculum, academic year, semester, and year level before
+                      you can add schedules.
                     </p>
                   </div>
                 )}
+              {availableSections.length > 0 && !isCheckingSections && (
+                <div className="mb-4 p-4 rounded-lg border-2 border-green-500/30 bg-green-50/50 dark:bg-green-900/10">
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2">
+                      <div className="flex h-6 w-6 items-center justify-center rounded-full bg-green-500 text-white">
+                        <svg
+                          className="h-4 w-4"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M5 13l4 4L19 7"
+                          />
+                        </svg>
+                      </div>
+                      <p className="text-sm font-medium text-green-700 dark:text-green-400">
+                        {availableSections.length}{" "}
+                        {availableSections.length === 1
+                          ? "Section"
+                          : "Sections"}{" "}
+                        Found - Select one to add schedules:
+                      </p>
+                    </div>
+                    <RadioGroup
+                      value={selectedSection}
+                      onValueChange={setSelectedSection}
+                    >
+                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-2">
+                        {availableSections.map((section) => (
+                          <div key={section.id}>
+                            <input
+                              type="radio"
+                              id={section.id}
+                              name="section"
+                              value={section.id}
+                              checked={selectedSection === section.id}
+                              onChange={(e) =>
+                                setSelectedSection(e.target.value)
+                              }
+                              className="peer sr-only"
+                            />
+                            <Label
+                              htmlFor={section.id}
+                              className="flex items-center justify-center rounded-md border-2 border-muted bg-white px-3 py-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground peer-checked:border-primary peer-checked:bg-primary/10 peer-checked:text-primary cursor-pointer transition-all"
+                            >
+                              {section.name}
+                            </Label>
+                          </div>
+                        ))}
+                      </div>
+                    </RadioGroup>
+                    {!selectedSection && (
+                      <p className="text-xs text-muted-foreground">
+                        Please select a section to continue.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
 
-                <div className="rounded-md border">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="w-[50px]"></TableHead>
-                        <TableHead>Code</TableHead>
-                        <TableHead>Subject Name</TableHead>
-                        <TableHead className="text-center">Units</TableHead>
-                        <TableHead className="text-center">Lec</TableHead>
-                        <TableHead className="text-center">Lab</TableHead>
-                        <TableHead className="text-center">Prep</TableHead>
-                        <TableHead className="text-right">Action</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {subjects.map((subject: any) => {
-                        const hasSchedule = scheduledSubjects.has(subject.id);
-                        const forwardedSubject = forwardedSubjects.get(subject.id);
-                        const isForwarded = !!forwardedSubject;
-                        return (
-                          <TableRow key={subject.id} className={hasSchedule ? "bg-green-50 dark:bg-green-900/10" : isForwarded ? "bg-blue-50 dark:bg-blue-900/10" : ""}>
-                            <TableCell className="text-center">
-                              {hasSchedule ? (
-                                forwardedScheduledSubjects.has(subject.id) ? (
-                                  <Badge variant="default" className="px-1.5 py-0.5 bg-purple-600 text-white mx-auto" title="Forwarded Schedule">
-                                    FWD
+      {/* Subjects Table - Show when filters are selected */}
+      {selectedCurriculum !== "all" &&
+        selectedAcademicYear &&
+        selectedSemester &&
+        selectedYearLevel && (
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <BookOpen className="h-5 w-5" />
+                  <CardTitle>Available Subjects</CardTitle>
+                </div>
+                {selectedSection ? (
+                  <Badge variant="secondary">
+                    Section:{" "}
+                    {
+                      availableSections.find((s) => s.id === selectedSection)
+                        ?.name
+                    }
+                  </Badge>
+                ) : availableSections.length === 0 ? (
+                  <Badge variant="destructive">No sections available</Badge>
+                ) : (
+                  <Badge variant="outline">Select a section above</Badge>
+                )}
+              </div>
+            </CardHeader>
+            <CardContent>
+              {/* Warning when no sections are available */}
+              {availableSections.length === 0 && !isCheckingSections && (
+                <div className="mb-4 p-4 rounded-lg border-2 border-amber-500/50 bg-amber-50/50 dark:bg-amber-900/10">
+                  <div className="flex items-start gap-2">
+                    <span className="text-amber-600 dark:text-amber-500 mt-0.5">
+                      ⚠️
+                    </span>
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium text-amber-700 dark:text-amber-400">
+                        No sections available - Schedules cannot be added yet
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        Showing subjects for reference only. You need to create
+                        sections for {selectedYearLevel?.replace(/_/g, " ")},{" "}
+                        {selectedSemester?.replace(/_/g, " ")} before you can
+                        add schedules.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {isLoadingSubjects ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  Loading subjects...
+                </div>
+              ) : subjects.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  No subjects found for the selected filters.
+                </div>
+              ) : (
+                <>
+                  {/* Display filtered Year Level and Semester */}
+                  <div className="mb-3 flex items-center justify-between">
+                    <div className="flex items-center gap-3 text-sm">
+                      <span className="text-muted-foreground">
+                        Showing subjects for:
+                      </span>
+                      <Badge variant="outline" className="font-medium">
+                        {selectedYearLevel?.replace(/_/g, " ")}
+                      </Badge>
+                      <Badge variant="secondary" className="font-medium">
+                        {selectedSemester?.replace(/_/g, " ")}
+                      </Badge>
+                    </div>
+
+                    {/* Progress indicator */}
+                    {selectedSection && (
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm text-muted-foreground">
+                          Schedule Progress:
+                        </span>
+                        <Badge
+                          variant={
+                            scheduledSubjects.size === subjects.length
+                              ? "default"
+                              : "outline"
+                          }
+                          className="font-medium"
+                        >
+                          {scheduledSubjects.size} / {subjects.length} subjects
+                          scheduled
+                        </Badge>
+                        {scheduledSubjects.size === subjects.length ? (
+                          <Badge variant="default" className="bg-green-600">
+                            ✓ Complete
+                          </Badge>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">
+                            (All subjects must be scheduled)
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Warning when not all subjects are scheduled */}
+                  {selectedSection &&
+                    scheduledSubjects.size > 0 &&
+                    scheduledSubjects.size < subjects.length && (
+                      <div className="mb-4 p-4 rounded-lg border border-amber-500/50 bg-amber-50 dark:bg-amber-900/10">
+                        <p className="text-sm font-medium text-amber-800 dark:text-amber-200">
+                          ⚠️ Incomplete Schedule Setup
+                        </p>
+                        <p className="text-xs text-amber-700 dark:text-amber-300 mt-1">
+                          You must schedule all {subjects.length} subjects
+                          before the section schedule can be finalized.
+                          {subjects.length - scheduledSubjects.size} subject(s)
+                          still need to be scheduled.
+                        </p>
+                      </div>
+                    )}
+
+                  <div className="rounded-md border">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="w-[50px]"></TableHead>
+                          <TableHead>Code</TableHead>
+                          <TableHead>Subject Name</TableHead>
+                          <TableHead className="text-center">Units</TableHead>
+                          <TableHead className="text-center">Lec</TableHead>
+                          <TableHead className="text-center">Lab</TableHead>
+                          <TableHead className="text-center">Prep</TableHead>
+                          <TableHead className="text-right">Action</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {subjects.map((subject: any) => {
+                          const hasSchedule = scheduledSubjects.has(subject.id);
+                          const forwardedSubject = forwardedSubjects.get(
+                            subject.id
+                          );
+                          // A subject is forwarded if it's in the forwardedSubjects map OR if it's a forwarded schedule
+                          const isForwarded = !!forwardedSubject || (hasSchedule && forwardedScheduledSubjects.has(subject.id));
+                          return (
+                            <TableRow
+                              key={subject.id}
+                              className={
+                                hasSchedule
+                                  ? "bg-green-50 dark:bg-green-900/10"
+                                  : isForwarded
+                                  ? "bg-blue-50 dark:bg-blue-900/10"
+                                  : ""
+                              }
+                            >
+                              <TableCell className="text-center">
+                                {hasSchedule ? (
+                                  forwardedScheduledSubjects.has(subject.id) ? (
+                                    <Badge
+                                      variant="default"
+                                      className="px-1.5 py-0.5 bg-purple-600 text-white mx-auto"
+                                      title="Forwarded Schedule"
+                                    >
+                                      FWD
+                                    </Badge>
+                                  ) : (
+                                    <Badge
+                                      variant="default"
+                                      className="h-5 w-5 p-0 flex items-center justify-center bg-green-600 mx-auto"
+                                      title="Scheduled"
+                                    >
+                                      ✓
+                                    </Badge>
+                                  )
+                                ) : isForwarded ? (
+                                  <Badge
+                                    variant="secondary"
+                                    className="h-5 w-5 p-0 flex items-center justify-center bg-blue-600 mx-auto"
+                                    title="Forwarded"
+                                  >
+                                    <Forward className="h-3 w-3" />
                                   </Badge>
                                 ) : (
-                                  <Badge variant="default" className="h-5 w-5 p-0 flex items-center justify-center bg-green-600 mx-auto" title="Scheduled">
-                                    ✓
-                                  </Badge>
-                                )
-                              ) : isForwarded ? (
-                                <Badge variant="secondary" className="h-5 w-5 p-0 flex items-center justify-center bg-blue-600 mx-auto" title="Forwarded">
-                                  <Forward className="h-3 w-3" />
-                                </Badge>
-                              ) : (
-                                <div className="h-5 w-5" />
-                              )}
-                            </TableCell>
-                            <TableCell className="font-mono">{subject.code}</TableCell>
-                            <TableCell>{subject.name}</TableCell>
-                            <TableCell className="text-center font-medium">{subject.units || 0}</TableCell>
-                            <TableCell className="text-center">{subject.lec || 0}</TableCell>
-                            <TableCell className="text-center">{subject.lab || 0}</TableCell>
-                            <TableCell className="text-center">{subject.prep || 0}</TableCell>
-                            <TableCell className="text-right">
-                              <div className="flex items-center justify-end gap-2">
-                                {selectedSection && !hasSchedule && isForwarded && (
-                                  <>
-                                    <Button
-                                      size="sm"
-                                      variant="outline"
-                                      onClick={() => handleForwardSubject(subject, true)}
-                                      disabled={!selectedSection || isCheckingSections}
-                                      title={`View forwarding details for ${subject.code}`}
-                                    >
-                                      <Forward className="h-4 w-4 mr-1" />
-                                      View
-                                    </Button>
-                                    {forwardedSubject?.status === "PENDING" && (
+                                  <div className="h-5 w-5" />
+                                )}
+                              </TableCell>
+                              <TableCell className="font-mono">
+                                {subject.code}
+                              </TableCell>
+                              <TableCell>{subject.name}</TableCell>
+                              <TableCell className="text-center font-medium">
+                                {subject.units || 0}
+                              </TableCell>
+                              <TableCell className="text-center">
+                                {subject.lec || 0}
+                              </TableCell>
+                              <TableCell className="text-center">
+                                {subject.lab || 0}
+                              </TableCell>
+                              <TableCell className="text-center">
+                                {subject.prep || 0}
+                              </TableCell>
+                              <TableCell className="text-right">
+                                <div className="flex items-center justify-end gap-2">
+                                  {/* For forwarded subjects (both scheduled and unscheduled) */}
+                                  {selectedSection &&
+                                    isForwarded && (
+                                      <>
+                                        <Button
+                                          size="sm"
+                                          variant="outline"
+                                          onClick={() =>
+                                            handleForwardSubject(subject, true)
+                                          }
+                                          disabled={
+                                            !selectedSection ||
+                                            isCheckingSections
+                                          }
+                                          title={`View forwarding details for ${subject.code}`}
+                                        >
+                                          <Forward className="h-4 w-4 mr-1" />
+                                          View
+                                        </Button>
+                                        {/* Only show Cancel if it's still pending */}
+                                        {forwardedSubject?.status ===
+                                          "PENDING" && (
+                                          <Button
+                                            size="sm"
+                                            variant="destructive"
+                                            onClick={() =>
+                                              handleCancelForward(
+                                                forwardedSubject.id,
+                                                subject.code
+                                              )
+                                            }
+                                            disabled={
+                                              !selectedSection ||
+                                              isCheckingSections
+                                            }
+                                            title={`Cancel forwarded subject ${subject.code}`}
+                                          >
+                                            <X className="h-4 w-4 mr-1" />
+                                            Cancel
+                                          </Button>
+                                        )}
+                                      </>
+                                    )}
+                                  {selectedSection &&
+                                    !hasSchedule &&
+                                    !isForwarded && (
+                                      <Button
+                                        size="sm"
+                                        variant="secondary"
+                                        onClick={() =>
+                                          handleForwardSubject(subject, false)
+                                        }
+                                        disabled={
+                                          !selectedSection || isCheckingSections
+                                        }
+                                        title={`Forward ${subject.code} to another institute`}
+                                      >
+                                        <Forward className="h-4 w-4 mr-1" />
+                                        Forward
+                                      </Button>
+                                    )}
+                                  {/* Don't show Edit/Add button for forwarded subjects or forwarded scheduled subjects */}
+                                  {!isForwarded &&
+                                    !(
+                                      hasSchedule &&
+                                      forwardedScheduledSubjects.has(subject.id)
+                                    ) && (
+                                      <Button
+                                        size="sm"
+                                        onClick={() =>
+                                          handleAddScheduleFromSubject(
+                                            subject,
+                                            hasSchedule
+                                          )
+                                        }
+                                        disabled={
+                                          availableSections.length === 0 ||
+                                          isCheckingSections ||
+                                          !selectedSection
+                                        }
+                                        variant={
+                                          hasSchedule ? "secondary" : "default"
+                                        }
+                                        title={
+                                          availableSections.length === 0
+                                            ? "No sections available for the selected filters. Please create sections first."
+                                            : !selectedSection
+                                            ? "Please select a section above before adding a schedule."
+                                            : isCheckingSections
+                                            ? "Checking sections availability..."
+                                            : hasSchedule
+                                            ? `Edit schedule for ${
+                                                subject.code
+                                              } in ${
+                                                availableSections.find(
+                                                  (s) =>
+                                                    s.id === selectedSection
+                                                )?.name || "selected section"
+                                              }`
+                                            : `Add schedule to ${
+                                                availableSections.find(
+                                                  (s) =>
+                                                    s.id === selectedSection
+                                                )?.name || "selected section"
+                                              }`
+                                        }
+                                      >
+                                        {hasSchedule ? (
+                                          <Edit className="h-4 w-4 mr-1" />
+                                        ) : (
+                                          <Plus className="h-4 w-4 mr-1" />
+                                        )}
+                                        {availableSections.length === 0
+                                          ? "No Sections"
+                                          : !selectedSection
+                                          ? "Select Section"
+                                          : hasSchedule
+                                          ? "Edit"
+                                          : "Add"}
+                                      </Button>
+                                    )}
+                                  {/* Don't show Delete button for forwarded scheduled subjects */}
+                                  {hasSchedule &&
+                                    selectedSection &&
+                                    !forwardedScheduledSubjects.has(
+                                      subject.id
+                                    ) && (
                                       <Button
                                         size="sm"
                                         variant="destructive"
-                                        onClick={() => handleCancelForward(forwardedSubject.id, subject.code)}
-                                        disabled={!selectedSection || isCheckingSections}
-                                        title={`Cancel forwarded subject ${subject.code}`}
+                                        onClick={() => {
+                                          // Find the existing schedule for this subject and section
+                                          const schedule = schedules.find(
+                                            (s: ScheduleData) => {
+                                              // Check both nested and flat structure
+                                              const scheduleSubjectId =
+                                                s.subject?.id || s.subjectId;
+                                              const scheduleSectionId =
+                                                s.section?.id || s.sectionId;
+
+                                              return (
+                                                scheduleSubjectId ===
+                                                  subject.id &&
+                                                scheduleSectionId ===
+                                                  selectedSection
+                                              );
+                                            }
+                                          );
+
+                                          if (schedule) {
+                                            handleDelete(schedule);
+                                          } else {
+                                            toast.error("Schedule not found");
+                                          }
+                                        }}
+                                        disabled={
+                                          !selectedSection || isCheckingSections
+                                        }
+                                        title={`Delete schedule for ${subject.code}`}
                                       >
-                                        <X className="h-4 w-4 mr-1" />
-                                        Cancel
+                                        <Trash2 className="h-4 w-4" />
                                       </Button>
                                     )}
-                                  </>
-                                )}
-                                {selectedSection && !hasSchedule && !isForwarded && (
-                                  <Button
-                                    size="sm"
-                                    variant="secondary"
-                                    onClick={() => handleForwardSubject(subject, false)}
-                                    disabled={!selectedSection || isCheckingSections}
-                                    title={`Forward ${subject.code} to another institute`}
-                                  >
-                                    <Forward className="h-4 w-4 mr-1" />
-                                    Forward
-                                  </Button>
-                                )}
-                                {/* Don't show Edit/Add button for forwarded subjects or forwarded scheduled subjects */}
-                                {!isForwarded && !(hasSchedule && forwardedScheduledSubjects.has(subject.id)) && (
-                                  <Button
-                                    size="sm"
-                                    onClick={() => handleAddScheduleFromSubject(subject, hasSchedule)}
-                                    disabled={availableSections.length === 0 || isCheckingSections || !selectedSection}
-                                    variant={hasSchedule ? "secondary" : "default"}
-                                    title={
-                                  availableSections.length === 0
-                                    ? "No sections available for the selected filters. Please create sections first."
-                                    : !selectedSection
-                                      ? "Please select a section above before adding a schedule."
-                                      : isCheckingSections
-                                        ? "Checking sections availability..."
-                                        : hasSchedule
-                                          ? `Edit schedule for ${subject.code} in ${availableSections.find(s => s.id === selectedSection)?.name || 'selected section'}`
-                                          : `Add schedule to ${availableSections.find(s => s.id === selectedSection)?.name || 'selected section'}`
-                                }
-                              >
-                                {hasSchedule ? (
-                                  <Edit className="h-4 w-4 mr-1" />
-                                ) : (
-                                  <Plus className="h-4 w-4 mr-1" />
-                                )}
-                                {availableSections.length === 0
-                                  ? "No Sections"
-                                  : !selectedSection
-                                    ? "Select Section"
-                                    : hasSchedule
-                                      ? "Edit"
-                                      : "Add"}
-                              </Button>
-                                )}
-                                {/* Don't show Delete button for forwarded scheduled subjects */}
-                                {hasSchedule && selectedSection && !forwardedScheduledSubjects.has(subject.id) && (
-                                  <Button
-                                    size="sm"
-                                    variant="destructive"
-                                    onClick={() => {
-                                      // Find the existing schedule for this subject and section
-                                      const schedule = schedules.find((s: ScheduleData) => {
-                                        // Check both nested and flat structure
-                                        const scheduleSubjectId = s.subject?.id || s.subjectId;
-                                        const scheduleSectionId = s.section?.id || s.sectionId;
-
-                                        return scheduleSubjectId === subject.id && scheduleSectionId === selectedSection;
-                                      });
-
-                                      if (schedule) {
-                                        handleDelete(schedule);
-                                      } else {
-                                        toast.error("Schedule not found");
-                                      }
-                                    }}
-                                    disabled={!selectedSection || isCheckingSections}
-                                    title={`Delete schedule for ${subject.code}`}
-                                  >
-                                    <Trash2 className="h-4 w-4" />
-                                  </Button>
-                                )}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
-              </>
-            )}
-          </CardContent>
-        </Card>
-      )}
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </>
+              )}
+            </CardContent>
+          </Card>
+        )}
 
       {/* Only show schedules when section is selected */}
       {!allFiltersSelected || !selectedSection ? (
@@ -1076,9 +1333,12 @@ export default function ProgramAdministratorSchedulesPage() {
             <CardContent className="py-12">
               <div className="text-center">
                 <CalendarDays className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                <h3 className="text-lg font-semibold mb-2">Select a Section to View Schedules</h3>
+                <h3 className="text-lg font-semibold mb-2">
+                  Select a Section to View Schedules
+                </h3>
                 <p className="text-muted-foreground">
-                  Please select a section above to view and manage its schedules.
+                  Please select a section above to view and manage its
+                  schedules.
                 </p>
               </div>
             </CardContent>
@@ -1088,9 +1348,12 @@ export default function ProgramAdministratorSchedulesPage() {
             <CardContent className="py-12">
               <div className="text-center">
                 <CalendarDays className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                <h3 className="text-lg font-semibold mb-2">Select All Filters to View Schedules</h3>
+                <h3 className="text-lg font-semibold mb-2">
+                  Select All Filters to View Schedules
+                </h3>
                 <p className="text-muted-foreground">
-                  Please select a curriculum, academic year, semester, and year level to view and manage schedules.
+                  Please select a curriculum, academic year, semester, and year
+                  level to view and manage schedules.
                 </p>
               </div>
             </CardContent>
@@ -1102,27 +1365,39 @@ export default function ProgramAdministratorSchedulesPage() {
             <div className="flex items-center justify-between">
               <CardTitle>
                 {paginatedData?.totalElements || 0}{" "}
-                {paginatedData?.totalElements === 1 ? "Schedule" : "Schedules"} Found
+                {paginatedData?.totalElements === 1 ? "Schedule" : "Schedules"}{" "}
+                Found
               </CardTitle>
               <div className="flex items-center gap-2">
                 {schedules.length > 0 && selectedSection && (
                   <ExportMenu
                     schedules={schedules}
-                    entityName={availableSections.find(s => s.id === selectedSection)?.name || "Section"}
+                    entityName={
+                      availableSections.find((s) => s.id === selectedSection)
+                        ?.name || "Section"
+                    }
                     semester={selectedSemester}
                     gridRef={scheduleGridRef}
                     entityType="SECTION"
-                    entityData={availableSections.find(s => s.id === selectedSection)}
+                    entityData={availableSections.find(
+                      (s) => s.id === selectedSection
+                    )}
                     academicYear={selectedAcademicYear}
                     curriculumDetails={{
-                      programName: curriculumList.find(c => c.id === selectedCurriculum)?.programName ||
-                                   curriculumList.find(c => c.id === selectedCurriculum)?.program?.name,
-                      instituteName: curriculumList.find(c => c.id === selectedCurriculum)?.program?.institute?.name
+                      programName:
+                        curriculumList.find((c) => c.id === selectedCurriculum)
+                          ?.programName ||
+                        curriculumList.find((c) => c.id === selectedCurriculum)
+                          ?.program?.name,
+                      instituteName: curriculumList.find(
+                        (c) => c.id === selectedCurriculum
+                      )?.program?.institute?.name,
                     }}
                     scheduleViewMetadata={{
                       createdById: schedules[0]?.createdById,
                       createdByName: schedules[0]?.createdByName,
-                      createdByType: schedules[0]?.createdByType || "PROGRAM_ADMIN"
+                      createdByType:
+                        schedules[0]?.createdByType || "PROGRAM_ADMIN",
                     }}
                   />
                 )}
@@ -1131,11 +1406,17 @@ export default function ProgramAdministratorSchedulesPage() {
                   onValueChange={(v) => setViewMode(v as "table" | "grid")}
                 >
                   <TabsList>
-                    <TabsTrigger value="grid" className="flex items-center gap-2">
+                    <TabsTrigger
+                      value="grid"
+                      className="flex items-center gap-2"
+                    >
                       <CalendarDays className="h-4 w-4" />
                       Calendar View
                     </TabsTrigger>
-                    <TabsTrigger value="table" className="flex items-center gap-2">
+                    <TabsTrigger
+                      value="table"
+                      className="flex items-center gap-2"
+                    >
                       <TableIcon className="h-4 w-4" />
                       Table View
                     </TabsTrigger>
@@ -1145,70 +1426,85 @@ export default function ProgramAdministratorSchedulesPage() {
             </div>
           </CardHeader>
           <CardContent>
-          {isLoading ? (
-            <div className="flex items-center justify-center py-12">
-              <div className="text-center">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-                <p className="text-sm text-muted-foreground">Loading schedules...</p>
+            {isLoading ? (
+              <div className="flex items-center justify-center py-12">
+                <div className="text-center">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+                  <p className="text-sm text-muted-foreground">
+                    Loading schedules...
+                  </p>
+                </div>
               </div>
-            </div>
-          ) : schedules.length === 0 ? (
-            <div className="text-center py-12">
-              <p className="text-muted-foreground">
-                No schedules found for this section.
-              </p>
-            </div>
-          ) : (
-            <>
-              {viewMode === "grid" && schedules.length > 0 && (
-                <div className="mb-4 p-3 rounded-lg bg-blue-50/50 dark:bg-blue-900/10 border border-blue-200/50 dark:border-blue-800/50">
-                  <div className="flex items-start gap-2">
-                    <span className="text-blue-600 dark:text-blue-400 text-sm">💡</span>
-                    <div className="space-y-1 text-xs text-blue-700 dark:text-blue-300">
-                      <p className="font-medium">Quick tips for managing schedules:</p>
-                      <ul className="ml-4 space-y-0.5 text-blue-600 dark:text-blue-400">
-                        <li>• <strong>Drag & Drop:</strong> Click and drag any schedule to move it to a different time slot</li>
-                        <li>• <strong>Click empty cell:</strong> Click on any empty time slot to quickly add a new schedule</li>
-                        <li>• <strong>Click schedule:</strong> Click on an existing schedule to view details or edit</li>
-                      </ul>
+            ) : schedules.length === 0 ? (
+              <div className="text-center py-12">
+                <p className="text-muted-foreground">
+                  No schedules found for this section.
+                </p>
+              </div>
+            ) : (
+              <>
+                {viewMode === "grid" && schedules.length > 0 && (
+                  <div className="mb-4 p-3 rounded-lg bg-blue-50/50 dark:bg-blue-900/10 border border-blue-200/50 dark:border-blue-800/50">
+                    <div className="flex items-start gap-2">
+                      <span className="text-blue-600 dark:text-blue-400 text-sm">
+                        💡
+                      </span>
+                      <div className="space-y-1 text-xs text-blue-700 dark:text-blue-300">
+                        <p className="font-medium">
+                          Quick tips for managing schedules:
+                        </p>
+                        <ul className="ml-4 space-y-0.5 text-blue-600 dark:text-blue-400">
+                          <li>
+                            • <strong>Drag & Drop:</strong> Click and drag any
+                            schedule to move it to a different time slot
+                          </li>
+                          <li>
+                            • <strong>Click empty cell:</strong> Click on any
+                            empty time slot to quickly add a new schedule
+                          </li>
+                          <li>
+                            • <strong>Click schedule:</strong> Click on an
+                            existing schedule to view details or edit
+                          </li>
+                        </ul>
+                      </div>
                     </div>
                   </div>
-                </div>
-              )}
-              {viewMode === "grid" ? (
-                <div ref={scheduleGridRef}>
-                  <ScheduleTableGrid
+                )}
+                {viewMode === "grid" ? (
+                  <div ref={scheduleGridRef}>
+                    <ScheduleTableGrid
+                      schedules={schedules}
+                      onScheduleClick={handleScheduleClick}
+                      onCellClick={handleCellClick}
+                      isAddMode={true}
+                      onEditSchedule={handleEdit}
+                      onDeleteSchedule={handleDelete}
+                      onViewSchedule={handleViewSchedule}
+                      onDuplicateSchedule={handleDuplicateSchedule}
+                    />
+                  </div>
+                ) : (
+                  <ScheduleTable
                     schedules={schedules}
-                    onScheduleClick={handleScheduleClick}
-                    onCellClick={handleCellClick}
-                    isAddMode={true}
-                    onEditSchedule={handleEdit}
-                    onDeleteSchedule={handleDelete}
-                    onViewSchedule={handleViewSchedule}
-                    onDuplicateSchedule={handleDuplicateSchedule}
+                    isLoading={isLoading}
+                    onEdit={handleEdit}
+                    onDelete={handleDelete}
+                    onDuplicate={handleDuplicateSchedule}
+                    pagination={{
+                      currentPage: paginatedData?.number || 0,
+                      totalPages: paginatedData?.totalPages || 0,
+                      totalElements: paginatedData?.totalElements || 0,
+                      pageSize: paginatedData?.size || 10,
+                      onPageChange: handlePageChange,
+                      onPageSizeChange: handlePageSizeChange,
+                    }}
                   />
-                </div>
-              ) : (
-                <ScheduleTable
-                  schedules={schedules}
-                  isLoading={isLoading}
-                  onEdit={handleEdit}
-                  onDelete={handleDelete}
-                  onDuplicate={handleDuplicateSchedule}
-                  pagination={{
-                    currentPage: paginatedData?.number || 0,
-                    totalPages: paginatedData?.totalPages || 0,
-                    totalElements: paginatedData?.totalElements || 0,
-                    pageSize: paginatedData?.size || 10,
-                    onPageChange: handlePageChange,
-                    onPageSizeChange: handlePageSizeChange,
-                  }}
-                />
-              )}
-            </>
-          )}
-        </CardContent>
-      </Card>
+                )}
+              </>
+            )}
+          </CardContent>
+        </Card>
       )}
 
       <ProgramAdminAddScheduleDialog
@@ -1221,7 +1517,9 @@ export default function ProgramAdministratorSchedulesPage() {
         isLoading={createScheduleMutation.isPending}
         defaultValues={{
           ...quickAddData,
-          curriculumId: quickAddData.curriculumId || (selectedCurriculum !== "all" ? selectedCurriculum : ""),
+          curriculumId:
+            quickAddData.curriculumId ||
+            (selectedCurriculum !== "all" ? selectedCurriculum : ""),
           academicYear: selectedAcademicYear,
           semester: quickAddData.semester || selectedSemester,
         }}
@@ -1249,9 +1547,21 @@ export default function ProgramAdministratorSchedulesPage() {
           }}
           schedule={selectedSchedule}
           // Only pass edit/delete/duplicate handlers if schedule is NOT forwarded
-          onEdit={selectedSchedule.scheduleStatus !== "FORWARDED" ? handleEdit : undefined}
-          onDelete={selectedSchedule.scheduleStatus !== "FORWARDED" ? handleDelete : undefined}
-          onDuplicate={selectedSchedule.scheduleStatus !== "FORWARDED" ? handleDuplicateSchedule : undefined}
+          onEdit={
+            selectedSchedule.scheduleStatus !== "FORWARDED"
+              ? handleEdit
+              : undefined
+          }
+          onDelete={
+            selectedSchedule.scheduleStatus !== "FORWARDED"
+              ? handleDelete
+              : undefined
+          }
+          onDuplicate={
+            selectedSchedule.scheduleStatus !== "FORWARDED"
+              ? handleDuplicateSchedule
+              : undefined
+          }
         />
       )}
 
