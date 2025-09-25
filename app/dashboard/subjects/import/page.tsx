@@ -67,6 +67,8 @@ const YEAR_LEVELS = [
   'THIRD_YEAR',
   'FOURTH_YEAR',
   'FIFTH_YEAR',
+  'GRADE_11',
+  'GRADE_12',
 ];
 
 const SEMESTERS = ['FIRST_SEMESTER', 'SECOND_SEMESTER', 'SUMMER'];
@@ -440,15 +442,28 @@ export default function SubjectImportPage() {
   };
 
   const normalizeYearLevel = (value: string): string => {
-    const normalized = value.toUpperCase().replace(/[^A-Z0-9]/g, '_');
+    const upperValue = value.toUpperCase();
 
-    if (normalized.includes('1') || normalized.includes('FIRST')) return 'FIRST_YEAR';
-    if (normalized.includes('2') || normalized.includes('SECOND')) return 'SECOND_YEAR';
-    if (normalized.includes('3') || normalized.includes('THIRD')) return 'THIRD_YEAR';
-    if (normalized.includes('4') || normalized.includes('FOURTH')) return 'FOURTH_YEAR';
-    if (normalized.includes('5') || normalized.includes('FIFTH')) return 'FIFTH_YEAR';
+    // Check for Grade 11 and Grade 12 first (before generic number checks)
+    if (upperValue.includes('GRADE') && upperValue.includes('11')) return 'GRADE_11';
+    if (upperValue.includes('GRADE') && upperValue.includes('12')) return 'GRADE_12';
 
-    return normalized;
+    // For backward compatibility, also check for G11, G12, etc.
+    if (upperValue === 'G11' || upperValue === 'GRADE_11') return 'GRADE_11';
+    if (upperValue === 'G12' || upperValue === 'GRADE_12') return 'GRADE_12';
+
+    const normalized = upperValue.replace(/[^A-Z0-9]/g, '_');
+
+    // Check for year levels (only if not Grade 11/12)
+    if (normalized.includes('FIRST') || (normalized === '1' || normalized === '1ST')) return 'FIRST_YEAR';
+    if (normalized.includes('SECOND') || (normalized === '2' || normalized === '2ND')) return 'SECOND_YEAR';
+    if (normalized.includes('THIRD') || (normalized === '3' || normalized === '3RD')) return 'THIRD_YEAR';
+    if (normalized.includes('FOURTH') || (normalized === '4' || normalized === '4TH')) return 'FOURTH_YEAR';
+    if (normalized.includes('FIFTH') || (normalized === '5' || normalized === '5TH')) return 'FIFTH_YEAR';
+
+    // Default to FIRST_YEAR if unrecognized
+    console.warn(`Unrecognized year level: "${value}", defaulting to FIRST_YEAR`);
+    return 'FIRST_YEAR';
   };
 
   const normalizeSemester = (value: string): string => {
@@ -554,6 +569,9 @@ export default function SubjectImportPage() {
       'STS101,"Science, Technology and Society",FIRST YEAR,FIRST SEMESTER,,3,ACTIVE,3,0,0\n' +
       'CC104,"Data Structures and Algorithms (Pre:CC102/CC103)",SECOND YEAR,FIRST SEMESTER,,3,ACTIVE,2,3,0\n' +
       'CC105,"Information Management (Pre: CC103)",SECOND YEAR,SECOND SEMESTER,,3,ACTIVE,2,2,1\n' +
+      'ORALCOM,Oral Communication in Context,Grade 11,FIRST SEMESTER,Core subject for Grade 11,4,ACTIVE,3,0,0\n' +
+      'GENMATH,General Mathematics,Grade 11,FIRST SEMESTER,Mathematics for Grade 11,4,ACTIVE,4,0,0\n' +
+      'READWRIT,Reading and Writing Skills,Grade 12,FIRST SEMESTER,Core subject for Grade 12,4,ACTIVE,3,0,0\n' +
       'ENG101,Purposive Communication,FIRST YEAR,SECOND SEMESTER,,3,ACTIVE,3,0,0';
 
     const blob = new Blob([csvContent], { type: 'text/csv' });

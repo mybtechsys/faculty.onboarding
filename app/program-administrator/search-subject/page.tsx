@@ -1,25 +1,50 @@
 "use client";
 
-import { useState } from "react";
-import { Search, Calendar, Clock, MapPin, User, Book, Loader2, GraduationCap, Building2 } from "lucide-react";
+import { useState, useMemo } from "react";
+import { Search, Calendar, Clock, MapPin, User, Book, Loader2, GraduationCap, Building2, ChevronDown, Filter } from "lucide-react";
+import { ColumnDef } from "@tanstack/react-table";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
-import { useSubjectWithSchedules } from "./hooks/use-subject-search";
+import { DataTable } from "@/components/ui/data-table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useSubjectSearchWithSchedules } from "./hooks/use-subject-search";
+import type { Subject, Schedule } from "@/lib/types/entities";
+import { YearLevelLabels, SemesterLabels, DayOfWeekLabels } from "@/lib/constants/enums";
+
+type SearchType = "both" | "code" | "name";
 
 export default function SearchSubjectPage() {
-  const [searchCode, setSearchCode] = useState("");
-  const [currentSearchCode, setCurrentSearchCode] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [searchType, setSearchType] = useState<SearchType>("both");
+  const [currentSearchTerm, setCurrentSearchTerm] = useState("");
+  const [currentSearchType, setCurrentSearchType] = useState<SearchType>("both");
+  const [yearLevelFilter, setYearLevelFilter] = useState<string>("all");
+  const [semesterFilter, setSemesterFilter] = useState<string>("all");
+  const [scheduleFilter, setScheduleFilter] = useState<string>("all");
+  const [expandedSchedules, setExpandedSchedules] = useState<Set<string>>(new Set());
+
+  // All Schedules section state
+  const [schedulesSearchTerm, setSchedulesSearchTerm] = useState("");
+  const [schedulesPage, setSchedulesPage] = useState(0);
+  const [scheduleDayFilter, setScheduleDayFilter] = useState<string>("all");
+  const SCHEDULES_PER_PAGE = 5;
 
   const {
     data,
     isLoading,
     error,
     refetch
-  } = useSubjectWithSchedules(currentSearchCode, !!currentSearchCode);
+  } = useSubjectSearchWithSchedules(currentSearchTerm, currentSearchType, !!currentSearchTerm);
 
   const subjects = data?.subjects || [];
   const schedulesBySubject = data?.schedulesBySubject || {};
@@ -27,15 +52,87 @@ export default function SearchSubjectPage() {
   const subject = data?.subject || null;
   const schedules = data?.schedules || [];
 
+  // Filter subjects based on year level, semester, and schedule status
+  const filteredSubjects = useMemo(() => {
+    let filtered = [...subjects];
+
+    if (yearLevelFilter !== "all") {
+      filtered = filtered.filter(s => s.yearLevel === yearLevelFilter);
+    }
+
+    if (semesterFilter !== "all") {
+      filtered = filtered.filter(s => s.semester === semesterFilter);
+    }
+
+    if (scheduleFilter !== "all") {
+      filtered = filtered.filter(s => {
+        const hasSchedules = (schedulesBySubject[s.id] || []).length > 0;
+        if (scheduleFilter === "with") {
+          return hasSchedules;
+        } else if (scheduleFilter === "without") {
+          return !hasSchedules;
+        }
+        return true;
+      });
+    }
+
+    return filtered;
+  }, [subjects, yearLevelFilter, semesterFilter, scheduleFilter, schedulesBySubject]);
+
+  // Filter and paginate all schedules
+  const { filteredSchedules, paginatedSchedules, totalPages } = useMemo(() => {
+    // Flatten all schedules from all subjects
+    const allSchedules = Object.entries(schedulesBySubject).flatMap(([subjectId, schedules]) => {
+      const subjectInfo = subjects.find(s => s.id === subjectId);
+      return schedules.map((schedule: Schedule) => ({
+        ...schedule,
+        subjectInfo
+      }));
+    });
+
+    // Apply filters
+    let filtered = [...allSchedules];
+
+    // Search filter
+    if (schedulesSearchTerm.trim()) {
+      const searchLower = schedulesSearchTerm.toLowerCase();
+      filtered = filtered.filter(schedule =>
+        schedule.subjectName?.toLowerCase().includes(searchLower) ||
+        schedule.subjectInfo?.name?.toLowerCase().includes(searchLower) ||
+        schedule.code?.toLowerCase().includes(searchLower) ||
+        schedule.subjectInfo?.code?.toLowerCase().includes(searchLower) ||
+        schedule.facultyName?.toLowerCase().includes(searchLower) ||
+        schedule.roomName?.toLowerCase().includes(searchLower)
+      );
+    }
+
+    // Day filter
+    if (scheduleDayFilter !== "all") {
+      filtered = filtered.filter(schedule => schedule.day === scheduleDayFilter);
+    }
+
+    // Pagination
+    const totalPages = Math.ceil(filtered.length / SCHEDULES_PER_PAGE);
+    const start = schedulesPage * SCHEDULES_PER_PAGE;
+    const paginated = filtered.slice(start, start + SCHEDULES_PER_PAGE);
+
+    return {
+      filteredSchedules: filtered,
+      paginatedSchedules: paginated,
+      totalPages
+    };
+  }, [schedulesBySubject, subjects, schedulesSearchTerm, scheduleDayFilter, schedulesPage]);
+
   const handleSearch = () => {
-    const trimmedCode = searchCode.trim();
-    if (trimmedCode) {
-      if (trimmedCode === currentSearchCode) {
-        // If searching for same code, refetch
+    const trimmedTerm = searchTerm.trim();
+    if (trimmedTerm) {
+      if (trimmedTerm === currentSearchTerm && searchType === currentSearchType) {
+        // If searching for same term with same type, refetch
         refetch();
       } else {
-        // If new code, update the search
-        setCurrentSearchCode(trimmedCode);
+        // If new term or type, update the search
+        setCurrentSearchTerm(trimmedTerm);
+        setCurrentSearchType(searchType);
       }
     }
   };
@@ -44,6 +141,18 @@ export default function SearchSubjectPage() {
     if (e.key === "Enter") {
       handleSearch();
     }
+  };
+
+  const toggleScheduleExpansion = (subjectId: string) => {
+    setExpandedSchedules(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(subjectId)) {
+        newSet.delete(subjectId);
+      } else {
+        newSet.add(subjectId);
+      }
+      return newSet;
+    });
   };
 
   const formatTime = (time: string) => {
@@ -71,6 +180,130 @@ export default function SearchSubjectPage() {
     }
   };
 
+  // Define columns for DataTable
+  const columns: ColumnDef<Subject>[] = useMemo(() => [
+    {
+      accessorKey: "code",
+      header: "Code",
+      cell: ({ row }) => (
+        <div className="font-mono font-medium">{row.original.code}</div>
+      ),
+    },
+    {
+      accessorKey: "name",
+      header: "Subject Name",
+      cell: ({ row }) => (
+        <div>
+          <div className="font-medium">{row.original.name}</div>
+          {row.original.curriculumName && (
+            <div className="text-xs text-muted-foreground mt-1">
+              {row.original.curriculumName}
+            </div>
+          )}
+        </div>
+      ),
+    },
+    {
+      accessorKey: "units",
+      header: () => <div className="text-center">Units</div>,
+      cell: ({ row }) => (
+        <div className="text-center">{row.original.units || 0}</div>
+      ),
+    },
+    {
+      accessorKey: "lec",
+      header: () => <div className="text-center">Lecture</div>,
+      cell: ({ row }) => (
+        <div className="text-center">{row.original.lec || 0} hrs</div>
+      ),
+    },
+    {
+      accessorKey: "lab",
+      header: () => <div className="text-center">Lab</div>,
+      cell: ({ row }) => (
+        <div className="text-center">{row.original.lab || 0} hrs</div>
+      ),
+    },
+    {
+      accessorKey: "prep",
+      header: () => <div className="text-center">Prep</div>,
+      cell: ({ row }) => (
+        <div className="text-center">{row.original.prep || 0} hrs</div>
+      ),
+    },
+    {
+      id: "yearSemester",
+      header: "Year/Semester",
+      cell: ({ row }) => (
+        <div className="text-sm">
+          {row.original.yearLevel && (
+            <div>{row.original.yearLevel.replace(/_/g, " ")}</div>
+          )}
+          {row.original.semester && (
+            <div className="text-muted-foreground">
+              {row.original.semester.replace(/_/g, " ")}
+            </div>
+          )}
+        </div>
+      ),
+    },
+    {
+      accessorKey: "status",
+      header: () => <div className="text-center">Status</div>,
+      cell: ({ row }) => (
+        <div className="text-center">
+          <Badge variant={getStatusBadgeVariant(row.original.status)}>
+            {row.original.status}
+          </Badge>
+        </div>
+      ),
+    },
+    {
+      id: "schedules",
+      header: "Schedules",
+      cell: ({ row }) => {
+        const subjectSchedules = schedulesBySubject[row.original.id] || [];
+        const isExpanded = expandedSchedules.has(row.original.id);
+
+        if (subjectSchedules.length === 0) {
+          return <span className="text-sm text-muted-foreground">No schedules</span>;
+        }
+
+        const displayLimit = isExpanded ? subjectSchedules.length : 2;
+
+        return (
+          <div className="space-y-1">
+            <div className="text-sm font-medium">
+              {subjectSchedules.length} schedule{subjectSchedules.length > 1 ? 's' : ''}
+            </div>
+            {subjectSchedules.slice(0, displayLimit).map((sched: Schedule) => (
+              <div key={sched.id} className="text-xs text-muted-foreground">
+                {sched.day} {formatTime(sched.timeFrom)}-{formatTime(sched.timeTo)}
+                {sched.facultyName && ` • ${sched.facultyName}`}
+              </div>
+            ))}
+            {subjectSchedules.length > 2 && (
+              <Button
+                variant="link"
+                size="sm"
+                className="h-auto p-0 text-xs text-primary hover:underline"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  toggleScheduleExpansion(row.original.id);
+                }}
+              >
+                {isExpanded
+                  ? "Show less"
+                  : `+${subjectSchedules.length - 2} more`
+                }
+              </Button>
+            )}
+          </div>
+        );
+      },
+    },
+  ], [schedulesBySubject, expandedSchedules, toggleScheduleExpansion]);
+
   return (
     <div className="container mx-auto py-6 space-y-6">
       {/* Search Header */}
@@ -78,24 +311,41 @@ export default function SearchSubjectPage() {
         <CardHeader>
           <CardTitle>Search Subject & Schedules</CardTitle>
           <CardDescription>
-            Enter a subject code to find the subject details and all associated schedules
+            Search for subjects by code or name to find details and all associated schedules
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex gap-4">
+            <Select value={searchType} onValueChange={(value) => setSearchType(value as SearchType)}>
+              <SelectTrigger className="w-[150px]">
+                <SelectValue placeholder="Search by..." />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="both">Code or Name</SelectItem>
+                <SelectItem value="code">Code Only</SelectItem>
+                <SelectItem value="name">Name Only</SelectItem>
+              </SelectContent>
+            </Select>
+
             <div className="flex-1 relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
               <Input
-                placeholder="Enter subject code (e.g., CS101, MATH202)"
-                value={searchCode}
-                onChange={(e) => setSearchCode(e.target.value.toUpperCase())}
+                placeholder={
+                  searchType === "code"
+                    ? "Enter subject code (e.g., CS101, ELS, GENMATH)"
+                    : searchType === "name"
+                    ? "Enter subject name (e.g., Earth and Life Science, Mathematics)"
+                    : "Enter code or name (e.g., CS101, 'Programming')"
+                }
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
                 onKeyPress={handleKeyPress}
                 className="pl-10"
               />
             </div>
             <Button
               onClick={handleSearch}
-              disabled={!searchCode.trim() || isLoading}
+              disabled={!searchTerm.trim() || isLoading}
             >
               {isLoading ? (
                 <>
@@ -123,212 +373,210 @@ export default function SearchSubjectPage() {
       )}
 
       {/* No Results */}
-      {currentSearchCode && !isLoading && subjects.length === 0 && (
+      {currentSearchTerm && !isLoading && subjects.length === 0 && (
         <Alert>
           <AlertDescription>
-            No subject found with code "{currentSearchCode}". Please check the code and try again.
+            No subjects found matching "{currentSearchTerm}". Try searching by code (e.g., CS101) or name (e.g., Programming).
           </AlertDescription>
         </Alert>
       )}
 
-      {/* Multiple Subjects Table */}
-      {subjects.length > 1 && (
+      {/* Search Results Table - shown when there are any results */}
+      {subjects.length > 0 && !isLoading && (
         <Card>
           <CardHeader>
-            <CardTitle>Found {subjects.length} Subjects with Code: {currentSearchCode}</CardTitle>
-            <CardDescription>
-              Multiple subjects have the same code in different curriculums
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse">
-                <thead>
-                  <tr className="border-b">
-                    <th className="text-left p-2">Subject Name</th>
-                    <th className="text-center p-2">Units</th>
-                    <th className="text-center p-2">Lecture</th>
-                    <th className="text-center p-2">Lab</th>
-                    <th className="text-center p-2">Prep</th>
-                    <th className="text-left p-2">Year/Semester</th>
-                    <th className="text-center p-2">Status</th>
-                    <th className="text-left p-2">Schedules</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {subjects.map((subj, index) => {
-                    const subjectSchedules = schedulesBySubject[subj.id] || [];
-                    return (
-                      <tr key={subj.id} className={`border-b ${index % 2 === 0 ? 'bg-muted/20' : ''}`}>
-                        <td className="p-2">
-                          <div className="font-medium">{subj.name}</div>
-                          {subj.curriculumName && (
-                            <div className="text-xs text-muted-foreground mt-1">{subj.curriculumName}</div>
-                          )}
-                        </td>
-                        <td className="text-center p-2">{subj.units}</td>
-                        <td className="text-center p-2">{subj.lec} hrs</td>
-                        <td className="text-center p-2">{subj.lab} hrs</td>
-                        <td className="text-center p-2">{subj.prep} hrs</td>
-                        <td className="p-2">
-                          <div className="text-sm">
-                            {subj.yearLevel && (
-                              <div>{subj.yearLevel.replace(/_/g, " ")}</div>
-                            )}
-                            {subj.semester && (
-                              <div className="text-muted-foreground">{subj.semester.replace(/_/g, " ")}</div>
-                            )}
-                          </div>
-                        </td>
-                        <td className="text-center p-2">
-                          <Badge variant={getStatusBadgeVariant(subj.status)}>
-                            {subj.status}
-                          </Badge>
-                        </td>
-                        <td className="p-2">
-                          {subjectSchedules.length > 0 ? (
-                            <div className="space-y-1">
-                              <div className="text-sm font-medium">
-                                {subjectSchedules.length} schedule{subjectSchedules.length > 1 ? 's' : ''}
-                              </div>
-                              {subjectSchedules.slice(0, 2).map((sched) => (
-                                <div key={sched.id} className="text-xs text-muted-foreground">
-                                  {sched.day} {formatTime(sched.timeFrom)}-{formatTime(sched.timeTo)}
-                                  {sched.facultyName && ` • ${sched.facultyName}`}
-                                </div>
-                              ))}
-                              {subjectSchedules.length > 2 && (
-                                <div className="text-xs text-muted-foreground italic">
-                                  +{subjectSchedules.length - 2} more
-                                </div>
-                              )}
-                            </div>
-                          ) : (
-                            <span className="text-sm text-muted-foreground">No schedules</span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Single Subject Details (when only one subject found) */}
-      {subjects.length === 1 && subject && (
-        <Card>
-          <CardHeader>
-            <div className="flex justify-between items-start">
+            <div className="space-y-4">
               <div>
-                <CardTitle className="text-2xl">{subject.name}</CardTitle>
-                <CardDescription className="mt-2">
-                  <span className="font-semibold">Code:</span> {subject.code}
+                <CardTitle>
+                  {subjects.length === 1
+                    ? `Found 1 Subject matching: ${currentSearchTerm}`
+                    : `Found ${subjects.length} Subjects matching: ${currentSearchTerm}`
+                  }
+                </CardTitle>
+                <CardDescription>
+                  {filteredSubjects.length !== subjects.length
+                    ? `Showing ${filteredSubjects.length} of ${subjects.length} subjects after filtering`
+                    : subjects.length === 1
+                    ? 'Click on the subject for detailed view'
+                    : 'Multiple subjects match your search term'
+                  }
                 </CardDescription>
               </div>
-              <Badge variant={getStatusBadgeVariant(subject.status)}>
-                {subject.status}
-              </Badge>
+
+              {/* Filter Controls */}
+              <div className="flex gap-4 items-center">
+                <div className="flex items-center gap-2">
+                  <Filter className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-sm font-medium">Filters:</span>
+                </div>
+
+                <Select value={yearLevelFilter} onValueChange={setYearLevelFilter}>
+                  <SelectTrigger className="w-[160px]">
+                    <SelectValue placeholder="Year Level" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Year Levels</SelectItem>
+                    <Separator className="my-1" />
+                    {Object.entries(YearLevelLabels).map(([key, label]) => (
+                      <SelectItem key={key} value={key}>
+                        {label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                <Select value={semesterFilter} onValueChange={setSemesterFilter}>
+                  <SelectTrigger className="w-[160px]">
+                    <SelectValue placeholder="Semester" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Semesters</SelectItem>
+                    <Separator className="my-1" />
+                    {Object.entries(SemesterLabels).map(([key, label]) => (
+                      <SelectItem key={key} value={key}>
+                        {label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                <Select value={scheduleFilter} onValueChange={setScheduleFilter}>
+                  <SelectTrigger className="w-[180px]">
+                    <SelectValue placeholder="Schedule Status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Subjects</SelectItem>
+                    <Separator className="my-1" />
+                    <SelectItem value="with">With Schedules</SelectItem>
+                    <SelectItem value="without">Without Schedules</SelectItem>
+                  </SelectContent>
+                </Select>
+
+                {(yearLevelFilter !== "all" || semesterFilter !== "all" || scheduleFilter !== "all") && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setYearLevelFilter("all");
+                      setSemesterFilter("all");
+                      setScheduleFilter("all");
+                    }}
+                  >
+                    Clear Filters
+                  </Button>
+                )}
+              </div>
             </div>
           </CardHeader>
-          <CardContent className="space-y-4">
-            {subject.description && (
-              <div>
-                <h4 className="font-semibold mb-1">Description</h4>
-                <p className="text-sm text-muted-foreground">{subject.description}</p>
-              </div>
-            )}
-
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div>
-                <p className="text-sm font-semibold">Units</p>
-                <p className="text-lg">{subject.units || 0}</p>
-              </div>
-              <div>
-                <p className="text-sm font-semibold">Lecture</p>
-                <p className="text-lg">{subject.lec || 0} hrs</p>
-              </div>
-              <div>
-                <p className="text-sm font-semibold">Laboratory</p>
-                <p className="text-lg">{subject.lab || 0} hrs</p>
-              </div>
-              <div>
-                <p className="text-sm font-semibold">Preparation</p>
-                <p className="text-lg">{subject.prep || 0} hrs</p>
-              </div>
-            </div>
-
-            {(subject.yearLevel || subject.semester) && (
-              <>
-                <Separator />
-                <div className="grid grid-cols-2 gap-4">
-                  {subject.yearLevel && (
-                    <div>
-                      <p className="text-sm font-semibold">Year Level</p>
-                      <p className="text-sm text-muted-foreground">
-                        {subject.yearLevel.replace(/_/g, " ")}
-                      </p>
-                    </div>
-                  )}
-                  {subject.semester && (
-                    <div>
-                      <p className="text-sm font-semibold">Semester</p>
-                      <p className="text-sm text-muted-foreground">
-                        {subject.semester.replace(/_/g, " ")}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </>
-            )}
-
-            {subject.curriculumName && (
-              <div>
-                <p className="text-sm font-semibold">Curriculum</p>
-                <p className="text-sm text-muted-foreground">{subject.curriculumName}</p>
-              </div>
-            )}
+          <CardContent>
+            <DataTable
+              columns={columns}
+              data={filteredSubjects}
+              searchKey="name"
+              loading={isLoading}
+            />
           </CardContent>
         </Card>
       )}
 
-      {/* Schedules */}
-      {subject && (
+
+      {/* Schedules for all found subjects */}
+      {subjects.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle>Schedules</CardTitle>
-            <CardDescription>
-              {schedules.length > 0
-                ? `Found ${schedules.length} schedule${schedules.length > 1 ? "s" : ""} for this subject`
-                : "No schedules found for this subject"}
-            </CardDescription>
+            <div className="space-y-4">
+              <div>
+                <CardTitle>All Schedules</CardTitle>
+                <CardDescription>
+                  {filteredSchedules.length > 0
+                    ? `Showing ${Math.min((schedulesPage * SCHEDULES_PER_PAGE) + 1, filteredSchedules.length)}-${Math.min((schedulesPage + 1) * SCHEDULES_PER_PAGE, filteredSchedules.length)} of ${filteredSchedules.length} schedule${filteredSchedules.length > 1 ? "s" : ""}`
+                    : "No schedules found matching filters"
+                  }
+                </CardDescription>
+              </div>
+
+              {/* Schedule Filters and Search */}
+              <div className="space-y-4">
+                {/* Search Bar */}
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+                  <Input
+                    placeholder="Search schedules by subject, faculty, room..."
+                    value={schedulesSearchTerm}
+                    onChange={(e) => {
+                      setSchedulesSearchTerm(e.target.value);
+                      setSchedulesPage(0); // Reset to first page on search
+                    }}
+                    className="pl-10"
+                  />
+                </div>
+
+                {/* Filter Controls */}
+                <div className="flex gap-4 items-center flex-wrap">
+                  <div className="flex items-center gap-2">
+                    <Filter className="h-4 w-4 text-muted-foreground" />
+                    <span className="text-sm font-medium">Filters:</span>
+                  </div>
+
+                  <Select value={scheduleDayFilter} onValueChange={(value) => {
+                    setScheduleDayFilter(value);
+                    setSchedulesPage(0);
+                  }}>
+                    <SelectTrigger className="w-[140px]">
+                      <SelectValue placeholder="Day" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Days</SelectItem>
+                      <Separator className="my-1" />
+                      {Object.entries(DayOfWeekLabels).map(([key, label]) => (
+                        <SelectItem key={key} value={key}>
+                          {label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+
+                  {(schedulesSearchTerm || scheduleDayFilter !== "all") && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setSchedulesSearchTerm("");
+                        setScheduleDayFilter("all");
+                        setSchedulesPage(0);
+                      }}
+                    >
+                      Clear Filters
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </div>
           </CardHeader>
-          {schedules.length > 0 ? (
+          {paginatedSchedules.length > 0 ? (
             <CardContent>
               <div className="space-y-4">
-                {schedules.map((schedule) => (
-                  <div
-                    key={schedule.id}
-                    className="border rounded-lg p-4 hover:bg-muted/50 transition-colors"
-                  >
-                    <div className="flex justify-between items-start mb-3">
-                      <div className="flex items-center gap-2">
-                        <Book className="h-4 w-4 text-muted-foreground" />
-                        <span className="font-semibold">
-                          {schedule.subjectName || subject.name}
-                        </span>
-                        {schedule.code && (
-                          <Badge variant="outline" className="ml-2">
-                            {schedule.code}
-                          </Badge>
-                        )}
+                {paginatedSchedules.map((schedule: any) => (
+                    <div
+                      key={schedule.id}
+                      className="border rounded-lg p-4 hover:bg-muted/50 transition-colors"
+                    >
+                      <div className="flex justify-between items-start mb-3">
+                        <div className="flex items-center gap-2">
+                          <Book className="h-4 w-4 text-muted-foreground" />
+                          <span className="font-semibold">
+                            {schedule.subjectName || schedule.subjectInfo?.name}
+                          </span>
+                          {(schedule.code || schedule.subjectInfo?.code) && (
+                            <Badge variant="outline" className="ml-2">
+                              {schedule.code || schedule.subjectInfo?.code}
+                            </Badge>
+                          )}
+                        </div>
+                        <Badge variant={getStatusBadgeVariant(schedule.scheduleStatus)}>
+                          {schedule.scheduleStatus}
+                        </Badge>
                       </div>
-                      <Badge variant={getStatusBadgeVariant(schedule.scheduleStatus)}>
-                        {schedule.scheduleStatus}
-                      </Badge>
-                    </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-sm">
                       {schedule.facultyName && (
@@ -432,6 +680,33 @@ export default function SearchSubjectPage() {
                   </div>
                 ))}
               </div>
+
+              {/* Pagination Controls */}
+              {totalPages > 1 && (
+                <div className="flex items-center justify-between mt-4 pt-4 border-t">
+                  <div className="text-sm text-muted-foreground">
+                    Page {schedulesPage + 1} of {totalPages}
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setSchedulesPage(Math.max(0, schedulesPage - 1))}
+                      disabled={schedulesPage === 0}
+                    >
+                      Previous
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setSchedulesPage(Math.min(totalPages - 1, schedulesPage + 1))}
+                      disabled={schedulesPage === totalPages - 1}
+                    >
+                      Next
+                    </Button>
+                  </div>
+                </div>
+              )}
             </CardContent>
           ) : (
             <CardContent>

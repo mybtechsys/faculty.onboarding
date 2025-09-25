@@ -7,6 +7,59 @@ import type { Subject, Schedule } from "@/lib/types/entities";
 const SUBJECT_BASE_URL = "/subjects";
 const SCHEDULE_BASE_URL = "/schedule";
 
+// Hook to search subjects by code or name with type filter
+export function useSearchSubjects(searchTerm: string, searchType: "both" | "code" | "name" = "both", enabled = true) {
+  return useQuery<Subject[]>({
+    queryKey: ["subjects-search", searchTerm, searchType],
+    queryFn: async () => {
+      if (!searchTerm || searchTerm.trim() === "") return [];
+
+      try {
+        console.log(`Searching for subjects with term: ${searchTerm}, type: ${searchType}`);
+
+        let response;
+
+        if (searchType === "code") {
+          // Use the dedicated search endpoint for exact code search
+          response = await api.get(`${SUBJECT_BASE_URL}/search/by-code`, {
+            params: { code: searchTerm }
+          });
+        } else if (searchType === "name") {
+          // Use the dedicated name search endpoint - no client-side filtering needed
+          response = await api.get(`${SUBJECT_BASE_URL}/search/by-name`, {
+            params: { search: searchTerm }
+          });
+        } else {
+          // For "both", use the general search endpoint
+          const params: any = { search: searchTerm };
+          response = await api.get(`${SUBJECT_BASE_URL}/all`, { params });
+        }
+
+        const data = response.data;
+
+        if (data?.success && data.data) {
+          console.log("Found subjects:", data.data);
+          // Handle both array and single object responses
+          return Array.isArray(data.data) ? data.data : [data.data];
+        }
+
+        console.log("No subjects found with search term:", searchTerm);
+        return [];
+      } catch (error: any) {
+        if (error.response?.status === 404) {
+          console.log("Subjects not found:", searchTerm);
+          return [];
+        }
+        console.error("Error searching subjects:", error);
+        throw error;
+      }
+    },
+    enabled: enabled && !!searchTerm && searchTerm.trim() !== "",
+    retry: 1,
+    staleTime: 1000 * 60 * 5,
+  });
+}
+
 // Hook to find subjects by code (returns a list)
 export function useSubjectsByCode(code: string, enabled = true) {
   return useQuery<Subject[]>({
@@ -142,7 +195,37 @@ export function useSchedulesForMultipleSubjects(subjectIds: string[], enabled = 
   });
 }
 
-// Combined hook
+// Combined hook for searching by code or name
+export function useSubjectSearchWithSchedules(searchTerm: string, searchType: "both" | "code" | "name" = "both", enabled = true) {
+  const subjectsQuery = useSearchSubjects(searchTerm, searchType, enabled);
+
+  // Get all subject IDs
+  const subjectIds = subjectsQuery.data?.map(s => s.id) || [];
+
+  // Fetch schedules for all subjects
+  const schedulesQuery = useSchedulesForMultipleSubjects(
+    subjectIds,
+    enabled && subjectIds.length > 0
+  );
+
+  return {
+    data: {
+      subjects: subjectsQuery.data || [],
+      schedulesBySubject: schedulesQuery.data || {},
+      // Backward compatibility
+      subject: subjectsQuery.data?.[0] || null,
+      schedules: schedulesQuery.data?.[subjectIds[0]] || []
+    },
+    isLoading: subjectsQuery.isLoading || schedulesQuery.isLoading,
+    error: subjectsQuery.error || schedulesQuery.error,
+    refetch: () => {
+      subjectsQuery.refetch();
+      schedulesQuery.refetch();
+    }
+  };
+}
+
+// Combined hook (legacy - only searches by code)
 export function useSubjectWithSchedules(code: string, enabled = true) {
   const subjectsQuery = useSubjectsByCode(code, enabled);
 
