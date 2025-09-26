@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, Loader2, WifiOff, AlertCircle } from "lucide-react";
+import { Eye, EyeOff, Loader2, WifiOff, AlertCircle, AlertTriangle } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -136,9 +136,17 @@ export function LoginForm() {
         )}
 
         {error && !apiError && (
-          <div className="flex items-center gap-2 p-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded-md">
-            <AlertCircle className="h-4 w-4 flex-shrink-0" />
-            <span>Invalid Credentials</span>
+          <div className={`flex items-center gap-2 p-3 text-sm border rounded-md ${
+            error.includes("maintenance")
+              ? "text-yellow-700 bg-yellow-50 border-yellow-200"
+              : "text-red-600 bg-red-50 border-red-200"
+          }`}>
+            {error.includes("maintenance") ? (
+              <AlertTriangle className="h-4 w-4 flex-shrink-0" />
+            ) : (
+              <AlertCircle className="h-4 w-4 flex-shrink-0" />
+            )}
+            <span>{error.includes("maintenance") ? error : "Invalid Credentials"}</span>
           </div>
         )}
 

@@ -96,56 +96,79 @@ export default function RoomDetailPage({ params }: PageProps) {
 
   return (
     <div className="space-y-6">
-      {/* Room Information Card */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle className="text-2xl font-semibold">{room.roomNumber}</CardTitle>
-              {room.location && (
-                <CardDescription className="flex items-center gap-2 mt-1">
-                  <MapPin className="h-4 w-4" />
-                  {room.location}
-                </CardDescription>
-              )}
+      {/* Room Information Card with Legacy Color Scheme */}
+      <Card className="overflow-hidden">
+        <div className="bg-gradient-to-r from-primary/5 to-primary/10 px-6 py-4">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div className="flex-1">
+              <div className="flex items-center gap-3">
+                <h1 className="text-2xl font-bold">{room.roomNumber}</h1>
+                <Badge variant={room.status === 'ACTIVE' ? 'success' : 'destructive'}>
+                  {room.status || 'ACTIVE'}
+                </Badge>
+              </div>
+              <div className="flex flex-wrap items-center gap-4 mt-2 text-sm text-muted-foreground">
+                {room.location && (
+                  <div className="flex items-center gap-1">
+                    <MapPin className="h-3 w-3" />
+                    <span>{room.location}</span>
+                  </div>
+                )}
+                {room.building && (
+                  <div className="flex items-center gap-1">
+                    <Building className="h-3 w-3" />
+                    <span>{room.building}</span>
+                  </div>
+                )}
+                {room.institutePrimary && (
+                  <span>{room.institutePrimary.name || room.institutePrimary.shortName}</span>
+                )}
+                <div className="flex items-center gap-3">
+                  {room.isLecture && (
+                    <Badge variant="outline" className="text-xs">
+                      <Monitor className="h-3 w-3 mr-1" />
+                      Lecture
+                    </Badge>
+                  )}
+                  {room.isLaboratory && (
+                    <Badge variant="outline" className="text-xs">
+                      <FlaskConical className="h-3 w-3 mr-1" />
+                      Laboratory
+                    </Badge>
+                  )}
+                </div>
+              </div>
             </div>
-            <Badge variant={room.status === 'ACTIVE' ? 'success' : 'destructive'}>
-              {room.status || 'ACTIVE'}
-            </Badge>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
+
+            {/* Room Capacity */}
             {room.capacity && (
               <div className="flex items-center gap-2">
-                <Users className="h-4 w-4 text-muted-foreground" />
-                <span>Capacity: {room.capacity} students</span>
-              </div>
-            )}
-            
-            {room.institutePrimary && (
-              <div className="flex items-center gap-2">
-                <Building className="h-4 w-4 text-muted-foreground" />
-                <span>{room.institutePrimary.name}</span>
+                <div className="text-right">
+                  <p className="text-2xl font-bold">{room.capacity}</p>
+                  <p className="text-xs text-muted-foreground">Capacity</p>
+                </div>
+                <Users className="h-5 w-5 text-muted-foreground" />
               </div>
             )}
           </div>
 
+          {/* Equipment Section */}
           {room.equipment && (
-            <div>
-              <p className="text-sm font-medium text-muted-foreground mb-1">Equipment</p>
-              <p>{room.equipment}</p>
+            <div className="mt-4 pt-4 border-t">
+              <p className="text-xs font-medium text-muted-foreground mb-1">Equipment</p>
+              <p className="text-sm">{room.equipment}</p>
             </div>
           )}
-        </CardContent>
+        </div>
       </Card>
 
-      {/* Schedule Section */}
+      {/* Schedule Section - Read Only Mode */}
       <RoomScheduleSection
         roomId={resolvedParams.roomId}
         roomName={room.roomNumber}
         roomCapacity={room.capacity}
         roomData={room}
+        readOnly={true}
       />
     </div>
   );

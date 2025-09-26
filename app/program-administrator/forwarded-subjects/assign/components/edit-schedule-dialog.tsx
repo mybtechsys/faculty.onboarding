@@ -172,74 +172,6 @@ export function EditScheduleDialog({
     return time;
   };
 
-  // Single effect to set all form values after data is loaded
-  useEffect(() => {
-    if (!schedule || !open) return;
-
-    // Check if all required data is loaded
-    const facultyArray = Array.isArray(facultyList) ? facultyList : (facultyList?.data || []);
-    const isDataLoaded = !isLoadingCurriculums && !isLoadingFaculty && !isLoadingRooms;
-
-    // Wait for all data to be loaded before setting form values
-    if (!isDataLoaded) {
-      console.log("Waiting for data to load...");
-      return;
-    }
-
-    console.log("All data loaded, setting form values");
-
-    // Prepare all values - Use schedule data directly, no fallbacks to forwardedSubject
-    const values = {
-      day: schedule.day || "MONDAY",
-      timeFrom: formatTime(schedule.timeFrom),
-      timeTo: formatTime(schedule.timeTo),
-      roomId: schedule.roomId || "",
-      facultyId: schedule.facultyId || "", // Use only schedule's faculty, not forwarded subject's
-      modality: schedule.modality || "FACE_TO_FACE",
-      setType: schedule.setType || "NA",
-    };
-
-    console.log("Setting form with values:", values);
-    console.log("Available curriculums:", curriculumList.length);
-    console.log("Available faculty:", facultyArray.length);
-    console.log("Available rooms:", roomList.length);
-
-    // Set all values at once using form.reset
-    form.reset(values);
-
-
-    // Additional verification for faculty
-    if (values.facultyId && facultyArray.length > 0) {
-      const facultyExists = facultyArray.some((f: any) => f.id === values.facultyId);
-      if (!facultyExists) {
-        console.warn("⚠️ Faculty not in list, but setting anyway:", values.facultyId);
-      } else {
-        console.log("✓ Faculty found in list");
-      }
-    }
-
-    // Additional verification for room
-    if (values.roomId && roomList.length > 0) {
-      const roomExists = roomList.some((r: any) => r.id === values.roomId);
-      if (!roomExists) {
-        console.warn("⚠️ Room not in list, but setting anyway:", values.roomId);
-      } else {
-        console.log("✓ Room found in list");
-      }
-    }
-  }, [
-    schedule,
-    forwardedSubject,
-    open,
-    form,
-    curriculumList,
-    facultyList,
-    roomList,
-    isLoadingCurriculums,
-    isLoadingFaculty,
-    isLoadingRooms
-  ]);
-
   // Get curriculum from schedule data
   const scheduleCurriculumId = schedule?.curriculumId || forwardedSubject?.sourceCurriculumId || forwardedSubject?.curriculumId || "";
 
@@ -263,21 +195,27 @@ export function EditScheduleDialog({
 
     // Filter faculty by institute if we have a curriculum selected
     const filteredFaculty = curriculumInstituteId
-      ? facultyArray.filter((faculty: any) => {
-          return faculty.instituteId === curriculumInstituteId;
-        })
+      ? facultyArray.filter((faculty: any) => faculty.instituteId === curriculumInstituteId)
       : facultyArray; // If no institute filter needed, show all
 
+    // If the current schedule's faculty is not in the filtered list, add it
+    if (schedule?.facultyId && !filteredFaculty.find((f: any) => f.id === schedule.facultyId)) {
+      const currentFaculty = facultyArray.find((f: any) => f.id === schedule.facultyId);
+      if (currentFaculty) {
+        filteredFaculty.push(currentFaculty);
+      }
+    }
+
     return filteredFaculty.map((faculty: any) => ({
-      value: faculty.id,
-      label: faculty.name,
+      value: faculty.id || faculty.value,
+      label: faculty.name || faculty.label,
       accountType: faculty.accountType,
       currentLoad: faculty.currentLoadUnits || 0,
       maxLoad: faculty.maxRegularUnits || 0,
       isOverloaded: faculty.isOverloaded || false,
       overloadUnits: faculty.overloadUnits || 0,
     }));
-  }, [facultyList, curriculumList, scheduleCurriculumId, forwardedSubject]);
+  }, [facultyList, curriculumList, scheduleCurriculumId, forwardedSubject, schedule]);
 
   // Process room options with full details - filtered by curriculum institute
   const roomOptions = useMemo(() => {
@@ -326,6 +264,20 @@ export function EditScheduleDialog({
       };
     });
   }, [roomList, curriculumList, scheduleCurriculumId, forwardedSubject]);
+
+  // Simple effect to set form values when schedule data is available
+  useEffect(() => {
+    if (!schedule || !open) return;
+
+    // Set each field individually using setValue
+    if (schedule.day) form.setValue("day", schedule.day);
+    if (schedule.timeFrom) form.setValue("timeFrom", formatTime(schedule.timeFrom));
+    if (schedule.timeTo) form.setValue("timeTo", formatTime(schedule.timeTo));
+    if (schedule.roomId) form.setValue("roomId", schedule.roomId);
+    if (schedule.facultyId) form.setValue("facultyId", schedule.facultyId);
+    if (schedule.modality) form.setValue("modality", schedule.modality);
+    if (schedule.setType) form.setValue("setType", schedule.setType);
+  }, [schedule, open, form]);
 
   async function onSubmit(values: FormValues) {
     onConfirm(values);
@@ -543,7 +495,7 @@ export function EditScheduleDialog({
                   <FormControl>
                     <Autocomplete
                       options={roomOptions}
-                      value={field.value || ""}
+                      value={field.value}
                       onValueChange={field.onChange}
                       placeholder={
                         isLoadingRooms

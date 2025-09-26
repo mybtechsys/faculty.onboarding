@@ -136,11 +136,31 @@ export default function FacultyDetailClient({
     notFound();
   }
 
-  const currentUnits = faculty.currentLoadUnits || 0;
-  const maxRegularUnits = faculty.maxRegularUnits || getMaxRegularUnits(faculty.type || "FULL_TIME");
-  const overloadUnits = faculty.overloadUnits || 0;
-  const loadPercentage = (currentUnits / maxRegularUnits) * 100;
-  const isOverloaded = faculty.isOverloaded || currentUnits > maxRegularUnits;
+  // Calculate load information with safe defaults
+  const facultyType = faculty.type || "FULL_TIME";
+  const currentUnits = faculty.currentLoadUnits ?? 0;
+  const maxRegularUnits = faculty.maxRegularUnits ?? getMaxRegularUnits(facultyType);
+  const overloadUnits = faculty.overloadUnits ?? 0;
+  const loadPercentage = maxRegularUnits > 0 ? (currentUnits / maxRegularUnits) * 100 : 0;
+  const isOverloaded = faculty.isOverloaded ?? (currentUnits > maxRegularUnits);
+
+  // Format designation for display
+  const formatDesignation = (designation: string) => {
+    if (!designation) return null;
+    return designation.replace(/_/g, " ").toLowerCase().replace(/\b\w/g, l => l.toUpperCase());
+  };
+
+  // Format faculty type for display
+  const formatFacultyType = (type: string) => {
+    const typeMap: Record<string, string> = {
+      "FULL_TIME": "Full Time",
+      "PART_TIME": "Part Time",
+      "GUEST_LECTURER": "Guest Lecturer",
+      "PERMANENT": "Permanent",
+      "CASUAL": "Casual"
+    };
+    return typeMap[type] || type?.replace(/_/g, " ");
+  };
 
   return (
     <div className="space-y-6">
@@ -150,24 +170,43 @@ export default function FacultyDetailClient({
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div className="flex-1">
               <div className="flex items-center gap-3">
-                <h1 className="text-2xl font-bold">{faculty.name}</h1>
-                <Badge variant={faculty.status === "ACTIVE" ? "success" : "destructive"}>
-                  {faculty.status}
-                </Badge>
+                <h1 className="text-2xl font-bold">{faculty.name || "Unknown Faculty"}</h1>
+                {faculty.status && (
+                  <Badge variant={faculty.status === "ACTIVE" ? "success" : "destructive"}>
+                    {faculty.status}
+                  </Badge>
+                )}
               </div>
-              <div className="flex flex-wrap items-center gap-4 mt-2 text-sm text-muted-foreground">
-                {faculty.designation && <span>{faculty.designation}</span>}
+              <div className="flex flex-wrap items-center gap-4 mt-2 text-sm">
+                {faculty.designation && (
+                  <span className="font-medium text-foreground">
+                    {formatDesignation(faculty.designation)}
+                  </span>
+                )}
+                {(faculty.institutePrimary?.name || faculty.institutePrimary?.shortName) && (
+                  <span className="text-muted-foreground">
+                    {faculty.institutePrimary.name || faculty.institutePrimary.shortName}
+                  </span>
+                )}
+                {faculty.employeeNumber && (
+                  <span className="text-muted-foreground">
+                    ID: {faculty.employeeNumber}
+                  </span>
+                )}
                 {faculty.email && (
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1 text-muted-foreground">
                     <Mail className="h-3 w-3" />
                     <span>{faculty.email}</span>
                   </div>
                 )}
                 {faculty.type && (
                   <Badge variant="outline" className="text-xs">
-                    {faculty.type === "FULL_TIME" ? "Full Time" : 
-                     faculty.type === "PART_TIME" ? "Part Time" : 
-                     faculty.type?.replace(/_/g, " ")}
+                    {formatFacultyType(faculty.type)}
+                  </Badge>
+                )}
+                {faculty.degreeLevel && (
+                  <Badge variant="secondary" className="text-xs">
+                    {faculty.degreeLevel.replace(/_/g, " ").toLowerCase().replace(/\b\w/g, l => l.toUpperCase())}
                   </Badge>
                 )}
               </div>
@@ -181,9 +220,14 @@ export default function FacultyDetailClient({
                 </p>
                 <p className="text-xs text-muted-foreground">Teaching Units</p>
               </div>
-              {isOverloaded && (
+              {isOverloaded && overloadUnits > 0 && (
                 <Badge variant="warning" className="h-fit">
                   +{overloadUnits} Overload
+                </Badge>
+              )}
+              {faculty.hasUserAccount && (
+                <Badge variant="success" className="h-fit">
+                  Has Account
                 </Badge>
               )}
             </div>
@@ -202,12 +246,39 @@ export default function FacultyDetailClient({
         </div>
       </Card>
 
-      {/* Schedule Section */}
+      {/* Additional Faculty Information */}
+      {(faculty.reportsTo || faculty.instituteTagged || faculty.citation) && (
+        <Card>
+          <div className="px-6 py-4 space-y-3">
+            {faculty.reportsTo && (
+              <div className="flex items-start gap-3">
+                <span className="text-sm font-medium text-muted-foreground min-w-[120px]">Reports To:</span>
+                <span className="text-sm">{faculty.reportsTo}</span>
+              </div>
+            )}
+            {faculty.instituteTagged && (
+              <div className="flex items-start gap-3">
+                <span className="text-sm font-medium text-muted-foreground min-w-[120px]">Tagged Institute:</span>
+                <span className="text-sm">{faculty.instituteTagged.name || faculty.instituteTagged.shortName}</span>
+              </div>
+            )}
+            {faculty.citation && (
+              <div className="flex items-start gap-3">
+                <span className="text-sm font-medium text-muted-foreground min-w-[120px]">Citation:</span>
+                <span className="text-sm">{faculty.citation}</span>
+              </div>
+            )}
+          </div>
+        </Card>
+      )}
+
+      {/* Schedule Section - Read Only Mode */}
       <FacultyScheduleSection
         facultyId={facultyId}
-        facultyName={faculty.name}
-        department={faculty.department}
+        facultyName={faculty.name || ""}
+        department={faculty.institutePrimary?.name || faculty.institutePrimary?.shortName || ""}
         facultyData={faculty}
+        readOnly={true}
       />
     </div>
   );

@@ -37,12 +37,13 @@ interface GridCell {
   timeValue: string;
   schedules: ScheduleData[];
   isOccupied: boolean;
+  isPartiallyOccupied: boolean; // True if only the top half is occupied (schedule ends here)
   occupyingSchedule?: ScheduleData;
 }
 
 interface SelectionState {
   isDragging: boolean;
-  startCell: { day: string; timeValue: string } | null;
+  startCell: { day: string; timeValue: string; isPartial?: boolean } | null;
   endCell: { day: string; timeValue: string } | null;
 }
 
@@ -124,18 +125,27 @@ export function ScheduleTableGrid({
         const occupyingSchedule = daySchedules.find((schedule) => {
           const startTime = parseTime(schedule.timeFrom);
           const endTime = parseTime(schedule.timeTo);
-          return slotTime >= startTime && slotTime < endTime;
+          return slotTime >= startTime && slotTime <= endTime;
         });
 
-        const isOccupied = !!occupyingSchedule;
+        // Check if this slot is partially occupied (a schedule ends here)
+        const isPartiallyOccupied = daySchedules.some((schedule) => {
+          const endTime = parseTime(schedule.timeTo);
+          const duration = getScheduleDuration(schedule);
+          return duration > 1 && slotTime === endTime;
+        });
+
+        // A slot is fully occupied if there's a schedule in it and it's not just ending there
+        const isFullyOccupied = !!occupyingSchedule && !isPartiallyOccupied;
 
         row.push({
           day,
           timeSlot: timeSlot.label,
           timeValue: timeSlot.value,
           schedules: schedulesInSlot,
-          isOccupied,
-          occupyingSchedule, // Add reference to the schedule that occupies this slot
+          isOccupied: isFullyOccupied,
+          isPartiallyOccupied,
+          occupyingSchedule,
         });
       }
 
@@ -166,14 +176,16 @@ export function ScheduleTableGrid({
   const handleCellMouseDown = (
     day: string,
     timeValue: string,
-    isOccupied: boolean
+    isOccupied: boolean,
+    isPartiallyOccupied: boolean
   ) => {
     // Don't start dragging if onCellClick is not provided (readOnly mode) or not in add mode
-    if (!isAddMode || isOccupied || !onCellClick) return;
+    // Allow clicking on partially occupied cells (bottom half is free)
+    if (!isAddMode || (isOccupied && !isPartiallyOccupied) || !onCellClick) return;
 
     setSelection({
       isDragging: true,
-      startCell: { day, timeValue },
+      startCell: { day, timeValue, isPartial: isPartiallyOccupied },
       endCell: { day, timeValue },
     });
   };
@@ -264,9 +276,18 @@ export function ScheduleTableGrid({
     const leftPosition =
       totalInCell > 1 ? `${(cellIndex * 100) / totalInCell}%` : "0%";
 
+    // Use 15-minute offset approach for cleaner visual separation
+    // Each slot is 30 minutes, so 15 minutes = 50% of a slot = 32px
+    const visualStartOffset = 32; // Start 15 minutes into first slot
+
     // Calculate the height to span multiple rows
     // Each row is h-16 (64px)
-    const scheduleHeight = duration * 64; // 64px per 30-minute slot
+    // For a 7:30-9:00 schedule (duration = 3 slots):
+    // - Base height: 3 * 64 = 192px (covers 7:30, 8:00, 8:30)
+    // - We start 32px down (at 7:45 visual)
+    // - We end at halfway through the last slot (32px reduction)
+    // - Total height = base - start offset - end reduction
+    const scheduleHeight = (duration * 64) - visualStartOffset - 32;
 
     // For the starting cell, show the schedule information
     return (
@@ -302,8 +323,9 @@ export function ScheduleTableGrid({
           width: `calc(${scheduleWidth} - 4px)`, // Subtract for borders
           left: leftPosition,
           height: `${scheduleHeight - 4}px`, // Subtract 4px for borders
-          top: "2px",
-          zIndex: hoveredSchedule === schedule.id ? 15 : 10,
+          // Always start 15 minutes (32px) into the first slot + 2px margin
+          top: "34px",
+          zIndex: hoveredSchedule === schedule.id ? 50 : 40, // Higher z-index to stay above add indicators
         }}
         onMouseEnter={() =>
           !selection.isDragging &&
@@ -317,30 +339,36 @@ export function ScheduleTableGrid({
           setHoveredSchedule(null)
         }
         onClick={(e) => {
+          e.stopPropagation(); // Always stop propagation to prevent cell click
+
           // Don't allow clicking on forwarded schedules (unless highlighted for special case)
           if (isForwarded && !isHighlightedSubject) {
-            e.stopPropagation();
             return; // Disable click for forwarded schedules
           }
           if (
             !selection.isDragging &&
             (!viewOnlyMode || isHighlightedSubject)
           ) {
-            e.stopPropagation();
             onScheduleClick?.(schedule);
           }
+        }}
+        onMouseDown={(e) => {
+          e.stopPropagation(); // Prevent starting drag selection when clicking on schedule
+        }}
+        onMouseUp={(e) => {
+          e.stopPropagation(); // Prevent ending drag selection when releasing on schedule
         }}
       >
         <div className="flex flex-col h-full relative overflow-hidden p-2 justify-center items-center text-center">
           {/* Forwarded Badge */}
           {isForwarded && (
-            <div className="absolute top-1 left-1 bg-amber-500 text-white text-xs font-bold px-2 py-1 rounded-full z-20">
+            <div className="absolute top-1 left-1 bg-amber-500 text-white text-xs font-bold px-2 py-1 rounded-full" style={{ zIndex: 45 }}>
               FWD
             </div>
           )}
           {/* Overload Badge */}
           {isOverload && (
-            <div className="absolute top-1 right-1 bg-orange-500 text-white text-xs font-bold px-2 py-1 rounded-full z-20">
+            <div className="absolute top-1 right-1 bg-orange-500 text-white text-xs font-bold px-2 py-1 rounded-full" style={{ zIndex: 45 }}>
               OL
             </div>
           )}
@@ -417,26 +445,28 @@ export function ScheduleTableGrid({
                   selection.endCell?.day === cell.day &&
                   selection.endCell?.timeValue === cell.timeValue &&
                   !isStartCell;
+                const isPartialStart = isStartCell && selection.startCell?.isPartial;
 
                 return (
                   <td
                     key={`${cell.day}-${cell.timeValue}`}
                     className={cn(
                       "border border-gray-300 p-0 relative overflow-visible h-16",
-                      !cell.isOccupied && isAddMode && "cursor-pointer",
+                      (!cell.isOccupied || cell.isPartiallyOccupied) && isAddMode && "cursor-pointer",
                       !cell.isOccupied &&
                         !selection.isDragging &&
                         "hover:bg-muted/50",
-                      isInRange && !cell.isOccupied && "bg-primary/20",
-                      isInRange && cell.isOccupied && "bg-orange-200",
-                      isStartCell && "bg-primary/30 ring-2 ring-primary",
-                      isEndCell && "bg-primary/40 ring-2 ring-primary"
+                      cell.isPartiallyOccupied &&
+                        !selection.isDragging &&
+                        isAddMode &&
+                        "hover:bg-gradient-to-b hover:from-transparent hover:via-transparent hover:to-muted/50"
                     )}
                     onMouseDown={() =>
                       handleCellMouseDown(
                         cell.day,
                         cell.timeValue,
-                        cell.isOccupied
+                        cell.isOccupied,
+                        cell.isPartiallyOccupied
                       )
                     }
                     onMouseEnter={() =>
@@ -446,8 +476,13 @@ export function ScheduleTableGrid({
                       handleCellMouseUp(cell.day, cell.timeValue)
                     }
                   >
-                    {!cell.isOccupied && !selection.isDragging && isAddMode && (
-                      <div className="absolute inset-0 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
+                    {(!cell.isOccupied || cell.isPartiallyOccupied) && !selection.isDragging && isAddMode && (
+                      <div className={cn(
+                        "absolute flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity pointer-events-none", // Add pointer-events-none
+                        cell.isPartiallyOccupied
+                          ? "bottom-0 left-0 right-0 h-8" // Show in bottom half for partially occupied
+                          : "inset-0" // Show in full cell for unoccupied
+                      )} style={{ zIndex: 5 }}>
                         <div className="bg-primary/10 rounded-md p-2">
                           <Plus className="h-4 w-4 text-primary/60" />
                         </div>
@@ -465,15 +500,57 @@ export function ScheduleTableGrid({
                       )
                     )}
 
+                    {/* Also check if any schedule ends at this slot and another starts here */}
+                    {(() => {
+                      const daySchedules = schedulesByDay[cell.day.toUpperCase()] || [];
+                      const slotTime = parseTime(cell.timeValue);
+
+                      // Find schedules that end at this exact time slot
+                      const endingSchedules = daySchedules.filter((schedule) => {
+                        const endTime = parseTime(schedule.timeTo);
+                        const duration = getScheduleDuration(schedule);
+                        return duration > 1 && endTime === slotTime;
+                      });
+
+                      // If there's a schedule ending here, render a visual indicator
+                      if (endingSchedules.length > 0) {
+                        return (
+                          <div className="absolute top-0 left-0 right-0 h-8 bg-gradient-to-b from-transparent to-muted/20 pointer-events-none z-5" />
+                        );
+                      }
+                      return null;
+                    })()}
+
+                    {/* Selection visual indicators */}
                     {isStartCell && (
-                      <div className="absolute top-1 left-1 bg-primary text-primary-foreground text-xs px-1 py-0.5 rounded z-30">
-                        Start
+                      <div
+                        className={cn(
+                          "absolute left-0 right-0 bg-primary/30 pointer-events-none z-20",
+                          isPartialStart
+                            ? "bottom-0 h-8" // Start from bottom half if partial
+                            : "inset-0" // Full cell if not partial
+                        )}
+                      >
+                        <div className={cn(
+                          "absolute left-1 bg-primary text-primary-foreground text-xs px-1 py-0.5 rounded",
+                          isPartialStart ? "bottom-1" : "top-1"
+                        )}>
+                          Start
+                        </div>
                       </div>
                     )}
                     {isEndCell && (
-                      <div className="absolute top-1 right-1 bg-primary text-primary-foreground text-xs px-1 py-0.5 rounded z-30">
-                        End
+                      <div
+                        className="absolute top-0 left-0 right-0 h-8 bg-primary/40 pointer-events-none z-20"
+                      >
+                        <div className="absolute top-1 right-1 bg-primary text-primary-foreground text-xs px-1 py-0.5 rounded">
+                          End
+                        </div>
                       </div>
+                    )}
+                    {/* Middle cells in range */}
+                    {isInRange && !isStartCell && !isEndCell && (
+                      <div className="absolute inset-0 bg-primary/20 pointer-events-none z-10" />
                     )}
                   </td>
                 );

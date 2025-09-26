@@ -196,6 +196,9 @@ export function SectionTable({
       academicYear: section.academicYear,
       semester: section.semester,
       yearLevel: section.yearLevel,
+      programAdmin: section.createdBy ?
+        `${section.createdBy.firstName || ""} ${section.createdBy.lastName || ""}`.trim() || section.createdBy.username || section.createdBy.email
+        : "N/A",
       status: section.status,
       createdDate: section.createdAt ? new Date(section.createdAt).toLocaleDateString("en-US", {
         month: "short",
@@ -212,6 +215,7 @@ export function SectionTable({
         { key: "academicYear", label: "Academic Year" },
         { key: "semester", label: "Semester" },
         { key: "yearLevel", label: "Year Level" },
+        { key: "programAdmin", label: "Program Administrator" },
         { key: "status", label: "Status" },
         { key: "createdDate", label: "Created Date" },
       ]
@@ -300,6 +304,26 @@ export function SectionTable({
             GRADE_12: "Grade 12",
           }[yearLevel] || yearLevel;
         return displayText;
+      },
+    },
+    {
+      accessorKey: "createdBy",
+      header: ({ column }) => (
+        <SortableHeader column={column}>Program Admin</SortableHeader>
+      ),
+      cell: ({ row }) => {
+        const section = row.original;
+        if (!section.createdBy) {
+          return <span className="text-muted-foreground">-</span>;
+        }
+        const admin = section.createdBy;
+        const displayName = `${admin.firstName || ""} ${admin.lastName || ""}`.trim() || admin.username || admin.email;
+        return (
+          <div className="flex flex-col">
+            <span className="text-sm font-medium">{displayName}</span>
+            <span className="text-xs text-muted-foreground">{admin.email}</span>
+          </div>
+        );
       },
     },
     {
@@ -508,8 +532,10 @@ export function SectionTable({
         searchQuery={localSearchQuery}
         onSearchChange={(query) => {
           setLocalSearchQuery(query);
-          // Don't call backend search - handle everything client-side
-          // This allows us to search through curriculum names properly
+          // Call parent's onSearchChange to trigger API call with all sections
+          if (onSearchChange) {
+            onSearchChange(query);
+          }
         }}
         filters={filters}
         onFilterChange={onFilterChange}

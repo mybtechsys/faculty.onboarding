@@ -14,6 +14,7 @@ import type {
 } from "../data/schema";
 import { useCurriculumList } from "../hooks/use-curriculum-list";
 import { useActiveEffectivityYears } from "@/app/dashboard/settings/effectivity-years/hooks/use-effectivity-years";
+import { useProgramAdminsByCurriculum } from "../hooks/use-program-admins";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -68,6 +69,7 @@ const formSchema = z.object({
   ]),
   name: z.string().min(2, "Name must be at least 2 characters"),
   status: z.enum(["ACTIVE", "INACTIVE"]),
+  createdById: z.string().min(1, "Program Administrator is required"),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -171,8 +173,15 @@ export function EditSectionDialog({
       yearLevel: section.yearLevel,
       name: section.name,
       status: section.status,
+      createdById: section.createdById || "",
     },
   });
+
+  // Get selected curriculum ID for fetching program admins
+  const selectedCurriculumId = form.watch("curriculumId");
+
+  // Fetch program administrators based on selected curriculum
+  const { data: programAdmins = [], isLoading: isLoadingProgramAdmins } = useProgramAdminsByCurriculum(selectedCurriculumId);
 
   // Update form values when section changes
   useEffect(() => {
@@ -184,6 +193,7 @@ export function EditSectionDialog({
       yearLevel: section.yearLevel,
       name: section.name,
       status: section.status,
+      createdById: section.createdById || "",
     });
   }, [form, section]);
 
@@ -344,6 +354,48 @@ export function EditSectionDialog({
               )}
             />
 
+            {selectedCurriculumId && (
+              <FormField
+                control={form.control}
+                name="createdById"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Program Administrator</FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      value={field.value}
+                      disabled={isLoadingProgramAdmins}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder={isLoadingProgramAdmins ? "Loading..." : "Select program administrator"} />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {programAdmins.length === 0 ? (
+                          <div className="py-2 px-2 text-sm text-muted-foreground text-center">
+                            No program administrators available
+                          </div>
+                        ) : (
+                          programAdmins.map((admin) => (
+                            <SelectItem key={admin.id} value={admin.id}>
+                              {admin.firstName} {admin.lastName} ({admin.email})
+                            </SelectItem>
+                          ))
+                        )}
+                      </SelectContent>
+                    </Select>
+                    {!isLoadingProgramAdmins && programAdmins.length === 0 && (
+                      <p className="text-sm text-destructive mt-1">
+                        No program administrators found for this curriculum's institute
+                      </p>
+                    )}
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
+
             <FormField
               control={form.control}
               name="status"
@@ -378,7 +430,11 @@ export function EditSectionDialog({
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={isLoading}>
+              <Button
+                type="submit"
+                disabled={isLoading || (selectedCurriculumId && programAdmins.length === 0)}
+                title={selectedCurriculumId && programAdmins.length === 0 ? "No program administrators available for the selected curriculum" : ""}
+              >
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Save Changes
               </Button>

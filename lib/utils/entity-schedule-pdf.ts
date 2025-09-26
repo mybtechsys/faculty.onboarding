@@ -1099,6 +1099,53 @@ function addWeeklyScheduleGrid(doc: jsPDF, schedules: any[], startY: number) {
     });
   });
 
+  // Group schedules by time slot and day to handle overlaps
+  const schedulesBySlot: Map<string, any[]> = new Map();
+
+  // First pass: group all schedules by their time slots
+  schedules.forEach((schedule) => {
+    const dayIndex = days.findIndex(
+      (d) => d.toUpperCase() === schedule.day.toUpperCase()
+    );
+    if (dayIndex === -1) return;
+
+    const scheduleStartMinutes =
+      parseInt(schedule.startTime.split(":")[0]) * 60 +
+      parseInt(schedule.startTime.split(":")[1]);
+    const scheduleEndMinutes =
+      parseInt(schedule.endTime.split(":")[0]) * 60 +
+      parseInt(schedule.endTime.split(":")[1]);
+
+    // Add this schedule to each slot it occupies
+    timeSlots.forEach((slot, slotIndex) => {
+      const [time, period] = slot.split(" ");
+      const [hourStr, minuteStr] = time.split(":");
+      let hour = parseInt(hourStr);
+      const minute = parseInt(minuteStr);
+
+      if (period === "PM" && hour !== 12) hour += 12;
+      if (period === "AM" && hour === 12) hour = 0;
+
+      const slotMinutes = hour * 60 + minute;
+
+      // Check if this schedule occupies this slot
+      // Include the end time slot (use <= instead of <)
+      if (slotMinutes >= scheduleStartMinutes && slotMinutes <= scheduleEndMinutes) {
+        const key = `${dayIndex}-${slotIndex}`;
+        if (!schedulesBySlot.has(key)) {
+          schedulesBySlot.set(key, []);
+        }
+        schedulesBySlot.get(key)!.push({
+          ...schedule,
+          dayIndex,
+          slotIndex,
+          isStart: slotMinutes === scheduleStartMinutes,
+          isEnd: slotMinutes === scheduleEndMinutes
+        });
+      }
+    });
+  });
+
   // Draw schedule blocks
   const drawnSchedules = new Set<string>();
 
@@ -1122,13 +1169,11 @@ function addWeeklyScheduleGrid(doc: jsPDF, schedules: any[], startY: number) {
       parseInt(schedule.endTime.split(":")[1]);
 
     timeSlots.forEach((slot, index) => {
-      // Parse the time slot (e.g., "7:00 AM" -> 420 minutes)
       const [time, period] = slot.split(" ");
       const [hourStr, minuteStr] = time.split(":");
       let hour = parseInt(hourStr);
       const minute = parseInt(minuteStr);
 
-      // Convert to 24-hour format
       if (period === "PM" && hour !== 12) hour += 12;
       if (period === "AM" && hour === 12) hour = 0;
 
@@ -1145,16 +1190,24 @@ function addWeeklyScheduleGrid(doc: jsPDF, schedules: any[], startY: number) {
 
     if (startSlotIndex === -1) return;
 
-    // Add 1 extra slot (30 minutes) to make cards appear larger
-    const adjustedEndSlotIndex = endSlotIndex === -1 ? startSlotIndex + 1 : endSlotIndex + 1;
+    // Calculate duration in 30-minute slots
+    const duration = (scheduleEndMinutes - scheduleStartMinutes) / 30;
 
-    const blockHeight =
-      endSlotIndex === -1
-        ? cellHeight * 2  // If no end slot found, use 2 slots minimum
-        : (adjustedEndSlotIndex - startSlotIndex) * cellHeight;
+    // Use full width for all schedules - no splitting
+    const effectiveWidth = dayCellWidth;
+    const xOffset = 0;
 
-    const x = margin + timeColWidth + dayIndex * dayCellWidth;
-    const y = startY + headerHeight + startSlotIndex * cellHeight;
+    // Calculate block height and position with 15-minute visual offsets
+    // Each slot is 30 minutes, so 15 minutes = 50% of a slot = cellHeight/2
+    const visualStartOffset = cellHeight / 2; // Start 15 minutes into first slot
+    const visualEndExtension = cellHeight / 2; // End 15 minutes into end slot
+
+    // Height spans from 15 minutes into start slot to 15 minutes into end slot
+    const blockHeight = (duration * cellHeight) - visualStartOffset + visualEndExtension;
+
+    const x = margin + timeColWidth + dayIndex * dayCellWidth + xOffset;
+    // Y position starts 15 minutes (half slot) into the start time
+    const y = startY + headerHeight + startSlotIndex * cellHeight + visualStartOffset;
 
     // Draw colored background based on delivery mode or overload status
     let fillColor: [number, number, number] = [220, 237, 255]; // Default blue for face-to-face
@@ -1178,78 +1231,93 @@ function addWeeklyScheduleGrid(doc: jsPDF, schedules: any[], startY: number) {
     }
 
     doc.setFillColor(...fillColor);
-    doc.rect(x + 1, y + 1, dayCellWidth - 2, blockHeight - 2, "F");
+    doc.rect(x + 1, y + 1, effectiveWidth - 2, blockHeight - 2, "F");
 
     // Draw border
     doc.setDrawColor(100, 100, 100);
     doc.setLineWidth(0.3);
-    doc.rect(x + 1, y + 1, dayCellWidth - 2, blockHeight - 2, "S");
+    doc.rect(x + 1, y + 1, effectiveWidth - 2, blockHeight - 2, "S");
 
     // Add text content based on block height with MUCH BIGGER text for print
     doc.setTextColor(0, 0, 0); // Pure black for better visibility
-    const centerX = x + dayCellWidth / 2;
-    let currentY = y + 5; // Start position for text
-    const lineSpacing = 4; // Space between lines
+    const centerX = x + effectiveWidth / 2;
 
-    // 1. Course Code (always show if block is tall enough)
-    if (blockHeight >= 7) {
-      doc.setFontSize(10); // MUCH BIGGER - increased to 10 for course codes
-      doc.setFont("helvetica", "bold");
-      const courseCode = schedule.courseCode || schedule.code || "N/A";
-      const displayCode =
-        courseCode.length > 8 ? courseCode.substring(0, 7) + "." : courseCode;
-      doc.text(displayCode, centerX, currentY, { align: "center" });
-      currentY += lineSpacing;
+    // Calculate total content height first to center vertically
+    let contentItems = [];
+    let totalContentHeight = 0;
+    const baseLineSpacing = Math.min(3.5, blockHeight * 0.15);
+
+    // Determine what content to show based on block height
+    if (blockHeight >= 5) {
+      contentItems.push({ type: 'code', fontSize: Math.min(10, blockHeight * 0.8) });
+      totalContentHeight += 4; // Approximate text height
+    }
+    if (blockHeight >= 10 && schedule.room) {
+      contentItems.push({ type: 'room', fontSize: Math.min(8, blockHeight * 0.5) });
+      totalContentHeight += baseLineSpacing + 3;
+    }
+    if (blockHeight >= 14 && schedule.faculty) {
+      contentItems.push({ type: 'faculty', fontSize: Math.min(7, blockHeight * 0.4) });
+      totalContentHeight += baseLineSpacing + 2.5;
+    }
+    if (blockHeight >= 18 && schedule.section) {
+      contentItems.push({ type: 'section', fontSize: Math.min(7, blockHeight * 0.35) });
+      totalContentHeight += baseLineSpacing + 2.5;
+    }
+    if (blockHeight >= 22) {
+      contentItems.push({ type: 'modality', fontSize: 6 });
+      totalContentHeight += baseLineSpacing + 2;
     }
 
-    // 2. Room (if space allows)
-    if (blockHeight >= 12 && schedule.room) {
-      doc.setFontSize(8); // BIGGER - increased to 8 for rooms
-      doc.setFont("helvetica", "bold"); // Changed to bold
-      const roomName =
-        schedule.room.length > 10
-          ? schedule.room.substring(0, 9) + "."
-          : schedule.room;
-      doc.text(roomName, centerX, currentY, { align: "center" });
-      currentY += lineSpacing;
-    }
+    // Calculate starting Y position with consistent top padding
+    // Add generous top padding for all cards
+    const topPadding = 6; // Consistent 6 units of top padding for all cards
 
-    // 3. Faculty (if more space)
-    if (blockHeight >= 17 && schedule.faculty) {
-      doc.setFontSize(7); // Faculty name in smaller font
-      doc.setFont("helvetica", "normal");
-      const facultyName =
-        schedule.faculty.length > 12
-          ? schedule.faculty.substring(0, 11) + "."
-          : schedule.faculty;
-      doc.text(facultyName, centerX, currentY, { align: "center" });
-      currentY += lineSpacing;
-    }
+    let currentY = y + topPadding; // Start with consistent top padding
 
-    // 4. Section (if even more space)
-    if (blockHeight >= 22 && schedule.section) {
-      doc.setFontSize(7);
-      doc.setFont("helvetica", "normal");
-      const sectionName =
-        schedule.section.length > 10
-          ? schedule.section.substring(0, 9) + "."
-          : schedule.section;
-      doc.text(sectionName, centerX, currentY, { align: "center" });
-      currentY += lineSpacing;
-    }
-
-    // 5. Modality (if plenty of space)
-    if (blockHeight >= 27) {
-      doc.setFontSize(6);
-      doc.setFont("helvetica", "normal");
-      const modality = schedule.deliveryMode || "FACE_TO_FACE";
-      let modalityText = "F2F";
-      if (modality.includes("ONLINE")) modalityText = "Online";
-      else if (modality.includes("HYBRID")) modalityText = "Hybrid";
-      else if (modality.includes("BLENDED")) modalityText = "Blended";
-      else if (modality.includes("MODULAR")) modalityText = "Modular";
-      doc.text(modalityText, centerX, currentY, { align: "center" });
-    }
+    // Render each content item
+    contentItems.forEach((item) => {
+      if (item.type === 'code') {
+        doc.setFontSize(item.fontSize);
+        doc.setFont("helvetica", "bold");
+        const courseCode = schedule.courseCode || schedule.code || "N/A";
+        const displayCode = courseCode.length > 8 ? courseCode.substring(0, 7) + "." : courseCode;
+        doc.text(displayCode, centerX, currentY, { align: "center" });
+        currentY += baseLineSpacing;
+      }
+      else if (item.type === 'room') {
+        doc.setFontSize(item.fontSize);
+        doc.setFont("helvetica", "bold");
+        const roomName = schedule.room.length > 10 ? schedule.room.substring(0, 9) + "." : schedule.room;
+        doc.text(roomName, centerX, currentY, { align: "center" });
+        currentY += baseLineSpacing;
+      }
+      else if (item.type === 'faculty') {
+        doc.setFontSize(item.fontSize);
+        doc.setFont("helvetica", "normal");
+        const facultyName = schedule.faculty.length > 12 ? schedule.faculty.substring(0, 11) + "." : schedule.faculty;
+        doc.text(facultyName, centerX, currentY, { align: "center" });
+        currentY += baseLineSpacing;
+      }
+      else if (item.type === 'section') {
+        doc.setFontSize(item.fontSize);
+        doc.setFont("helvetica", "normal");
+        const sectionName = schedule.section.length > 10 ? schedule.section.substring(0, 9) + "." : schedule.section;
+        doc.text(sectionName, centerX, currentY, { align: "center" });
+        currentY += baseLineSpacing;
+      }
+      else if (item.type === 'modality') {
+        doc.setFontSize(item.fontSize);
+        doc.setFont("helvetica", "normal");
+        const modality = schedule.deliveryMode || "FACE_TO_FACE";
+        let modalityText = "F2F";
+        if (modality.includes("ONLINE")) modalityText = "Online";
+        else if (modality.includes("HYBRID")) modalityText = "Hybrid";
+        else if (modality.includes("BLENDED")) modalityText = "Blended";
+        else if (modality.includes("MODULAR")) modalityText = "Modular";
+        doc.text(modalityText, centerX, currentY, { align: "center" });
+      }
+    });
 
     drawnSchedules.add(schedule.id);
   });

@@ -7,33 +7,28 @@ import { useAuthStore } from "@/lib/store/auth-store";
 import api from "@/lib/api";
 
 interface DashboardStats {
-  totalSections: number;
-  totalSchedules: number;
+  totalSectionsCreated: number;
+  totalSchedulesCreated: number;
 }
 
 export default function ProgramAdministratorDashboard() {
   const { user } = useAuthStore();
   const [stats, setStats] = useState<DashboardStats>({
-    totalSections: 0,
-    totalSchedules: 0,
+    totalSectionsCreated: 0,
+    totalSchedulesCreated: 0,
   });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     fetchStats();
-  }, []);
+  }, [user?.id]);
 
   const fetchStats = async () => {
     try {
-      // Only fetch the data we actually need and can display
-      const [sectionsResponse, schedulesResponse] = await Promise.all([
-        api.get("/program-administrator/sections?size=1").catch(() => ({ data: { data: { totalElements: 0 } } })),
-        api.get("/program-administrator/schedules?size=1").catch(() => ({ data: { data: { totalElements: 0 } } })),
-      ]);
-
-      setStats({
-        totalSections: sectionsResponse.data?.data?.totalElements || 0,
-        totalSchedules: schedulesResponse.data?.data?.totalElements || 0,
+      const response = await api.get("/program-administrator/statistics");
+      setStats(response.data?.data || {
+        totalSectionsCreated: 0,
+        totalSchedulesCreated: 0,
       });
     } catch (error) {
       console.error("Failed to fetch stats:", error);
@@ -61,7 +56,7 @@ export default function ProgramAdministratorDashboard() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {loading ? "..." : stats.totalSections}
+              {loading ? "..." : stats.totalSectionsCreated}
             </div>
             <p className="text-xs text-muted-foreground">Sections you manage</p>
           </CardContent>
@@ -74,7 +69,7 @@ export default function ProgramAdministratorDashboard() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {loading ? "..." : stats.totalSchedules}
+              {loading ? "..." : stats.totalSchedulesCreated}
             </div>
             <p className="text-xs text-muted-foreground">Schedules created</p>
           </CardContent>

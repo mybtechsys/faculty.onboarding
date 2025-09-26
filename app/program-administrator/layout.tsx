@@ -28,7 +28,7 @@ import {
 import { LogoutButton } from "@/features/auth/components";
 import api from "@/lib/api";
 import { useAuthStore } from "@/lib/store/auth-store";
-import { useSettingsStore } from "@/lib/store/settings-store";
+import { usePublicSettingsStore } from "@/lib/store/public-settings-store";
 import {
   Building2,
   Calendar,
@@ -161,14 +161,14 @@ export default function ProgramAdministratorLayout({
   const [logoLoading, setLogoLoading] = useState(true);
   const { data: pendingCount = 0 } = usePendingForwardsCount();
 
-  // Get institute contact information from settings
+  // Get institute contact information from public settings
   const {
     institutionAddress,
     institutionEmail,
     institutionPhone,
     institutionWebsite,
     loadSettings,
-  } = useSettingsStore();
+  } = usePublicSettingsStore();
 
   // Load settings on mount
   useEffect(() => {

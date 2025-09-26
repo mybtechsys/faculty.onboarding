@@ -36,6 +36,7 @@ interface RoomScheduleSectionProps {
   roomName: string;
   roomCapacity?: number;
   roomData?: any; // Full room data for PDF export
+  readOnly?: boolean; // Hide edit/delete actions for view-only mode
 }
 
 export function RoomScheduleSection({
@@ -43,6 +44,7 @@ export function RoomScheduleSection({
   roomName,
   roomCapacity,
   roomData,
+  readOnly = false,
 }: RoomScheduleSectionProps) {
   const [selectedSchedule, setSelectedSchedule] = useState<ScheduleData | null>(
     null
@@ -258,10 +260,12 @@ export function RoomScheduleSection({
                 academicYear={new Date().getFullYear().toString()}
                 semester="CURRENT"
               />
-              <Button size="sm" onClick={() => setShowAddDialog(true)}>
-                <Plus className="mr-2 h-4 w-4" />
-                Add Schedule
-              </Button>
+              {!readOnly && (
+                <Button size="sm" onClick={() => setShowAddDialog(true)}>
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add Schedule
+                </Button>
+              )}
             </div>
           </div>
         </CardHeader>
@@ -286,10 +290,10 @@ export function RoomScheduleSection({
                 <ScheduleTable
                   schedules={schedules}
                   onView={handleView}
-                  onEdit={handleEdit}
-                  onDuplicate={handleDuplicate}
-                  onDelete={handleDelete}
-                  onToggleStatus={handleToggleStatus}
+                  onEdit={!readOnly ? handleEdit : undefined}
+                  onDuplicate={!readOnly ? handleDuplicate : undefined}
+                  onDelete={!readOnly ? handleDelete : undefined}
+                  onToggleStatus={!readOnly ? handleToggleStatus : undefined}
                   hideColumns={["room"]}
                 />
               ) : (
@@ -297,7 +301,9 @@ export function RoomScheduleSection({
                   <ScheduleTableGrid
                     schedules={schedules}
                     onScheduleClick={handleView}
-                    onCellClick={(day, timeFrom, timeTo) => {
+                    viewOnlyMode={readOnly}
+                    isAddMode={false}
+                    onCellClick={!readOnly ? (day, timeFrom, timeTo) => {
                       console.log("Calendar cell clicked:", {
                         day,
                         timeFrom,
@@ -312,7 +318,7 @@ export function RoomScheduleSection({
                         timeTo, // Keep as 24-hour format (e.g., "10:30")
                       });
                       setShowAddDialog(true);
-                    }}
+                    } : undefined}
                   />
                 </div>
               )}
@@ -326,17 +332,20 @@ export function RoomScheduleSection({
               <p className="text-muted-foreground mb-4">
                 No schedules assigned to this room yet.
               </p>
-              <Button onClick={() => setShowAddDialog(true)}>
-                <Plus className="mr-2 h-4 w-4" />
-                Add First Schedule
-              </Button>
+              {!readOnly && (
+                <Button onClick={() => setShowAddDialog(true)}>
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add First Schedule
+                </Button>
+              )}
             </div>
           )}
         </CardContent>
       </Card>
 
-      {/* Dialogs */}
-      <AddScheduleDialog
+      {/* Dialogs - Only render add dialog if not readOnly */}
+      {!readOnly && (
+        <AddScheduleDialog
         open={showAddDialog}
         onOpenChange={(open) => {
           setShowAddDialog(open);
@@ -354,20 +363,21 @@ export function RoomScheduleSection({
           };
           return values;
         })()}
-      />
+        />
+      )}
 
       {viewSchedule && (
         <ScheduleDetailsDialog
           schedule={viewSchedule}
           open={!!viewSchedule}
           onOpenChange={(open) => !open && setViewSchedule(null)}
-          onEdit={handleEdit}
-          onDuplicate={handleDuplicate}
-          onDelete={handleDelete}
+          onEdit={!readOnly ? handleEdit : undefined}
+          onDuplicate={!readOnly ? handleDuplicate : undefined}
+          onDelete={!readOnly ? handleDelete : undefined}
         />
       )}
 
-      {editSchedule && (
+      {!readOnly && editSchedule && (
         <EditScheduleDialog
           scheduleId={editSchedule.id}
           open={!!editSchedule}
@@ -376,7 +386,7 @@ export function RoomScheduleSection({
         />
       )}
 
-      {duplicateSchedule && (
+      {!readOnly && duplicateSchedule && (
         <DuplicateScheduleDialog
           originalSchedule={duplicateSchedule}
           scheduleId={duplicateSchedule.id}

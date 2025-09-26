@@ -264,6 +264,9 @@ export interface Section extends BaseEntity {
   room?: any;
   // Schedule count
   scheduleCount?: number;
+  // Program Administrator who created this section
+  createdById?: string;
+  createdBy?: User;
 }
 
 // Curriculum Types

@@ -67,16 +67,17 @@ export default function SectionsPage() {
 
   // React Query hooks - using paginated version
   // Don't send search to backend - we'll handle it client-side
+  // When searching, don't filter by curriculum and fetch more results
   const {
     data: paginatedData,
     isLoading,
     error,
   } = useSectionsPaginated({
-    page,
-    size: pageSize,
+    page: searchQuery ? 0 : page, // Always start from first page when searching
+    size: searchQuery ? 100 : pageSize, // Fetch more results when searching
     sortBy,
     sortDirection,
-    curriculumId: selectedCurriculumId,
+    curriculumId: searchQuery ? null : selectedCurriculumId,
     filters: {
       ...filters,
       // Remove search from backend filters to handle it client-side

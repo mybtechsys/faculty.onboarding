@@ -19,6 +19,7 @@ import {
   MoreVertical,
   Copy,
   Info,
+  Loader2,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -57,6 +58,8 @@ import {
   useToggleAllScheduleStatus,
   useScheduleMetadata,
 } from "./hooks/use-all-schedules";
+import api from "@/lib/api";
+import { toast } from "sonner";
 import { ScheduleDetailsDialog } from "@/app/dashboard/schedule/components/schedule-details-dialog";
 import { DeleteScheduleDialog } from "./components/delete-schedule-dialog";
 import { DataTablePagination } from "@/components/ui/data-table/data-table-pagination";
@@ -71,6 +74,7 @@ export default function AllSchedulesPage() {
   );
   const [deleteId, setDeleteId] = useState<string | null>(null); // Kept for when delete is re-enabled
   const [viewId, setViewId] = useState<string | null>(null);
+  const [loadingForwardId, setLoadingForwardId] = useState<string | null>(null);
 
   // Invalidate queries EVERY time landing on this page
   useEffect(() => {
@@ -544,7 +548,50 @@ export default function AllSchedulesPage() {
                             <span className="text-xs">Schedules</span>
                           </Button>
                         ) : (
-                          <span className="text-xs text-muted-foreground">-</span>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={loadingForwardId === schedule.id}
+                            onClick={async () => {
+                              console.log("View Forward clicked, schedule ID:", schedule.id);
+                              setLoadingForwardId(schedule.id);
+
+                              try {
+                                // Fetch the ForwardedSubject ID from the API
+                                const response = await api.get(`/program-administrator/schedules/${schedule.id}/forwarded-subject`);
+                                const forwardedSubjectId = response.data?.data?.forwardedSubjectId;
+
+                                console.log("ForwardedSubject ID from API:", forwardedSubjectId);
+
+                                if (forwardedSubjectId) {
+                                  const url = `/program-administrator/forwarded-subjects/assign/${forwardedSubjectId}`;
+                                  console.log("Navigating to:", url);
+                                  router.push(url);
+                                } else {
+                                  toast.error("This forwarded schedule is not linked to a forwarded subject request.");
+                                  setLoadingForwardId(null);
+                                }
+                              } catch (error) {
+                                console.error("Error fetching forwarded subject:", error);
+                                toast.error("Failed to fetch forwarded subject details");
+                                setLoadingForwardId(null);
+                              }
+                            }}
+                            className="flex items-center gap-1"
+                            title="View forwarded subject assignment"
+                          >
+                            {loadingForwardId === schedule.id ? (
+                              <>
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                                <span className="text-xs">Loading...</span>
+                              </>
+                            ) : (
+                              <>
+                                <Info className="h-3 w-3" />
+                                <span className="text-xs">View Forward</span>
+                              </>
+                            )}
+                          </Button>
                         )}
                       </TableCell>
                       <TableCell className="text-right">

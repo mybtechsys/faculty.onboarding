@@ -200,7 +200,8 @@ export function AssignScheduleDialog({
       : roomList; // If no institute filter possible, show all
 
     return filteredRooms.map((room: any) => {
-      // Determine room type
+      // D
+      // etermine room type
       const roomType = room.isLaboratory
         ? "Laboratory"
         : room.isLecture

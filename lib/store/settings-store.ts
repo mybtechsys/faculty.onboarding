@@ -11,6 +11,9 @@ interface SettingsState {
   institutionPhone: string;
   institutionWebsite: string;
 
+  // System settings
+  maintenanceMode: boolean;
+
   // Loading states
   isLoading: boolean;
   isLoaded: boolean;
@@ -22,6 +25,7 @@ interface SettingsState {
   setInstitutionEmail: (email: string) => void;
   setInstitutionPhone: (phone: string) => void;
   setInstitutionWebsite: (website: string) => void;
+  setMaintenanceMode: (enabled: boolean) => void;
   loadSettings: () => Promise<void>;
   saveSettings: () => Promise<void>;
   resetToDefaults: () => void;
@@ -34,6 +38,7 @@ const DEFAULT_SETTINGS = {
   institutionEmail: "baliwagpolytechnic@btech.edu.ph",
   institutionPhone: "044 802 6795",
   institutionWebsite: "www.btech.edu.ph",
+  maintenanceMode: false,
 };
 
 export const useSettingsStore = create<SettingsState>()(
@@ -52,6 +57,7 @@ export const useSettingsStore = create<SettingsState>()(
         setInstitutionEmail: (email) => set({ institutionEmail: email }),
         setInstitutionPhone: (phone) => set({ institutionPhone: phone }),
         setInstitutionWebsite: (website) => set({ institutionWebsite: website }),
+        setMaintenanceMode: (enabled) => set({ maintenanceMode: enabled }),
 
         // Load settings from backend
         loadSettings: async () => {
@@ -64,6 +70,9 @@ export const useSettingsStore = create<SettingsState>()(
             const response = await api.get("/system-settings/branding");
             const settings = response.data?.data || {};
 
+            // Skip maintenance mode for non-admin users to avoid 403 errors
+            let maintenanceEnabled = false;
+
             set({
               leftLogoUrl: settings["portal.logo.left"] || DEFAULT_SETTINGS.leftLogoUrl,
               institutionName: settings["portal.institution.name"] || DEFAULT_SETTINGS.institutionName,
@@ -71,6 +80,7 @@ export const useSettingsStore = create<SettingsState>()(
               institutionEmail: settings["portal.institution.email"] || DEFAULT_SETTINGS.institutionEmail,
               institutionPhone: settings["portal.institution.phone"] || DEFAULT_SETTINGS.institutionPhone,
               institutionWebsite: settings["portal.institution.website"] || DEFAULT_SETTINGS.institutionWebsite,
+              maintenanceMode: maintenanceEnabled,
               isLoaded: true,
             });
           } catch (error) {

@@ -218,8 +218,8 @@ export function FacultyScheduleSection({ facultyId, facultyName, department, fac
                 Teaching Schedule
               </CardTitle>
               <CardDescription>
-                Manage teaching schedule for {facultyName}
-                {department && ` • ${department}`}
+                Manage teaching schedule for {scheduleData?.entityName || facultyName}
+                {(scheduleData?.metadata?.department || department) && ` • ${scheduleData?.metadata?.department || department}`}
               </CardDescription>
             </div>
             <div className="flex gap-2">
@@ -258,6 +258,7 @@ export function FacultyScheduleSection({ facultyId, facultyName, department, fac
                   <div className="flex items-center gap-4">
                     <p className="text-sm text-muted-foreground">
                       {schedules.length} schedule{schedules.length !== 1 ? 's' : ''} found
+                      {scheduleData?.metadata?.totalHours && ` • ${scheduleData.metadata.totalHours} hours total`}
                     </p>
                     {schedules.some(s => s.isOverload) && (
                       <div className="flex items-center gap-2 text-xs">

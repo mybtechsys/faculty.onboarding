@@ -28,7 +28,11 @@ export function useFaculty() {
 export function useFacultyById(id: string) {
   return useQuery({
     queryKey: [FACULTY_ENDPOINT, id],
-    queryFn: () => apiClient.get<FacultyData>(`/${FACULTY_ENDPOINT}/${id}`),
+    queryFn: async () => {
+      const response = await apiClient.get<any>(`/${FACULTY_ENDPOINT}/${id}`);
+      // The API returns wrapped in ApiResponse, extract the data
+      return response.data || response;
+    },
     enabled: !!id,
     staleTime: 5 * 60 * 1000,
   });

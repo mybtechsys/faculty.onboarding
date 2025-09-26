@@ -1,18 +1,21 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { 
-  Settings, 
-  Tag, 
-  Users, 
-  Building2, 
-  Shield,
-  Database,
-  Bell,
-  Calendar
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  Settings,
+  Tag,
+  Calendar,
+  AlertTriangle,
+  AlertCircle
 } from "lucide-react";
 import Link from "next/link";
+import { useSettingsStore } from "@/lib/store/settings-store";
+import { toast } from "sonner";
 
 const settingsCategories = [
   {
@@ -34,19 +37,6 @@ const settingsCategories = [
     ]
   },
   {
-    title: "User Management",
-    description: "Configure user roles and permissions",
-    items: [
-      {
-        name: "User Roles",
-        description: "Manage user roles and permissions",
-        href: "/dashboard/settings/roles",
-        icon: Shield,
-        disabled: true,
-      },
-    ]
-  },
-  {
     title: "System Settings",
     description: "General system configuration",
     items: [
@@ -57,18 +47,39 @@ const settingsCategories = [
         icon: Settings,
         disabled: false,
       },
-      {
-        name: "Notifications",
-        description: "Configure system notifications",
-        href: "/dashboard/settings/notifications",
-        icon: Bell,
-        disabled: true,
-      },
     ]
   },
 ];
 
 export default function SettingsPage() {
+  const {
+    maintenanceMode,
+    setMaintenanceMode,
+    loadSettings,
+    saveSettings,
+    isLoading,
+  } = useSettingsStore();
+
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Load settings on mount
+  useEffect(() => {
+    loadSettings();
+  }, [loadSettings]);
+
+  const handleMaintenanceToggle = async (checked: boolean) => {
+    setMaintenanceMode(checked);
+    setIsSaving(true);
+    try {
+      await saveSettings();
+      toast.success(checked ? "Maintenance mode enabled" : "Maintenance mode disabled");
+    } catch (error) {
+      toast.error("Failed to update maintenance mode");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -77,7 +88,54 @@ export default function SettingsPage() {
           Manage your system configuration and preferences
         </p>
       </div>
-      
+
+      {/* Maintenance Mode Card */}
+      <Card className={maintenanceMode ? "border-yellow-500/50" : ""}>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <AlertTriangle className={`h-5 w-5 ${maintenanceMode ? "text-yellow-500" : "text-muted-foreground"}`} />
+            System Maintenance Mode
+          </CardTitle>
+          <CardDescription>
+            Control access to the system for non-administrator users
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {maintenanceMode && (
+            <Alert className="border-yellow-200 bg-yellow-50">
+              <AlertTriangle className="h-4 w-4 text-yellow-600" />
+              <AlertDescription className="text-yellow-800">
+                <strong>Maintenance mode is currently active.</strong> Only administrators can log in to the system. All other users will see a maintenance message.
+              </AlertDescription>
+            </Alert>
+          )}
+
+          <div className="flex items-center justify-between">
+            <div className="space-y-0.5">
+              <Label htmlFor="maintenance-mode" className="text-base">Enable Maintenance Mode</Label>
+              <p className="text-sm text-muted-foreground">
+                When enabled, only administrators will be able to access the system. Non-admin users will see a "System is under maintenance" message on the login page.
+              </p>
+            </div>
+            <Switch
+              id="maintenance-mode"
+              checked={maintenanceMode}
+              onCheckedChange={handleMaintenanceToggle}
+              disabled={isLoading || isSaving}
+            />
+          </div>
+
+          {!maintenanceMode && (
+            <Alert>
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>
+                Maintenance mode is currently <strong>disabled</strong>. All users can access the system normally.
+              </AlertDescription>
+            </Alert>
+          )}
+        </CardContent>
+      </Card>
+
       <div className="grid gap-6">
         {settingsCategories.map((category) => (
           <div key={category.title} className="space-y-4">
