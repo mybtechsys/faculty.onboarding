@@ -149,20 +149,22 @@ export function FacultyScheduleSection({ facultyId, facultyName, department, fac
       timeTo: item.endTime,
       timeSlotFrom: fromSlot,
       timeSlotTo: toSlot,
-      facultyId: facultyId,
+      facultyId: item.facultyId || facultyId,
       facultyName: item.faculty || facultyName,
       roomId: item.roomId,
       roomName: item.room,
-      sectionId: item.sectionId,
+      sectionId: item.sectionId || item.section,
       sectionName: item.section,
       deliveryMode: item.deliveryMode || 'REGULAR',
       modality: item.modality || 'FACE_TO_FACE',
       setType: item.setType || 'NA',
       semester: scheduleData?.semester || 'CURRENT',
-      scheduleStatus: 'CREATED',
+      scheduleStatus: item.scheduleStatus || 'CREATED', // Use scheduleStatus from backend
       studentGroup: item.studentGroup,
       courseId: item.courseId || '',
       curriculumId: item.curriculumId || '',
+      subjectId: item.subjectId,
+      subjectName: item.subjectName,
       academicYear: new Date().getFullYear().toString(),
       assignedTo: 'FACULTY',
       units: item.units || 3,
@@ -260,6 +262,14 @@ export function FacultyScheduleSection({ facultyId, facultyName, department, fac
                       {schedules.length} schedule{schedules.length !== 1 ? 's' : ''} found
                       {scheduleData?.metadata?.totalHours && ` • ${scheduleData.metadata.totalHours} hours total`}
                     </p>
+                    {schedules.some(s => s.scheduleStatus === "FORWARDED") && (
+                      <div className="flex items-center gap-2 text-xs">
+                        <div className="bg-purple-200 border-2 border-purple-500 px-2 py-1 rounded-full font-bold text-purple-900">
+                          FWD
+                        </div>
+                        <span className="text-muted-foreground">= Forwarded Schedule</span>
+                      </div>
+                    )}
                     {schedules.some(s => s.isOverload) && (
                       <div className="flex items-center gap-2 text-xs">
                         <Badge variant="destructive" className="text-xs">OL</Badge>

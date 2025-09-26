@@ -16,7 +16,7 @@ export const GET = withAPIHandler(async (req: NextRequest) => {
       name: faculty.name || 'Unknown Faculty',
       accountType: faculty.type || faculty.designation || faculty.accountType,
       currentLoadUnits: faculty.currentLoadUnits || 0,
-      maxRegularUnits: faculty.maxRegularUnits || (faculty.type === 'PART_TIME' ? 9 : 24),
+      maxRegularUnits: faculty.maxRegularUnits || (faculty.type === 'PART_TIME' ? 12 : 24),
       isOverloaded: faculty.isOverloaded || false,
       overloadUnits: faculty.overloadUnits || 0
     }));
@@ -28,7 +28,7 @@ export const GET = withAPIHandler(async (req: NextRequest) => {
       name: faculty.name || 'Unknown Faculty',
       accountType: faculty.type || faculty.designation || faculty.accountType,
       currentLoadUnits: faculty.currentLoadUnits || 0,
-      maxRegularUnits: faculty.maxRegularUnits || (faculty.type === 'PART_TIME' ? 9 : 24),
+      maxRegularUnits: faculty.maxRegularUnits || (faculty.type === 'PART_TIME' ? 12 : 24),
       isOverloaded: faculty.isOverloaded || false,
       overloadUnits: faculty.overloadUnits || 0
     }));

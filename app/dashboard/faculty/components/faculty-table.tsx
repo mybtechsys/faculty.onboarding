@@ -309,7 +309,7 @@ export function FacultyTable({
           const faculty = row.original;
           const current = faculty.currentLoadUnits || 0;
           const max =
-            faculty.maxRegularUnits || (faculty.type === "PART_TIME" ? 9 : 24);
+            faculty.maxRegularUnits || (faculty.type === "PART_TIME" ? 12 : 24);
           const isOverloaded = faculty.isOverloaded || false;
 
           return (

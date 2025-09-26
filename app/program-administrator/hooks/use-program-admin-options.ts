@@ -82,7 +82,7 @@ export function useProgramAdminFaculty(enabled = true) {
       // Format faculty options with load information
       return facultyList.map((faculty: any) => {
         const currentLoad = faculty.currentLoadUnits || 0;
-        const maxLoad = faculty.maxRegularUnits || (faculty.type === 'PART_TIME' ? 9 : 24);
+        const maxLoad = faculty.maxRegularUnits || (faculty.type === 'PART_TIME' ? 12 : 24);
         const availableUnits = maxLoad - currentLoad;
         const isOverloaded = currentLoad > maxLoad;
         const overloadUnits = isOverloaded ? currentLoad - maxLoad : 0;

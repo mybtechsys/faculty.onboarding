@@ -4,7 +4,7 @@
 export function getMaxRegularUnits(facultyType: string): number {
   switch (facultyType) {
     case 'PART_TIME':
-      return 9;
+      return 12;
     case 'FULL_TIME':
     case 'PERMANENT':
     case 'GUEST_LECTURER':

@@ -307,12 +307,12 @@ export function ScheduleTableGrid({
           !viewOnlyMode &&
             !isForwarded &&
             "cursor-pointer hover:shadow-md hover:z-10",
-          (viewOnlyMode || isForwarded) &&
+          isForwarded &&
             !isHighlightedSubject &&
             "cursor-not-allowed",
+          !isForwarded && "cursor-pointer",
           "border-2",
           hoveredSchedule === schedule.id &&
-            !viewOnlyMode &&
             !isForwarded &&
             "ring-2 ring-primary shadow-lg",
           selection.isDragging && "pointer-events-none",
@@ -330,12 +330,10 @@ export function ScheduleTableGrid({
         onMouseEnter={() =>
           !selection.isDragging &&
           !isForwarded &&
-          (!viewOnlyMode || isHighlightedSubject) &&
           setHoveredSchedule(schedule.id)
         }
         onMouseLeave={() =>
           !selection.isDragging &&
-          (!viewOnlyMode || isHighlightedSubject) &&
           setHoveredSchedule(null)
         }
         onClick={(e) => {
@@ -345,10 +343,8 @@ export function ScheduleTableGrid({
           if (isForwarded && !isHighlightedSubject) {
             return; // Disable click for forwarded schedules
           }
-          if (
-            !selection.isDragging &&
-            (!viewOnlyMode || isHighlightedSubject)
-          ) {
+          // Always allow viewing schedule details, even in view-only mode
+          if (!selection.isDragging) {
             onScheduleClick?.(schedule);
           }
         }}

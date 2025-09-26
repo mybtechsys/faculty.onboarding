@@ -173,22 +173,26 @@ export function RoomScheduleSection({
         timeTo: item.endTime,
         timeSlotFrom: fromSlot,
         timeSlotTo: toSlot,
-        roomId: roomId,
+        roomId: item.roomId || roomId,
         roomName: item.room || roomName,
+        facultyId: item.facultyId,
         facultyName: item.faculty,
-        sectionId: item.section,
+        sectionId: item.sectionId || item.section,
         sectionName: item.section, // Add sectionName field for display
         deliveryMode: item.deliveryMode || "REGULAR",
-        modality: "FACE_TO_FACE",
+        modality: item.modality || "FACE_TO_FACE",
         setType: item.setType || "NA",
         semester: scheduleData?.semester || "CURRENT",
-        scheduleStatus: "CREATED",
+        scheduleStatus: item.scheduleStatus || "CREATED", // Use scheduleStatus from backend
         studentGroup: item.studentGroup,
-        courseId: "", // This might need to be fetched separately
-        curriculumId: "", // This might need to be fetched separately
+        courseId: item.courseId || "",
+        curriculumId: item.curriculumId || "",
+        subjectId: item.subjectId,
+        subjectName: item.subjectName,
         academicYear: new Date().getFullYear().toString(),
         assignedTo: roomId,
-        units: 3, // Default value, should be fetched from course
+        units: item.units || 3,
+        isOverload: item.isOverload || false,
       };
     }) || [];
 
@@ -273,12 +277,28 @@ export function RoomScheduleSection({
           {/* Schedule View */}
           {schedules.length > 0 && (
             <div className="space-y-4">
-              {/* View Toggle */}
+              {/* View Toggle and Legend */}
               <div className="flex justify-between items-center">
-                <p className="text-sm text-muted-foreground">
-                  {schedules.length} schedule{schedules.length !== 1 ? "s" : ""}{" "}
-                  found
-                </p>
+                <div className="flex items-center gap-4">
+                  <p className="text-sm text-muted-foreground">
+                    {schedules.length} schedule{schedules.length !== 1 ? "s" : ""}{" "}
+                    found
+                  </p>
+                  {schedules.some(s => s.scheduleStatus === "FORWARDED") && (
+                    <div className="flex items-center gap-2 text-xs">
+                      <div className="bg-purple-200 border-2 border-purple-500 px-2 py-1 rounded-full font-bold text-purple-900">
+                        FWD
+                      </div>
+                      <span className="text-muted-foreground">= Forwarded Schedule</span>
+                    </div>
+                  )}
+                  {schedules.some(s => s.isOverload) && (
+                    <div className="flex items-center gap-2 text-xs">
+                      <Badge variant="destructive" className="text-xs">OL</Badge>
+                      <span className="text-muted-foreground">= Overload</span>
+                    </div>
+                  )}
+                </div>
                 <ScheduleViewToggle
                   view={viewMode}
                   onViewChange={setViewMode}

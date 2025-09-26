@@ -48,7 +48,7 @@ export default function FixFacultyUnitsPage() {
           <div className="text-sm text-muted-foreground">
             <p>This will update all faculty members to have the correct maximum regular units:</p>
             <ul className="list-disc list-inside mt-2 space-y-1">
-              <li><strong>Part-time faculty:</strong> 9 units maximum</li>
+              <li><strong>Part-time faculty:</strong> 12 units maximum</li>
               <li><strong>Full-time faculty:</strong> 24 units maximum</li>
               <li><strong>Other types:</strong> 24 units maximum (default)</li>
             </ul>
@@ -94,7 +94,7 @@ export default function FixFacultyUnitsPage() {
             <li>Click the "Fix Faculty Max Units" button above</li>
             <li>Wait for the operation to complete</li>
             <li>Go back to the Faculty page to see the updated load limits</li>
-            <li>Part-time faculty should now show "X/9 units" instead of "X/24 units"</li>
+            <li>Part-time faculty should now show "X/12 units" instead of "X/24 units"</li>
           </ol>
         </CardContent>
       </Card>

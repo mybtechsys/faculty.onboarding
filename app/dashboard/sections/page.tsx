@@ -66,23 +66,32 @@ export default function SectionsPage() {
   }, [searchParams, selectedCurriculumId]);
 
   // React Query hooks - using paginated version
-  // Don't send search to backend - we'll handle it client-side
-  // When searching, don't filter by curriculum and fetch more results
+  // Send search query to backend for proper filtering
+  const queryParams: any = {
+    page: page,
+    size: pageSize,
+    sortBy,
+    sortDirection,
+    filters: {
+      ...filters,
+    },
+  };
+
+  // Add search query if present
+  if (searchQuery && searchQuery.trim()) {
+    queryParams.search = searchQuery.trim();
+  }
+
+  // Add curriculumId if it's not null
+  if (selectedCurriculumId) {
+    queryParams.curriculumId = selectedCurriculumId;
+  }
+
   const {
     data: paginatedData,
     isLoading,
     error,
-  } = useSectionsPaginated({
-    page: searchQuery ? 0 : page, // Always start from first page when searching
-    size: searchQuery ? 100 : pageSize, // Fetch more results when searching
-    sortBy,
-    sortDirection,
-    curriculumId: searchQuery ? null : selectedCurriculumId,
-    filters: {
-      ...filters,
-      // Remove search from backend filters to handle it client-side
-    },
-  });
+  } = useSectionsPaginated(queryParams);
   const createSectionMutation = useCreateSection();
   const updateSectionMutation = useUpdateSection();
   const deleteSectionMutation = useDeleteSection();

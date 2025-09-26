@@ -111,7 +111,7 @@ export async function generateFacultySchedulePDF(options: FacultySchedulePDFOpti
   doc.setFont('helvetica', 'bold');
   doc.text('Load Summary:', rightX, 40);
   doc.setFont('helvetica', 'normal');
-  const loadTypeText = faculty.facultyType === 'PART_TIME' ? '(Part-time limit: 9)' : '(Full-time limit: 24)';
+  const loadTypeText = faculty.facultyType === 'PART_TIME' ? '(Part-time limit: 12)' : '(Full-time limit: 24)';
   doc.text(`Regular Load: ${faculty.currentLoadUnits} / ${faculty.maxRegularUnits} units`, rightX, 46);
   doc.setFontSize(9);
   doc.text(loadTypeText, rightX, 51);
