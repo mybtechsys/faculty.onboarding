@@ -1243,7 +1243,7 @@ function addWeeklyScheduleGrid(doc: jsPDF, schedules: any[], startY: number) {
     const centerX = x + effectiveWidth / 2;
 
     // Calculate total content height first to center vertically
-    let contentItems = [];
+    const contentItems = [];
     let totalContentHeight = 0;
     const baseLineSpacing = Math.min(3.5, blockHeight * 0.15);
 

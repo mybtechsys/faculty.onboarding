@@ -14,7 +14,7 @@ import {
   exportScheduleToCSV,
   generatePrintableSchedule,
 } from "@/lib/utils/schedule-export";
-import { getProgramAdminForInstitute, getScheduleCreator, getDeanForInstitute } from "@/lib/utils/schedule-creator";
+import { getProgramAdminForInstitute, getScheduleCreator, getDeanForInstitute, getSectionCreator } from "@/lib/utils/schedule-creator";
 import { Printer, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import type { ScheduleData } from "../data/schema";
@@ -166,38 +166,74 @@ export function ExportMenu({
         let creatorType = scheduleViewMetadata?.createdByType || "PROGRAM_ADMIN";
         let creatorInstituteId: string | undefined;
 
-        console.log("🔍 Creator from metadata:", {
-          creatorName,
+        console.log("🔍 INITIAL CREATOR CHECK:", {
+          fromMetadata: creatorName || "none",
           creatorType,
-          metadataAvailable: !!scheduleViewMetadata
+          metadataAvailable: !!scheduleViewMetadata,
+          entityType,
+          entityName: entityData?.name,
+          sectionId: entityData?.id
         });
 
-        // If no creator name in schedule data, try to fetch from the backend
-        if (!creatorName && schedules[0]) {
-          console.log("📡 Fetching creator from backend with params:", {
-            curriculumId: schedules[0].curriculumId,
-            academicYear: schedules[0].academicYear,
-            semester: schedules[0].semester,
-            sectionId: schedules[0].sectionId
+        // For sections, ALWAYS fetch the section creator directly (ignore metadata)
+        if (entityType === "SECTION" && entityData?.id) {
+          console.log("🎯 SECTION CREATOR FETCH - Overriding metadata for section:", {
+            sectionId: entityData.id,
+            sectionName: entityData.name,
+            oldCreatorFromMetadata: creatorName,
+            entityType,
+            hasEntityData: !!entityData
           });
 
           try {
-            // For sections, use the entity data ID as sectionId
-            const sectionId = entityType === "SECTION" ? entityData.id :
-                            schedules[0].sectionId || "";
-
-            const creatorInfo = await getScheduleCreator(
-              schedules[0].curriculumId,
-              schedules[0].academicYear,
-              schedules[0].semester,
-              sectionId
-            );
-            console.log("✅ Creator fetched from backend:", creatorInfo);
+            const creatorInfo = await getSectionCreator(entityData.id);
+            console.log("✅ SECTION CREATOR FETCHED SUCCESSFULLY:", {
+              creatorName: creatorInfo.name,
+              creatorType: creatorInfo.type,
+              creatorInstituteId: creatorInfo.instituteId,
+              sectionName: entityData.name,
+              replacedMetadata: creatorName !== creatorInfo.name
+            });
             creatorName = creatorInfo.name;
             creatorType = creatorInfo.type as any;
             creatorInstituteId = creatorInfo.instituteId;
           } catch (error) {
-            console.warn("❌ Could not fetch schedule creator:", error);
+            console.error("❌ SECTION CREATOR FETCH FAILED:", {
+              error,
+              sectionId: entityData.id,
+              sectionName: entityData.name,
+              keepingMetadata: creatorName
+            });
+          }
+        }
+        // If no creator name in other cases, try to fetch from the backend
+        else if (!creatorName) {
+          // For other entity types or if section fetch fails, use schedule creator
+          if (schedules[0]) {
+            console.log("📡 Fetching creator from schedule with params:", {
+              curriculumId: schedules[0].curriculumId,
+              academicYear: schedules[0].academicYear,
+              semester: schedules[0].semester,
+              sectionId: schedules[0].sectionId
+            });
+
+            try {
+              const sectionId = entityType === "SECTION" ? entityData.id :
+                              schedules[0].sectionId || "";
+
+              const creatorInfo = await getScheduleCreator(
+                schedules[0].curriculumId,
+                schedules[0].academicYear,
+                schedules[0].semester,
+                sectionId
+              );
+              console.log("✅ Creator fetched from schedule:", creatorInfo);
+              creatorName = creatorInfo.name;
+              creatorType = creatorInfo.type as any;
+              creatorInstituteId = creatorInfo.instituteId;
+            } catch (error) {
+              console.warn("❌ Could not fetch schedule creator:", error);
+            }
           }
         }
 

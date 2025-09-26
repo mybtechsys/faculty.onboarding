@@ -71,7 +71,7 @@ export const useSettingsStore = create<SettingsState>()(
             const settings = response.data?.data || {};
 
             // Skip maintenance mode for non-admin users to avoid 403 errors
-            let maintenanceEnabled = false;
+            const maintenanceEnabled = false;
 
             set({
               leftLogoUrl: settings["portal.logo.left"] || DEFAULT_SETTINGS.leftLogoUrl,

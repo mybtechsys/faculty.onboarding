@@ -183,6 +183,58 @@ export async function getProgramAdminForInstitute(instituteId: string, institute
 }
 
 /**
+ * Gets the creator information for a specific section
+ * Flow: Section -> User (createdById) -> Faculty -> Name
+ * @param sectionId The section ID
+ * @returns Creator information including name, type, and institute
+ */
+export async function getSectionCreator(
+  sectionId: string
+): Promise<{ name: string; type: string; instituteId?: string }> {
+  try {
+    console.log("🔍 getSectionCreator called for section:", sectionId);
+
+    const response = await fetch(`/api/sections/${sectionId}/creator`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      }
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      console.log("✅ Section creator fetched:", data);
+
+      return {
+        name: data.creatorName || 'PROGRAM DIRECTOR',
+        type: data.creatorType || 'PROGRAM_ADMIN',
+        instituteId: data.creatorInstituteId
+      };
+    } else {
+      console.error("❌ Section creator API failed:", {
+        status: response.status,
+        statusText: response.statusText
+      });
+
+      // Try the test endpoint to see raw data
+      try {
+        const testResponse = await fetch(`/api/sections/${sectionId}/test-raw`);
+        if (testResponse.ok) {
+          const testData = await testResponse.json();
+          console.log("🔍 RAW SECTION DATA FROM TEST ENDPOINT:", testData);
+        }
+      } catch (testError) {
+        console.warn("Could not fetch test data:", testError);
+      }
+    }
+  } catch (error) {
+    console.error('❌ Could not fetch section creator - exception:', error);
+  }
+
+  return { name: 'PROGRAM DIRECTOR', type: 'PROGRAM_ADMIN', instituteId: undefined };
+}
+
+/**
  * Gets the Dean name for a specific institute
  * @param instituteId The institute ID
  * @param instituteShortName Optional institute short name for direct lookup
