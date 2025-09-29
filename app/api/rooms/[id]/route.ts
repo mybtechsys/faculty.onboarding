@@ -19,7 +19,15 @@ export const GET = withAPIHandler(async (req: NextRequest, props: Params) => {
 export const PUT = withAPIHandler(async (req: NextRequest, props: Params) => {
   const params = await props.params;
   const body = await req.json();
-  const { data } = await backendApi.put(req, `/api/v1/rooms/${params.id}`, body);
+
+  // Convert undefined institute IDs to null for proper backend handling
+  const requestBody = {
+    ...body,
+    institutePrimaryId: body.institutePrimaryId === undefined ? null : body.institutePrimaryId,
+    instituteSecondaryId: body.instituteSecondaryId === undefined ? null : body.instituteSecondaryId,
+  };
+
+  const { data } = await backendApi.put(req, `/api/v1/rooms/${params.id}`, requestBody);
   return NextResponse.json(data, { status: 200 });
 });
 

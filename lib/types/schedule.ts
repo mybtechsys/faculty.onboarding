@@ -15,6 +15,7 @@ export interface ScheduleViewItem {
   section?: string;
   studentGroup?: string;
   deliveryMode: string;
+  modality?: string; // ONLINE, FACE_TO_FACE, HYBRID, etc.
   enrolledStudents?: number;
   capacity?: number;
   units?: number;

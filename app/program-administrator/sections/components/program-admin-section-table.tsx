@@ -37,6 +37,7 @@ import { exportToCSV } from "@/lib/utils/export";
 import React from "react";
 import { useProgramAdminSectionsAll } from "../hooks/use-program-admin-sections";
 import { useActiveEffectivityYears } from "@/app/dashboard/settings/effectivity-years/hooks/use-effectivity-years";
+import Link from "next/link";
 
 interface ProgramAdminSectionTableProps {
   paginatedData?: PaginatedResponse<SectionData>;
@@ -207,14 +208,16 @@ export function ProgramAdminSectionTable({
         }
 
         return (
-          <Button
-            variant="default"
-            size="sm"
-            onClick={() => router.push(`/program-administrator/schedules?${params.toString()}`)}
-          >
-            <Calendar className="h-4 w-4 mr-1" />
-            View
-          </Button>
+          <Link href={`/program-administrator/schedules?${params.toString()}`}>
+            <Button
+              variant="default"
+              size="sm"
+            >
+              <Calendar className="h-4 w-4 mr-1" />
+              View
+            </Button>
+          </Link>
+
         );
       },
     },

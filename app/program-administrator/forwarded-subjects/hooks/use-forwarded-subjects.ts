@@ -105,3 +105,38 @@ export function useSectionSchedules(sectionId?: string) {
     enabled: !!sectionId,
   });
 }
+
+// Get ONLY SCHEDULED forwarded subjects - for Completed Assignments section
+export function useCompletedForwardedSubjects(
+  page = 0,
+  size = 10,
+  filters?: {
+    search?: string;
+  }
+) {
+  const queryParams = new URLSearchParams({
+    page: page.toString(),
+    size: size.toString(),
+  });
+
+  // Add search filter if provided
+  if (filters?.search) {
+    queryParams.append("search", filters.search);
+  }
+
+  return useQuery({
+    queryKey: [...QUERY_KEY, "scheduled-only", { page, size, filters }],
+    queryFn: async () => {
+      // Use the dedicated scheduled-only endpoint that NEVER returns PENDING items
+      console.log(`Making API call: ${BASE_URL}/scheduled-only?${queryParams.toString()}`);
+      const response = await api.get(`${BASE_URL}/scheduled-only?${queryParams.toString()}`);
+      console.log("API Response (scheduled only):", response.data);
+
+      // The response is structured as { success, message, data: { content, totalElements, etc. } }
+      const result = response.data?.data || response.data;
+      console.log("Processed result:", result);
+
+      return result;
+    },
+  });
+}

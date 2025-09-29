@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { useDebounce } from "@/hooks/use-debounce";
 import {
   Forward,
   Clock,
@@ -13,6 +14,9 @@ import {
   Loader2,
   CheckCircle2,
   Eye,
+  Search,
+  X,
+  Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,7 +26,6 @@ import {
   CardTitle,
   CardDescription,
 } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Table,
   TableBody,
@@ -36,9 +39,21 @@ import { format } from "date-fns";
 import {
   useForwardedSubjectsInbox,
   useForwardedSubjectsSent,
-  useAllForwardedSubjects,
 } from "./hooks/use-forwarded-subjects";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { ServerPaginatedDataTable } from "@/components/ui/data-table/server-paginated-data-table";
+import { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "@/components/ui/data-table/data-table";
+import { completedColumns } from "./components/completed-columns";
+import { useCompletedForwardedSubjects } from "./hooks/use-forwarded-subjects";
+import { PaginationParams } from "@/lib/types/pagination";
 
 interface ForwardedSubject {
   id: string;
@@ -99,12 +114,31 @@ interface ForwardedSubject {
 
 export default function ForwardedSubjectsPage() {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState("inbox");
+  const [activeTab, setActiveTab] = useState<string>("inbox");
+
+  // Debug activeTab changes
+  useEffect(() => {
+    console.log("Active tab changed to:", activeTab);
+  }, [activeTab]);
   const [inboxPage, setInboxPage] = useState(0);
   const [sentPage, setSentPage] = useState(0);
-  const [completedPage, setCompletedPage] = useState(0);
   const [loadingAssignId, setLoadingAssignId] = useState<string | null>(null);
   const [loadingViewId, setLoadingViewId] = useState<string | null>(null);
+
+  // Completed assignments pagination state
+  const [completedPaginationParams, setCompletedPaginationParams] = useState<PaginationParams>({
+    page: 0,
+    size: 10,
+    sortBy: "createdAt",
+    sortDirection: "DESC",
+  });
+
+  // Fetch completed data - ONLY SCHEDULED ITEMS
+  const { data: completedData, isLoading: completedLoading } = useCompletedForwardedSubjects(
+    completedPaginationParams.page,
+    completedPaginationParams.size
+  );
+
 
   const { data: inboxData, isLoading: inboxLoading } =
     useForwardedSubjectsInbox(inboxPage, 10);
@@ -112,40 +146,33 @@ export default function ForwardedSubjectsPage() {
     sentPage,
     10
   );
-  const { data: allData, isLoading: allLoading } = useAllForwardedSubjects(
-    completedPage,
-    10
-  );
 
-  const getDataForTab = () => {
-    switch (activeTab) {
-      case "inbox":
-        return {
-          data: inboxData,
-          isLoading: inboxLoading,
-          page: inboxPage,
-          setPage: setInboxPage,
-        };
-      case "sent":
-        return {
-          data: sentData,
-          isLoading: sentLoading,
-          page: sentPage,
-          setPage: setSentPage,
-        };
-      default:
-        return {
-          data: inboxData,
-          isLoading: inboxLoading,
-          page: inboxPage,
-          setPage: setInboxPage,
-        };
-    }
-  };
+  // Get unique values for filters
+  const uniqueSections = useMemo(() => {
+    const sections = new Set(completedData?.content?.map((f: any) => f.targetSectionName).filter(Boolean));
+    return Array.from(sections).sort();
+  }, [completedData]);
 
-  const { data: currentData, isLoading, page, setPage } = getDataForTab();
-  const forwards = currentData?.content || [];
-  const totalPages = currentData?.totalPages || 0;
+  const uniqueInstitutes = useMemo(() => {
+    const institutes = new Set(completedData?.content?.map((f: any) => f.targetInstituteName).filter(Boolean));
+    return Array.from(institutes).sort();
+  }, [completedData]);
+
+  const uniqueForwardedBy = useMemo(() => {
+    const forwarders = new Set(completedData?.content?.map((f: any) => f.forwardedByName).filter(Boolean));
+    return Array.from(forwarders).sort();
+  }, [completedData]);
+
+  // Pagination handlers for completed assignments
+  const handleCompletedPageChange = useCallback((page: number) => {
+    setCompletedPaginationParams((prev) => ({ ...prev, page }));
+  }, []);
+
+  const handleCompletedPageSizeChange = useCallback((size: number) => {
+    setCompletedPaginationParams((prev) => ({ ...prev, size, page: 0 }));
+  }, []);
+
+
 
   const handleAssignClick = useCallback(
     (forward: ForwardedSubject) => {
@@ -171,22 +198,6 @@ export default function ForwardedSubjectsPage() {
     [router]
   );
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "PENDING":
-        return <Badge variant="default">Pending</Badge>;
-      case "SCHEDULED":
-        return (
-          <Badge variant="secondary" className="bg-green-100 text-green-800">
-            Scheduled
-          </Badge>
-        );
-      case "REJECTED":
-        return <Badge variant="destructive">Rejected</Badge>;
-      default:
-        return <Badge variant="outline">{status}</Badge>;
-    }
-  };
 
   const getYearLevelDisplay = (yearLevel: string) => {
     const levels: Record<string, string> = {
@@ -209,6 +220,9 @@ export default function ForwardedSubjectsPage() {
     };
     return semesters[semester] || semester;
   };
+
+
+
 
   return (
     <div className="space-y-6">
@@ -238,9 +252,20 @@ export default function ForwardedSubjectsPage() {
         </div>
       </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="inbox" className="flex items-center gap-2">
+      <div className="space-y-4">
+        <div className="inline-flex h-10 items-center justify-center rounded-md bg-muted p-1 text-muted-foreground w-full gap-1" key={`tab-buttons-${activeTab}`}>
+          <button
+            type="button"
+            className={`flex-1 rounded-sm px-3 py-1.5 text-sm font-medium transition-all flex items-center justify-center gap-2 ${
+              activeTab === "inbox"
+                ? "bg-white text-black shadow-sm dark:bg-zinc-900 dark:text-white"
+                : "bg-transparent hover:bg-white/50 hover:text-black dark:hover:bg-zinc-900/50 dark:hover:text-white"
+            }`}
+            onClick={() => {
+              console.log("Inbox button clicked");
+              setActiveTab("inbox");
+            }}
+          >
             <Inbox className="h-4 w-4" />
             Inbox
             {inboxData?.totalElements ? (
@@ -248,8 +273,19 @@ export default function ForwardedSubjectsPage() {
                 {inboxData.totalElements}
               </Badge>
             ) : null}
-          </TabsTrigger>
-          <TabsTrigger value="sent" className="flex items-center gap-2">
+          </button>
+          <button
+            type="button"
+            className={`flex-1 rounded-sm px-3 py-1.5 text-sm font-medium transition-all flex items-center justify-center gap-2 ${
+              activeTab === "sent"
+                ? "bg-white text-black shadow-sm dark:bg-zinc-900 dark:text-white"
+                : "bg-transparent hover:bg-white/50 hover:text-black dark:hover:bg-zinc-900/50 dark:hover:text-white"
+            }`}
+            onClick={() => {
+              console.log("Sent button clicked");
+              setActiveTab("sent");
+            }}
+          >
             <Send className="h-4 w-4" />
             Sent
             {sentData?.totalElements ? (
@@ -257,29 +293,25 @@ export default function ForwardedSubjectsPage() {
                 {sentData.totalElements}
               </Badge>
             ) : null}
-          </TabsTrigger>
-        </TabsList>
+          </button>
+        </div>
 
-        <TabsContent value={activeTab}>
+        {activeTab === "inbox" && (
           <Card>
             <CardHeader>
-              <CardTitle>
-                {activeTab === "inbox" ? "Subject Inbox" : "Sent Subjects"}
-              </CardTitle>
+              <CardTitle>Subject Inbox</CardTitle>
               <CardDescription>
-                {activeTab === "inbox"
-                  ? "Review and schedule forwarded subjects for your sections"
-                  : "Subjects you have forwarded to other institutes"}
+                Review and schedule forwarded subjects for your sections
               </CardDescription>
             </CardHeader>
             <CardContent>
-              {isLoading ? (
+              {inboxLoading ? (
                 <div className="space-y-3">
                   {[1, 2, 3].map((i) => (
                     <Skeleton key={i} className="h-16 w-full" />
                   ))}
                 </div>
-              ) : forwards.length === 0 ? (
+              ) : (inboxData?.content || []).length === 0 ? (
                 <div className="text-center py-12">
                   <Forward className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
                   <p className="text-muted-foreground">No forwarded subjects</p>
@@ -291,18 +323,13 @@ export default function ForwardedSubjectsPage() {
                       <TableRow>
                         <TableHead>Subject</TableHead>
                         <TableHead>Section</TableHead>
-                        {activeTab === "inbox" && <TableHead>From</TableHead>}
-                        {activeTab === "sent" && <TableHead>To</TableHead>}
+                        <TableHead>From</TableHead>
                         <TableHead>Date</TableHead>
-                        <TableHead className="text-right">
-                          {activeTab === "inbox"
-                            ? "Actions/Status"
-                            : "Recipient Status"}
-                        </TableHead>
+                        <TableHead className="text-right">Actions/Status</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {forwards.map((forward: ForwardedSubject) => (
+                      {(inboxData?.content || []).map((forward: ForwardedSubject) => (
                         <TableRow key={forward.id}>
                           <TableCell>
                             <div>
@@ -336,8 +363,7 @@ export default function ForwardedSubjectsPage() {
                               </div>
                             </div>
                           </TableCell>
-                          {activeTab === "inbox" && (
-                            <TableCell>
+                          <TableCell>
                               <div className="space-y-1">
                                 <div className="flex items-center text-sm">
                                   <Building2 className="mr-1 h-3 w-3" />
@@ -348,27 +374,7 @@ export default function ForwardedSubjectsPage() {
                                   {forward.forwardedByName}
                                 </div>
                               </div>
-                            </TableCell>
-                          )}
-                          {activeTab === "sent" && (
-                            <TableCell>
-                              <div className="space-y-1">
-                                <div className="flex items-center text-sm font-medium">
-                                  <Building2 className="mr-1 h-3 w-3" />
-                                  {forward.targetInstituteName}
-                                </div>
-                                {forward.targetSectionName && (
-                                  <div className="text-xs text-muted-foreground">
-                                    To: {forward.targetSectionName}
-                                  </div>
-                                )}
-                                <div className="flex items-center text-xs text-muted-foreground">
-                                  <User className="mr-1 h-3 w-3" />
-                                  {forward.assignedToName}
-                                </div>
-                              </div>
-                            </TableCell>
-                          )}
+                          </TableCell>
                           <TableCell>
                             <div className="flex items-center text-sm text-muted-foreground">
                               <Clock className="mr-1 h-3 w-3" />
@@ -379,9 +385,7 @@ export default function ForwardedSubjectsPage() {
                             </div>
                           </TableCell>
                           <TableCell className="text-right">
-                            {activeTab === "inbox" ? (
-                              // Inbox: Show actions for pending, status for others
-                              forward.status === "PENDING" ? (
+                            {forward.status === "PENDING" ? (
                                 <div className="flex items-center justify-end">
                                   <Button
                                     size="sm"
@@ -414,49 +418,7 @@ export default function ForwardedSubjectsPage() {
                                     </Badge>
                                   )}
                                 </div>
-                              )
-                            ) : (
-                              // Sent: Show what recipient has done
-                              <div className="flex flex-col items-end gap-1">
-                                {forward.status === "PENDING" && (
-                                  <div>
-                                    <Badge variant="secondary">
-                                      Awaiting Response
-                                    </Badge>
-                                    <p className="text-xs text-muted-foreground mt-1">
-                                      Not yet reviewed
-                                    </p>
-                                  </div>
-                                )}
-                                {forward.status === "SCHEDULED" && (
-                                  <div>
-                                    <Badge
-                                      variant="secondary"
-                                      className="bg-green-100 text-green-800"
-                                    >
-                                      ✓ Accepted & Scheduled
-                                    </Badge>
-                                    {forward.targetSectionName && (
-                                      <p className="text-xs text-muted-foreground mt-1">
-                                        To: {forward.targetSectionName}
-                                      </p>
-                                    )}
-                                  </div>
-                                )}
-                                {forward.status === "REJECTED" && (
-                                  <div>
-                                    <Badge variant="destructive">
-                                      Rejected
-                                    </Badge>
-                                    {forward.rejectionReason && (
-                                      <p className="text-xs text-muted-foreground mt-1">
-                                        {forward.rejectionReason}
-                                      </p>
-                                    )}
-                                  </div>
-                                )}
-                              </div>
-                            )}
+                              )}
                           </TableCell>
                         </TableRow>
                       ))}
@@ -465,26 +427,26 @@ export default function ForwardedSubjectsPage() {
                 </div>
               )}
 
-              {totalPages > 1 && (
+              {(inboxData?.totalPages || 0) > 1 && (
                 <div className="flex items-center justify-between mt-4">
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => setPage((p) => Math.max(0, p - 1))}
-                    disabled={page === 0}
+                    onClick={() => setInboxPage((p) => Math.max(0, p - 1))}
+                    disabled={inboxPage === 0}
                   >
                     Previous
                   </Button>
                   <span className="text-sm text-muted-foreground">
-                    Page {page + 1} of {totalPages}
+                    Page {inboxPage + 1} of {inboxData?.totalPages || 0}
                   </span>
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() =>
-                      setPage((p) => Math.min(totalPages - 1, p + 1))
+                      setInboxPage((p) => Math.min((inboxData?.totalPages || 1) - 1, p + 1))
                     }
-                    disabled={page === totalPages - 1}
+                    disabled={inboxPage === (inboxData?.totalPages || 1) - 1}
                   >
                     Next
                   </Button>
@@ -492,74 +454,55 @@ export default function ForwardedSubjectsPage() {
               )}
             </CardContent>
           </Card>
-        </TabsContent>
-      </Tabs>
+        )}
 
-      {/* Completed/Scheduled Forwards Section */}
-      {allData?.content?.filter(
-        (f: ForwardedSubject) => f.status === "SCHEDULED"
-      ).length > 0 && (
-        <Card className="mt-6">
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="h-5 w-5 text-green-600" />
-                <CardTitle>Completed Assignments</CardTitle>
-              </div>
-              <Badge
-                variant="secondary"
-                className="bg-green-100 text-green-800"
-              >
-                {
-                  allData.content.filter(
-                    (f: ForwardedSubject) => f.status === "SCHEDULED"
-                  ).length
-                }{" "}
-                Scheduled
-              </Badge>
-            </div>
-            <CardDescription>
-              Review previously assigned forwarded subjects
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {allLoading ? (
-              <div className="space-y-3">
-                {[1, 2, 3].map((i) => (
-                  <Skeleton key={i} className="h-16 w-full" />
-                ))}
-              </div>
-            ) : (
-              <div className="rounded-md border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Subject</TableHead>
-                      <TableHead>Section</TableHead>
-                      <TableHead>Institute</TableHead>
-                      <TableHead>Forwarded By</TableHead>
-                      <TableHead>Date Forwarded</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {allData?.content
-                      ?.filter(
-                        (forward: ForwardedSubject) =>
-                          forward.status === "SCHEDULED"
-                      )
-                      .map((forward: ForwardedSubject) => (
+        {activeTab === "sent" && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Sent Subjects</CardTitle>
+              <CardDescription>
+                Subjects you have forwarded to other institutes
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {sentLoading ? (
+                <div className="space-y-3">
+                  {[1, 2, 3].map((i) => (
+                    <Skeleton key={i} className="h-16 w-full" />
+                  ))}
+                </div>
+              ) : (sentData?.content || []).length === 0 ? (
+                <div className="text-center py-12">
+                  <Forward className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                  <p className="text-muted-foreground">No forwarded subjects</p>
+                </div>
+              ) : (
+                <div className="rounded-md border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Subject</TableHead>
+                        <TableHead>Section</TableHead>
+                        <TableHead>To</TableHead>
+                        <TableHead>Date</TableHead>
+                        <TableHead className="text-right">Recipient Status</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {(sentData?.content || []).map((forward: ForwardedSubject) => (
                         <TableRow key={forward.id}>
                           <TableCell>
-                            <div className="flex items-center gap-2">
-                              <BookOpen className="h-4 w-4 text-muted-foreground" />
-                              <div>
-                                <div className="font-medium">
-                                  {forward.subjectCode} - {forward.subjectName}
-                                </div>
-                                <div className="text-sm text-muted-foreground">
-                                  {forward.units} units • Lec: {forward.lec} •
-                                  Lab: {forward.lab}
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <BookOpen className="h-4 w-4 text-muted-foreground" />
+                                <div>
+                                  <div className="font-medium">
+                                    {forward.subjectCode} - {forward.subjectName}
+                                  </div>
+                                  <div className="text-sm text-muted-foreground">
+                                    {forward.units} units • Lec: {forward.lec} •
+                                    Lab: {forward.lab} • Prep: {forward.prep}
+                                  </div>
                                 </div>
                               </div>
                             </div>
@@ -580,82 +523,145 @@ export default function ForwardedSubjectsPage() {
                             </div>
                           </TableCell>
                           <TableCell>
-                            <div className="flex items-center text-sm">
-                              <Building2 className="mr-1 h-3 w-3" />
-                              {forward.sourceInstituteName}
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex items-center text-sm">
-                              <User className="mr-1 h-3 w-3" />
-                              {forward.forwardedByName || forward.assignedToName}
+                            <div className="space-y-1">
+                              <div className="flex items-center text-sm font-medium">
+                                <Building2 className="mr-1 h-3 w-3" />
+                                {forward.targetInstituteName}
+                              </div>
+                              {forward.targetSectionName && (
+                                <div className="text-xs text-muted-foreground">
+                                  To: {forward.targetSectionName}
+                                </div>
+                              )}
+                              <div className="flex items-center text-xs text-muted-foreground">
+                                <User className="mr-1 h-3 w-3" />
+                                {forward.assignedToName}
+                              </div>
                             </div>
                           </TableCell>
                           <TableCell>
                             <div className="flex items-center text-sm text-muted-foreground">
                               <Clock className="mr-1 h-3 w-3" />
-                              {format(
-                                new Date(forward.createdAt),
-                                "MMM dd, yyyy"
-                              )}
+                              {format(new Date(forward.createdAt), "MMM dd, yyyy")}
                             </div>
                           </TableCell>
                           <TableCell className="text-right">
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => handleViewClick(forward)}
-                              disabled={loadingViewId === forward.id}
-                            >
-                              {loadingViewId === forward.id ? (
-                                <>
-                                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                  Loading...
-                                </>
-                              ) : (
-                                <>
-                                  <Eye className="mr-2 h-4 w-4" />
-                                  View Schedule
-                                </>
+                            <div className="flex flex-col items-end gap-1">
+                              {forward.status === "PENDING" && (
+                                <div>
+                                  <Badge variant="secondary">
+                                    Awaiting Response
+                                  </Badge>
+                                  <p className="text-xs text-muted-foreground mt-1">
+                                    Not yet reviewed
+                                  </p>
+                                </div>
                               )}
-                            </Button>
+                              {forward.status === "SCHEDULED" && (
+                                <div>
+                                  <Badge
+                                    variant="secondary"
+                                    className="bg-green-100 text-green-800"
+                                  >
+                                    ✓ Accepted & Scheduled
+                                  </Badge>
+                                  {forward.targetSectionName && (
+                                    <p className="text-xs text-muted-foreground mt-1">
+                                      To: {forward.targetSectionName}
+                                    </p>
+                                  )}
+                                </div>
+                              )}
+                              {forward.status === "REJECTED" && (
+                                <div>
+                                  <Badge variant="destructive">
+                                    Rejected
+                                  </Badge>
+                                  {forward.rejectionReason && (
+                                    <p className="text-xs text-muted-foreground mt-1">
+                                      {forward.rejectionReason}
+                                    </p>
+                                  )}
+                                </div>
+                              )}
+                            </div>
                           </TableCell>
                         </TableRow>
                       ))}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
 
-            {allData?.totalPages > 1 && (
-              <div className="flex items-center justify-between mt-4">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setCompletedPage((p) => Math.max(0, p - 1))}
-                  disabled={completedPage === 0}
+              {(sentData?.totalPages || 0) > 1 && (
+                <div className="flex items-center justify-between mt-4">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setSentPage((p) => Math.max(0, p - 1))}
+                    disabled={sentPage === 0}
+                  >
+                    Previous
+                  </Button>
+                  <span className="text-sm text-muted-foreground">
+                    Page {sentPage + 1} of {sentData?.totalPages || 0}
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      setSentPage((p) => Math.min((sentData?.totalPages || 1) - 1, p + 1))
+                    }
+                    disabled={sentPage === (sentData?.totalPages || 1) - 1}
+                  >
+                    Next
+                  </Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
+      </div>
+
+      {/* Completed/Scheduled Forwards Section */}
+      {completedData && completedData.content && completedData.content.length > 0 && (
+        <div className="space-y-6 mt-8">
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="flex items-center gap-2 mb-2">
+                <CheckCircle2 className="h-5 w-5 text-green-600" />
+                <h2 className="text-2xl font-bold tracking-tight">
+                  Forwarded Schedules
+                </h2>
+                <Badge
+                  variant="secondary"
+                  className="bg-blue-100 text-blue-800 ml-2"
                 >
-                  Previous
-                </Button>
-                <span className="text-sm text-muted-foreground">
-                  Page {completedPage + 1} of {allData.totalPages}
-                </span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    setCompletedPage((p) =>
-                      Math.min(allData.totalPages - 1, p + 1)
-                    )
-                  }
-                  disabled={completedPage === allData.totalPages - 1}
-                >
-                  Next
-                </Button>
+                  {completedData?.totalElements || 0} Forwarded
+                </Badge>
               </div>
-            )}
-          </CardContent>
-        </Card>
+              <p className="text-muted-foreground">
+                Review scheduled subjects that were forwarded from other institutes
+              </p>
+            </div>
+          </div>
+
+          <DataTable
+            columns={completedColumns}
+            data={completedData?.content || []}
+            searchKey="subjectCode"
+            searchPlaceholder="Search by subject code..."
+            isLoading={completedLoading}
+            pagination={{
+              currentPage: completedPaginationParams.page,
+              totalPages: completedData?.totalPages || 0,
+              totalElements: completedData?.totalElements || 0,
+              pageSize: completedPaginationParams.size,
+              onPageChange: handleCompletedPageChange,
+              onPageSizeChange: handleCompletedPageSizeChange,
+            }}
+          />
+        </div>
       )}
     </div>
   );

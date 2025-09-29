@@ -11,6 +11,7 @@ import { formatDate } from "@/lib/utils";
 import { PaginatedResponse } from "@/lib/types/pagination";
 import { Room } from "@/lib/types/entities";
 import React from "react";
+import Link from "next/link";
 
 interface ProgramAdminRoomTableProps {
   paginatedData?: PaginatedResponse<Room>;
@@ -46,14 +47,16 @@ export function ProgramAdminRoomTable({
         cell: ({ row }) => {
           const room = row.original;
           return (
-            <Button
-              variant="default"
-              size="sm"
-              onClick={() => router.push(`/program-administrator/rooms/${room.id}`)}
-            >
-              <Calendar className="h-4 w-4 mr-1" />
-              View
-            </Button>
+             <Link href={`/program-administrator/rooms/${room.id}`}>
+              <Button
+                variant="default"
+                size="sm"
+              >
+                <Calendar className="h-4 w-4 mr-1" />
+                View
+              </Button>
+             </Link>
+
           );
         },
       },

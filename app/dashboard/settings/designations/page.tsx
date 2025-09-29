@@ -1,64 +1,60 @@
 "use client";
 
-import { useState } from "react";
-import { Plus, ChevronLeft, ChevronRight } from "lucide-react";
+import { useState, useMemo, useCallback } from "react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDesignations } from "../../designations/hooks/use-designations";
 import { AddDesignationDialog } from "../../designations/components/add-designation-dialog";
 import { EditDesignationDialog } from "../../designations/components/edit-designation-dialog";
 import { designationColumns } from "../../designations/components/designation-columns";
 import type { Designation } from "../../designations/data/schema";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { flexRender, getCoreRowModel, useReactTable } from "@tanstack/react-table";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Input } from "@/components/ui/input";
-import { Search } from "lucide-react";
+import { PaginationParams } from "@/lib/types/pagination";
 
 export default function DesignationsPage() {
-  const [page, setPage] = useState(0);
-  const [pageSize] = useState(10);
   const [addOpen, setAddOpen] = useState(false);
   const [editItem, setEditItem] = useState<Designation | null>(null);
-  const [searchQuery, setSearchQuery] = useState("");
-  
-  const { data, isLoading } = useDesignations(page, pageSize);
-  
-  const table = useReactTable({
-    data: data?.content || [],
-    columns: designationColumns,
-    getCoreRowModel: getCoreRowModel(),
-    manualPagination: true,
-    pageCount: data?.totalPages || 0,
-    meta: {
-      onEdit: (item: Designation) => setEditItem(item),
-    },
+
+  // Pagination state
+  const [paginationParams, setPaginationParams] = useState<PaginationParams>({
+    page: 0,
+    size: 10,
+    sortBy: "createdAt",
+    sortDirection: "DESC",
   });
 
-  // Filter data based on search query
-  const filteredData = searchQuery
-    ? (data?.content || []).filter(item =>
-        item.label.toLowerCase().includes(searchQuery.toLowerCase())
-      )
-    : data?.content || [];
+  const { data, isLoading } = useDesignations(
+    paginationParams.page,
+    paginationParams.size
+  );
 
-  if (isLoading) {
-    return (
-      <div className="space-y-4">
-        <div className="flex justify-between items-center">
-          <Skeleton className="h-8 w-[200px]" />
-          <Skeleton className="h-10 w-[150px]" />
-        </div>
-        <Skeleton className="h-[400px] w-full" />
-      </div>
-    );
-  }
+  // Handle pagination changes
+  const handlePageChange = useCallback((page: number) => {
+    setPaginationParams((prev) => ({ ...prev, page }));
+  }, []);
+
+  const handlePageSizeChange = useCallback((size: number) => {
+    setPaginationParams((prev) => ({ ...prev, page: 0, size }));
+  }, []);
+
+
+  // Handle edit action
+  const handleEdit = useCallback((item: Designation) => {
+    setEditItem(item);
+  }, []);
+
+  // Column definition with meta for edit action
+  const columnsWithMeta = useMemo(
+    () => designationColumns.map(col => ({
+      ...col,
+      meta: {
+        ...col.meta,
+        onEdit: handleEdit,
+      },
+    })),
+    [handleEdit]
+  );
+
   
   return (
     <div className="space-y-4">
@@ -74,91 +70,49 @@ export default function DesignationsPage() {
           Add Designation
         </Button>
       </div>
-      
-      {/* Search */}
-      <div className="relative max-w-sm">
-        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          placeholder="Search designations..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="pl-10"
-        />
-      </div>
 
-      {/* Table */}
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id}>
-                {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id}>
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext()
-                        )}
-                  </TableHead>
-                ))}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {filteredData.length ? (
-              filteredData.map((row, index) => (
-                <TableRow key={row.id}>
-                  {table.getRow(String(index)).getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id}>
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell
-                  colSpan={designationColumns.length}
-                  className="h-24 text-center"
-                >
-                  No designations found.
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      {/* DataTable with built-in search and pagination */}
+      <DataTable
+        columns={columnsWithMeta}
+        data={data?.content || []}
+        searchKey="label"
+        searchPlaceholder="Search designations..."
+        isLoading={isLoading}
+        pagination={
+          data
+            ? {
+                currentPage: paginationParams.page,
+                totalPages: data.totalPages,
+                totalElements: data.totalElements,
+                pageSize: paginationParams.size,
+                onPageChange: handlePageChange,
+                onPageSizeChange: handlePageSizeChange,
+              }
+            : undefined
+        }
+        onExport={() => {
+          if (data?.content) {
+            const exportData = data.content.map((item) => ({
+              Label: item.label,
+              "Short Name": item.shortName || "-",
+              "Created At": new Date(item.createdAt).toLocaleDateString(),
+            }));
 
-      {/* Pagination */}
-      <div className="flex items-center justify-between">
-        <div className="text-sm text-muted-foreground">
-          Showing {data?.content?.length || 0} of {data?.totalElements || 0} designations
-        </div>
-        <div className="flex items-center space-x-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setPage(page - 1)}
-            disabled={page === 0}
-          >
-            <ChevronLeft className="h-4 w-4" />
-            Previous
-          </Button>
-          <div className="text-sm">
-            Page {page + 1} of {data?.totalPages || 1}
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setPage(page + 1)}
-            disabled={page >= (data?.totalPages || 1) - 1}
-          >
-            Next
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
+            const csv = [
+              Object.keys(exportData[0]).join(","),
+              ...exportData.map((row) => Object.values(row).join(",")),
+            ].join("\n");
+
+            const blob = new Blob([csv], { type: "text/csv" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `designations-${new Date().toISOString().split("T")[0]}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+          }
+        }}
+      />
       
       <AddDesignationDialog open={addOpen} onOpenChange={setAddOpen} />
       {editItem && (

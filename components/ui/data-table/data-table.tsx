@@ -50,6 +50,7 @@ interface DataTableProps<TData, TValue> {
   data: TData[];
   searchKey?: string;
   searchPlaceholder?: string;
+  hideSearch?: boolean;
   filterableColumns?: {
     id: string;
     title: string;
@@ -77,6 +78,7 @@ export function DataTable<TData, TValue>({
   data,
   searchKey,
   searchPlaceholder = "Search...",
+  hideSearch = false,
   filterableColumns = [],
   onExport,
   isLoading = false,
@@ -256,25 +258,27 @@ export function DataTable<TData, TValue>({
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex flex-1 items-center space-x-2">
-          <div className="relative w-full max-w-sm">
-            <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder={searchPlaceholder}
-              value={globalFilter ?? ""}
-              onChange={handleGlobalFilterInput}
-              className="h-9 pl-8 pr-8"
-            />
-            {globalFilter && (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="absolute right-0 top-0 h-9 w-9"
-                onClick={clearGlobalFilter}
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            )}
-          </div>
+          {!hideSearch && (
+            <div className="relative w-full max-w-sm">
+              <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder={searchPlaceholder}
+                value={globalFilter ?? ""}
+                onChange={handleGlobalFilterInput}
+                className="h-9 pl-8 pr-8"
+              />
+              {globalFilter && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="absolute right-0 top-0 h-9 w-9"
+                  onClick={clearGlobalFilter}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              )}
+            </div>
+          )}
           {filterableColumns.map((column) => (
             <DataTableFacetedFilter
               key={column.id}

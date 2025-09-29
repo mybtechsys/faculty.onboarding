@@ -103,6 +103,7 @@ export function ExportMenu({
             section: schedule.sectionName || entityName,
             deliveryMode:
               schedule.deliveryMode || schedule.modality || "Regular",
+            modality: schedule.modality, // Pass modality field for PDF generation
             enrolledStudents: 0,
             capacity: 40,
             units: schedule.units || 0,

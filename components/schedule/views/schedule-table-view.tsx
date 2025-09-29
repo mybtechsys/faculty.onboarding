@@ -31,6 +31,10 @@ export function ScheduleTableView({ schedules }: ScheduleTableViewProps) {
   const [selectedSchedule, setSelectedSchedule] = useState<any>(null);
 
   const getModalityBadge = (modality: string) => {
+    if (!modality) {
+      return <Badge variant="outline">Not Set</Badge>;
+    }
+
     switch (modality) {
       case 'FACE_TO_FACE':
       case 'F2F':
@@ -118,7 +122,7 @@ export function ScheduleTableView({ schedules }: ScheduleTableViewProps) {
                   <TableCell>{schedule.section || schedule.sectionName || '-'}</TableCell>
                 )}
                 <TableCell>
-                  {getModalityBadge(schedule.modality || schedule.deliveryMode || 'F2F')}
+                  {getModalityBadge(schedule.modality || schedule.deliveryMode)}
                 </TableCell>
                 <TableCell>
                   {schedule.scheduleStatus && getStatusBadge(schedule.scheduleStatus)}

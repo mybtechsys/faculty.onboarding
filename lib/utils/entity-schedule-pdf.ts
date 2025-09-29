@@ -1216,16 +1216,17 @@ function addWeeklyScheduleGrid(doc: jsPDF, schedules: any[], startY: number) {
     if (schedule.isOverload) {
       fillColor = [255, 240, 220]; // Orange for overload schedules
     } else {
-      // Otherwise use delivery mode colors
-      const deliveryMode = schedule.deliveryMode || "FACE_TO_FACE";
+      // Check modality field first (contains ONLINE, FACE_TO_FACE, etc.)
+      // Fall back to deliveryMode if modality is not available
+      const modality = (schedule as any).modality || schedule.deliveryMode || "FACE_TO_FACE";
 
-      if (deliveryMode.includes("ONLINE")) {
+      if (modality.includes("ONLINE")) {
         fillColor = [220, 255, 220]; // Green for online
-      } else if (deliveryMode.includes("HYBRID")) {
+      } else if (modality.includes("HYBRID")) {
         fillColor = [240, 220, 255]; // Purple for hybrid
-      } else if (deliveryMode.includes("BLENDED")) {
+      } else if (modality.includes("BLENDED")) {
         fillColor = [255, 240, 220]; // Orange for blended
-      } else if (deliveryMode.includes("MODULAR")) {
+      } else if (modality.includes("MODULAR")) {
         fillColor = [255, 255, 220]; // Yellow for modular
       }
     }
@@ -1309,7 +1310,9 @@ function addWeeklyScheduleGrid(doc: jsPDF, schedules: any[], startY: number) {
       else if (item.type === 'modality') {
         doc.setFontSize(item.fontSize);
         doc.setFont("helvetica", "normal");
-        const modality = schedule.deliveryMode || "FACE_TO_FACE";
+        // Check modality field first (contains ONLINE, FACE_TO_FACE, etc.)
+        // Fall back to deliveryMode if modality is not available
+        const modality = (schedule as any).modality || schedule.deliveryMode || "FACE_TO_FACE";
         let modalityText = "F2F";
         if (modality.includes("ONLINE")) modalityText = "Online";
         else if (modality.includes("HYBRID")) modalityText = "Hybrid";

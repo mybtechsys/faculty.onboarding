@@ -394,12 +394,16 @@ export function ScheduleTableGrid({
           {/* Modality */}
           <div className="text-xs opacity-70">
             {schedule.modality === "FACE_TO_FACE"
-              ? "F2F"
+              ? "Face to Face"
               : schedule.modality === "ONLINE"
               ? "Online"
               : schedule.modality === "HYBRID"
               ? "Hybrid"
-              : "F2F"}
+              : schedule.modality === "MODULAR"
+              ? "Modular"
+              : schedule.modality === "BLENDED_FLEXIBLE"
+              ? "Blended"
+              : schedule.modality || "Not Set"}
           </div>
         </div>
       </div>
