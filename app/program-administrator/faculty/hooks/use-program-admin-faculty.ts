@@ -15,6 +15,7 @@ interface FacultyFilters extends PaginationParams {
   designation?: string[];
   type?: string[];
   degreeLevel?: string[];
+  loadStatus?: string[];
 }
 
 export function useProgramAdminFaculty(params?: FacultyFilters) {
@@ -40,6 +41,9 @@ export function useProgramAdminFaculty(params?: FacultyFilters) {
       }
       if (params?.degreeLevel?.length) {
         params.degreeLevel.forEach(d => queryParams.append("degreeLevel", d));
+      }
+      if (params?.loadStatus?.length) {
+        params.loadStatus.forEach(l => queryParams.append("loadStatus", l));
       }
 
       const response = await api.get(`${BASE_URL}?${queryParams.toString()}`);

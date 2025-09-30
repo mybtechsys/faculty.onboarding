@@ -151,7 +151,7 @@ export function AddProgramDialog({
                 <FormItem>
                   <FormLabel>Short Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="CS" {...field} />
+                    <Input placeholder="BSIT" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -164,7 +164,7 @@ export function AddProgramDialog({
                 <FormItem>
                   <FormLabel>Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="Computer Science" {...field} />
+                    <Input placeholder="Information Technology" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

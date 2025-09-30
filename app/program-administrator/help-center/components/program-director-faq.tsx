@@ -210,7 +210,7 @@ export function ProgramDirectorFAQ() {
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle className="text-2xl">Frequently Asked Questions for Program Directors</CardTitle>
+          <CardTitle className="text-2xl">Frequently Asked Questions for Program Administrators</CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="relative">
@@ -277,7 +277,7 @@ export function ProgramDirectorFAQ() {
                 <div className="flex flex-col gap-2 text-sm">
                   <div className="flex items-center gap-2">
                     <Mail className="h-4 w-4 text-indigo-600" />
-                    <span>Program Director Support: pd-support@university.edu</span>
+                    <span>Program Administrator Support: pd-support@university.edu</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Phone className="h-4 w-4 text-indigo-600" />

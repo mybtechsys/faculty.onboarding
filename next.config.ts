@@ -4,7 +4,8 @@ const nextConfig: NextConfig = {
   /* config options here */
 
   // Production optimizations
-  output: process.env.NODE_ENV === 'production' ? 'standalone' : undefined,
+  // Removed standalone mode to fix CSS loading issues
+  // output: process.env.NODE_ENV === 'production' ? 'standalone' : undefined,
 
   // Reduce build size
   productionBrowserSourceMaps: false,

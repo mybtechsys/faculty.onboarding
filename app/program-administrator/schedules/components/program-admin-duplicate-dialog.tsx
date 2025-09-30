@@ -70,6 +70,7 @@ export function ProgramAdminDuplicateDialog({
     setSubmitting(true);
     try {
       // Create the duplicated schedule with the new day
+      // CRITICAL: Mark as split schedule to prevent double unit assignment
       const duplicatedSchedule = {
         curriculumId: schedule.curriculumId,
         academicYear: schedule.academicYear,
@@ -86,6 +87,11 @@ export function ProgramAdminDuplicateDialog({
         scheduleStatus: "CREATED",
         assignedTo: schedule.facultyId,
         setType: schedule.setType || "SET_A",
+        // Inherit overload status from parent schedule
+        isOverload: schedule.isOverload || false,
+        // Split schedule fields - prevents double unit assignment to faculty
+        isSplitSchedule: true,
+        parentScheduleId: schedule.id,
       };
 
       await onConfirm(duplicatedSchedule);
@@ -102,13 +108,31 @@ export function ProgramAdminDuplicateDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle>Duplicate Schedule</DialogTitle>
           <DialogDescription>
             Select a day to duplicate this schedule to. The schedule will be copied with the same time, room, faculty, and other settings.
           </DialogDescription>
         </DialogHeader>
+
+        {/* IMPORTANT INFO BANNER */}
+        <div className="bg-blue-50 border border-blue-200 rounded-md p-3 mb-2">
+          <div className="flex items-start gap-2">
+            <div className="text-blue-600 mt-0.5">
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+              </svg>
+            </div>
+            <div className="flex-1 text-sm">
+              <p className="font-semibold text-blue-900 mb-1">Split Schedule Information</p>
+              <p className="text-blue-800">
+                This duplicate schedule will <strong>NOT add additional units</strong> to the faculty's load.
+                The subject units are only counted once from the primary schedule.
+              </p>
+            </div>
+          </div>
+        </div>
 
         <div className="py-4">
           <div className="space-y-2 text-sm">

@@ -88,4 +88,6 @@ export interface ScheduleViewItemDto {
   courseId?: string;
   units?: number;
   setType?: string;
+  isSplitSchedule?: boolean;
+  parentScheduleId?: string;
 }

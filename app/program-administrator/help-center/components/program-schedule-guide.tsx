@@ -27,7 +27,7 @@ export function ProgramScheduleGuide() {
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle className="text-2xl">Schedule Management for Program Directors</CardTitle>
+          <CardTitle className="text-2xl">Schedule Management for Program Administrators</CardTitle>
         </CardHeader>
         <CardContent className="space-y-8">
 
@@ -36,7 +36,7 @@ export function ProgramScheduleGuide() {
             <Alert className="border-blue-200 bg-blue-50">
               <Info className="h-4 w-4 text-blue-600" />
               <AlertDescription className="text-blue-700">
-                As a Program Director, you create and manage training schedules for faculty in your program. This includes orientation, workshops, and professional development sessions.
+                As a Program Administrator, you create and manage training schedules for faculty in your program. This includes orientation, workshops, and professional development sessions.
               </AlertDescription>
             </Alert>
           </section>

@@ -158,7 +158,7 @@ export function AddFacultyDialog({
                 <FormItem>
                   <FormLabel>Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="Dr. Alan Turing" {...field} />
+                    <Input placeholder="Engr. Wally I. Sabangan" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -172,7 +172,7 @@ export function AddFacultyDialog({
                 <FormItem>
                   <FormLabel>Employee Number</FormLabel>
                   <FormControl>
-                    <Input placeholder="24-20052" {...field} />
+                    <Input placeholder="23-100019" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -187,7 +187,7 @@ export function AddFacultyDialog({
                   <FormLabel>Email</FormLabel>
                   <FormControl>
                     <Input
-                      placeholder="alan.turing@university.edu"
+                      placeholder="wsabangan@btech.edu.ph"
                       {...field}
                     />
                   </FormControl>

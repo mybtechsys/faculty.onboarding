@@ -174,6 +174,36 @@ export function ProgramAdminFacultyTable({
         },
       },
       {
+        accessorKey: "currentLoadUnits",
+        header: "Current Load",
+        cell: ({ row }) => {
+          const faculty = row.original;
+          const currentLoad = faculty.currentLoadUnits || 0;
+          const maxLoad = faculty.maxRegularUnits || 21; // Default max for full time
+          const percentage = (currentLoad / maxLoad) * 100;
+
+          let variant: "default" | "secondary" | "outline" | "destructive" = "outline";
+          if (percentage >= 100) {
+            variant = "destructive";
+          } else if (percentage >= 80) {
+            variant = "default";
+          } else if (percentage >= 50) {
+            variant = "secondary";
+          }
+
+          return (
+            <div className="flex items-center gap-2">
+              <Badge variant={variant} className="font-mono">
+                {currentLoad} / {maxLoad}
+              </Badge>
+              {percentage >= 100 && (
+                <span className="text-xs text-destructive font-medium">Overload</span>
+              )}
+            </div>
+          );
+        },
+      },
+      {
         accessorKey: "status",
         header: "Status",
         cell: ({ row }) => {
@@ -222,6 +252,11 @@ export function ProgramAdminFacultyTable({
     { label: "Bachelor's", value: "UNDERGRADUATE_DIPLOMA" },
   ];
 
+  const loadStatusOptions = [
+    { label: "Overloaded", value: "OVERLOADED" },
+    { label: "Not Overloaded", value: "NOT_OVERLOADED" },
+  ];
+
   return (
     <ServerPaginatedDataTable
       columns={columns}
@@ -255,6 +290,11 @@ export function ProgramAdminFacultyTable({
           id: "degreeLevel",
           title: "Degree Level",
           options: degreeLevelOptions,
+        },
+        {
+          id: "loadStatus",
+          title: "Current Load",
+          options: loadStatusOptions,
         },
       ]}
       enableExport={false}

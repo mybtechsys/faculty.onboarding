@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, useMemo, useCallback } from "react";
-import { Plus } from "lucide-react";
+import { Plus, Edit, Lock, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDesignations } from "../../designations/hooks/use-designations";
 import { AddDesignationDialog } from "../../designations/components/add-designation-dialog";
 import { EditDesignationDialog } from "../../designations/components/edit-designation-dialog";
+import { DeleteDesignationDialog } from "../../designations/components/delete-designation-dialog";
 import { designationColumns } from "../../designations/components/designation-columns";
 import type { Designation } from "../../designations/data/schema";
 import { PaginationParams } from "@/lib/types/pagination";
@@ -14,6 +15,7 @@ import { PaginationParams } from "@/lib/types/pagination";
 export default function DesignationsPage() {
   const [addOpen, setAddOpen] = useState(false);
   const [editItem, setEditItem] = useState<Designation | null>(null);
+  const [deleteItem, setDeleteItem] = useState<Designation | null>(null);
 
   // Pagination state
   const [paginationParams, setPaginationParams] = useState<PaginationParams>({
@@ -43,17 +45,46 @@ export default function DesignationsPage() {
     setEditItem(item);
   }, []);
 
-  // Column definition with meta for edit action
-  const columnsWithMeta = useMemo(
-    () => designationColumns.map(col => ({
-      ...col,
-      meta: {
-        ...col.meta,
-        onEdit: handleEdit,
-      },
-    })),
-    [handleEdit]
-  );
+  // Handle delete action
+  const handleDelete = useCallback((item: Designation) => {
+    setDeleteItem(item);
+  }, []);
+
+  // Create columns with edit handler
+  const columnsWithActions = useMemo(() => {
+    return designationColumns.map(col => {
+      if (col.id === "actions") {
+        return {
+          ...col,
+          cell: ({ row }: any) => {
+            const designation = row.original;
+            return (
+              <div className="flex space-x-2">
+                {designation.isSystem ? (
+                  <div className="flex items-center gap-2 cursor-help">
+                    <Lock className="h-4 w-4 text-muted-foreground" />
+                    <span className="text-sm text-muted-foreground">System Protected</span>
+                  </div>
+                ) : (
+                  <>
+                    <Button variant="outline" size="sm" onClick={() => handleEdit(designation)}>
+                      <Edit className="mr-2 h-4 w-4" />
+                      Edit
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => handleDelete(designation)} className="text-red-600 hover:text-red-700">
+                      <Trash2 className="mr-2 h-4 w-4" />
+                      Delete
+                    </Button>
+                  </>
+                )}
+              </div>
+            );
+          },
+        };
+      }
+      return col;
+    });
+  }, [handleEdit, handleDelete]);
 
   
   return (
@@ -73,7 +104,7 @@ export default function DesignationsPage() {
 
       {/* DataTable with built-in search and pagination */}
       <DataTable
-        columns={columnsWithMeta}
+        columns={columnsWithActions}
         data={data?.content || []}
         searchKey="label"
         searchPlaceholder="Search designations..."
@@ -90,28 +121,6 @@ export default function DesignationsPage() {
               }
             : undefined
         }
-        onExport={() => {
-          if (data?.content) {
-            const exportData = data.content.map((item) => ({
-              Label: item.label,
-              "Short Name": item.shortName || "-",
-              "Created At": new Date(item.createdAt).toLocaleDateString(),
-            }));
-
-            const csv = [
-              Object.keys(exportData[0]).join(","),
-              ...exportData.map((row) => Object.values(row).join(",")),
-            ].join("\n");
-
-            const blob = new Blob([csv], { type: "text/csv" });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = `designations-${new Date().toISOString().split("T")[0]}.csv`;
-            a.click();
-            URL.revokeObjectURL(url);
-          }
-        }}
       />
       
       <AddDesignationDialog open={addOpen} onOpenChange={setAddOpen} />
@@ -120,6 +129,13 @@ export default function DesignationsPage() {
           open={!!editItem}
           onOpenChange={(open) => !open && setEditItem(null)}
           designation={editItem}
+        />
+      )}
+      {deleteItem && (
+        <DeleteDesignationDialog
+          open={!!deleteItem}
+          onOpenChange={(open) => !open && setDeleteItem(null)}
+          designation={deleteItem}
         />
       )}
     </div>

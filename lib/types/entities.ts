@@ -230,6 +230,9 @@ export interface Schedule extends BaseEntity {
   isOverload?: boolean;
   loadSequence?: number;
   overloadWarning?: string;
+  // Split Schedule Support - for schedules that are duplicates of the same subject
+  isSplitSchedule?: boolean;
+  parentScheduleId?: string;
   // Legacy fields for backward compatibility
   dayOfWeek?: string;
   startTime?: string;

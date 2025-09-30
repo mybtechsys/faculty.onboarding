@@ -10,17 +10,21 @@ const QUERY_KEY = ["designations"];
 export interface Designation {
   id: string;
   label: string;
+  value: string;
   status: "ACTIVE" | "INACTIVE";
+  isSystem: boolean;
   createdAt: string;
   updatedAt: string;
 }
 
 export interface CreateDesignationInput {
   label: string;
+  value: string;
 }
 
 export interface UpdateDesignationInput {
   label?: string;
+  value?: string;
   status?: "ACTIVE" | "INACTIVE";
 }
 

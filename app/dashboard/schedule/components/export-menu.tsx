@@ -75,6 +75,15 @@ export function ExportMenu({
         entityType === "ROOM")
     ) {
       try {
+        // DEBUG: Log original schedules data
+        console.log("🔍 ORIGINAL SCHEDULES FROM PROPS:", schedules.map(s => ({
+          id: s.id,
+          code: s.code,
+          day: s.day,
+          isSplitSchedule: s.isSplitSchedule,
+          parentScheduleId: s.parentScheduleId
+        })));
+
         // Filter schedules for faculty if needed
         let filteredSchedules = schedules;
         if (entityType === "FACULTY" && !includeOverload) {
@@ -107,9 +116,20 @@ export function ExportMenu({
             enrolledStudents: 0,
             capacity: 40,
             units: schedule.units || 0,
-            isOverload: schedule.isOverload || false,
+            isOverload: schedule.isOverload === true,
+            isSplitSchedule: schedule.isSplitSchedule === true,
+            parentScheduleId: schedule.parentScheduleId,
           })
         );
+
+        // DEBUG: Log mapped schedules before passing to PDF
+        console.log("🔍 MAPPED SCHEDULES FOR PDF:", scheduleViewItems.map(s => ({
+          id: s.id,
+          courseCode: s.courseCode,
+          day: s.day,
+          isSplitSchedule: s.isSplitSchedule,
+          units: s.units
+        })));
 
         const scheduleView: ScheduleView = {
           entityId: entityData.id,

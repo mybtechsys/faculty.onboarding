@@ -287,7 +287,7 @@ export function AddSectionDialog({
                 <FormItem>
                   <FormLabel>Section Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="CS-1A" {...field} />
+                    <Input placeholder="BSIT 1A" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

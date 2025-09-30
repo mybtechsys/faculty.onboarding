@@ -156,27 +156,6 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
     endorsedBy,
   } = data;
 
-  console.log("📄 Starting entity schedule PDF generation", {
-    operation: "ENTITY_SCHEDULE_PDF_GENERATION",
-    entityType,
-    entityName: scheduleView.entityName,
-    entityId: scheduleView.entityId,
-    scheduleCount: scheduleView.schedules.length,
-    institutionName,
-    departmentName,
-    programName,
-    hasSignatures: !!(preparedBy || endorsedBy),
-    timestamp: new Date().toISOString(),
-  });
-
-  // CRITICAL LOG - Check what Dean was passed
-  console.log("🚨🚨🚨 RECEIVED DEAN IN PDF GENERATOR 🚨🚨🚨", {
-    endorsedByName: endorsedBy?.name,
-    endorsedByTitle: endorsedBy?.title,
-    preparedByName: preparedBy?.name,
-    entityType,
-    entityName: scheduleView.entityName
-  });
 
   // Pre-load images before creating PDF with fallback support
   let leftLogoBase64 = "";
@@ -188,11 +167,8 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
      window.location.hostname === '127.0.0.1' ||
      window.location.hostname.startsWith('192.168.'));
 
-  console.log("📊 PDF Generation - Logos:", { leftLogo, rightLogo, isLocalhost });
-
   // On localhost, always use fallback images for better performance
   if (isLocalhost) {
-    console.log("Running on localhost - using fallback images for better performance");
     leftLogoBase64 = await loadImageAsBase64("/brand/print-logo.png");
     rightLogoBase64 = await loadImageAsBase64("/brand/btech-logo.png");
   } else {
@@ -200,7 +176,6 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
     if (leftLogo) {
       leftLogoBase64 = await loadImageAsBase64(leftLogo);
       if (!leftLogoBase64) {
-        console.log("Trying default left logo as fallback...");
         leftLogoBase64 = await loadImageAsBase64("/brand/print-logo.png");
       }
     }
@@ -209,7 +184,6 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
     if (rightLogo) {
       rightLogoBase64 = await loadImageAsBase64(rightLogo);
       if (!rightLogoBase64) {
-        console.log("Trying default right logo as fallback...");
         rightLogoBase64 = await loadImageAsBase64("/brand/btech-logo.png");
       }
     }
@@ -357,8 +331,26 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
   const tableStartY = entityType === "FACULTY" ? 43 : 48;
 
   // Prepare schedule data for table (same format as section)
-  const tableData = scheduleView.schedules.map((schedule) => {
+  const tableData = scheduleView.schedules.map((schedule, index) => {
     const row = [schedule.courseCode || "N/A", schedule.courseName || "N/A"];
+
+    // CRITICAL: Display "-" for split schedules instead of units
+    // Split schedules don't contribute to faculty load, so units should not be counted
+    const isSplitSchedule = (schedule as any).isSplitSchedule === true;
+
+    // DEBUG: Log the schedule data
+    console.log(`🔍 Schedule ${index + 1}:`, {
+      id: schedule.id,
+      courseCode: schedule.courseCode,
+      day: schedule.day,
+      isSplitSchedule: isSplitSchedule,
+      rawValue: (schedule as any).isSplitSchedule,
+      units: schedule.units,
+      willDisplay: isSplitSchedule ? "-" : String(schedule.units || 3)
+    });
+
+    const unitsDisplay = isSplitSchedule ? "-" : String(schedule.units || 3);
+    const hoursDisplay = isSplitSchedule ? "-" : String(schedule.units || 3);
 
     switch (entityType) {
       case "SECTION":
@@ -369,8 +361,8 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
             schedule.endTime
           )}`,
           schedule.room || "TBA",
-          String(schedule.units || 3),
-          String(schedule.units || 3) // Hours same as units for now
+          unitsDisplay,
+          hoursDisplay
         );
         break;
       case "FACULTY":
@@ -381,8 +373,8 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
             schedule.endTime
           )}`,
           schedule.room || "TBA",
-          String(schedule.units || 3),
-          String(schedule.units || 3) // Hours same as units for now
+          unitsDisplay,
+          hoursDisplay
         );
         break;
       case "ROOM":
@@ -393,8 +385,8 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
           `${format24to12Hour(schedule.startTime)} - ${format24to12Hour(
             schedule.endTime
           )}`,
-          String(schedule.units || 3),
-          String(schedule.units || 3) // Hours same as units for now
+          unitsDisplay,
+          hoursDisplay
         );
         break;
     }
@@ -504,14 +496,17 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
   doc.rect(boxX, finalY, boxWidth, boxHeight, "FD");
 
   // Calculate actual totals from schedules
+  // CRITICAL: Exclude split schedules from total calculation
   const totalUnitsSum = scheduleView.schedules.reduce((sum, schedule) => {
-    return sum + (schedule.units || 0);
+    const isSplitSchedule = (schedule as any).isSplitSchedule === true;
+    return sum + (isSplitSchedule ? 0 : (schedule.units || 0));
   }, 0);
 
   const totalHoursSum = scheduleView.schedules.reduce((sum, schedule) => {
+    const isSplitSchedule = (schedule as any).isSplitSchedule === true;
     // Check if schedule has specific hours field, otherwise use units
     const hours = schedule.hours || schedule.totalHours || schedule.units || 0;
-    return sum + hours;
+    return sum + (isSplitSchedule ? 0 : hours);
   }, 0);
 
   // Center the text within the box
@@ -636,11 +631,6 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
           entityData.institutePrimary || entityData.institute;
 
         if (facultyInstitute?.id) {
-        console.log("🔍 Looking up Dean for institute:", {
-          instituteName: facultyInstitute.name,
-          instituteId: facultyInstitute.id,
-        });
-
         // Make API call to find the Dean of this institute
         try {
           // Try multiple approaches to find the Dean
@@ -650,28 +640,20 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
           );
           let result = await response.json();
 
-          console.log("🔍 Dean API response (DEAN designation):", result);
-
           // If no dean found with DEAN designation, try PROGRAM_ADMINISTRATOR
           if (!result.data || result.data.length === 0) {
-            console.log("🔍 No DEAN found, trying PROGRAM_ADMINISTRATOR...");
             response = await fetch(
               `/api/faculty?institutePrimaryId=${facultyInstitute.id}&designation=PROGRAM_ADMINISTRATOR&status=ACTIVE`
             );
             result = await response.json();
-            console.log("🔍 Dean API response (PROGRAM_ADMINISTRATOR):", result);
           }
 
           // If still no result, try getting all faculty from institute and find one with Dean-like designation
           if (!result.data || result.data.length === 0) {
-            console.log(
-              "🔍 No PROGRAM_ADMINISTRATOR found, trying all faculty from institute..."
-            );
             response = await fetch(
               `/api/faculty?institutePrimaryId=${facultyInstitute.id}&status=ACTIVE`
             );
             result = await response.json();
-            console.log("🔍 All faculty from institute:", result);
 
             // Filter for Dean-like designations
             if (result.data && Array.isArray(result.data)) {
@@ -685,10 +667,6 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
 
               if (possibleDeans.length > 0) {
                 result.data = possibleDeans;
-                console.log(
-                  "🔍 Found faculty with Dean-like designation:",
-                  possibleDeans
-                );
               }
             }
           }
@@ -698,16 +676,7 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
             const dean = result.data[0]; // Take the first dean/director found
             deanName = dean.name;
             deanTitle = dean.designation || "Dean";
-            console.log("✅ Found Dean:", {
-              name: deanName,
-              title: deanTitle,
-              fullData: dean,
-            });
           } else {
-            console.log(
-              "⚠️ No Dean found for institute",
-              facultyInstitute.name
-            );
             // Try hardcoded based on institute name
             if (
               facultyInstitute.name.toLowerCase().includes("information") ||
@@ -715,7 +684,6 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
             ) {
               deanName = "Boss Rowell"; // Hardcode for IT institute
               deanTitle = "Dean";
-              console.log("📌 Using hardcoded Dean for IT institute");
             } else {
               deanName = `Dean, ${facultyInstitute.name}`;
             }
@@ -726,7 +694,6 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
         }
         } else {
           // No institute found
-          console.log("⚠️ No institute found for faculty");
           deanName = "Dean, Institute not found";
         }
       } catch (error) {
@@ -972,15 +939,6 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
   // Add weekly schedule grid on second page (like section PDF)
   doc.addPage();
   addWeeklyScheduleGrid(doc, scheduleView.schedules, 20);
-
-  console.log("✅ Entity schedule PDF generation completed", {
-    operation: "ENTITY_SCHEDULE_PDF_GENERATION",
-    entityType,
-    entityName: scheduleView.entityName,
-    scheduleCount: scheduleView.schedules.length,
-    totalPages: doc.internal.pages.length - 1,
-    status: "SUCCESS",
-  });
 
   return doc;
 }

@@ -25,9 +25,9 @@ type SearchType = "both" | "code" | "name";
 
 export default function SearchSubjectPage() {
   const [searchTerm, setSearchTerm] = useState("");
-  const [searchType, setSearchType] = useState<SearchType>("both");
+  const [searchType, setSearchType] = useState<SearchType>("code");
   const [currentSearchTerm, setCurrentSearchTerm] = useState("");
-  const [currentSearchType, setCurrentSearchType] = useState<SearchType>("both");
+  const [currentSearchType, setCurrentSearchType] = useState<SearchType>("code");
   const [yearLevelFilter, setYearLevelFilter] = useState<string>("all");
   const [semesterFilter, setSemesterFilter] = useState<string>("all");
   const [scheduleFilter, setScheduleFilter] = useState<string>("all");
@@ -321,7 +321,6 @@ export default function SearchSubjectPage() {
                 <SelectValue placeholder="Search by..." />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="both">Code or Name</SelectItem>
                 <SelectItem value="code">Code Only</SelectItem>
                 <SelectItem value="name">Name Only</SelectItem>
               </SelectContent>

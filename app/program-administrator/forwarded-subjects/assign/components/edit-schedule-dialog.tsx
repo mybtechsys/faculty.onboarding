@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import React, { useEffect, useState, useMemo } from "react";
-import { Loader2, AlertTriangle, Clock, MapPin, User, Trash2 } from "lucide-react";
+import { Loader2, AlertTriangle, Clock, MapPin, User, Trash2, Copy } from "lucide-react";
 import { FacultyTypeLabels } from "@/lib/constants/enums";
 import {
   useProgramAdminCurriculums,
@@ -96,6 +96,7 @@ interface EditScheduleDialogProps {
   onOpenChange: (open: boolean) => void;
   onConfirm: (data: FormValues) => void;
   onDelete?: () => void;
+  onDuplicate?: () => void;
   isLoading?: boolean;
   isDeleting?: boolean;
   schedule: any;
@@ -134,6 +135,7 @@ export function EditScheduleDialog({
   onOpenChange,
   onConfirm,
   onDelete,
+  onDuplicate,
   isLoading = false,
   isDeleting = false,
   schedule,
@@ -593,14 +595,13 @@ export function EditScheduleDialog({
             </div>
 
             <DialogFooter className="flex justify-between">
-              <div className="flex-1">
+              <div className="flex-1 flex gap-2">
                 {onDelete && (
                   <Button
                     type="button"
                     variant="destructive"
                     onClick={onDelete}
                     disabled={isLoading || isDeleting}
-                    className="float-left"
                   >
                     {isDeleting ? (
                       <>
@@ -613,6 +614,17 @@ export function EditScheduleDialog({
                         Delete Schedule
                       </>
                     )}
+                  </Button>
+                )}
+                {onDuplicate && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={onDuplicate}
+                    disabled={isLoading || isDeleting}
+                  >
+                    <Copy className="mr-2 h-4 w-4" />
+                    Duplicate
                   </Button>
                 )}
               </div>

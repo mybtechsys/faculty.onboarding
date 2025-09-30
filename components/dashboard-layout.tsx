@@ -129,6 +129,11 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       let label =
         path.charAt(0).toUpperCase() + path.slice(1).replace(/-/g, " ");
 
+      // Special handling for specific paths
+      if (path === "effectivity-years") {
+        label = "Academic years";
+      }
+
       // Special handling for dynamic IDs (UUIDs, numeric IDs, etc.)
       // Matches: UUIDs, numeric IDs, alphanumeric IDs
       if (index > 0 && (/^[a-f0-9-]+$/i.test(path) || /^\d+$/.test(path))) {

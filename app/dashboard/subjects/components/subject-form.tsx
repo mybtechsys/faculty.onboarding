@@ -111,7 +111,7 @@ export function SubjectForm({ subject, onSubmit, curriculums = [] }: SubjectForm
             <FormItem>
               <FormLabel>Code</FormLabel>
               <FormControl>
-                <Input placeholder="e.g., CS101" {...field} />
+                <Input placeholder="e.g., CC101" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -125,7 +125,7 @@ export function SubjectForm({ subject, onSubmit, curriculums = [] }: SubjectForm
             <FormItem>
               <FormLabel>Name</FormLabel>
               <FormControl>
-                <Input placeholder="e.g., Introduction to Computer Science" {...field} />
+                <Input placeholder="e.g., Introduction to Computing" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>

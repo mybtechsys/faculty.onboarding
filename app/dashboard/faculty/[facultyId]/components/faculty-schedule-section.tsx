@@ -169,6 +169,8 @@ export function FacultyScheduleSection({ facultyId, facultyName, department, fac
       assignedTo: 'FACULTY',
       units: item.units || 3,
       isOverload: item.isOverload || false,
+      isSplitSchedule: item.isSplitSchedule,
+      parentScheduleId: item.parentScheduleId,
     };
   }) || [];
 

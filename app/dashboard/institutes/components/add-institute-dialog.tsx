@@ -103,7 +103,7 @@ export function AddInstituteDialog({
                 <FormItem>
                   <FormLabel>Short Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="MIT" {...field} />
+                    <Input placeholder="BTECH" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -117,7 +117,7 @@ export function AddInstituteDialog({
                   <FormLabel>Name</FormLabel>
                   <FormControl>
                     <Input
-                      placeholder="Massachusetts Institute of Technology"
+                      placeholder="Baliwag Polytechnic College"
                       {...field}
                     />
                   </FormControl>
@@ -132,7 +132,7 @@ export function AddInstituteDialog({
                 <FormItem>
                   <FormLabel>Location</FormLabel>
                   <FormControl>
-                    <Input placeholder="Cambridge, MA" {...field} />
+                    <Input placeholder="Baliwag City, Bulacan" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

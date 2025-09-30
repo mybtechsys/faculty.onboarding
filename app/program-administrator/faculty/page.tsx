@@ -47,6 +47,7 @@ export default function ProgramAdministratorFacultyPage() {
     designation: filters.designation,
     type: filters.type,
     degreeLevel: filters.degreeLevel,
+    loadStatus: filters.loadStatus,
   });
 
   // Handlers

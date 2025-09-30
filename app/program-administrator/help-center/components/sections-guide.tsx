@@ -36,7 +36,7 @@ export function SectionsGuide() {
             <Alert className="border-green-200 bg-green-50">
               <Info className="h-4 w-4 text-green-600" />
               <AlertDescription className="text-green-700">
-                As a Program Director, you manage sections within your program. Each section represents a course offering with assigned faculty and schedules.
+                As a Program Administrator, you manage sections within your program. Each section represents a course offering with assigned faculty and schedules.
               </AlertDescription>
             </Alert>
           </section>
@@ -370,7 +370,7 @@ export function SectionsGuide() {
           <section className="space-y-4">
             <h3 className="text-xl font-semibold flex items-center gap-2">
               <span className="bg-blue-100 text-blue-700 rounded-full w-8 h-8 flex items-center justify-center text-sm font-bold">7</span>
-              Pro Tips for Program Directors
+              Pro Tips for Program Administrators
             </h3>
 
             <div className="space-y-3">

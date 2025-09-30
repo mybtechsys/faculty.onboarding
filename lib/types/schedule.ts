@@ -20,6 +20,8 @@ export interface ScheduleViewItem {
   capacity?: number;
   units?: number;
   isOverload?: boolean;
+  isSplitSchedule?: boolean;
+  parentScheduleId?: string;
 }
 
 export interface ScheduleMetadata {

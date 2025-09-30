@@ -30,6 +30,7 @@ import { ScheduleTableGrid } from "@/app/dashboard/schedule/components/schedule-
 import { semesterOptions } from "@/components/mappers/enum-mappers";
 import { AssignScheduleDialog } from "../components/assign-schedule-dialog";
 import { EditScheduleDialog } from "../components/edit-schedule-dialog";
+import { ProgramAdminDuplicateDialog } from "@/app/program-administrator/schedules/components/program-admin-duplicate-dialog";
 
 // Time slots for validation (30-minute intervals)
 const TIME_SLOTS = [
@@ -67,6 +68,8 @@ export default function AssignForwardedSubjectPage() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isFindingSchedule, setIsFindingSchedule] = useState(false);
+  const [duplicateSchedule, setDuplicateSchedule] = useState<any>(null);
+  const [isDuplicateDialogOpen, setIsDuplicateDialogOpen] = useState(false);
 
   // Load forwarded subject details
   const { data: forward, isLoading: isLoadingForward } = useForwardedSubjectDetails(forwardId);
@@ -230,6 +233,67 @@ export default function AssignForwardedSubjectPage() {
     setShowDeleteConfirm(true);
   };
 
+  const handleDuplicateClick = () => {
+    if (editSchedule) {
+      setDuplicateSchedule(editSchedule);
+      setIsDuplicateDialogOpen(true);
+      setIsEditDialogOpen(false);
+    }
+  };
+
+  const handleDuplicateConfirm = async (duplicateData: any) => {
+    if (!duplicateSchedule || !forward?.sourceSectionId) {
+      toast.error("Missing required information");
+      return;
+    }
+
+    try {
+      toast.info("Creating duplicate schedule...");
+
+      const curriculumId = duplicateSchedule.curriculumId || forward?.sourceCurriculumId || forward?.curriculumId;
+
+      const response = await api.post(`/schedules`, {
+        curriculumId: curriculumId,
+        subjectId: duplicateSchedule.subjectId || forward?.subjectId || forward?.subject?.id,
+        sectionId: forward.sourceSectionId,
+        day: duplicateData.day,
+        timeFrom: duplicateData.timeFrom,
+        timeTo: duplicateData.timeTo,
+        roomId: duplicateData.roomId,
+        facultyId: duplicateData.facultyId,
+        modality: duplicateData.modality || "FACE_TO_FACE",
+        setType: duplicateData.setType || "NA",
+        semester: duplicateSchedule.semester || forward?.semester,
+        academicYear: duplicateSchedule.academicYear || forward?.academicYear,
+        scheduleStatus: "FORWARDED",
+        assignedTo: duplicateSchedule.assignedTo || forward?.assignedToName || forward?.assignedTo,
+        isOverload: duplicateSchedule.isOverload || false,
+        isSplitSchedule: true,
+        parentScheduleId: duplicateSchedule.id,
+      });
+
+      if (response.data?.success) {
+        toast.success("Duplicate schedule created successfully!");
+        setIsDuplicateDialogOpen(false);
+        setDuplicateSchedule(null);
+
+        // Invalidate queries to refresh data
+        queryClient.invalidateQueries({ queryKey: ["schedules"] });
+        queryClient.invalidateQueries({ queryKey: ["program-admin-schedules"] });
+
+        // Reload the schedules for this section
+        if (forward?.sourceSectionId) {
+          await loadSectionSchedules(forward.sourceSectionId);
+        }
+      } else {
+        toast.error("Failed to create duplicate schedule");
+      }
+    } catch (error: any) {
+      console.error("Failed to create duplicate schedule:", error);
+      toast.error(error.response?.data?.message || "Failed to create duplicate schedule");
+    }
+  };
+
   const handleDeleteConfirm = async () => {
     if (!editSchedule) {
       toast.error("No schedule selected for deletion");
@@ -246,13 +310,23 @@ export default function AssignForwardedSubjectPage() {
       const response = await api.delete(`/schedules/${editSchedule.id}`);
 
       if (response.data?.success || response.status === 200 || response.status === 204) {
-        // Reset the forwarded subject status to PENDING
-        try {
-          await api.patch(`/forwarded-subjects/${forwardId}/reset-status`);
-          toast.success("Forwarded schedule deleted and status reset to pending!");
-        } catch (resetError) {
-          console.error("Failed to reset forwarded subject status:", resetError);
-          toast.warning("Schedule deleted but failed to reset forwarded status");
+        // Check how many schedules remain for this subject
+        const remainingSchedules = schedules.filter(s =>
+          s.subjectId === (forward?.subjectId || forward?.subject?.id) &&
+          s.id !== editSchedule.id
+        );
+
+        // Only reset status to PENDING if this was the last schedule
+        if (remainingSchedules.length === 0) {
+          try {
+            await api.patch(`/forwarded-subjects/${forwardId}/reset-status`);
+            toast.success("Last schedule deleted. Forwarded subject reset to pending.");
+          } catch (resetError) {
+            console.error("Failed to reset forwarded subject status:", resetError);
+            toast.warning("Schedule deleted but failed to reset forwarded status");
+          }
+        } else {
+          toast.success(`Schedule deleted. ${remainingSchedules.length} schedule(s) remaining.`);
         }
 
         setIsEditDialogOpen(false);
@@ -274,8 +348,10 @@ export default function AssignForwardedSubjectPage() {
           await loadSectionSchedules(forward.sourceSectionId);
         }
 
-        // Navigate back to forwarded subjects list
-        router.push("/program-administrator/forwarded-subjects");
+        // Only navigate away if this was the last schedule
+        if (remainingSchedules.length === 0) {
+          router.push("/program-administrator/forwarded-subjects");
+        }
       } else {
         toast.error("Failed to delete schedule");
       }
@@ -541,73 +617,98 @@ export default function AssignForwardedSubjectPage() {
             </div>
             <div className="flex flex-col gap-2">
               {console.log("Button render check - canEdit:", canEdit, "status:", forward?.status)}
-              {canEdit && (
-                <>
-                  {forward?.status === "SCHEDULED" ? (
-                    // Show Edit Schedule button if already scheduled
-                    <Button
-                      size="default"
-                      onClick={async () => {
-                        setIsFindingSchedule(true);
-                        // Small delay to show loading state
-                        await new Promise(resolve => setTimeout(resolve, 300));
+              {canEdit && (() => {
+                // Count how many schedules exist for this subject
+                const subjectSchedules = schedules.filter(s =>
+                  s.subjectId === (forward?.subjectId || forward?.subject?.id)
+                );
+                const hasMultipleSchedules = subjectSchedules.length > 1;
 
-                        // Find the scheduled item to edit
-                        const scheduledItem = schedules.find(s =>
-                          s.subjectId === (forward?.subjectId || forward?.subject?.id)
-                        );
-                        if (scheduledItem) {
-                          setEditSchedule(scheduledItem);
-                          setIsEditDialogOpen(true);
-                        } else {
-                          toast.error("Could not find the scheduled item");
-                        }
-                        setIsFindingSchedule(false);
-                      }}
-                      className="gap-2 bg-green-600 hover:bg-green-700"
-                      disabled={isFindingSchedule || isLoadingSchedules}
-                    >
-                      {isFindingSchedule ? (
-                        <>
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                          Loading Schedule...
-                        </>
+                return (
+                  <>
+                    {forward?.status === "SCHEDULED" ? (
+                      hasMultipleSchedules ? (
+                        // Show badge when multiple schedules exist
+                        <div className="flex flex-col gap-1">
+                          <Badge className="bg-green-100 text-green-800 hover:bg-green-100 justify-center">
+                            ✓ Scheduled ({subjectSchedules.length} schedules)
+                          </Badge>
+                          <p className="text-xs text-muted-foreground text-center">
+                            Click schedules below to edit
+                          </p>
+                        </div>
                       ) : (
-                        <>
-                          <Pencil className="h-4 w-4" />
-                          Edit Schedule
-                        </>
-                      )}
-                    </Button>
-                  ) : (
-                    // Show Assign to Schedule button if not yet scheduled
-                    !isAssignMode ? (
-                      <Button
-                        size="default"
-                        onClick={() => setIsAssignMode(true)}
-                        className="gap-2 bg-blue-600 hover:bg-blue-700"
-                      >
-                        <Plus className="h-4 w-4" />
-                        Assign to Schedule
-                      </Button>
+                        // Show Edit Schedule button if only one schedule
+                        <Button
+                          size="default"
+                          onClick={async () => {
+                            setIsFindingSchedule(true);
+                            // Small delay to show loading state
+                            await new Promise(resolve => setTimeout(resolve, 300));
+
+                            // Find the scheduled item to edit
+                            const scheduledItem = schedules.find(s =>
+                              s.subjectId === (forward?.subjectId || forward?.subject?.id)
+                            );
+                            if (scheduledItem) {
+                              setEditSchedule(scheduledItem);
+                              setIsEditDialogOpen(true);
+                            } else {
+                              toast.error("Could not find the scheduled item");
+                            }
+                            setIsFindingSchedule(false);
+                          }}
+                          className="gap-2 bg-green-600 hover:bg-green-700"
+                          disabled={isFindingSchedule || isLoadingSchedules}
+                        >
+                          {isFindingSchedule ? (
+                            <>
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                              Loading Schedule...
+                            </>
+                          ) : (
+                            <>
+                              <Pencil className="h-4 w-4" />
+                              Edit Schedule
+                            </>
+                          )}
+                        </Button>
+                      )
                     ) : (
-                      <Button
-                        size="default"
-                        variant="outline"
-                        onClick={() => setIsAssignMode(false)}
-                        className="border-blue-300 text-blue-700 hover:bg-blue-50"
-                      >
-                        Cancel
-                      </Button>
-                    )
-                  )}
-                </>
-              )}
-              {(!canEdit || isViewMode) && forward?.status === "SCHEDULED" && (
-                <Badge className="bg-green-100 text-green-800 hover:bg-green-100">
-                  ✓ Scheduled
-                </Badge>
-              )}
+                      // Show Assign to Schedule button if not yet scheduled
+                      !isAssignMode ? (
+                        <Button
+                          size="default"
+                          onClick={() => setIsAssignMode(true)}
+                          className="gap-2 bg-blue-600 hover:bg-blue-700"
+                        >
+                          <Plus className="h-4 w-4" />
+                          Assign to Schedule
+                        </Button>
+                      ) : (
+                        <Button
+                          size="default"
+                          variant="outline"
+                          onClick={() => setIsAssignMode(false)}
+                          className="border-blue-300 text-blue-700 hover:bg-blue-50"
+                        >
+                          Cancel
+                        </Button>
+                      )
+                    )}
+                  </>
+                );
+              })()}
+              {(!canEdit || isViewMode) && forward?.status === "SCHEDULED" && (() => {
+                const subjectSchedules = schedules.filter(s =>
+                  s.subjectId === (forward?.subjectId || forward?.subject?.id)
+                );
+                return (
+                  <Badge className="bg-green-100 text-green-800 hover:bg-green-100">
+                    ✓ Scheduled {subjectSchedules.length > 1 && `(${subjectSchedules.length} schedules)`}
+                  </Badge>
+                );
+              })()}
               {!isAssignee && forward?.status === "SCHEDULED" && (
                 <p className="text-xs text-muted-foreground">View-only (assigned to {forward?.assignedToName})</p>
               )}
@@ -720,10 +821,19 @@ export default function AssignForwardedSubjectPage() {
         onOpenChange={setIsEditDialogOpen}
         onConfirm={handleUpdateSchedule}
         onDelete={handleDeleteClick}
+        onDuplicate={handleDuplicateClick}
         isLoading={isUpdating}
         isDeleting={isDeleting}
         schedule={editSchedule}
         forwardedSubject={forward}
+      />
+
+      {/* Duplicate Schedule Dialog */}
+      <ProgramAdminDuplicateDialog
+        open={isDuplicateDialogOpen}
+        onOpenChange={setIsDuplicateDialogOpen}
+        schedule={duplicateSchedule}
+        onConfirm={handleDuplicateConfirm}
       />
 
       {/* Delete Confirmation Dialog */}

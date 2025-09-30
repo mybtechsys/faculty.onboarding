@@ -22,7 +22,7 @@ export default function HelpCenterPage() {
   return (
     <div className="container mx-auto p-6 max-w-7xl">
       <div className="mb-8">
-        <h1 className="text-4xl font-bold mb-2">Program Director Help Center</h1>
+        <h1 className="text-4xl font-bold mb-2">Program Administrator Help Center</h1>
         <p className="text-muted-foreground text-lg">
           Your complete guide to managing sections and schedules
         </p>
@@ -30,9 +30,9 @@ export default function HelpCenterPage() {
 
       <Alert className="mb-8 border-blue-200 bg-blue-50">
         <Info className="h-5 w-5 text-blue-600" />
-        <AlertTitle className="text-blue-900">Welcome Program Director!</AlertTitle>
+        <AlertTitle className="text-blue-900">Welcome Program Administrator!</AlertTitle>
         <AlertDescription className="text-blue-700">
-          This guide is specifically designed for Program Directors to manage sections and schedules effectively.
+          This guide is specifically designed for Program Administrators to manage sections and schedules effectively.
           Everything is explained step-by-step with simple instructions.
         </AlertDescription>
       </Alert>
