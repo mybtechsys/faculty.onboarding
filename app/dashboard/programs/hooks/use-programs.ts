@@ -249,3 +249,32 @@ export function useProgramsPaginated(params?: PaginationParams) {
     params,
   });
 }
+
+// Bulk import programs
+export function useBulkImportPrograms() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (data: { programs: Array<{
+      institute: string;
+      shortName: string;
+      name: string;
+      programDirector?: string;
+      status?: string;
+    }> }) => {
+      const response = await api.post(`${BASE_URL}/bulk`, data);
+      return response.data?.data || [];
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+    },
+    onError: (error: any) => {
+      console.error("Failed to bulk import programs:", error);
+      const errorMessage =
+        error.response?.data?.message ||
+        error.message ||
+        "Failed to bulk import programs";
+      throw new Error(errorMessage);
+    },
+  });
+}

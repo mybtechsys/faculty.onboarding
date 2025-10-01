@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Plus } from "lucide-react";
+import { Plus, Upload } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useDebounce } from "@/hooks/use-debounce";
 
@@ -24,6 +25,7 @@ import type {
 import { PaginatedResponse } from "@/lib/types/pagination";
 
 export default function ProgramsPage() {
+  const router = useRouter();
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedProgram, setSelectedProgram] = useState<ProgramData | null>(
@@ -161,10 +163,16 @@ export default function ProgramsPage() {
             Manage your academic programs and their details.
           </p>
         </div>
-        <Button onClick={() => setIsAddDialogOpen(true)} data-testid="add-program-button">
-          <Plus className="mr-2 h-4 w-4" />
-          Add Program
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => router.push("/dashboard/programs/import")}>
+            <Upload className="mr-2 h-4 w-4" />
+            Bulk Import
+          </Button>
+          <Button onClick={() => setIsAddDialogOpen(true)} data-testid="add-program-button">
+            <Plus className="mr-2 h-4 w-4" />
+            Add Program
+          </Button>
+        </div>
       </div>
 
       <ProgramTable

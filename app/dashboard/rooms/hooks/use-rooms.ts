@@ -191,3 +191,33 @@ export function useRoomsPaginated(params?: PaginationParams) {
     params,
   });
 }
+
+// Bulk import rooms
+export function useBulkImportRooms() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (data: { rooms: Array<{
+      roomNumber: string;
+      roomType: string;
+      location?: string;
+      primaryInstitute: string;
+      secondaryInstitute?: string;
+      status?: string;
+    }> }) => {
+      const response = await api.post(`${BASE_URL}/bulk`, data);
+      return response.data?.data || [];
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+    },
+    onError: (error: any) => {
+      console.error("Failed to bulk import rooms:", error);
+      const errorMessage =
+        error.response?.data?.message ||
+        error.message ||
+        "Failed to bulk import rooms";
+      throw new Error(errorMessage);
+    },
+  });
+}

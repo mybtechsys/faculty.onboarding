@@ -622,60 +622,22 @@ export default function AssignForwardedSubjectPage() {
                 const subjectSchedules = schedules.filter(s =>
                   s.subjectId === (forward?.subjectId || forward?.subject?.id)
                 );
-                const hasMultipleSchedules = subjectSchedules.length > 1;
+                const hasSchedules = subjectSchedules.length > 0;
 
                 return (
                   <>
-                    {forward?.status === "SCHEDULED" ? (
-                      hasMultipleSchedules ? (
-                        // Show badge when multiple schedules exist
-                        <div className="flex flex-col gap-1">
-                          <Badge className="bg-green-100 text-green-800 hover:bg-green-100 justify-center">
-                            ✓ Scheduled ({subjectSchedules.length} schedules)
-                          </Badge>
-                          <p className="text-xs text-muted-foreground text-center">
-                            Click schedules below to edit
-                          </p>
-                        </div>
-                      ) : (
-                        // Show Edit Schedule button if only one schedule
-                        <Button
-                          size="default"
-                          onClick={async () => {
-                            setIsFindingSchedule(true);
-                            // Small delay to show loading state
-                            await new Promise(resolve => setTimeout(resolve, 300));
-
-                            // Find the scheduled item to edit
-                            const scheduledItem = schedules.find(s =>
-                              s.subjectId === (forward?.subjectId || forward?.subject?.id)
-                            );
-                            if (scheduledItem) {
-                              setEditSchedule(scheduledItem);
-                              setIsEditDialogOpen(true);
-                            } else {
-                              toast.error("Could not find the scheduled item");
-                            }
-                            setIsFindingSchedule(false);
-                          }}
-                          className="gap-2 bg-green-600 hover:bg-green-700"
-                          disabled={isFindingSchedule || isLoadingSchedules}
-                        >
-                          {isFindingSchedule ? (
-                            <>
-                              <Loader2 className="h-4 w-4 animate-spin" />
-                              Loading Schedule...
-                            </>
-                          ) : (
-                            <>
-                              <Pencil className="h-4 w-4" />
-                              Edit Schedule
-                            </>
-                          )}
-                        </Button>
-                      )
+                    {hasSchedules ? (
+                      // Show badge when schedules exist (single or multiple)
+                      <div className="flex flex-col gap-1">
+                        <Badge className="bg-green-100 text-green-800 hover:bg-green-100 justify-center">
+                          ✓ Scheduled ({subjectSchedules.length} schedule{subjectSchedules.length > 1 ? 's' : ''})
+                        </Badge>
+                        <p className="text-xs text-muted-foreground text-center">
+                          Click schedules below to edit
+                        </p>
+                      </div>
                     ) : (
-                      // Show Assign to Schedule button if not yet scheduled
+                      // Show Assign to Schedule button ONLY when NO schedules exist
                       !isAssignMode ? (
                         <Button
                           size="default"

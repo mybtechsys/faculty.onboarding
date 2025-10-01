@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { Plus } from "lucide-react";
+import { Plus, Upload } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
   useProgramAdminSections,
@@ -16,6 +17,7 @@ import { EditSectionDialog } from "@/app/dashboard/sections/components/edit-sect
 import type { SectionData } from "@/app/dashboard/sections/data/schema";
 
 export default function ProgramAdministratorSectionsPage() {
+  const router = useRouter();
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [selectedSection, setSelectedSection] = useState<SectionData | null>(null);
 
@@ -90,10 +92,16 @@ export default function ProgramAdministratorSectionsPage() {
             View and manage sections you have created
           </p>
         </div>
-        <Button onClick={() => setIsAddDialogOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" />
-          Add Section
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => router.push("/program-administrator/sections/import")}>
+            <Upload className="mr-2 h-4 w-4" />
+            Bulk Import
+          </Button>
+          <Button onClick={() => setIsAddDialogOpen(true)}>
+            <Plus className="mr-2 h-4 w-4" />
+            Add Section
+          </Button>
+        </div>
       </div>
 
       <ProgramAdminSectionTable
