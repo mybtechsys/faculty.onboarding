@@ -11,7 +11,8 @@ import {
   Tag,
   Calendar,
   AlertTriangle,
-  AlertCircle
+  AlertCircle,
+  MapPin
 } from "lucide-react";
 import Link from "next/link";
 import { useSettingsStore } from "@/lib/store/settings-store";
@@ -27,6 +28,12 @@ const settingsCategories = [
         description: "Manage faculty designations and positions",
         href: "/dashboard/settings/designations",
         icon: Tag,
+      },
+      {
+        name: "Locations",
+        description: "Manage campus locations for institutes and rooms",
+        href: "/dashboard/settings/locations",
+        icon: MapPin,
       },
       {
         name: "Academic Years",

@@ -60,6 +60,7 @@ const formSchema = z.object({
     "UNDERGRADUATE_DIPLOMA",
     "BACHELORS_DEGREE",
     "HIGH_SCHOOL_DIPLOMA",
+    "JURIS_DOCTOR",
   ]),
   withMastersDegree: z.enum(["YES", "NO"]),
 });
@@ -127,6 +128,7 @@ export function AddFacultyDialog({
     { value: "BACHELORS_DEGREE", label: "Bachelor's Degree" },
     { value: "UNDERGRADUATE_DIPLOMA", label: "Undergraduate Diploma" },
     { value: "HIGH_SCHOOL_DIPLOMA", label: "High School Diploma" },
+    { value: "JURIS_DOCTOR", label: "Juris Doctor" },
   ];
 
   return (

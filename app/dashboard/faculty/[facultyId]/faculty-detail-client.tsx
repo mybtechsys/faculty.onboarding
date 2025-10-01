@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getMaxRegularUnits, getLoadStatusMessage } from "@/lib/utils/faculty-load";
+import { DegreeLevelLabel } from "@/components/mappers";
 
 interface FacultyDetailClientProps {
   facultyId: string;
@@ -205,9 +206,7 @@ export default function FacultyDetailClient({
                   </Badge>
                 )}
                 {faculty.degreeLevel && (
-                  <Badge variant="secondary" className="text-xs">
-                    {faculty.degreeLevel.replace(/_/g, " ").toLowerCase().replace(/\b\w/g, l => l.toUpperCase())}
-                  </Badge>
+                  <DegreeLevelLabel value={faculty.degreeLevel} />
                 )}
               </div>
             </div>

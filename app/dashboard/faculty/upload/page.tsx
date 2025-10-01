@@ -131,7 +131,7 @@ export default function FacultyUploadPage() {
     }
 
     // Validate degree level if provided
-    const validDegreeLevels = ["DOCTORATE_DEGREE", "MASTERS_DEGREE", "BACHELORS_DEGREE", "UNDERGRADUATE_DIPLOMA"];
+    const validDegreeLevels = ["DOCTORATE_DEGREE", "MASTERS_DEGREE", "BACHELORS_DEGREE", "UNDERGRADUATE_DIPLOMA", "JURIS_DOCTOR"];
     if (record.degreeLevel && record.degreeLevel.trim() !== "" && !validDegreeLevels.includes(record.degreeLevel)) {
       errors.push({
         row: rowIndex,
@@ -388,7 +388,7 @@ export default function FacultyUploadPage() {
       "24-20001,John Doe,john.doe@university.edu,Computer Science,FULL_TIME,FACULTY,MASTERS_DEGREE,ACTIVE,jdoe,Pass123!\n" +
       "24-20002,Jane Smith,jane.smith@university.edu,Engineering,PART_TIME,DEAN,DOCTORATE_DEGREE,ACTIVE,jsmith,Pass456!\n" +
       "24-20003,Bob Johnson,bob.johnson@university.edu,Mathematics,GUEST_LECTURER,FACULTY,UNDERGRADUATE_DIPLOMA,INACTIVE,bjohnson,Pass789!\n" +
-      "24-20004,Alice Brown,alice.brown@university.edu,Physics,PERMANENT,PROGRAM_ADMINISTRATOR,MASTERS_DEGREE,ACTIVE,abrown,Pass321!";
+      "24-20004,Alice Brown,alice.brown@university.edu,Physics,PERMANENT,PROGRAM_ADMINISTRATOR,JURIS_DOCTOR,ACTIVE,abrown,Pass321!";
     
     const blob = new Blob([template], { type: "text/csv" });
     const url = window.URL.createObjectURL(blob);
@@ -684,6 +684,7 @@ export default function FacultyUploadPage() {
                         <Badge variant="outline" className="text-xs">MASTERS_DEGREE</Badge>
                         <Badge variant="outline" className="text-xs">BACHELORS_DEGREE</Badge>
                         <Badge variant="outline" className="text-xs">UNDERGRADUATE_DIPLOMA</Badge>
+                        <Badge variant="outline" className="text-xs">JURIS_DOCTOR</Badge>
                       </div>
                     </TableCell>
                     <TableCell className="font-mono text-sm">MASTERS_DEGREE</TableCell>

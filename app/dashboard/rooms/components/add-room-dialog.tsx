@@ -9,6 +9,8 @@ import { Loader2 } from "lucide-react";
 import type { RoomData } from "../data/schema";
 import { useInstitutes } from "@/app/dashboard/institutes/hooks/use-institutes";
 import type { InstituteData } from "@/app/dashboard/institutes/data/schema";
+import { useActiveLocations } from "@/app/dashboard/settings/locations/hooks/use-locations";
+import type { Location } from "@/app/dashboard/settings/locations/data/schema";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -76,6 +78,7 @@ export function AddRoomDialog({
   isLoading = false,
 }: AddRoomDialogProps) {
   const { data: institutes = [], isLoading: institutesLoading } = useInstitutes(true); // Only fetch active institutes
+  const { data: locations = [], isLoading: locationsLoading } = useActiveLocations();
 
   // Initialize the form
   const form = useForm<FormValues>({
@@ -224,15 +227,34 @@ export function AddRoomDialog({
                     >
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="Select location" />
+                          <SelectValue placeholder={
+                            locationsLoading
+                              ? "Loading locations..."
+                              : locations && locations.length === 0
+                              ? "No locations available"
+                              : "Select location"
+                          } />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="Main Campus">Main Campus</SelectItem>
-                        <SelectItem value="Pagala Campus">Pagala Campus</SelectItem>
-                        <SelectItem value="Baliwag Cross And Flame">Baliwag Cross And Flame</SelectItem>
-                        <SelectItem value="Google Workplace">Google Workplace</SelectItem>
-                        <SelectItem value="Online">Online</SelectItem>
+                        {locationsLoading ? (
+                          <SelectItem value="loading" disabled>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin inline" />
+                            Loading locations...
+                          </SelectItem>
+                        ) : locations.length > 0 ? (
+                          <>
+                            {locations.map((location: Location) => (
+                              <SelectItem key={location.id} value={location.name}>
+                                {location.name}
+                              </SelectItem>
+                            ))}
+                          </>
+                        ) : (
+                          <SelectItem value="no-locations" disabled>
+                            No locations available
+                          </SelectItem>
+                        )}
                       </SelectContent>
                     </Select>
                     <FormMessage />

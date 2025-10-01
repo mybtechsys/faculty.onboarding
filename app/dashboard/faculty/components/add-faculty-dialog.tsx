@@ -60,6 +60,7 @@ const formSchema = z.object({
     "MASTERS_DEGREE",
     "BACHELORS_DEGREE",
     "UNDERGRADUATE_DIPLOMA",
+    "JURIS_DOCTOR",
   ]),
   name: z.string().min(3, "Name must be at least 3 characters"),
   status: z.enum(["ACTIVE", "INACTIVE"]),
@@ -340,6 +341,9 @@ export function AddFacultyDialog({
                         </SelectItem>
                         <SelectItem key="UNDERGRADUATE_DIPLOMA" value="UNDERGRADUATE_DIPLOMA">
                           Undergraduate Diploma
+                        </SelectItem>
+                        <SelectItem key="JURIS_DOCTOR" value="JURIS_DOCTOR">
+                          Juris Doctor
                         </SelectItem>
                       </SelectContent>
                     </Select>

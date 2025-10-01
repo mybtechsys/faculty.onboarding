@@ -15,6 +15,7 @@ export const DegreeLevelLabels: Record<string, string> = {
   MASTERS_DEGREE: "Masters Degree",
   BACHELORS_DEGREE: "Bachelors Degree",
   UNDERGRADUATE_DIPLOMA: "Undergraduate Diploma",
+  JURIS_DOCTOR: "Juris Doctor",
 };
 
 export const DesignationLabels: Record<string, string> = {
@@ -76,6 +77,7 @@ export const RoomTypeLabels: Record<string, string> = {
 export const SemesterLabels: Record<string, string> = {
   FIRST_SEMESTER: "First Semester",
   SECOND_SEMESTER: "Second Semester",
+  THIRD_SEMESTER: "Third Semester",
   SUMMER: "Summer",
 };
 

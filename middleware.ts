@@ -43,6 +43,7 @@ export function middleware(request: NextRequest) {
       "/api/schedules",
       "/api/reports", // Added reports endpoint
       "/api/designations", // Added designations endpoint
+      "/api/locations", // Added locations endpoint
       "/api/program-administrator", // Added program-administrator endpoint
       "/api/effectivity-years", // Added effectivity-years endpoint
       "/api/forwarded-schedules", // Added forwarded-schedules endpoint

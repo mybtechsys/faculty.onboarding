@@ -25,7 +25,7 @@ export const facultySchema = z.object({
     "HEAD", "STAFF", "FACULTY",
     "SYSTEM_ADMINISTRATOR", "SYSTEM_ENCODER", "CUSTOM"
   ]),
-  degreeLevel: z.enum(["DOCTORATE_DEGREE", "MASTERS_DEGREE", "UNDERGRADUATE_DIPLOMA"]),
+  degreeLevel: z.enum(["DOCTORATE_DEGREE", "MASTERS_DEGREE", "BACHELORS_DEGREE", "UNDERGRADUATE_DIPLOMA", "JURIS_DOCTOR"]),
   
   // Administrative
   status: z.enum(["ACTIVE", "INACTIVE"]).default("ACTIVE"),
@@ -136,7 +136,7 @@ export const sectionSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
   curriculumId: z.string().optional(),
   academicYear: z.string(),
-  semester: z.enum(["FIRST_SEMESTER", "SECOND_SEMESTER", "SUMMER"]),
+  semester: z.enum(["FIRST_SEMESTER", "SECOND_SEMESTER", "THIRD_SEMESTER", "SUMMER"]),
   yearLevel: z.enum(["FIRST_YEAR", "SECOND_YEAR", "THIRD_YEAR", "FOURTH_YEAR", "FIFTH_YEAR", "GRADE_11", "GRADE_12"]),
   status: z.enum(["ACTIVE", "INACTIVE"]),
   programId: z.string().optional(),

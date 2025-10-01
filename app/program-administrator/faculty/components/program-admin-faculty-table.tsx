@@ -124,6 +124,10 @@ export function ProgramAdminFacultyTable({
               formatted = "Master's";
               variant = "default";
               break;
+            case "JURIS_DOCTOR":
+              formatted = "Juris Doctor";
+              variant = "default";
+              break;
             case "UNDERGRADUATE_DIPLOMA":
               formatted = "Bachelor's";
               variant = "secondary";
@@ -249,6 +253,7 @@ export function ProgramAdminFacultyTable({
   const degreeLevelOptions = [
     { label: "Doctorate", value: "DOCTORATE_DEGREE" },
     { label: "Master's", value: "MASTERS_DEGREE" },
+    { label: "Juris Doctor", value: "JURIS_DOCTOR" },
     { label: "Bachelor's", value: "UNDERGRADUATE_DIPLOMA" },
   ];
 

@@ -191,3 +191,30 @@ export function YearLevelLabel({ value, showBadge = true, className }: YearLevel
     />
   );
 }
+
+interface DegreeLevelLabel {
+  value: string | null | undefined;
+  showBadge?: boolean;
+  className?: string;
+}
+
+export function DegreeLevelLabel({ value, showBadge = true, className }: DegreeLevelLabel) {
+  const colorMap: Record<string, string> = {
+    DOCTORATE_DEGREE: "bg-purple-100 text-purple-800",
+    JURIS_DOCTOR: "bg-indigo-100 text-indigo-800",
+    MASTERS_DEGREE: "bg-blue-100 text-blue-800",
+    BACHELORS_DEGREE: "bg-green-100 text-green-800",
+    UNDERGRADUATE_DIPLOMA: "bg-yellow-100 text-yellow-800",
+  };
+
+  const colorClass = value ? colorMap[value] || "" : "";
+
+  return (
+    <EnumLabel
+      type="degreeLevel"
+      value={value}
+      showBadge={showBadge}
+      className={cn(colorClass, className)}
+    />
+  );
+}

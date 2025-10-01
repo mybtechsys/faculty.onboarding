@@ -3,6 +3,7 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import api from "@/lib/api";
 
 export interface UserProfile {
   id: string;
@@ -83,22 +84,7 @@ async function updateProfile(data: UpdateProfileRequest): Promise<UserProfile> {
 
 // Change password
 async function changePassword(data: ChangePasswordRequest): Promise<void> {
-  // TODO: Re-enable password change API call when backend is ready
-  // const response = await fetch("/api/users/change-password", {
-  //   method: "PUT",
-  //   headers: {
-  //     "Content-Type": "application/json",
-  //   },
-  //   body: JSON.stringify(data),
-  // });
-  // 
-  // if (!response.ok) {
-  //   const error = await response.json();
-  //   throw new Error(error.error || "Failed to change password");
-  // }
-
-  // Mock password change - simulate success
-  return Promise.resolve();
+  await api.put("/users/password", data);
 }
 
 export function useProfile() {
@@ -133,8 +119,14 @@ export function useChangePassword() {
     onSuccess: () => {
       toast.success("Password changed successfully");
     },
-    onError: (error: Error) => {
-      toast.error(error.message || "Failed to change password");
+    onError: (error: any) => {
+      // Extract error message from different possible response structures
+      const errorMessage =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        error.message ||
+        "Failed to change password";
+      toast.error(errorMessage);
     },
   });
 }

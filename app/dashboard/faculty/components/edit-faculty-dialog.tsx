@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { Loader2 } from "lucide-react";
 import type { FacultyData } from "../data/schema";
 import { useProgramAdministratorsByInstitute } from "../hooks";
@@ -56,6 +56,7 @@ const formSchema = z.object({
     "MASTERS_DEGREE",
     "BACHELORS_DEGREE",
     "UNDERGRADUATE_DIPLOMA",
+    "JURIS_DOCTOR",
   ]),
   name: z.string().min(3, "Name must be at least 3 characters"),
   status: z.enum(["ACTIVE", "INACTIVE"]),
@@ -118,6 +119,34 @@ export function EditFacultyDialog({
   const { data: designations = [], isLoading: isLoadingDesignations } =
     useActiveDesignations();
 
+  // Ensure current designation is in the list (even if inactive)
+  const availableDesignations = useMemo(() => {
+    if (!faculty.designation) return designations;
+
+    // Check if current designation exists in the list
+    const currentExists = designations.some(
+      (d: any) => d.value === faculty.designation
+    );
+
+    // If it doesn't exist, add it
+    if (!currentExists && faculty.designation) {
+      return [
+        {
+          id: 'current',
+          label: faculty.designation.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (l: string) => l.toUpperCase()),
+          value: faculty.designation,
+          status: 'ACTIVE' as const,
+          isSystem: false,
+          createdAt: '',
+          updatedAt: ''
+        },
+        ...designations
+      ];
+    }
+
+    return designations;
+  }, [designations, faculty.designation]);
+
   // Initialize the form
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -175,14 +204,15 @@ export function EditFacultyDialog({
     const reportsTo =
       restValues.reportsTo === "none" ? undefined : restValues.reportsTo;
 
-    // Send the update request with institutePrimaryId
+    // Send the update request with institutePrimaryId ONLY
+    // DO NOT send nested objects to avoid validation issues
     const updateData = {
       ...restValues,
       reportsTo,
       institutePrimaryId: institutePrimaryId,
-      institutePrimary: faculty.institutePrimary, // Keep for backward compatibility
-      createdAt: faculty.createdAt,
-      updatedAt: faculty.updatedAt,
+      // Remove nested objects - backend doesn't need them for update
+      institutePrimary: undefined,
+      instituteTagged: undefined,
     };
 
     onSave(updateData as any);
@@ -349,8 +379,8 @@ export function EditFacultyDialog({
                             <Loader2 className="mr-2 h-4 w-4 animate-spin inline" />
                             Loading designations...
                           </SelectItem>
-                        ) : designations && designations.length > 0 ? (
-                          designations
+                        ) : availableDesignations && availableDesignations.length > 0 ? (
+                          availableDesignations
                             .map((designation: any, index: number) => {
                               // Skip items without label or value
                               if (!designation?.label || !designation?.value) return null;
@@ -417,6 +447,9 @@ export function EditFacultyDialog({
                           value="UNDERGRADUATE_DIPLOMA"
                         >
                           Undergraduate Diploma
+                        </SelectItem>
+                        <SelectItem key="JURIS_DOCTOR" value="JURIS_DOCTOR">
+                          Juris Doctor
                         </SelectItem>
                       </SelectContent>
                     </Select>

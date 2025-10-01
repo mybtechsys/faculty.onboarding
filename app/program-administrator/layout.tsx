@@ -43,6 +43,7 @@ import {
   MapPin,
   Phone,
   Search,
+  Settings,
   Users,
 } from "lucide-react";
 import Link from "next/link";
@@ -119,6 +120,16 @@ const sidebarGroups = [
         title: "Help Center",
         href: "/program-administrator/help-center",
         icon: HelpCircle,
+      },
+    ],
+  },
+  {
+    label: "Account",
+    items: [
+      {
+        title: "Settings",
+        href: "/program-administrator/settings",
+        icon: Settings,
       },
     ],
   },

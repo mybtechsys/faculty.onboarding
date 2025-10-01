@@ -269,6 +269,7 @@ export function ScheduleTableGrid({
     const isForwarded = schedule.scheduleStatus === "FORWARDED";
     const colorClass = getScheduleColor(schedule);
     const isOverload = schedule.isOverload || false;
+    const isSplitSchedule = schedule.isSplitSchedule || false;
     const isHighlightedSubject =
       highlightedSubjectId && schedule.subjectId === highlightedSubjectId;
 
@@ -366,6 +367,13 @@ export function ScheduleTableGrid({
           {isOverload && (
             <div className="absolute top-1 right-1 bg-orange-500 text-white text-xs font-bold px-2 py-1 rounded-full" style={{ zIndex: 45 }}>
               OL
+            </div>
+          )}
+
+          {/* Split Schedule Badge (Duplicated) */}
+          {isSplitSchedule && (
+            <div className={`absolute top-1 ${isOverload ? 'right-12' : 'right-1'} bg-blue-500 text-white text-xs font-bold px-2 py-1 rounded-full`} style={{ zIndex: 45 }}>
+              DS
             </div>
           )}
 

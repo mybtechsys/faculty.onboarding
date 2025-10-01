@@ -60,7 +60,7 @@ export interface Faculty extends BaseEntity {
     | "SYSTEM_ADMINISTRATOR"
     | "SYSTEM_ENCODER"
     | "CUSTOM";
-  degreeLevel: "DOCTORATE_DEGREE" | "MASTERS_DEGREE" | "UNDERGRADUATE_DIPLOMA";
+  degreeLevel: "DOCTORATE_DEGREE" | "MASTERS_DEGREE" | "BACHELORS_DEGREE" | "UNDERGRADUATE_DIPLOMA" | "JURIS_DOCTOR";
 
   // Administrative
   status: "ACTIVE" | "INACTIVE";

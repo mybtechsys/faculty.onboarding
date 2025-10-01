@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -31,12 +31,43 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { dayOfWeekOptions } from "@/components/mappers/enum-mappers";
-import { convertTo12Hour } from "@/lib/constants/time-slots";
+import { convertTo12Hour, TIME_SLOTS } from "@/lib/constants/time-slots";
 import type { ScheduleData } from "@/app/dashboard/schedule/data/schema";
+import { useProgramAdminRooms } from "../../hooks/use-program-admin-options";
+import { Autocomplete } from "@/components/ui/autocomplete";
+import { Badge } from "@/components/ui/badge";
+import { FormDescription } from "@/components/ui/form";
 
-const formSchema = z.object({
-  day: z.string().min(1, "Please select a day"),
-});
+const formSchema = z
+  .object({
+    day: z.string().min(1, "Please select a day"),
+    timeFrom: z.string().min(1, "Start time is required"),
+    timeTo: z.string().min(1, "End time is required"),
+    roomId: z.string().min(1, "Room is required"),
+  })
+  .refine(
+    (data) => {
+      const startIdx = TIME_SLOTS.indexOf(data.timeFrom);
+      const endIdx = TIME_SLOTS.indexOf(data.timeTo);
+      return startIdx < endIdx;
+    },
+    {
+      message: "End time must be after start time",
+      path: ["timeTo"],
+    }
+  )
+  .refine(
+    (data) => {
+      const startIdx = TIME_SLOTS.indexOf(data.timeFrom);
+      const endIdx = TIME_SLOTS.indexOf(data.timeTo);
+      // Each slot is 30 minutes, so minimum 2 slots for 1 hour
+      return endIdx - startIdx >= 2;
+    },
+    {
+      message: "Schedule duration must be at least 1 hour",
+      path: ["timeTo"],
+    }
+  );
 
 type FormValues = z.infer<typeof formSchema>;
 
@@ -57,19 +88,104 @@ export function ProgramAdminDuplicateDialog({
 }: ProgramAdminDuplicateDialogProps) {
   const [submitting, setSubmitting] = useState(false);
 
+  // Load room options
+  const { data: roomList = [], isLoading: isLoadingRooms } = useProgramAdminRooms(open);
+
+  // Process room options
+  const roomOptions = useMemo(() => {
+    if (!roomList || !Array.isArray(roomList)) {
+      return [];
+    }
+
+    return roomList.map((room) => {
+      const roomType = room.isLaboratory
+        ? "Laboratory"
+        : room.isLecture
+        ? "Lecture"
+        : "Room";
+      const locationInfo = room.building || room.location || "No Location";
+
+      return {
+        value: room.id,
+        label: `${room.roomNumber} - ${locationInfo} (${roomType})`,
+        roomNumber: room.roomNumber,
+        building: room.building,
+        location: room.location,
+        capacity: room.capacity,
+        isLaboratory: room.isLaboratory,
+        isLecture: room.isLecture,
+        roomType: roomType,
+        locationInfo: locationInfo,
+      };
+    });
+  }, [roomList]);
+
+  // Helper function to convert 24-hour time to TIME_SLOTS format (12-hour with AM/PM)
+  const convertToTimeSlot = (time24: string): string => {
+    if (!time24) return "07:00 AM";
+    return convertTo12Hour(time24);
+  };
+
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      day: "MONDAY",
+      day: schedule?.day || "MONDAY",
+      timeFrom: schedule?.timeFrom ? convertToTimeSlot(schedule.timeFrom) : "07:00 AM",
+      timeTo: schedule?.timeTo ? convertToTimeSlot(schedule.timeTo) : "08:00 AM",
+      roomId: schedule?.roomId || "",
     },
   });
+
+  // Helper function to convert 12-hour format back to 24-hour format
+  const convertTo24Hour = (time12: string): string => {
+    const match = time12.match(/(\d{1,2}):(\d{2}) (AM|PM)/);
+    if (!match) return time12;
+
+    const [, hours, minutes, period] = match;
+    let hour24 = parseInt(hours, 10);
+
+    if (period === "PM" && hour24 !== 12) {
+      hour24 += 12;
+    } else if (period === "AM" && hour24 === 12) {
+      hour24 = 0;
+    }
+
+    return `${hour24.toString().padStart(2, "0")}:${minutes}:00`;
+  };
+
+  // Calculate duration
+  const calculateDuration = (timeFrom: string, timeTo: string) => {
+    const startIdx = TIME_SLOTS.indexOf(timeFrom);
+    const endIdx = TIME_SLOTS.indexOf(timeTo);
+    if (startIdx >= 0 && endIdx > startIdx) {
+      return (endIdx - startIdx) * 0.5; // Each slot is 30 minutes
+    }
+    return 0;
+  };
+
+  const duration = calculateDuration(
+    form.watch("timeFrom"),
+    form.watch("timeTo")
+  );
+
+  // Reset form values when dialog opens with schedule data
+  useEffect(() => {
+    if (open && schedule) {
+      form.reset({
+        day: schedule.day || "MONDAY",
+        timeFrom: schedule.timeFrom ? convertToTimeSlot(schedule.timeFrom) : "07:00 AM",
+        timeTo: schedule.timeTo ? convertToTimeSlot(schedule.timeTo) : "08:00 AM",
+        roomId: schedule.roomId || "",
+      });
+    }
+  }, [open, schedule, form]);
 
   const handleSubmit = async (values: FormValues) => {
     if (!schedule) return;
 
     setSubmitting(true);
     try {
-      // Create the duplicated schedule with the new day
+      // Create the duplicated schedule with the selected values
       // CRITICAL: Mark as split schedule to prevent double unit assignment
       const duplicatedSchedule = {
         curriculumId: schedule.curriculumId,
@@ -78,11 +194,11 @@ export function ProgramAdminDuplicateDialog({
         yearLevel: schedule.yearLevel,
         subjectId: schedule.subjectId,
         sectionId: schedule.sectionId,
-        roomId: schedule.roomId,
+        roomId: values.roomId, // Use selected room
         facultyId: schedule.facultyId,
         day: values.day, // Use the selected day
-        timeFrom: schedule.timeFrom,
-        timeTo: schedule.timeTo,
+        timeFrom: convertTo24Hour(values.timeFrom), // Use selected start time
+        timeTo: convertTo24Hour(values.timeTo), // Use selected end time
         modality: schedule.modality,
         scheduleStatus: "CREATED",
         assignedTo: schedule.facultyId,
@@ -112,7 +228,7 @@ export function ProgramAdminDuplicateDialog({
         <DialogHeader>
           <DialogTitle>Duplicate Schedule</DialogTitle>
           <DialogDescription>
-            Select a day to duplicate this schedule to. The schedule will be copied with the same time, room, faculty, and other settings.
+            Customize the day, time, and room for the duplicated schedule. Other details will be copied from the original.
           </DialogDescription>
         </DialogHeader>
 
@@ -134,38 +250,37 @@ export function ProgramAdminDuplicateDialog({
           </div>
         </div>
 
-        <div className="py-4">
-          <div className="space-y-2 text-sm">
+        {/* Original Schedule Info */}
+        <div className="bg-muted/50 p-3 rounded-lg space-y-1 text-sm">
+          <h3 className="font-medium mb-2">Original Schedule</h3>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-1">
             <div>
-              <span className="font-medium">Subject:</span> {schedule.code || 'N/A'} - {schedule.subjectName || schedule.courseName || 'N/A'}
+              <span className="text-muted-foreground">Subject:</span>
+              <span className="ml-2 font-medium">
+                {schedule.code || 'N/A'} - {schedule.subjectName || schedule.courseName || 'N/A'}
+              </span>
               {schedule.units && <span className="text-muted-foreground ml-1">({schedule.units} units)</span>}
             </div>
             <div>
-              <span className="font-medium">Time Slot:</span> {convertTo12Hour(schedule.timeFrom)} - {convertTo12Hour(schedule.timeTo)}
+              <span className="text-muted-foreground">Faculty:</span>
+              <span className="ml-2 font-medium">{schedule.facultyName || 'Not specified'}</span>
             </div>
             <div>
-              <span className="font-medium">Room:</span> {schedule.roomName || 'Not specified'}
-            </div>
-            <div>
-              <span className="font-medium">Faculty:</span> {schedule.facultyName || 'Not specified'}
-            </div>
-            <div>
-              <span className="font-medium">Section:</span> {(schedule as any).sectionName || 'Not specified'}
-            </div>
-            <div>
-              <span className="font-medium">Current Day:</span> {schedule.day}
+              <span className="text-muted-foreground">Section:</span>
+              <span className="ml-2 font-medium">{(schedule as any).sectionName || 'Not specified'}</span>
             </div>
           </div>
         </div>
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
+            {/* Day Selection */}
             <FormField
               control={form.control}
               name="day"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Select New Day</FormLabel>
+                  <FormLabel>Day of Week</FormLabel>
                   <Select
                     onValueChange={field.onChange}
                     defaultValue={field.value}
@@ -176,16 +291,155 @@ export function ProgramAdminDuplicateDialog({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {dayOfWeekOptions
-                        .filter((option) => option.value !== schedule.day) // Exclude current day
-                        .map((option) => (
-                          <SelectItem key={option.value} value={option.value}>
-                            {option.label}
-                          </SelectItem>
-                        ))}
+                      {dayOfWeekOptions.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                   <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {/* Time Selection */}
+            <div className="grid grid-cols-2 gap-3">
+              <FormField
+                control={form.control}
+                name="timeFrom"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Start Time</FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Start time" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {TIME_SLOTS.map((time) => (
+                          <SelectItem key={time} value={time}>
+                            {time}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="timeTo"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>End Time</FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="End time" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {TIME_SLOTS.map((time) => (
+                          <SelectItem key={time} value={time}>
+                            {time}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                    {duration > 0 && (
+                      <FormDescription className="text-xs">
+                        {duration} hour{duration !== 1 ? "s" : ""}
+                      </FormDescription>
+                    )}
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            {/* Room Selection */}
+            <FormField
+              control={form.control}
+              name="roomId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Room</FormLabel>
+                  <FormControl>
+                    <Autocomplete
+                      options={roomOptions}
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      placeholder={
+                        isLoadingRooms ? "Loading rooms..." : "Select room..."
+                      }
+                      searchPlaceholder="Search rooms..."
+                      emptyText="No room found."
+                      disabled={isLoadingRooms}
+                      loading={isLoadingRooms}
+                      renderOption={(option) => (
+                        <div className="flex flex-col">
+                          <div className="flex items-center gap-2">
+                            <span className="font-medium">
+                              {option.roomNumber}
+                            </span>
+                            <Badge
+                              variant={
+                                option.isLaboratory
+                                  ? "secondary"
+                                  : option.isLecture
+                                  ? "outline"
+                                  : "default"
+                              }
+                              className="text-xs"
+                            >
+                              {option.roomType}
+                            </Badge>
+                          </div>
+                          <span className="text-sm text-muted-foreground">
+                            {option.locationInfo} • Capacity: {option.capacity}
+                          </span>
+                        </div>
+                      )}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                  {field.value && (
+                    <div className="mt-1">
+                      <a
+                        href={`/program-administrator/rooms/${field.value}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs text-primary hover:underline inline-flex items-center gap-1"
+                      >
+                        View room schedules
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="12"
+                          height="12"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                          <polyline points="15 3 21 3 21 9" />
+                          <line x1="10" y1="14" x2="21" y2="3" />
+                        </svg>
+                      </a>
+                    </div>
+                  )}
                 </FormItem>
               )}
             />

@@ -15,7 +15,7 @@ export const offices = [
 ];
 
 export const degreeLevel = [
-  "DOCTORATE_DEGREE","MASTERS_DEGREE","BACHELORS_DEGREE","UNDERGRADUATE_DIPLOMA"
+  "DOCTORATE_DEGREE","MASTERS_DEGREE","BACHELORS_DEGREE","UNDERGRADUATE_DIPLOMA","JURIS_DOCTOR"
 ]
 
 // Sample supervisors for "Reports To" field

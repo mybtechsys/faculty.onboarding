@@ -391,6 +391,11 @@ export function ProgramAdminEditScheduleDialog({
       scheduleStatus: values.status,
       assignedTo: values.facultyId,
       setType: schedule?.setType || "SET_A",
+      // CRITICAL: Preserve split schedule flags to prevent double unit counting
+      isSplitSchedule: schedule?.isSplitSchedule || false,
+      parentScheduleId: schedule?.parentScheduleId || null,
+      // Preserve overload status
+      isOverload: schedule?.isOverload || false,
     };
 
     try {
@@ -554,7 +559,7 @@ export function ProgramAdminEditScheduleDialog({
                           }
                           searchPlaceholder="Search faculty by name..."
                           emptyText="No faculty members found with FACULTY designation."
-                          disabled={isLoadingFaculty}
+                          disabled={isLoadingFaculty || schedule?.isSplitSchedule}
                           loading={isLoadingFaculty}
                           renderOption={(option) => (
                             <div className="flex items-center justify-between w-full">
@@ -603,6 +608,44 @@ export function ProgramAdminEditScheduleDialog({
                           </span>
                         </div>
                       )}
+                      {/* Split Schedule Info */}
+                      {schedule?.isSplitSchedule && (
+                        <div className="mt-2">
+                          <Alert className="bg-blue-50 border-blue-200">
+                            <AlertDescription className="text-xs text-blue-800">
+                              <strong>Duplicated Schedule:</strong> This is a split schedule. Faculty assignment cannot be changed as it's linked to the primary schedule. Units are counted only once from the primary schedule.
+                            </AlertDescription>
+                          </Alert>
+                        </div>
+                      )}
+                      {/* View Faculty Schedules Link */}
+                      {field.value && !schedule?.isSplitSchedule && (
+                        <div className="mt-1">
+                          <a
+                            href={`/program-administrator/faculty/${field.value}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-xs text-primary hover:underline inline-flex items-center gap-1"
+                          >
+                            View faculty schedules
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              width="12"
+                              height="12"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                              <polyline points="15 3 21 3 21 9" />
+                              <line x1="10" y1="14" x2="21" y2="3" />
+                            </svg>
+                          </a>
+                        </div>
+                      )}
                     </FormItem>
                   )}
                 />
@@ -630,6 +673,34 @@ export function ProgramAdminEditScheduleDialog({
                         />
                       </FormControl>
                       <FormMessage />
+                      {/* View Room Schedules Link */}
+                      {field.value && (
+                        <div className="mt-1">
+                          <a
+                            href={`/program-administrator/rooms/${field.value}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-xs text-primary hover:underline inline-flex items-center gap-1"
+                          >
+                            View room schedules
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              width="12"
+                              height="12"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                              <polyline points="15 3 21 3 21 9" />
+                              <line x1="10" y1="14" x2="21" y2="3" />
+                            </svg>
+                          </a>
+                        </div>
+                      )}
                     </FormItem>
                   )}
                 />
