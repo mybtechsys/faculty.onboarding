@@ -1168,24 +1168,25 @@ function addWeeklyScheduleGrid(doc: jsPDF, schedules: any[], startY: number) {
     const y = startY + headerHeight + startSlotIndex * cellHeight + visualStartOffset;
 
     // Draw colored background based on delivery mode or overload status
-    let fillColor: [number, number, number] = [220, 237, 255]; // Default blue for face-to-face
+    // Match colors from schedule-table-grid.tsx for consistency
+    let fillColor: [number, number, number] = [219, 234, 254]; // bg-blue-100 for face-to-face (default)
 
     // Check if schedule is overload first - override any other color
     if (schedule.isOverload) {
-      fillColor = [255, 240, 220]; // Orange for overload schedules
+      fillColor = [254, 226, 226]; // bg-red-100 for overload schedules
     } else {
       // Check modality field first (contains ONLINE, FACE_TO_FACE, etc.)
       // Fall back to deliveryMode if modality is not available
       const modality = (schedule as any).modality || schedule.deliveryMode || "FACE_TO_FACE";
 
       if (modality.includes("ONLINE")) {
-        fillColor = [220, 255, 220]; // Green for online
+        fillColor = [220, 252, 231]; // bg-green-100 for online
       } else if (modality.includes("HYBRID")) {
-        fillColor = [240, 220, 255]; // Purple for hybrid
+        fillColor = [204, 251, 241]; // bg-teal-100 for hybrid
       } else if (modality.includes("BLENDED")) {
-        fillColor = [255, 240, 220]; // Orange for blended
+        fillColor = [250, 232, 255]; // bg-fuchsia-100 for blended/flexible
       } else if (modality.includes("MODULAR")) {
-        fillColor = [255, 255, 220]; // Yellow for modular
+        fillColor = [254, 249, 195]; // bg-yellow-100 for modular
       }
     }
 
@@ -1293,16 +1294,17 @@ function addWeeklyScheduleGrid(doc: jsPDF, schedules: any[], startY: number) {
 
   const legendItems = [
     {
-      color: [255, 240, 220] as [number, number, number],
+      color: [254, 226, 226] as [number, number, number],
       label: "Overload (OL)",
     },
     {
-      color: [220, 237, 255] as [number, number, number],
+      color: [219, 234, 254] as [number, number, number],
       label: "Face to Face",
     },
-    { color: [220, 255, 220] as [number, number, number], label: "Online" },
-    { color: [240, 220, 255] as [number, number, number], label: "Hybrid" },
-    { color: [255, 255, 220] as [number, number, number], label: "Modular" },
+    { color: [220, 252, 231] as [number, number, number], label: "Online" },
+    { color: [204, 251, 241] as [number, number, number], label: "Hybrid" },
+    { color: [254, 249, 195] as [number, number, number], label: "Modular" },
+    { color: [250, 232, 255] as [number, number, number], label: "Blended/Flexible" },
   ];
 
   let legendX = margin + 20;

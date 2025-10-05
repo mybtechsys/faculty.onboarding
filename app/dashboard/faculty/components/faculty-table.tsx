@@ -249,18 +249,36 @@ export function FacultyTable({
           </div>
         ),
         cell: ({ row }) => {
-          const institute = row.original.institutePrimary;
+          const primary = row.original.institutePrimary;
+          const secondary = row.original.instituteTagged;
+
           return (
-            <div className="flex items-center gap-2">
-              <Building2 className="h-3 w-3 text-muted-foreground" />
-              <span>{institute?.shortName || "N/A"}</span>
+            <div className="flex flex-col gap-1">
+              {primary && (
+                <div className="flex items-center gap-2">
+                  <Building2 className="h-3 w-3 text-muted-foreground" />
+                  <span>{primary.shortName}</span>
+                  <span className="text-xs text-muted-foreground">(Primary)</span>
+                </div>
+              )}
+              {secondary && (
+                <div className="flex items-center gap-2">
+                  <Building2 className="h-3 w-3 text-muted-foreground" />
+                  <span>{secondary.shortName}</span>
+                  <span className="text-xs text-muted-foreground">(Secondary)</span>
+                </div>
+              )}
+              {!primary && !secondary && <span className="text-muted-foreground">N/A</span>}
             </div>
           );
         },
         filterFn: (row, id, value) => {
-          const institute = row.original.institutePrimary;
-          const officeValue = institute?.shortName || "";
-          return value.includes(officeValue);
+          const primary = row.original.institutePrimary;
+          const secondary = row.original.instituteTagged;
+          const primaryValue = primary?.shortName || "";
+          const secondaryValue = secondary?.shortName || "";
+          // Check if either primary or secondary matches the filter
+          return value.includes(primaryValue) || value.includes(secondaryValue);
         },
         enableColumnFilter: true,
       },
@@ -317,7 +335,7 @@ export function FacultyTable({
               <div className="flex items-center gap-2">
                 <span
                   className={`font-medium ${
-                    isOverloaded ? "text-orange-600" : ""
+                    isOverloaded ? "text-red-600" : ""
                   }`}
                 >
                   {current}/{max} units

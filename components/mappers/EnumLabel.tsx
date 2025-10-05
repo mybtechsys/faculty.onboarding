@@ -112,10 +112,11 @@ interface ModalityLabel {
 
 export function ModalityLabel({ value, showBadge = true, className }: ModalityLabel) {
   const colorMap: Record<string, string> = {
-    FACE_TO_FACE: "bg-green-100 text-green-800",
-    ONLINE: "bg-blue-100 text-blue-800",
-    HYBRID: "bg-purple-100 text-purple-800",
-    BLENDED: "bg-orange-100 text-orange-800",
+    FACE_TO_FACE: "bg-blue-100 text-blue-800",
+    ONLINE: "bg-green-100 text-green-800",
+    HYBRID: "bg-teal-100 text-teal-800",
+    BLENDED_FLEXIBLE: "bg-fuchsia-100 text-fuchsia-800",
+    MODULAR: "bg-yellow-100 text-yellow-800",
   };
 
   const colorClass = value ? colorMap[value] || "" : "";

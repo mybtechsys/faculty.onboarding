@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Loader2, HelpCircle } from "lucide-react";
 import type { CreateFacultyRequest } from "../data/schema";
 import { useInstituteOptions } from "@/app/dashboard/schedule/hooks/use-dropdown-options";
@@ -46,7 +46,8 @@ import {
 const formSchema = z.object({
   email: z.string().email("Invalid email address"),
   employeeNumber: z.string().optional().nullable(),
-  institutePrimaryId: z.string().min(1, "Institute is required"),
+  institutePrimaryId: z.string().min(1, "Primary institute is required"),
+  instituteTaggedId: z.string().optional(),
   type: z.enum([
     "FULL_TIME",
     "PART_TIME",
@@ -65,6 +66,15 @@ const formSchema = z.object({
   name: z.string().min(3, "Name must be at least 3 characters"),
   status: z.enum(["ACTIVE", "INACTIVE"]),
   reportsTo: z.string().optional(),
+}).refine((data) => {
+  // Validate that secondary institute is different from primary
+  if (data.instituteTaggedId && data.instituteTaggedId !== "") {
+    return data.institutePrimaryId !== data.instituteTaggedId;
+  }
+  return true;
+}, {
+  message: "Secondary institute must be different from primary institute",
+  path: ["instituteTaggedId"],
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -97,6 +107,7 @@ export function AddFacultyDialog({
       email: "",
       employeeNumber: "",
       institutePrimaryId: "",
+      instituteTaggedId: "__NONE__",
       type: "FULL_TIME",
       designation: "",
       degreeLevel: "DOCTORATE_DEGREE",
@@ -106,15 +117,33 @@ export function AddFacultyDialog({
     },
   });
 
-  // Watch the selected institute
-  const selectedInstituteId = form.watch("institutePrimaryId");
+  // Watch the selected institutes
+  const selectedPrimaryInstituteId = form.watch("institutePrimaryId");
+  const selectedSecondaryInstituteId = form.watch("instituteTaggedId");
 
-  // Fetch program administrators for "Reports To" field based on selected institute
+  // Fetch program administrators for "Reports To" field based on selected institutes
   const {
-    data: programAdministrators = [],
-    isLoading: isLoadingProgramAdministrators,
-    error: administratorsError
-  } = useProgramAdministratorsByInstitute(selectedInstituteId);
+    data: primaryAdministrators = [],
+    isLoading: isLoadingPrimaryAdministrators,
+    error: primaryAdministratorsError
+  } = useProgramAdministratorsByInstitute(selectedPrimaryInstituteId);
+
+  const {
+    data: secondaryAdministrators = [],
+    isLoading: isLoadingSecondaryAdministrators,
+    error: secondaryAdministratorsError
+  } = useProgramAdministratorsByInstitute(selectedSecondaryInstituteId);
+
+  // Merge and deduplicate program administrators from both institutes
+  const programAdministrators = useMemo(() => {
+    const combined = [...primaryAdministrators, ...secondaryAdministrators];
+    // Deduplicate by ID
+    const unique = Array.from(new Map(combined.map(admin => [admin.id, admin])).values());
+    return unique;
+  }, [primaryAdministrators, secondaryAdministrators]);
+
+  const isLoadingProgramAdministrators = isLoadingPrimaryAdministrators || isLoadingSecondaryAdministrators;
+  const administratorsError = primaryAdministratorsError || secondaryAdministratorsError;
 
   // Reset form when dialog closes
   useEffect(() => {
@@ -123,19 +152,21 @@ export function AddFacultyDialog({
     }
   }, [open]); // Remove form from dependencies to prevent infinite loop
 
-  // Clear reportsTo when institute changes
+  // Clear reportsTo when either institute changes
   useEffect(() => {
-    if (selectedInstituteId) {
+    if (selectedPrimaryInstituteId || selectedSecondaryInstituteId) {
       form.setValue('reportsTo', undefined);
     }
-  }, [selectedInstituteId, form]);
+  }, [selectedPrimaryInstituteId, selectedSecondaryInstituteId, form]);
 
   // Handle form submission
   function onSubmit(values: FormValues) {
     // Convert "none" to undefined for reportsTo field
+    // Convert empty string or "__NONE__" to undefined for secondary institute
     const submitData = {
       ...values,
-      reportsTo: values.reportsTo === "none" ? undefined : values.reportsTo
+      reportsTo: values.reportsTo === "none" ? undefined : values.reportsTo,
+      instituteTaggedId: values.instituteTaggedId === "" || values.instituteTaggedId === "__NONE__" ? undefined : values.instituteTaggedId
     };
     onAdd(submitData);
     // Don't reset form here - let the parent handle it on success
@@ -202,14 +233,14 @@ export function AddFacultyDialog({
                 name="institutePrimaryId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Institute</FormLabel>
+                    <FormLabel>Primary Institute</FormLabel>
                     <Select
                       onValueChange={field.onChange}
                       defaultValue={field.value}
                     >
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="Select primary office" />
+                          <SelectValue placeholder="Select primary institute" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
@@ -236,6 +267,50 @@ export function AddFacultyDialog({
                 )}
               />
 
+              <FormField
+                control={form.control}
+                name="instituteTaggedId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Secondary Institute (Optional)</FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      value={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select secondary institute" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem key="none" value="__NONE__">None</SelectItem>
+                        {isLoadingInstitutes ? (
+                          <SelectItem key="loading-institutes-secondary" value="loading" disabled>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin inline" />
+                            Loading institutes...
+                          </SelectItem>
+                        ) : institutes.length > 0 ? (
+                          institutes
+                            .filter(institute => institute.value !== selectedPrimaryInstituteId)
+                            .map((institute, index) => (
+                              <SelectItem key={institute.value || `institute-secondary-${index}`} value={institute.value}>
+                                {institute.label}
+                              </SelectItem>
+                            ))
+                        ) : (
+                          <SelectItem key="no-institutes-secondary" value="no-institutes" disabled>
+                            No institutes available
+                          </SelectItem>
+                        )}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
                 name="type"
@@ -376,17 +451,17 @@ export function AddFacultyDialog({
                         <div className="space-y-2">
                           <h4 className="font-medium">How to add Program Administrators:</h4>
                           <p className="text-sm text-muted-foreground">
-                            This field shows faculty members with "Program Administrator" designation from the selected institute. To add more options:
+                            This field shows faculty members with "Program Administrator" designation from the selected institutes. To add more options:
                           </p>
                           <ol className="text-sm text-muted-foreground list-decimal list-inside space-y-1">
-                            <li>First select an institute above</li>
+                            <li>First select primary institute (and optionally secondary institute)</li>
                             <li>Go to the Faculty page and click "Add Faculty"</li>
                             <li>Set the institute and designation as "Program Administrator"</li>
                             <li>Save the new faculty member</li>
                             <li>They will appear in this dropdown for their institute</li>
                           </ol>
                           <p className="text-xs text-muted-foreground mt-2">
-                            Note: Only program administrators from the selected institute are shown.
+                            Note: Program administrators from both primary and secondary institutes are shown.
                           </p>
                         </div>
                       </PopoverContent>
@@ -395,22 +470,22 @@ export function AddFacultyDialog({
                   <Select
                     onValueChange={field.onChange}
                     value={field.value}
-                    disabled={isLoadingProgramAdministrators || !selectedInstituteId}
+                    disabled={isLoadingProgramAdministrators || (!selectedPrimaryInstituteId && !selectedSecondaryInstituteId)}
                   >
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue 
+                        <SelectValue
                           placeholder={
-                            !selectedInstituteId
+                            !selectedPrimaryInstituteId && !selectedSecondaryInstituteId
                               ? "Select an institute first"
                               : isLoadingProgramAdministrators
                               ? "Loading program administrators..."
                               : administratorsError
                               ? "Error loading program administrators"
                               : programAdministrators && programAdministrators.length === 0
-                              ? "No program administrators in this institute"
+                              ? "No program administrators in selected institutes"
                               : "Select program administrator (optional)"
-                          } 
+                          }
                         />
                       </SelectTrigger>
                     </FormControl>
@@ -423,9 +498,9 @@ export function AddFacultyDialog({
                           </SelectItem>
                         ))
                       ) : (
-                        !isLoadingProgramAdministrators && !administratorsError && selectedInstituteId && (
+                        !isLoadingProgramAdministrators && !administratorsError && (selectedPrimaryInstituteId || selectedSecondaryInstituteId) && (
                           <SelectItem key="no-administrators" value="no-administrators" disabled>
-                            No program administrators found in this institute
+                            No program administrators found in selected institutes
                           </SelectItem>
                         )
                       )}

@@ -238,34 +238,38 @@ function generateGridPage(
         
         // Check if this is an overload schedule
         const isOverload = schedule.isOverload || false;
-        
+
         // Choose color based on overload status first, then modality
+        // Match colors from schedule-table-grid.tsx for consistency
         if (isOverload) {
-          doc.setFillColor(255, 204, 153); // More solid orange for overload (less transparent)
+          doc.setFillColor(254, 226, 226); // bg-red-100 for overload schedules
         } else {
           // Choose color based on modality for regular schedules
           const modality = schedule.modality || 'FACE_TO_FACE';
           switch(modality) {
             case 'ONLINE':
-              doc.setFillColor(144, 238, 144); // Light green for online
+              doc.setFillColor(220, 252, 231); // bg-green-100 for online
               break;
             case 'HYBRID':
-              doc.setFillColor(221, 160, 221); // Light purple for hybrid
+              doc.setFillColor(204, 251, 241); // bg-teal-100 for hybrid
               break;
             case 'BLENDED_FLEXIBLE':
-              doc.setFillColor(255, 218, 185); // Light peach for blended
+              doc.setFillColor(250, 232, 255); // bg-fuchsia-100 for blended/flexible
+              break;
+            case 'MODULAR':
+              doc.setFillColor(254, 249, 195); // bg-yellow-100 for modular
               break;
             default:
-              doc.setFillColor(173, 216, 230); // Light blue for face-to-face (default)
+              doc.setFillColor(219, 234, 254); // bg-blue-100 for face-to-face (default)
           }
         }
         
         // Fill cell with color (this will cover the gray border we drew earlier)
         doc.rect(x, currentY, cellWidth, rowHeight, 'F');
         
-        // For overload schedules only, redraw the border with orange
+        // For overload schedules only, redraw the border with red
         if (isOverload) {
-          doc.setDrawColor(255, 140, 0); // Orange border for overload
+          doc.setDrawColor(220, 38, 38); // Red border for overload
           doc.setLineWidth(0.5); // Thicker border for overload
           
           if (!isContinuation) {

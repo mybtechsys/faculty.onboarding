@@ -12,6 +12,7 @@ import {
   Forward,
   Trash2,
   X,
+  Info,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -61,6 +62,11 @@ import { useProgramAdminSubjects } from "./hooks/use-program-admin-subjects";
 import { Badge } from "@/components/ui/badge";
 import api from "@/lib/api";
 import { ExportMenu } from "@/app/dashboard/schedule/components/export-menu";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 
 export default function ProgramAdministratorSchedulesPage() {
   const router = useRouter();
@@ -309,7 +315,7 @@ export default function ProgramAdministratorSchedulesPage() {
   // Pagination state
   const [paginationParams, setPaginationParams] = useState<PaginationParams>({
     page: 0,
-    size: 10,
+    size: 100,
     sortBy: "createdAt",
     sortDirection: "DESC",
   });
@@ -1210,7 +1216,7 @@ export default function ProgramAdministratorSchedulesPage() {
                                         Forward
                                       </Button>
                                     )}
-                                  {/* Don't show Edit/Add button for forwarded subjects or forwarded scheduled subjects */}
+                                  {/* Replace Edit/Add buttons with Info Popover for program administrators */}
                                   {!isForwarded &&
                                     !(
                                       hasSchedule &&

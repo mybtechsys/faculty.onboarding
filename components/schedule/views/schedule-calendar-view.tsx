@@ -71,13 +71,13 @@ export function ScheduleCalendarView({ schedules }: ScheduleCalendarViewProps) {
           classes.push('bg-green-50 border-green-300 dark:bg-green-900/20');
           break;
         case 'HYBRID':
-          classes.push('bg-orange-50 border-orange-300 dark:bg-orange-900/20');
+          classes.push('bg-teal-50 border-teal-300 dark:bg-teal-900/20');
           break;
         case 'MODULAR':
-          classes.push('bg-purple-50 border-purple-300 dark:bg-purple-900/20');
+          classes.push('bg-yellow-50 border-yellow-300 dark:bg-yellow-900/20');
           break;
         case 'BLENDED_FLEXIBLE':
-          classes.push('bg-yellow-50 border-yellow-300 dark:bg-yellow-900/20');
+          classes.push('bg-fuchsia-50 border-fuchsia-300 dark:bg-fuchsia-900/20');
           break;
         default:
           classes.push('bg-gray-50 dark:bg-gray-800');

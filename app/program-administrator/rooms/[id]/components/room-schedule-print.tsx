@@ -89,6 +89,84 @@ export const RoomSchedulePrint = forwardRef<HTMLDivElement, RoomSchedulePrintPro
               margin: 0 !important;
             }
 
+            /* Preserve modality colors in print */
+            /* HYBRID - Teal */
+            .bg-teal-100 {
+              background-color: #ccfbf1 !important;
+            }
+            .border-teal-400 {
+              border-color: #2dd4bf !important;
+            }
+            .text-teal-900 {
+              color: #134e4a !important;
+            }
+
+            /* MODULAR - Yellow */
+            .bg-yellow-100 {
+              background-color: #fef9c3 !important;
+            }
+            .border-yellow-400 {
+              border-color: #facc15 !important;
+            }
+            .text-yellow-900 {
+              color: #713f12 !important;
+            }
+
+            /* ONLINE - Green */
+            .bg-green-100 {
+              background-color: #dcfce7 !important;
+            }
+            .border-green-400 {
+              border-color: #4ade80 !important;
+            }
+            .text-green-900 {
+              color: #14532d !important;
+            }
+
+            /* FACE_TO_FACE - Blue */
+            .bg-blue-100 {
+              background-color: #dbeafe !important;
+            }
+            .border-blue-400 {
+              border-color: #60a5fa !important;
+            }
+            .text-blue-900 {
+              color: #1e3a8a !important;
+            }
+
+            /* BLENDED_FLEXIBLE - Fuchsia */
+            .bg-fuchsia-100 {
+              background-color: #fae8ff !important;
+            }
+            .border-fuchsia-400 {
+              border-color: #e879f9 !important;
+            }
+            .text-fuchsia-900 {
+              color: #701a75 !important;
+            }
+
+            /* FORWARDED - Purple */
+            .bg-purple-100 {
+              background-color: #f3e8ff !important;
+            }
+            .border-purple-400 {
+              border-color: #c084fc !important;
+            }
+            .text-purple-900 {
+              color: #581c87 !important;
+            }
+
+            /* FORWARDED (alternate) - Amber */
+            .bg-amber-100 {
+              background-color: #fef3c7 !important;
+            }
+            .border-amber-400 {
+              border-color: #fbbf24 !important;
+            }
+            .text-amber-900 {
+              color: #78350f !important;
+            }
+
             /* Hide non-essential elements when printing */
             .no-print {
               display: none !important;

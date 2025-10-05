@@ -187,6 +187,13 @@ export default function FacultyDetailClient({
                 {(faculty.institutePrimary?.name || faculty.institutePrimary?.shortName) && (
                   <span className="text-muted-foreground">
                     {faculty.institutePrimary.name || faculty.institutePrimary.shortName}
+                    <span className="text-xs ml-1">(Primary)</span>
+                  </span>
+                )}
+                {(faculty.instituteTagged?.name || faculty.instituteTagged?.shortName) && (
+                  <span className="text-muted-foreground">
+                    {faculty.instituteTagged.name || faculty.instituteTagged.shortName}
+                    <span className="text-xs ml-1">(Secondary)</span>
                   </span>
                 )}
                 {faculty.employeeNumber && (

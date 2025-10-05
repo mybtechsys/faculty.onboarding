@@ -51,11 +51,8 @@ export function getScheduleColor(schedule: ScheduleData): string {
     return 'bg-amber-100 border-amber-400 text-amber-900 hover:bg-amber-200';
   }
 
-  // Check if schedule is marked as overload
-  if (schedule.isOverload) {
-    return 'bg-orange-100 border-orange-400 text-orange-900 hover:bg-orange-200';
-  }
-
+  // Always use modality color, even for overload schedules
+  // Overload will be indicated by a badge, not by changing the card color
   const modality = schedule.modality?.toUpperCase() || 'FACE_TO_FACE';
 
   switch (modality) {
@@ -64,9 +61,9 @@ export function getScheduleColor(schedule: ScheduleData): string {
     case 'ONLINE':
       return 'bg-green-100 border-green-400 text-green-900 hover:bg-green-200';
     case 'HYBRID':
-      return 'bg-purple-100 border-purple-400 text-purple-900 hover:bg-purple-200';
+      return 'bg-teal-100 border-teal-400 text-teal-900 hover:bg-teal-200';
     case 'BLENDED_FLEXIBLE':
-      return 'bg-orange-100 border-orange-400 text-orange-900 hover:bg-orange-200';
+      return 'bg-fuchsia-100 border-fuchsia-400 text-fuchsia-900 hover:bg-fuchsia-200';
     case 'MODULAR':
       return 'bg-yellow-100 border-yellow-400 text-yellow-900 hover:bg-yellow-200';
     default:

@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from "react";
 import { Plus, Upload } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
   useProgramAdminSections,
@@ -18,6 +18,7 @@ import type { SectionData } from "@/app/dashboard/sections/data/schema";
 
 export default function ProgramAdministratorSectionsPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [selectedSection, setSelectedSection] = useState<SectionData | null>(null);
 
@@ -27,7 +28,7 @@ export default function ProgramAdministratorSectionsPage() {
   const [sortBy, setSortBy] = useState("createdAt");
   const [sortDirection, setSortDirection] = useState<"ASC" | "DESC">("DESC");
   const [filters, setFilters] = useState<Record<string, string[]>>({});
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(searchParams.get("search") || "");
 
   // React Query hooks - using program-administrator specific endpoints only
   const { data: sectionsData, isLoading } = useProgramAdminSections({

@@ -187,7 +187,7 @@ export function ProgramAdminFacultyTable({
           const percentage = (currentLoad / maxLoad) * 100;
 
           let variant: "default" | "secondary" | "outline" | "destructive" = "outline";
-          if (percentage >= 100) {
+          if (percentage > 100) {
             variant = "destructive";
           } else if (percentage >= 80) {
             variant = "default";
@@ -200,7 +200,7 @@ export function ProgramAdminFacultyTable({
               <Badge variant={variant} className="font-mono">
                 {currentLoad} / {maxLoad}
               </Badge>
-              {percentage >= 100 && (
+              {percentage > 100 && (
                 <span className="text-xs text-destructive font-medium">Overload</span>
               )}
             </div>

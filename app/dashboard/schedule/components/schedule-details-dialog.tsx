@@ -25,8 +25,10 @@ import {
   Edit,
   Copy,
   Trash2,
+  ExternalLink,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import Link from "next/link";
 
 interface ScheduleItem {
   id: string;
@@ -309,28 +311,64 @@ export function ScheduleDetailsDialog({
               {displaySchedule.faculty && (
                 <div>
                   <p className="text-sm text-muted-foreground">Faculty</p>
-                  <p className="font-medium flex items-center gap-2">
-                    <User className="h-4 w-4" />
-                    {displaySchedule.faculty || "Not Assigned"}
-                  </p>
+                  {schedule?.facultyId ? (
+                    <Link
+                      href={`/program-administrator/faculty/${schedule.facultyId}`}
+                      className="font-medium flex items-center gap-2 text-blue-600 hover:text-blue-800 hover:underline transition-colors"
+                      target="_blank"
+                    >
+                      <User className="h-4 w-4" />
+                      {displaySchedule.faculty}
+                      <ExternalLink className="h-3 w-3" />
+                    </Link>
+                  ) : (
+                    <p className="font-medium flex items-center gap-2">
+                      <User className="h-4 w-4" />
+                      {displaySchedule.faculty || "Not Assigned"}
+                    </p>
+                  )}
                 </div>
               )}
               {displaySchedule.room && (
                 <div>
                   <p className="text-sm text-muted-foreground">Room</p>
-                  <p className="font-medium flex items-center gap-2">
-                    <MapPin className="h-4 w-4" />
-                    {displaySchedule.room || "Not Assigned"}
-                  </p>
+                  {schedule?.roomId ? (
+                    <Link
+                      href={`/program-administrator/rooms/${schedule.roomId}`}
+                      className="font-medium flex items-center gap-2 text-blue-600 hover:text-blue-800 hover:underline transition-colors"
+                      target="_blank"
+                    >
+                      <MapPin className="h-4 w-4" />
+                      {displaySchedule.room}
+                      <ExternalLink className="h-3 w-3" />
+                    </Link>
+                  ) : (
+                    <p className="font-medium flex items-center gap-2">
+                      <MapPin className="h-4 w-4" />
+                      {displaySchedule.room || "Not Assigned"}
+                    </p>
+                  )}
                 </div>
               )}
               {displaySchedule.section && (
                 <div>
                   <p className="text-sm text-muted-foreground">Section</p>
-                  <p className="font-medium flex items-center gap-2">
-                    <GraduationCap className="h-4 w-4" />
-                    {displaySchedule.section}
-                  </p>
+                  {schedule?.sectionId ? (
+                    <Link
+                      href={`/program-administrator/sections?search=${encodeURIComponent(displaySchedule.section)}`}
+                      className="font-medium flex items-center gap-2 text-blue-600 hover:text-blue-800 hover:underline transition-colors"
+                      target="_blank"
+                    >
+                      <GraduationCap className="h-4 w-4" />
+                      {displaySchedule.section}
+                      <ExternalLink className="h-3 w-3" />
+                    </Link>
+                  ) : (
+                    <p className="font-medium flex items-center gap-2">
+                      <GraduationCap className="h-4 w-4" />
+                      {displaySchedule.section}
+                    </p>
+                  )}
                 </div>
               )}
               {displaySchedule.capacity !== null && (

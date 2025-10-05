@@ -52,6 +52,40 @@ export function useProgramAdminFaculty(params?: FacultyFilters) {
   });
 }
 
+export function useProgramAdminSecondaryFaculty(params?: FacultyFilters) {
+  return useQuery<ApiResponse<PaginatedResponse<Faculty>>>({
+    queryKey: [...QUERY_KEY, "secondary", params],
+    queryFn: async () => {
+      const queryParams = new URLSearchParams();
+
+      if (params?.search) queryParams.append("search", params.search);
+      if (params?.page !== undefined) queryParams.append("page", params.page.toString());
+      if (params?.size) queryParams.append("size", params.size.toString());
+      if (params?.sortBy) queryParams.append("sort", `${params.sortBy},${params.sortDirection || "DESC"}`);
+
+      // Add array filters
+      if (params?.status?.length) {
+        params.status.forEach(s => queryParams.append("status", s));
+      }
+      if (params?.designation?.length) {
+        params.designation.forEach(d => queryParams.append("designation", d));
+      }
+      if (params?.type?.length) {
+        params.type.forEach(t => queryParams.append("type", t));
+      }
+      if (params?.degreeLevel?.length) {
+        params.degreeLevel.forEach(d => queryParams.append("degreeLevel", d));
+      }
+      if (params?.loadStatus?.length) {
+        params.loadStatus.forEach(l => queryParams.append("loadStatus", l));
+      }
+
+      const response = await api.get(`${BASE_URL}/secondary?${queryParams.toString()}`);
+      return response.data;
+    },
+  });
+}
+
 export function useProgramAdminFacultyById(id: string) {
   return useQuery<ApiResponse<Faculty>>({
     queryKey: [...QUERY_KEY, "single", id],

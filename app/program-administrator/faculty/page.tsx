@@ -4,11 +4,16 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import { Users } from "lucide-react";
 import {
   useProgramAdminFaculty,
+  useProgramAdminSecondaryFaculty,
 } from "./hooks/use-program-admin-faculty";
 import { ProgramAdminFacultyTable } from "./components/program-admin-faculty-table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Faculty } from "@/lib/types/entities";
 
 export default function ProgramAdministratorFacultyPage() {
+  // Tab state
+  const [activeTab, setActiveTab] = useState("primary");
+
   // Pagination state - following sections pattern
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(10);
@@ -36,8 +41,22 @@ export default function ProgramAdministratorFacultyPage() {
     };
   }, [searchQuery]);
 
-  // React Query hooks
-  const { data: facultyData, isLoading } = useProgramAdminFaculty({
+  // React Query hooks for primary faculty
+  const { data: primaryFacultyData, isLoading: isLoadingPrimary } = useProgramAdminFaculty({
+    page,
+    size: pageSize,
+    sortBy,
+    sortDirection,
+    search: debouncedSearchQuery || undefined,
+    status: filters.status,
+    designation: filters.designation,
+    type: filters.type,
+    degreeLevel: filters.degreeLevel,
+    loadStatus: filters.loadStatus,
+  });
+
+  // React Query hooks for secondary faculty
+  const { data: secondaryFacultyData, isLoading: isLoadingSecondary } = useProgramAdminSecondaryFaculty({
     page,
     size: pageSize,
     sortBy,
@@ -87,17 +106,44 @@ export default function ProgramAdministratorFacultyPage() {
         </div>
       </div>
 
-      <ProgramAdminFacultyTable
-        paginatedData={facultyData?.data}
-        isLoading={isLoading}
-        onPageChange={handlePageChange}
-        onPageSizeChange={handlePageSizeChange}
-        onSortChange={handleSortChange}
-        onFilterChange={handleFilterChange}
-        onSearchChange={handleSearchChange}
-        filters={filters}
-        searchQuery={searchQuery}
-      />
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <TabsList className="grid w-full grid-cols-2 max-w-md">
+          <TabsTrigger value="primary">
+            Primary Faculty
+          </TabsTrigger>
+          <TabsTrigger value="secondary">
+            Secondary Faculty
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="primary" className="mt-6">
+          <ProgramAdminFacultyTable
+            paginatedData={primaryFacultyData?.data}
+            isLoading={isLoadingPrimary}
+            onPageChange={handlePageChange}
+            onPageSizeChange={handlePageSizeChange}
+            onSortChange={handleSortChange}
+            onFilterChange={handleFilterChange}
+            onSearchChange={handleSearchChange}
+            filters={filters}
+            searchQuery={searchQuery}
+          />
+        </TabsContent>
+
+        <TabsContent value="secondary" className="mt-6">
+          <ProgramAdminFacultyTable
+            paginatedData={secondaryFacultyData?.data}
+            isLoading={isLoadingSecondary}
+            onPageChange={handlePageChange}
+            onPageSizeChange={handlePageSizeChange}
+            onSortChange={handleSortChange}
+            onFilterChange={handleFilterChange}
+            onSearchChange={handleSearchChange}
+            filters={filters}
+            searchQuery={searchQuery}
+          />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

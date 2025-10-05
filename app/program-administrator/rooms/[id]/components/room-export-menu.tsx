@@ -239,18 +239,18 @@ function addWeeklyScheduleGrid(doc: jsPDF, schedules: any[], startY: number) {
     const x = margin + timeColWidth + dayIndex * dayCellWidth;
     const y = startY + headerHeight + startSlotIndex * cellHeight + visualStartOffset;
 
-    // Draw colored background based on modality
-    let fillColor: [number, number, number] = [220, 237, 255]; // Default blue
+    // Draw colored background based on modality (matching screen colors)
+    let fillColor: [number, number, number] = [219, 234, 254]; // Default FACE_TO_FACE - Blue (bg-blue-100)
 
     const modality = schedule.modality || "FACE_TO_FACE";
     if (modality === "ONLINE") {
-      fillColor = [220, 255, 220]; // Green
+      fillColor = [220, 252, 231]; // Green (bg-green-100)
     } else if (modality === "HYBRID") {
-      fillColor = [240, 220, 255]; // Purple
+      fillColor = [204, 251, 241]; // Teal (bg-teal-100) - NOT PURPLE!
     } else if (modality === "BLENDED_FLEXIBLE") {
-      fillColor = [254, 235, 200]; // Orange
+      fillColor = [250, 232, 255]; // Fuchsia (bg-fuchsia-100)
     } else if (modality === "MODULAR") {
-      fillColor = [255, 255, 220]; // Yellow
+      fillColor = [254, 249, 195]; // Yellow (bg-yellow-100)
     }
 
     doc.setFillColor(...fillColor);

@@ -95,7 +95,7 @@ export function ScheduleWeekView({ schedules, viewType = "faculty" }: ScheduleWe
   function getScheduleColor(schedule: Schedule): string {
     const mode = schedule.deliveryMode?.toLowerCase();
     if (mode?.includes('online')) return 'bg-blue-100 border-blue-300 text-blue-900';
-    if (mode?.includes('hybrid')) return 'bg-purple-100 border-purple-300 text-purple-900';
+    if (mode?.includes('hybrid')) return 'bg-teal-100 border-teal-300 text-teal-900';
     return 'bg-green-100 border-green-300 text-green-900';
   }
 
