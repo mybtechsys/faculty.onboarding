@@ -55,6 +55,7 @@ export async function GET(request: NextRequest) {
               username: decodedPayload.sub,
               email: decodedPayload.email,
               role: decodedPayload.role,
+              facultyId: decodedPayload.facultyId,
             },
           },
         });
@@ -68,6 +69,7 @@ export async function GET(request: NextRequest) {
             username: decodedPayload.sub,
             email: decodedPayload.email,
             role: decodedPayload.role,
+            facultyId: decodedPayload.facultyId,
           },
         },
       });

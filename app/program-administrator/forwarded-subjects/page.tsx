@@ -26,6 +26,7 @@ import {
   CardTitle,
   CardDescription,
 } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import {
   Table,
   TableBody,
@@ -133,10 +134,24 @@ export default function ForwardedSubjectsPage() {
     sortDirection: "DESC",
   });
 
+  // Search state for completed/scheduled forwards
+  const [completedSearch, setCompletedSearch] = useState("");
+
+  // Debounce the search query to avoid excessive API calls
+  const debouncedCompletedSearch = useDebounce(completedSearch, 500);
+
+  // Reset page to 0 when debounced search changes
+  useEffect(() => {
+    if (debouncedCompletedSearch !== undefined) {
+      setCompletedPaginationParams((prev) => ({ ...prev, page: 0 }));
+    }
+  }, [debouncedCompletedSearch]);
+
   // Fetch completed data - ONLY SCHEDULED ITEMS
   const { data: completedData, isLoading: completedLoading } = useCompletedForwardedSubjects(
     completedPaginationParams.page,
-    completedPaginationParams.size
+    completedPaginationParams.size,
+    { search: debouncedCompletedSearch }
   );
 
 
@@ -646,21 +661,43 @@ export default function ForwardedSubjectsPage() {
             </div>
           </div>
 
-          <DataTable
-            columns={completedColumns}
-            data={completedData?.content || []}
-            searchKey="subjectCode"
-            searchPlaceholder="Search by subject code..."
-            isLoading={completedLoading}
-            pagination={{
-              currentPage: completedPaginationParams.page,
-              totalPages: completedData?.totalPages || 0,
-              totalElements: completedData?.totalElements || 0,
-              pageSize: completedPaginationParams.size,
-              onPageChange: handleCompletedPageChange,
-              onPageSizeChange: handleCompletedPageSizeChange,
-            }}
-          />
+          <div className="space-y-4">
+            {/* Server-side search input */}
+            <div className="relative w-full max-w-sm">
+              <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search by subject code..."
+                value={completedSearch}
+                onChange={(e) => setCompletedSearch(e.target.value)}
+                className="h-9 pl-8 pr-8"
+              />
+              {completedSearch && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="absolute right-0 top-0 h-9 w-9"
+                  onClick={() => setCompletedSearch("")}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              )}
+            </div>
+
+            <DataTable
+              columns={completedColumns}
+              data={completedData?.content || []}
+              hideSearch={true}
+              isLoading={completedLoading}
+              pagination={{
+                currentPage: completedPaginationParams.page,
+                totalPages: completedData?.totalPages || 0,
+                totalElements: completedData?.totalElements || 0,
+                pageSize: completedPaginationParams.size,
+                onPageChange: handleCompletedPageChange,
+                onPageSizeChange: handleCompletedPageSizeChange,
+              }}
+            />
+          </div>
         </div>
       )}
     </div>

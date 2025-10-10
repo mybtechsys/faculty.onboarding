@@ -139,6 +139,10 @@ interface EntitySchedulePDFData {
     name: string;
     title: string;
   };
+  approvedBy?: {
+    name: string;
+    title: string;
+  };
 }
 
 export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
@@ -154,6 +158,7 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
     gridRef,
     preparedBy,
     endorsedBy,
+    approvedBy,
   } = data;
 
 
@@ -315,7 +320,7 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
   doc.setFontSize(9);
   doc.setFont("helvetica", "normal");
   // Adjust Y position based on whether program name was shown
-  const dateY = entityType === "FACULTY" ? 37 : 42;
+  const dateY = entityType === "FACULTY" ? 35 : 40;
   doc.text(
     `Date: ${new Date().toLocaleDateString("en-US", {
       month: "long",
@@ -328,7 +333,7 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
   );
 
   // Calculate start position for table
-  const tableStartY = entityType === "FACULTY" ? 43 : 48;
+  const tableStartY = entityType === "FACULTY" ? 38 : 43;
 
   // Prepare schedule data for table (same format as section)
   const tableData = scheduleView.schedules.map((schedule, index) => {
@@ -461,35 +466,35 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
     columnStyles:
       entityType === "ROOM"
         ? {
-            0: { halign: "center", cellWidth: 20 }, // CODE - reduced from 22
-            1: { halign: "left", cellWidth: 42 }, // COURSE - reduced from 48
-            2: { halign: "left", cellWidth: 20 }, // SECTION - reduced from 24
-            3: { halign: "left", cellWidth: 34 }, // FACULTY - reduced from 36
+            0: { halign: "center", cellWidth: 20 }, // CODE
+            1: { halign: "left", cellWidth: 42 }, // COURSE
+            2: { halign: "left", cellWidth: 16 }, // SECTION - reduced to give space to UNITS/HOURS
+            3: { halign: "left", cellWidth: 30 }, // FACULTY - reduced to give space to UNITS/HOURS
             4: { halign: "center", cellWidth: 12 }, // DAY
-            5: { halign: "center", cellWidth: 28 }, // TIME - reduced from 30
-            6: { halign: "center", cellWidth: 12 }, // UNITS
-            7: { halign: "center", cellWidth: 12 }, // HOURS
+            5: { halign: "center", cellWidth: 28 }, // TIME
+            6: { halign: "center", cellWidth: 16 }, // UNITS - increased from 12
+            7: { halign: "center", cellWidth: 16 }, // HOURS - increased from 12
           }
         : {
-            0: { halign: "center", cellWidth: 18 }, // CODE - reduced from 20
-            1: { halign: "left", cellWidth: 42 }, // COURSE - reduced from 48
-            2: { halign: "left", cellWidth: 32 }, // FACULTY/SECTION - reduced from 35
-            3: { halign: "center", cellWidth: 12 }, // DAY - reduced from 14
-            4: { halign: "center", cellWidth: 30 }, // TIME - reduced from 32
-            5: { halign: "center", cellWidth: 22 }, // ROOM - reduced from 24
-            6: { halign: "center", cellWidth: 12 }, // UNITS
-            7: { halign: "center", cellWidth: 12 }, // HOURS
+            0: { halign: "center", cellWidth: 16 }, // CODE
+            1: { halign: "left", cellWidth: 45 }, // COURSE
+            2: { halign: "left", cellWidth: 24 }, // FACULTY/SECTION - reduced for section width
+            3: { halign: "center", cellWidth: 12 }, // DAY
+            4: { halign: "center", cellWidth: 35 }, // TIME - expanded to use full width
+            5: { halign: "center", cellWidth: 18 }, // ROOM
+            6: { halign: "center", cellWidth: 16 }, // UNITS - increased from 12
+            7: { halign: "center", cellWidth: 16 }, // HOURS - increased from 12
           },
   });
 
   // Add footer with proper spacing to prevent overlap
-  const finalY = (doc as any).lastAutoTable.finalY + 15; // Increased spacing from 10 to 15
+  const finalY = (doc as any).lastAutoTable.finalY + 4; // Minimal spacing for tight placement
   doc.setFontSize(11);
   doc.setFont("helvetica", "bold");
 
   // Add centered boxed summary
   const boxWidth = 140; // Fixed width for the box
-  const boxHeight = 14; // Slightly taller box
+  const boxHeight = 10; // Compact box
   const boxX = (pageWidth - boxWidth) / 2; // Center the box horizontally
 
   doc.setFillColor(245, 245, 245);
@@ -514,18 +519,18 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
   const totalHours = `Total Hours: ${totalHoursSum}`;
 
   // Draw centered text - always show both units and hours side by side
-  doc.text(totalClasses, boxX + 25, finalY + 8.5);
-  doc.text(totalHours, boxX + boxWidth - 45, finalY + 8.5);
+  doc.text(totalClasses, boxX + 25, finalY + 6.5);
+  doc.text(totalHours, boxX + boxWidth - 45, finalY + 6.5);
 
   // Add faculty signature section for faculty-level exports (2x2 layout)
   if (entityType === "FACULTY") {
     // Calculate space needed for faculty signature section (2 rows + spacing)
-    const facultySignatureHeight = 80; // Increased for 2 rows + additional spacing
-    const minBottomMargin = 15;
+    const facultySignatureHeight = 60; // Compact for 2 rows
+    const minBottomMargin = 10;
     const totalFacultySignatureSpace = facultySignatureHeight + minBottomMargin;
 
     // Calculate available space on current page
-    const currentPosition = finalY + boxHeight + 15;
+    const currentPosition = finalY + boxHeight + 6;
     const availableSpace = pageHeight - currentPosition;
 
     let facultySignatureY;
@@ -537,7 +542,7 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
       facultySignatureY = 40;
     } else {
       // Fits on current page
-      facultySignatureY = currentPosition + 20;
+      facultySignatureY = currentPosition + 8;
     }
 
     // Faculty signature section styling
@@ -547,7 +552,7 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
 
     const columnWidth = 70;
     const rowHeight = 30;
-    const rowSpacing = 10; // Additional space between rows
+    const rowSpacing = 5; // Additional space between rows
 
     // Column positions
     const col1X = margin; // Left column
@@ -718,7 +723,7 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
       align: "center",
     });
 
-    // ROW 2, COLUMN 2 - Approved by (fixed VP)
+    // ROW 2, COLUMN 2 - Approved by (VP from settings or fallback)
     doc.setFont("helvetica", "normal");
     doc.setFontSize(10);
     doc.text("Approved by:", col2X + columnWidth / 2, row2Y, {
@@ -728,18 +733,20 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
     // Signature line
     doc.line(col2X, row2LineY, col2X + columnWidth, row2LineY);
 
-    // VP name (fixed)
+    // VP name (from settings or hardcoded fallback)
     doc.setFont("helvetica", "bold");
     doc.setFontSize(9);
-    doc.text("DR. AIDA S. RAMOS", col2X + columnWidth / 2, row2NameY, {
+    const vpName = approvedBy?.name || "DR. AIDA S. RAMOS";
+    doc.text(vpName, col2X + columnWidth / 2, row2NameY, {
       align: "center",
     });
 
-    // VP title (fixed)
+    // VP title (from settings or hardcoded fallback)
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
+    const vpTitle = approvedBy?.title || "VP for Academic Affairs and Research";
     doc.text(
-      "VP for Academic Affairs and Research",
+      vpTitle,
       col2X + columnWidth / 2,
       row2TypeY,
       { align: "center" }
@@ -753,14 +760,14 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
   // Skip this for faculty exports since signatures are already included in the 2x2 faculty grid
   if ((preparedBy || endorsedBy) && entityType !== "FACULTY") {
     // Calculate actual space needed for signature section
-    const signatureBlockHeight = 80; // Total height needed for all 3 signatures
-    const minBottomMargin = 15; // Minimum space from page bottom
+    const signatureBlockHeight = 60; // Total height needed for all 3 signatures
+    const minBottomMargin = 10; // Minimum space from page bottom
     const totalSignatureSpace = signatureBlockHeight + minBottomMargin;
 
     // Calculate available space on current page
     // If faculty signature was added, account for its space (2x2 layout needs more space)
-    const facultySignatureSpace = entityType === "FACULTY" ? 95 : 0; // Faculty signature + spacing (increased for 2x2 + row spacing)
-    const currentPosition = finalY + boxHeight + 15 + facultySignatureSpace;
+    const facultySignatureSpace = entityType === "FACULTY" ? 70 : 0; // Faculty signature + spacing (compact for 2x2)
+    const currentPosition = finalY + boxHeight + 7 + facultySignatureSpace;
     const availableSpace = pageHeight - currentPosition;
 
     let signatureY;
@@ -788,15 +795,15 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
 
     // Row 1 positions
     const row1LabelY = signatureY;
-    const row1LineY = signatureY + 20; // Space for signature
-    const row1NameY = row1LineY + 5; // Name below the line
+    const row1LineY = signatureY + 10; // Space for signature
+    const row1NameY = row1LineY + 4; // Name below the line
     const row1TitleY = row1NameY + 4; // Title below name
 
     // Row 2 positions (Approved by) - reduced spacing to fit better
-    const row2Y = signatureY + 40; // Second row - reduced from 45 to 40
+    const row2Y = signatureY + 25; // Second row - compact spacing
     const row2LabelY = row2Y;
-    const row2LineY = row2Y + 18; // Space for signature - reduced from 20 to 18
-    const row2NameY = row2LineY + 4; // Name below the line - reduced from 5 to 4
+    const row2LineY = row2Y + 10; // Space for signature
+    const row2NameY = row2LineY + 4; // Name below the line
     const row2TitleY = row2NameY + 4; // Title below name
 
     // Safety check - ensure row2 doesn't exceed page boundaries
@@ -852,7 +859,7 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
       align: "center",
     });
 
-    // Row 2 - Approved by (centered)
+    // Row 2 - Approved by (centered) - VP from settings or fallback
     doc.setFontSize(10);
     doc.setFont("helvetica", "normal");
     doc.text("Approved by:", col3X + columnWidth / 2, row2LabelY, {
@@ -861,13 +868,15 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
     doc.line(col3X, row2LineY, col3X + columnWidth, row2LineY);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(9);
-    doc.text("DR. AIDA S. RAMOS", col3X + columnWidth / 2, row2NameY, {
+    const vpName = approvedBy?.name || "DR. AIDA S. RAMOS";
+    doc.text(vpName, col3X + columnWidth / 2, row2NameY, {
       align: "center",
     });
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
+    const vpTitle = approvedBy?.title || "VP for Academic Affairs and Research";
     doc.text(
-      "VP for Academic Affairs and Research",
+      vpTitle,
       col3X + columnWidth / 2,
       row2TitleY,
       { align: "center" }

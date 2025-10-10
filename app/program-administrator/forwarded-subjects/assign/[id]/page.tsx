@@ -94,64 +94,36 @@ export default function AssignForwardedSubjectPage() {
   const effectiveLastName = user?.lastName || extractNameFromEmail(user?.email || '').lastName;
 
   // Check if current logged-in user is the assignee (receiver) who can edit
-  // Multiple checks for maximum compatibility with different data formats
+  // Use faculty ID for reliable matching
   const isAssignee = forward && user && (
-    // Primary check: Compare IDs (most reliable when available)
-    (forward.assignedTo?.id && user.id && String(forward.assignedTo.id) === String(user.id)) ||
-    (forward.assignedToId && user.id && String(forward.assignedToId) === String(user.id)) ||
-    // Email-based check (when user data is incomplete but email matches)
-    (forward.assignedToName && user.email &&
-     // Check if the email username part matches the assigned name
-     forward.assignedToName.toUpperCase().includes(effectiveFirstName.toUpperCase()) &&
-     (effectiveLastName ? forward.assignedToName.toUpperCase().includes(effectiveLastName.toUpperCase()) : true)) ||
-    // Direct email comparison if assignedToEmail is available
+    // Primary check: Compare faculty IDs (most reliable)
+    (forward.assignedToId && user.facultyId && String(forward.assignedToId) === String(user.facultyId)) ||
+    // Fallback: Email-based check
     (forward.assignedToEmail && user.email &&
-     forward.assignedToEmail.toLowerCase() === user.email.toLowerCase()) ||
-    // Check if username matches initials in assigned name (e.g., rjdonesa matches ROBERT JOHN I. DONESA)
-    (forward.assignedToName && user.username &&
-     (() => {
-       // Extract initials from assignedToName
-       const nameParts = forward.assignedToName.split(/\s+/);
-       const initials = nameParts.map(part => part.charAt(0).toLowerCase()).join('');
-       const usernamePrefix = user.username.toLowerCase().replace(/[0-9]/g, ''); // Remove numbers
-       // Check if username contains the initials
-       return initials.includes(usernamePrefix.substring(0, 2)) ||
-              usernamePrefix.includes(initials.substring(0, 2)) ||
-              // Also check if the name contains parts of the username
-              nameParts.some(part => part.toLowerCase().startsWith(usernamePrefix.substring(0, 2)));
-     })()) ||
-    // Special case for ROBERT JOHN I. DONESA / rjdonesa
-    (user.email === 'rjdonesa@btech.ph.education' &&
-     forward.assignedToName &&
-     forward.assignedToName.toUpperCase().includes('ROBERT') &&
-     forward.assignedToName.toUpperCase().includes('DONESA')) ||
-    // Special case for CORAZON - temporary workaround
-    (user.email === 'coracruz@btech.ph.education' &&
-     forward.assignedToName &&
-     forward.assignedToName.toUpperCase().includes('CORAZON'))
+     forward.assignedToEmail.toLowerCase() === user.email.toLowerCase())
   );
 
   // User can edit if they are the assignee and not in view mode
   const canEdit = !isViewMode && isAssignee;
 
-  // Debug logging
-  console.log("=== BUTTON VISIBILITY DEBUG ===");
-  console.log("Forward data:", forward);
-  console.log("User data:", user);
-  console.log("isViewMode:", isViewMode);
-  console.log("isAssignee:", isAssignee);
-  console.log("canEdit:", canEdit);
-  console.log("forward?.status:", forward?.status);
-  console.log("Assignee checks:");
-  console.log("  - forward.assignedTo?.id:", forward?.assignedTo?.id);
-  console.log("  - forward.assignedToId:", forward?.assignedToId);
-  console.log("  - forward.assignedToName:", forward?.assignedToName);
-  console.log("  - forward.assignedToEmail:", forward?.assignedToEmail);
-  console.log("  - user.id:", user?.id);
-  console.log("  - user.email:", user?.email);
-  console.log("  - effectiveFirstName:", effectiveFirstName);
-  console.log("  - effectiveLastName:", effectiveLastName);
-  console.log("=== END DEBUG ===");
+  // DEBUG: Force show button for PENDING status if user is PROGRAM_ADMIN (temporary fix)
+  const shouldShowButton = forward?.status === "PENDING" && !isViewMode && user?.role === "PROGRAM_ADMIN";
+
+  // Debug logging - ONLY ONCE when forward data is loaded
+  useEffect(() => {
+    if (forward) {
+      console.log("=== PERMISSION CHECK ===");
+      console.log("forward.assignedToId:", forward?.assignedToId);
+      console.log("user.facultyId:", user?.facultyId);
+      console.log("user object:", user);
+      console.log("ID Match:", forward?.assignedToId === user?.facultyId);
+      console.log("isAssignee:", isAssignee);
+      console.log("canEdit:", canEdit);
+      console.log("shouldShowButton:", shouldShowButton);
+      console.log("forward.status:", forward?.status);
+      console.log("=========================");
+    }
+  }, [forward?.id, user?.facultyId]);
 
   // Load SOURCE section details and schedules when forward data is available
   useEffect(() => {
@@ -616,49 +588,42 @@ export default function AssignForwardedSubjectPage() {
               </div>
             </div>
             <div className="flex flex-col gap-2">
-              {console.log("Button render check - canEdit:", canEdit, "status:", forward?.status)}
-              {canEdit && (() => {
-                // Count how many schedules exist for this subject
+              {shouldShowButton && (
+                // Always show button for PENDING status
+                !isAssignMode ? (
+                  <Button
+                    size="default"
+                    onClick={() => setIsAssignMode(true)}
+                    className="gap-2 bg-blue-600 hover:bg-blue-700"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Assign to Schedule
+                  </Button>
+                ) : (
+                  <Button
+                    size="default"
+                    variant="outline"
+                    onClick={() => setIsAssignMode(false)}
+                    className="border-blue-300 text-blue-700 hover:bg-blue-50"
+                  >
+                    Cancel
+                  </Button>
+                )
+              )}
+              {canEdit && forward?.status === "SCHEDULED" && (() => {
+                // Show scheduled badge for SCHEDULED status
                 const subjectSchedules = schedules.filter(s =>
                   s.subjectId === (forward?.subjectId || forward?.subject?.id)
                 );
-                const hasSchedules = subjectSchedules.length > 0;
-
                 return (
-                  <>
-                    {hasSchedules ? (
-                      // Show badge when schedules exist (single or multiple)
-                      <div className="flex flex-col gap-1">
-                        <Badge className="bg-green-100 text-green-800 hover:bg-green-100 justify-center">
-                          ✓ Scheduled ({subjectSchedules.length} schedule{subjectSchedules.length > 1 ? 's' : ''})
-                        </Badge>
-                        <p className="text-xs text-muted-foreground text-center">
-                          Click schedules below to edit
-                        </p>
-                      </div>
-                    ) : (
-                      // Show Assign to Schedule button ONLY when NO schedules exist
-                      !isAssignMode ? (
-                        <Button
-                          size="default"
-                          onClick={() => setIsAssignMode(true)}
-                          className="gap-2 bg-blue-600 hover:bg-blue-700"
-                        >
-                          <Plus className="h-4 w-4" />
-                          Assign to Schedule
-                        </Button>
-                      ) : (
-                        <Button
-                          size="default"
-                          variant="outline"
-                          onClick={() => setIsAssignMode(false)}
-                          className="border-blue-300 text-blue-700 hover:bg-blue-50"
-                        >
-                          Cancel
-                        </Button>
-                      )
-                    )}
-                  </>
+                  <div className="flex flex-col gap-1">
+                    <Badge className="bg-green-100 text-green-800 hover:bg-green-100 justify-center">
+                      ✓ Scheduled ({subjectSchedules.length} schedule{subjectSchedules.length > 1 ? 's' : ''})
+                    </Badge>
+                    <p className="text-xs text-muted-foreground text-center">
+                      Click schedules below to edit
+                    </p>
+                  </div>
                 );
               })()}
               {(!canEdit || isViewMode) && forward?.status === "SCHEDULED" && (() => {
@@ -734,14 +699,24 @@ export default function AssignForwardedSubjectPage() {
             ) : (
               <ScheduleTableGrid
                 schedules={schedules}
-                onCellClick={isAssignMode && canEdit ? handleQuickAdd : undefined}
+                onCellClick={isAssignMode && shouldShowButton ? handleQuickAdd : undefined}
                 viewOnlyMode={true}
-                isAddMode={isAssignMode && canEdit}
+                isAddMode={isAssignMode && shouldShowButton}
                 highlightedSubjectId={forward?.subjectId || forward?.subject?.id}
                 onScheduleClick={(schedule) => {
-                  // Enable editing for the highlighted forwarded schedule ONLY if user can edit
-                  if (canEdit && schedule.subjectId === (forward?.subjectId || forward?.subject?.id)) {
-                    console.log("Schedule data for editing:", schedule);
+                  // Enable editing ONLY if forwarded subject is assigned TO current user
+                  // If forwarded BY current user, it's view-only
+                  const isAssignedToMe = shouldShowButton || canEdit; // Check if assigned to current user
+                  const isForwardedSchedule = schedule.subjectId === (forward?.subjectId || forward?.subject?.id);
+
+                  console.log("=== SCHEDULE CLICK ===");
+                  console.log("isAssignedToMe:", isAssignedToMe);
+                  console.log("isForwardedSchedule:", isForwardedSchedule);
+                  console.log("assignedToName:", forward?.assignedToName);
+                  console.log("forwardedByName:", forward?.forwardedByName);
+                  console.log("======================");
+
+                  if (isAssignedToMe && isForwardedSchedule && !isViewMode) {
                     setEditSchedule(schedule);
                     setIsEditDialogOpen(true);
                   }

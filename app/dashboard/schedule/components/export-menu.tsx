@@ -51,8 +51,8 @@ export function ExportMenu({
   curriculumDetails,
   scheduleViewMetadata,
 }: ExportMenuProps) {
-  // Get logo settings from the store (right logo comes from program)
-  const { leftLogoUrl, institutionName, loadSettings } = useSettingsStore();
+  // Get logo and VP settings from the store (right logo comes from program)
+  const { leftLogoUrl, institutionName, vpName, vpTitle, loadSettings } = useSettingsStore();
   const [isProcessing, setIsProcessing] = useState(false);
 
   // Load settings on mount
@@ -407,6 +407,10 @@ export function ExportMenu({
           endorsedBy: {
             name: deanName,
             title: deanTitle,
+          },
+          approvedBy: {
+            name: vpName || "DR. AIDA S. RAMOS",
+            title: vpTitle || "VP for Academic Affairs and Research",
           },
         });
 

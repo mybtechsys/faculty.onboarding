@@ -18,12 +18,16 @@ export default function GeneralSettingsPage() {
     institutionEmail,
     institutionPhone,
     institutionWebsite,
+    vpName,
+    vpTitle,
     setLeftLogoUrl,
     setInstitutionName,
     setInstitutionAddress,
     setInstitutionEmail,
     setInstitutionPhone,
     setInstitutionWebsite,
+    setVpName,
+    setVpTitle,
     loadSettings,
     saveSettings,
     resetToDefaults,
@@ -212,6 +216,45 @@ export default function GeneralSettingsPage() {
                 value={institutionWebsite}
                 onChange={(e) => setInstitutionWebsite(e.target.value)}
               />
+            </div>
+          </div>
+
+          {/* Signature Settings Section */}
+          <div className="space-y-4 border-t pt-4">
+            <h3 className="text-lg font-semibold">Signature Settings (PDF Exports)</h3>
+            <p className="text-sm text-muted-foreground">
+              Configure the Vice President signature information for faculty schedule PDFs
+            </p>
+
+            {/* VP Name and Title Row */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="vpName">Vice President Name</Label>
+                <Input
+                  id="vpName"
+                  type="text"
+                  placeholder="e.g., DR. AIDA S. RAMOS"
+                  value={vpName}
+                  onChange={(e) => setVpName(e.target.value)}
+                />
+                <p className="text-sm text-muted-foreground">
+                  Full name with credentials
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="vpTitle">Vice President Title</Label>
+                <Input
+                  id="vpTitle"
+                  type="text"
+                  placeholder="e.g., VP for Academic Affairs and Research"
+                  value={vpTitle}
+                  onChange={(e) => setVpTitle(e.target.value)}
+                />
+                <p className="text-sm text-muted-foreground">
+                  Position/designation
+                </p>
+              </div>
             </div>
           </div>
 

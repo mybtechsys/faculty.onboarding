@@ -37,6 +37,7 @@ import { useProgramAdminRooms } from "../../hooks/use-program-admin-options";
 import { Autocomplete } from "@/components/ui/autocomplete";
 import { Badge } from "@/components/ui/badge";
 import { FormDescription } from "@/components/ui/form";
+import { Checkbox } from "@/components/ui/checkbox";
 
 const formSchema = z
   .object({
@@ -44,6 +45,7 @@ const formSchema = z
     timeFrom: z.string().min(1, "Start time is required"),
     timeTo: z.string().min(1, "End time is required"),
     roomId: z.string().min(1, "Room is required"),
+    countUnits: z.boolean().default(false),
   })
   .refine(
     (data) => {
@@ -133,6 +135,7 @@ export function ProgramAdminDuplicateDialog({
       timeFrom: schedule?.timeFrom ? convertToTimeSlot(schedule.timeFrom) : "07:00 AM",
       timeTo: schedule?.timeTo ? convertToTimeSlot(schedule.timeTo) : "08:00 AM",
       roomId: schedule?.roomId || "",
+      countUnits: false,
     },
   });
 
@@ -176,6 +179,7 @@ export function ProgramAdminDuplicateDialog({
         timeFrom: schedule.timeFrom ? convertToTimeSlot(schedule.timeFrom) : "07:00 AM",
         timeTo: schedule.timeTo ? convertToTimeSlot(schedule.timeTo) : "08:00 AM",
         roomId: schedule.roomId || "",
+        countUnits: false,
       });
     }
   }, [open, schedule, form]);
@@ -186,7 +190,9 @@ export function ProgramAdminDuplicateDialog({
     setSubmitting(true);
     try {
       // Create the duplicated schedule with the selected values
-      // CRITICAL: Mark as split schedule to prevent double unit assignment
+      // CRITICAL: isSplitSchedule is the INVERSE of countUnits
+      // - countUnits = false (default) → isSplitSchedule = true (units NOT counted)
+      // - countUnits = true → isSplitSchedule = false (units counted)
       const duplicatedSchedule = {
         curriculumId: schedule.curriculumId,
         academicYear: schedule.academicYear,
@@ -205,9 +211,11 @@ export function ProgramAdminDuplicateDialog({
         setType: schedule.setType || "SET_A",
         // Inherit overload status from parent schedule
         isOverload: schedule.isOverload || false,
-        // Split schedule fields - prevents double unit assignment to faculty
-        isSplitSchedule: true,
-        parentScheduleId: schedule.id,
+        // Split schedule logic: inverse of countUnits checkbox
+        // If countUnits=false (default), this is a split schedule (units not counted)
+        // If countUnits=true, this is an independent schedule (units counted)
+        isSplitSchedule: !values.countUnits,
+        parentScheduleId: values.countUnits ? null : schedule.id, // Only set parent if it's a split schedule
       };
 
       await onConfirm(duplicatedSchedule);
@@ -232,23 +240,42 @@ export function ProgramAdminDuplicateDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {/* IMPORTANT INFO BANNER */}
-        <div className="bg-blue-50 border border-blue-200 rounded-md p-3 mb-2">
-          <div className="flex items-start gap-2">
-            <div className="text-blue-600 mt-0.5">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
-              </svg>
-            </div>
-            <div className="flex-1 text-sm">
-              <p className="font-semibold text-blue-900 mb-1">Split Schedule Information</p>
-              <p className="text-blue-800">
-                This duplicate schedule will <strong>NOT add additional units</strong> to the faculty's load.
-                The subject units are only counted once from the primary schedule.
-              </p>
+        {/* IMPORTANT INFO BANNER - Dynamic based on countUnits checkbox */}
+        {!form.watch("countUnits") ? (
+          <div className="bg-blue-50 border border-blue-200 rounded-md p-3 mb-2">
+            <div className="flex items-start gap-2">
+              <div className="text-blue-600 mt-0.5">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                  <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+                </svg>
+              </div>
+              <div className="flex-1 text-sm">
+                <p className="font-semibold text-blue-900 mb-1">Split Schedule Information</p>
+                <p className="text-blue-800">
+                  This duplicate schedule will <strong>NOT add additional units</strong> to the faculty's load.
+                  The subject units are only counted once from the primary schedule.
+                </p>
+              </div>
             </div>
           </div>
-        </div>
+        ) : (
+          <div className="bg-amber-50 border border-amber-200 rounded-md p-3 mb-2">
+            <div className="flex items-start gap-2">
+              <div className="text-amber-600 mt-0.5">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                  <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                </svg>
+              </div>
+              <div className="flex-1 text-sm">
+                <p className="font-semibold text-amber-900 mb-1">Independent Schedule</p>
+                <p className="text-amber-800">
+                  This duplicate will <strong>ADD units</strong> to the faculty's load.
+                  Use this when teaching the same subject to different sections.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Original Schedule Info */}
         <div className="bg-muted/50 p-3 rounded-lg space-y-1 text-sm">
@@ -440,6 +467,27 @@ export function ProgramAdminDuplicateDialog({
                       </a>
                     </div>
                   )}
+                </FormItem>
+              )}
+            />
+
+            {/* Count Units Checkbox */}
+            <FormField
+              control={form.control}
+              name="countUnits"
+              render={({ field }) => (
+                <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
+                  <FormControl>
+                    <Checkbox
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                    />
+                  </FormControl>
+                  <div className="space-y-1 leading-none">
+                    <FormLabel className="cursor-pointer">
+                      Count units toward faculty load
+                    </FormLabel>
+                  </div>
                 </FormItem>
               )}
             />

@@ -11,6 +11,10 @@ interface SettingsState {
   institutionPhone: string;
   institutionWebsite: string;
 
+  // VP signature settings
+  vpName: string;
+  vpTitle: string;
+
   // System settings
   maintenanceMode: boolean;
 
@@ -25,6 +29,8 @@ interface SettingsState {
   setInstitutionEmail: (email: string) => void;
   setInstitutionPhone: (phone: string) => void;
   setInstitutionWebsite: (website: string) => void;
+  setVpName: (name: string) => void;
+  setVpTitle: (title: string) => void;
   setMaintenanceMode: (enabled: boolean) => void;
   loadSettings: () => Promise<void>;
   saveSettings: () => Promise<void>;
@@ -38,6 +44,8 @@ const DEFAULT_SETTINGS = {
   institutionEmail: "baliwagpolytechnic@btech.edu.ph",
   institutionPhone: "044 802 6795",
   institutionWebsite: "www.btech.edu.ph",
+  vpName: "DR. AIDA S. RAMOS",
+  vpTitle: "VP for Academic Affairs and Research",
   maintenanceMode: false,
 };
 
@@ -57,6 +65,8 @@ export const useSettingsStore = create<SettingsState>()(
         setInstitutionEmail: (email) => set({ institutionEmail: email }),
         setInstitutionPhone: (phone) => set({ institutionPhone: phone }),
         setInstitutionWebsite: (website) => set({ institutionWebsite: website }),
+        setVpName: (name) => set({ vpName: name }),
+        setVpTitle: (title) => set({ vpTitle: title }),
         setMaintenanceMode: (enabled) => set({ maintenanceMode: enabled }),
 
         // Load settings from backend
@@ -80,6 +90,8 @@ export const useSettingsStore = create<SettingsState>()(
               institutionEmail: settings["portal.institution.email"] || DEFAULT_SETTINGS.institutionEmail,
               institutionPhone: settings["portal.institution.phone"] || DEFAULT_SETTINGS.institutionPhone,
               institutionWebsite: settings["portal.institution.website"] || DEFAULT_SETTINGS.institutionWebsite,
+              vpName: settings["portal.vp.name"] || DEFAULT_SETTINGS.vpName,
+              vpTitle: settings["portal.vp.title"] || DEFAULT_SETTINGS.vpTitle,
               maintenanceMode: maintenanceEnabled,
               isLoaded: true,
             });
@@ -123,6 +135,14 @@ export const useSettingsStore = create<SettingsState>()(
                 key: "portal.institution.website",
                 value: state.institutionWebsite,
               },
+              {
+                key: "portal.vp.name",
+                value: state.vpName,
+              },
+              {
+                key: "portal.vp.title",
+                value: state.vpTitle,
+              },
             ];
 
             // Update settings via API
@@ -161,6 +181,8 @@ export const useSettingsStore = create<SettingsState>()(
           institutionEmail: state.institutionEmail,
           institutionPhone: state.institutionPhone,
           institutionWebsite: state.institutionWebsite,
+          vpName: state.vpName,
+          vpTitle: state.vpTitle,
         }),
       }
     ),
