@@ -335,7 +335,10 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
   // Calculate start position for table
   const tableStartY = entityType === "FACULTY" ? 38 : 43;
 
+  console.log(`📋 Total schedules from API: ${scheduleView.schedules.length}`);
+
   // Prepare schedule data for table (same format as section)
+  // Show ALL schedules including splits, but mark splits with "-" for units/hours
   const tableData = scheduleView.schedules.map((schedule, index) => {
     const row = [schedule.courseCode || "N/A", schedule.courseName || "N/A"];
 
@@ -344,18 +347,26 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
     const isSplitSchedule = (schedule as any).isSplitSchedule === true;
 
     // DEBUG: Log the schedule data
+    const lecValue = (schedule as any).lec || 0;
+    const labValue = (schedule as any).lab || 0;
+    const prepValue = (schedule as any).prep || 0;
+    const contactHours = lecValue + labValue + prepValue;
+
     console.log(`🔍 Schedule ${index + 1}:`, {
       id: schedule.id,
       courseCode: schedule.courseCode,
       day: schedule.day,
       isSplitSchedule: isSplitSchedule,
-      rawValue: (schedule as any).isSplitSchedule,
       units: schedule.units,
-      willDisplay: isSplitSchedule ? "-" : String(schedule.units || 3)
+      lec: lecValue,
+      lab: labValue,
+      prep: prepValue,
+      contactHours: contactHours,
+      willDisplayHours: isSplitSchedule ? "-" : String(contactHours || schedule.units || 3)
     });
 
     const unitsDisplay = isSplitSchedule ? "-" : String(schedule.units || 3);
-    const hoursDisplay = isSplitSchedule ? "-" : String(schedule.units || 3);
+    const hoursDisplay = isSplitSchedule ? "-" : String(contactHours || schedule.units || 3);
 
     switch (entityType) {
       case "SECTION":
@@ -509,9 +520,13 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
 
   const totalHoursSum = scheduleView.schedules.reduce((sum, schedule) => {
     const isSplitSchedule = (schedule as any).isSplitSchedule === true;
-    // Check if schedule has specific hours field, otherwise use units
-    const hours = schedule.hours || schedule.totalHours || schedule.units || 0;
-    return sum + (isSplitSchedule ? 0 : hours);
+    if (isSplitSchedule) return sum;
+
+    // Calculate contact hours from lec + lab + prep
+    const contactHours = ((schedule as any).lec || 0) + ((schedule as any).lab || 0) + ((schedule as any).prep || 0);
+    // Fallback to hours field or units if contact hours not available
+    const hours = contactHours || schedule.hours || schedule.totalHours || schedule.units || 0;
+    return sum + hours;
   }, 0);
 
   // Center the text within the box

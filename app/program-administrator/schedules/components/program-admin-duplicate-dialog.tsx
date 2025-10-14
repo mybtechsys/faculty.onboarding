@@ -30,7 +30,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { dayOfWeekOptions } from "@/components/mappers/enum-mappers";
+import { dayOfWeekOptions, modalityOptions } from "@/components/mappers/enum-mappers";
 import { convertTo12Hour, TIME_SLOTS } from "@/lib/constants/time-slots";
 import type { ScheduleData } from "@/app/dashboard/schedule/data/schema";
 import { useProgramAdminRooms } from "../../hooks/use-program-admin-options";
@@ -45,6 +45,7 @@ const formSchema = z
     timeFrom: z.string().min(1, "Start time is required"),
     timeTo: z.string().min(1, "End time is required"),
     roomId: z.string().min(1, "Room is required"),
+    modality: z.string().min(1, "Please select a modality"),
     countUnits: z.boolean().default(false),
   })
   .refine(
@@ -135,6 +136,7 @@ export function ProgramAdminDuplicateDialog({
       timeFrom: schedule?.timeFrom ? convertToTimeSlot(schedule.timeFrom) : "07:00 AM",
       timeTo: schedule?.timeTo ? convertToTimeSlot(schedule.timeTo) : "08:00 AM",
       roomId: schedule?.roomId || "",
+      modality: schedule?.modality || "FACE_TO_FACE",
       countUnits: false,
     },
   });
@@ -179,6 +181,7 @@ export function ProgramAdminDuplicateDialog({
         timeFrom: schedule.timeFrom ? convertToTimeSlot(schedule.timeFrom) : "07:00 AM",
         timeTo: schedule.timeTo ? convertToTimeSlot(schedule.timeTo) : "08:00 AM",
         roomId: schedule.roomId || "",
+        modality: schedule.modality || "FACE_TO_FACE",
         countUnits: false,
       });
     }
@@ -205,7 +208,7 @@ export function ProgramAdminDuplicateDialog({
         day: values.day, // Use the selected day
         timeFrom: convertTo24Hour(values.timeFrom), // Use selected start time
         timeTo: convertTo24Hour(values.timeTo), // Use selected end time
-        modality: schedule.modality,
+        modality: values.modality, // Use selected modality
         scheduleStatus: "CREATED",
         assignedTo: schedule.facultyId,
         setType: schedule.setType || "SET_A",
@@ -219,10 +222,11 @@ export function ProgramAdminDuplicateDialog({
       };
 
       await onConfirm(duplicatedSchedule);
-      form.reset();
-      onOpenChange(false);
+      // Parent component controls dialog closing on success
+      // Form will auto-reset when dialog reopens (via useEffect)
     } catch (error) {
-      // Error is handled by parent component
+      // Error is handled by parent component with toast
+      // Dialog stays open so user can adjust values and retry
     } finally {
       setSubmitting(false);
     }
@@ -236,7 +240,7 @@ export function ProgramAdminDuplicateDialog({
         <DialogHeader>
           <DialogTitle>Duplicate Schedule</DialogTitle>
           <DialogDescription>
-            Customize the day, time, and room for the duplicated schedule. Other details will be copied from the original.
+            Customize the day, time, room, and modality for the duplicated schedule. Other details will be copied from the original.
           </DialogDescription>
         </DialogHeader>
 
@@ -467,6 +471,35 @@ export function ProgramAdminDuplicateDialog({
                       </a>
                     </div>
                   )}
+                </FormItem>
+              )}
+            />
+
+            {/* Modality Selection */}
+            <FormField
+              control={form.control}
+              name="modality"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Modality</FormLabel>
+                  <Select
+                    onValueChange={field.onChange}
+                    defaultValue={field.value}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select modality" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {modalityOptions.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
                 </FormItem>
               )}
             />

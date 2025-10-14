@@ -106,8 +106,17 @@ export default function AssignForwardedSubjectPage() {
   // User can edit if they are the assignee and not in view mode
   const canEdit = !isViewMode && isAssignee;
 
-  // DEBUG: Force show button for PENDING status if user is PROGRAM_ADMIN (temporary fix)
-  const shouldShowButton = forward?.status === "PENDING" && !isViewMode && user?.role === "PROGRAM_ADMIN";
+  // Check if there are any schedules for this forwarded subject (reactive)
+  const subjectSchedulesCount = schedules.filter(s =>
+    s.subjectId === (forward?.subjectId || forward?.subject?.id)
+  ).length;
+
+  // Show "Assign to Schedule" button if:
+  // 1. User is PROGRAM_ADMIN
+  // 2. Not in view mode
+  // 3. Status is PENDING OR there are no schedules for this subject
+  const shouldShowButton = !isViewMode && user?.role === "PROGRAM_ADMIN" &&
+    (forward?.status === "PENDING" || subjectSchedulesCount === 0);
 
   // Debug logging - ONLY ONCE when forward data is loaded
   useEffect(() => {
@@ -136,7 +145,7 @@ export default function AssignForwardedSubjectPage() {
   const loadSectionSchedules = async (sectionId: string) => {
     setIsLoadingSchedules(true);
     try {
-      const response = await api.get(`/schedules?sectionId=${sectionId}`);
+      const response = await api.get(`/schedules?sectionId=${sectionId}&size=1000`);
       const data = response.data?.data || response.data || {};
       // Handle paginated response
       const schedulesList = data.content || data || [];
@@ -363,6 +372,10 @@ export default function AssignForwardedSubjectPage() {
         academicYear: editSchedule.academicYear || forward?.academicYear,
         scheduleStatus: "FORWARDED",
         assignedTo: editSchedule.assignedTo || forward?.assignedToName || forward?.assignedTo,
+        // CRITICAL: Preserve split schedule properties
+        isSplitSchedule: editSchedule.isSplitSchedule,
+        parentScheduleId: editSchedule.parentScheduleId,
+        isOverload: editSchedule.isOverload,
       });
 
       if (response.data?.success) {

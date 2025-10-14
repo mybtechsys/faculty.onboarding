@@ -168,6 +168,9 @@ export function FacultyScheduleSection({ facultyId, facultyName, department, fac
       academicYear: new Date().getFullYear().toString(),
       assignedTo: 'FACULTY',
       units: item.units || 3,
+      lec: item.lec || 0,
+      lab: item.lab || 0,
+      prep: item.prep || 0,
       isOverload: item.isOverload || false,
       isSplitSchedule: item.isSplitSchedule,
       parentScheduleId: item.parentScheduleId,
@@ -370,6 +373,7 @@ export function FacultyScheduleSection({ facultyId, facultyName, department, fac
           onEdit={!readOnly ? handleEdit : undefined}
           onDuplicate={!readOnly ? handleDuplicate : undefined}
           onDelete={!readOnly ? handleDelete : undefined}
+          readOnly={readOnly}
         />
       )}
 

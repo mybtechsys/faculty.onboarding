@@ -116,6 +116,9 @@ export function ExportMenu({
             enrolledStudents: 0,
             capacity: 40,
             units: schedule.units || 0,
+            lec: schedule.lec || 0,  // CRITICAL: Map lecture hours for contact hours calculation
+            lab: schedule.lab || 0,  // CRITICAL: Map laboratory hours for contact hours calculation
+            prep: schedule.prep || 0, // CRITICAL: Map preparation hours for contact hours calculation
             isOverload: schedule.isOverload === true,
             isSplitSchedule: schedule.isSplitSchedule === true,
             parentScheduleId: schedule.parentScheduleId,

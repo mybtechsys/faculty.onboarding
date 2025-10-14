@@ -192,6 +192,9 @@ export function RoomScheduleSection({
         academicYear: new Date().getFullYear().toString(),
         assignedTo: roomId,
         units: item.units || 3,
+        lec: item.lec || 0,
+        lab: item.lab || 0,
+        prep: item.prep || 0,
         isOverload: item.isOverload || false,
       };
     }) || [];

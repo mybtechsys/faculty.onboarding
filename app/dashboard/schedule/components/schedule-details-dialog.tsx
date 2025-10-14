@@ -71,6 +71,7 @@ interface ScheduleDetailsDialogProps {
   onEdit?: (schedule: any) => void;
   onDelete?: (schedule: any) => void;
   onDuplicate?: (schedule: any) => void;
+  readOnly?: boolean; // Hide clickable links for faculty users
 }
 
 // Convert military time to 12-hour format with AM/PM
@@ -90,6 +91,7 @@ export function ScheduleDetailsDialog({
   onEdit,
   onDelete,
   onDuplicate,
+  readOnly = false,
 }: ScheduleDetailsDialogProps) {
 
   // Handle backward compatibility - convert old schedule format to new data format
@@ -311,7 +313,7 @@ export function ScheduleDetailsDialog({
               {displaySchedule.faculty && (
                 <div>
                   <p className="text-sm text-muted-foreground">Faculty</p>
-                  {schedule?.facultyId ? (
+                  {!readOnly && schedule?.facultyId ? (
                     <Link
                       href={`/program-administrator/faculty/${schedule.facultyId}`}
                       className="font-medium flex items-center gap-2 text-blue-600 hover:text-blue-800 hover:underline transition-colors"
@@ -332,7 +334,7 @@ export function ScheduleDetailsDialog({
               {displaySchedule.room && (
                 <div>
                   <p className="text-sm text-muted-foreground">Room</p>
-                  {schedule?.roomId ? (
+                  {!readOnly && schedule?.roomId ? (
                     <Link
                       href={`/program-administrator/rooms/${schedule.roomId}`}
                       className="font-medium flex items-center gap-2 text-blue-600 hover:text-blue-800 hover:underline transition-colors"
@@ -353,7 +355,7 @@ export function ScheduleDetailsDialog({
               {displaySchedule.section && (
                 <div>
                   <p className="text-sm text-muted-foreground">Section</p>
-                  {schedule?.sectionId ? (
+                  {!readOnly && schedule?.sectionId ? (
                     <Link
                       href={`/program-administrator/sections?search=${encodeURIComponent(displaySchedule.section)}`}
                       className="font-medium flex items-center gap-2 text-blue-600 hover:text-blue-800 hover:underline transition-colors"

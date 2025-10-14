@@ -19,6 +19,9 @@ export interface ScheduleViewItem {
   enrolledStudents?: number;
   capacity?: number;
   units?: number;
+  lec?: number;  // Lecture hours for contact hours calculation
+  lab?: number;  // Laboratory hours for contact hours calculation
+  prep?: number; // Preparation hours for contact hours calculation
   isOverload?: boolean;
   isSplitSchedule?: boolean;
   parentScheduleId?: string;

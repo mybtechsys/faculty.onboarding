@@ -197,6 +197,9 @@ export function SectionScheduleSection({
         academicYear: academicYear || new Date().getFullYear().toString(),
         assignedTo: "SECTION",
         units: item.units || 3,
+        lec: item.lec || 0,
+        lab: item.lab || 0,
+        prep: item.prep || 0,
       };
     }) || [];
 
