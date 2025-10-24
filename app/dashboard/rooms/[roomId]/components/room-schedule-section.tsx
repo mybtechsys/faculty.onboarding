@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/card";
 import { Calendar, Plus, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { useScheduleData } from "@/components/schedule/hooks/use-schedule-data";
 import { ScheduleTable } from "@/app/dashboard/schedule/components/schedule-table";
 import { ScheduleTableGrid } from "@/app/dashboard/schedule/components/schedule-table-grid";

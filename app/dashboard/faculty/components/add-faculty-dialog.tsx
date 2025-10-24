@@ -46,7 +46,7 @@ import {
 const formSchema = z.object({
   email: z.string().email("Invalid email address"),
   employeeNumber: z.string().optional().nullable(),
-  institutePrimaryId: z.string().min(1, "Primary institute is required"),
+  institutePrimaryId: z.string().optional(), // Now optional to allow None
   instituteTaggedId: z.string().optional(),
   type: z.enum([
     "FULL_TIME",
@@ -68,8 +68,10 @@ const formSchema = z.object({
   reportsTo: z.string().optional(),
 }).refine((data) => {
   // Validate that secondary institute is different from primary
-  if (data.instituteTaggedId && data.instituteTaggedId !== "") {
-    return data.institutePrimaryId !== data.instituteTaggedId;
+  if (data.instituteTaggedId && data.instituteTaggedId !== "" && data.instituteTaggedId !== "__NONE__") {
+    if (data.institutePrimaryId && data.institutePrimaryId !== "__NONE__") {
+      return data.institutePrimaryId !== data.instituteTaggedId;
+    }
   }
   return true;
 }, {
@@ -106,7 +108,7 @@ export function AddFacultyDialog({
     defaultValues: {
       email: "",
       employeeNumber: "",
-      institutePrimaryId: "",
+      institutePrimaryId: "__NONE__", // Default to None
       instituteTaggedId: "__NONE__",
       type: "FULL_TIME",
       designation: "",
@@ -122,17 +124,22 @@ export function AddFacultyDialog({
   const selectedSecondaryInstituteId = form.watch("instituteTaggedId");
 
   // Fetch program administrators for "Reports To" field based on selected institutes
+  // Only fetch if institute is selected (not "__NONE__")
   const {
     data: primaryAdministrators = [],
     isLoading: isLoadingPrimaryAdministrators,
     error: primaryAdministratorsError
-  } = useProgramAdministratorsByInstitute(selectedPrimaryInstituteId);
+  } = useProgramAdministratorsByInstitute(
+    selectedPrimaryInstituteId === "__NONE__" ? undefined : selectedPrimaryInstituteId
+  );
 
   const {
     data: secondaryAdministrators = [],
     isLoading: isLoadingSecondaryAdministrators,
     error: secondaryAdministratorsError
-  } = useProgramAdministratorsByInstitute(selectedSecondaryInstituteId);
+  } = useProgramAdministratorsByInstitute(
+    selectedSecondaryInstituteId === "__NONE__" ? undefined : selectedSecondaryInstituteId
+  );
 
   // Merge and deduplicate program administrators from both institutes
   const programAdministrators = useMemo(() => {
@@ -162,10 +169,11 @@ export function AddFacultyDialog({
   // Handle form submission
   function onSubmit(values: FormValues) {
     // Convert "none" to undefined for reportsTo field
-    // Convert empty string or "__NONE__" to undefined for secondary institute
+    // Convert empty string or "__NONE__" to undefined for primary and secondary institutes
     const submitData = {
       ...values,
       reportsTo: values.reportsTo === "none" ? undefined : values.reportsTo,
+      institutePrimaryId: values.institutePrimaryId === "" || values.institutePrimaryId === "__NONE__" ? undefined : values.institutePrimaryId,
       instituteTaggedId: values.instituteTaggedId === "" || values.instituteTaggedId === "__NONE__" ? undefined : values.instituteTaggedId
     };
     onAdd(submitData);
@@ -233,10 +241,10 @@ export function AddFacultyDialog({
                 name="institutePrimaryId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Primary Institute</FormLabel>
+                    <FormLabel>Primary Institute (Optional)</FormLabel>
                     <Select
                       onValueChange={field.onChange}
-                      defaultValue={field.value}
+                      value={field.value}
                     >
                       <FormControl>
                         <SelectTrigger>
@@ -244,6 +252,7 @@ export function AddFacultyDialog({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
+                        <SelectItem key="none" value="__NONE__">None</SelectItem>
                         {isLoadingInstitutes ? (
                           <SelectItem key="loading-institutes" value="loading" disabled>
                             <Loader2 className="mr-2 h-4 w-4 animate-spin inline" />
@@ -291,7 +300,10 @@ export function AddFacultyDialog({
                           </SelectItem>
                         ) : institutes.length > 0 ? (
                           institutes
-                            .filter(institute => institute.value !== selectedPrimaryInstituteId)
+                            .filter(institute =>
+                              selectedPrimaryInstituteId === "__NONE__" ||
+                              institute.value !== selectedPrimaryInstituteId
+                            )
                             .map((institute, index) => (
                               <SelectItem key={institute.value || `institute-secondary-${index}`} value={institute.value}>
                                 {institute.label}
@@ -470,13 +482,20 @@ export function AddFacultyDialog({
                   <Select
                     onValueChange={field.onChange}
                     value={field.value}
-                    disabled={isLoadingProgramAdministrators || (!selectedPrimaryInstituteId && !selectedSecondaryInstituteId)}
+                    disabled={
+                      isLoadingProgramAdministrators ||
+                      (
+                        (selectedPrimaryInstituteId === "__NONE__" || !selectedPrimaryInstituteId) &&
+                        (selectedSecondaryInstituteId === "__NONE__" || !selectedSecondaryInstituteId)
+                      )
+                    }
                   >
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue
                           placeholder={
-                            !selectedPrimaryInstituteId && !selectedSecondaryInstituteId
+                            (selectedPrimaryInstituteId === "__NONE__" || !selectedPrimaryInstituteId) &&
+                            (selectedSecondaryInstituteId === "__NONE__" || !selectedSecondaryInstituteId)
                               ? "Select an institute first"
                               : isLoadingProgramAdministrators
                               ? "Loading program administrators..."
@@ -498,7 +517,12 @@ export function AddFacultyDialog({
                           </SelectItem>
                         ))
                       ) : (
-                        !isLoadingProgramAdministrators && !administratorsError && (selectedPrimaryInstituteId || selectedSecondaryInstituteId) && (
+                        !isLoadingProgramAdministrators &&
+                        !administratorsError &&
+                        (
+                          (selectedPrimaryInstituteId && selectedPrimaryInstituteId !== "__NONE__") ||
+                          (selectedSecondaryInstituteId && selectedSecondaryInstituteId !== "__NONE__")
+                        ) && (
                           <SelectItem key="no-administrators" value="no-administrators" disabled>
                             No program administrators found in selected institutes
                           </SelectItem>

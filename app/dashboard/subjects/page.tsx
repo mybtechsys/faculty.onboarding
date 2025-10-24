@@ -3,12 +3,18 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Plus, Upload } from 'lucide-react';
+import { Plus, Upload, Download, ChevronDown } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { toast } from 'sonner';
 import { SubjectTable } from './components/subject-table';
 import { AddSubjectDialog } from './components/add-subject-dialog';
 import { EditSubjectDialog } from './components/edit-subject-dialog';
-import { useCreateSubject, useUpdateSubject, useDeleteSubject, useToggleSubjectStatus, useSubjectsPaginated, useBulkDeleteSubjects } from './hooks/use-subjects';
+import { useCreateSubject, useUpdateSubject, useDeleteSubject, useToggleSubjectStatus, useSubjectsPaginated, useBulkDeleteSubjects, useExportSubjects } from './hooks/use-subjects';
 import type { SubjectData, CreateSubjectRequest, UpdateSubjectRequest } from './data/schema';
 import { useDebounce } from '@/hooks/use-debounce';
 import { useCurriculumList } from '@/app/dashboard/sections/hooks/use-curriculum-list';
@@ -93,6 +99,7 @@ export default function SubjectsPage() {
   const deleteMutation = useDeleteSubject();
   const toggleStatusMutation = useToggleSubjectStatus();
   const bulkDeleteMutation = useBulkDeleteSubjects();
+  const exportSubjects = useExportSubjects();
 
   const handleAdd = useCallback(async (data: CreateSubjectRequest) => {
     try {
@@ -184,6 +191,25 @@ export default function SubjectsPage() {
     }
   }, [bulkDeleteMutation, refetch]);
 
+  // Export handlers
+  const handleExportCurrentPage = useCallback(() => {
+    exportSubjects.exportCurrentPage({
+      page,
+      size,
+      sortBy,
+      sortDirection,
+      filters,
+      curriculumId: selectedCurriculumId,
+    });
+  }, [exportSubjects, page, size, sortBy, sortDirection, filters, selectedCurriculumId]);
+
+  const handleExportAll = useCallback(() => {
+    exportSubjects.exportAll({
+      filters,
+      curriculumId: selectedCurriculumId,
+    });
+  }, [exportSubjects, filters, selectedCurriculumId]);
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -196,6 +222,23 @@ export default function SubjectsPage() {
           </p>
         </div>
         <div className="flex gap-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline">
+                <Download className="mr-2 h-4 w-4" />
+                Export
+                <ChevronDown className="ml-2 h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={handleExportCurrentPage}>
+                Export Current Page ({subjects.length} records)
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleExportAll}>
+                Export All ({paginatedData?.totalElements || 0} records)
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Button variant="outline" onClick={() => {
             const params = selectedCurriculumId
               ? `?curriculum=${selectedCurriculumId}`

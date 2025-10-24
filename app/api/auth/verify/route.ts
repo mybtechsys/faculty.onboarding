@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 
+const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5050";
+
 export async function GET(request: NextRequest) {
   try {
     const cookieStore = await cookies();
@@ -16,11 +18,9 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Verify token by making a request to a protected endpoint
-    // We'll need to create a /api/v1/auth/me endpoint in Spring Boot
-    // For now, we'll parse the JWT to get user info
+    // Verify token by fetching full user data from backend
     try {
-      // Decode JWT payload (base64)
+      // Decode JWT payload to get userId (base64)
       const [, payload] = accessToken.split(".");
       const decodedPayload = JSON.parse(
         Buffer.from(payload, "base64").toString("utf-8")
@@ -46,31 +46,43 @@ export async function GET(request: NextRequest) {
             { status: 401 }
           );
         }
-
-        // Re-verify with new token
-        return NextResponse.json({
-          success: true,
-          data: {
-            user: {
-              username: decodedPayload.sub,
-              email: decodedPayload.email,
-              role: decodedPayload.role,
-              facultyId: decodedPayload.facultyId,
-            },
-          },
-        });
       }
 
-      // Token is valid
+      // Fetch full user data from backend using userId
+      const userId = decodedPayload.userId;
+      if (!userId) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: "Invalid token: missing userId",
+          },
+          { status: 401 }
+        );
+      }
+
+      const userResponse = await fetch(`${BACKEND_URL}/api/v1/users/${userId}`, {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      });
+
+      if (!userResponse.ok) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: "Failed to fetch user data",
+          },
+          { status: 401 }
+        );
+      }
+
+      const userData = await userResponse.json();
+
+      // Token is valid and we have full user data including instituteId
       return NextResponse.json({
         success: true,
         data: {
-          user: {
-            username: decodedPayload.sub,
-            email: decodedPayload.email,
-            role: decodedPayload.role,
-            facultyId: decodedPayload.facultyId,
-          },
+          user: userData.data,
         },
       });
     } catch (error) {

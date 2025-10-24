@@ -30,7 +30,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { ServerPaginatedDataTable } from "@/components/ui/data-table/server-paginated-data-table";
-import { exportToCSV } from "@/lib/utils/export";
 import { PaginatedResponse } from "@/lib/types/pagination";
 import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
 
@@ -135,51 +134,6 @@ export function SubjectTable({
       setIsAllSelected(false);
       setBulkDeleteDialogOpen(false);
     }
-  };
-
-  const handleExport = (data: SubjectData[]) => {
-    const exportData = data.map((subject) => ({
-      code: subject.code,
-      name: subject.name,
-      curriculum: subject.curriculumName || "No curriculum",
-      description: subject.description,
-      yearLevel: subject.yearLevel
-        ? YearLevelLabels[subject.yearLevel] || subject.yearLevel
-        : "N/A",
-      semester: subject.semester
-        ? SemesterLabels[subject.semester] || subject.semester
-        : "N/A",
-      units: subject.units,
-      lec: subject.lec,
-      lab: subject.lab,
-      prep: subject.prep,
-      status: subject.status,
-      createdDate: subject.createdAt
-        ? new Date(subject.createdAt).toLocaleDateString("en-US", {
-            month: "short",
-            day: "numeric",
-            year: "numeric",
-          })
-        : "N/A",
-    }));
-    exportToCSV(
-      exportData,
-      `subjects-export-${new Date().toISOString().split("T")[0]}`,
-      [
-        { key: "code", label: "Code" },
-        { key: "name", label: "Name" },
-        { key: "curriculum", label: "Curriculum" },
-        { key: "description", label: "Description" },
-        { key: "yearLevel", label: "Year Level" },
-        { key: "semester", label: "Semester" },
-        { key: "units", label: "Units" },
-        { key: "lec", label: "Lec Hours" },
-        { key: "lab", label: "Lab Hours" },
-        { key: "prep", label: "Prep Hours" },
-        { key: "status", label: "Status" },
-        { key: "createdDate", label: "Created Date" },
-      ]
-    );
   };
 
   const columns: ColumnDef<SubjectData>[] = [
@@ -716,7 +670,6 @@ export function SubjectTable({
         onFilterChange={onFilterChange}
         searchQuery={searchQuery}
         onSearchChange={onSearchChange}
-        onExport={handleExport}
       />
 
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

@@ -4,12 +4,13 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/api";
 import { usePaginatedQuery } from "@/hooks/use-paginated-query";
 import { PaginationParams } from "@/lib/types/pagination";
-import type { 
-  RoomData, 
-  CreateRoomRequest, 
+import { toast } from "sonner";
+import type {
+  RoomData,
+  CreateRoomRequest,
   UpdateRoomRequest,
   RoomListResponse,
-  RoomResponse 
+  RoomResponse
 } from "../data/schema";
 
 const BASE_URL = "/rooms"; // Points to Next.js API route
@@ -220,4 +221,76 @@ export function useBulkImportRooms() {
       throw new Error(errorMessage);
     },
   });
+}
+
+// Export rooms data
+export function useExportRooms() {
+  return {
+    exportCurrentPage: (params: {
+      page: number;
+      size: number;
+      sortBy: string;
+      sortDirection: string;
+      filters?: Record<string, any>;
+    }) => {
+      const queryParams = new URLSearchParams();
+      queryParams.append("all", "false");
+      queryParams.append("page", params.page.toString());
+      queryParams.append("size", params.size.toString());
+      queryParams.append("sortBy", params.sortBy);
+      queryParams.append("sortDirection", params.sortDirection);
+
+      // Add filters
+      if (params.filters) {
+        Object.entries(params.filters).forEach(([key, value]) => {
+          if (Array.isArray(value)) {
+            value.forEach((v) => queryParams.append(key, v));
+          } else if (value) {
+            queryParams.append(key, value.toString());
+          }
+        });
+      }
+
+      const url = `/api/rooms/export?${queryParams.toString()}`;
+      const timestamp = new Date().toISOString().split("T")[0];
+      const filename = `rooms_export_${timestamp}.csv`;
+
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      toast.success("Export started - file will download shortly");
+    },
+    exportAll: (params: { filters?: Record<string, any> }) => {
+      const queryParams = new URLSearchParams();
+      queryParams.append("all", "true");
+
+      // Add filters
+      if (params.filters) {
+        Object.entries(params.filters).forEach(([key, value]) => {
+          if (Array.isArray(value)) {
+            value.forEach((v) => queryParams.append(key, v));
+          } else if (value) {
+            queryParams.append(key, value.toString());
+          }
+        });
+      }
+
+      const url = `/api/rooms/export?${queryParams.toString()}`;
+      const timestamp = new Date().toISOString().split("T")[0];
+      const filename = `rooms_export_all_${timestamp}.csv`;
+
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      toast.success("Export started - file will download shortly");
+    },
+  };
 }

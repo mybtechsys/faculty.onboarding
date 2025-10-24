@@ -6,6 +6,7 @@ import { PaginationParams } from "@/lib/types/pagination";
 import type { CurriculumData, CurriculumFormData } from "../data/schema";
 import type { CourseData } from "../../courses/data/schema";
 import api from "@/lib/api";
+import { toast } from "sonner";
 
 const BASE_URL = "/curriculum"; // Points to Next.js API route
 const QUERY_KEY = ["curriculum"];
@@ -157,19 +158,91 @@ export function useCurriculumCourses(curriculumId: string) {
     queryKey: [...QUERY_KEY, curriculumId, "courses"],
     queryFn: async () => {
       if (!curriculumId) return [];
-      
+
       const response = await api.get(`${BASE_URL}/${curriculumId}/courses`);
       const data = response.data;
-      
+
       // Handle the response structure
       if (data && data.data) {
         return data.data;
       }
-      
+
       return data || [];
     },
     enabled: !!curriculumId,
     staleTime: 1000 * 60 * 5,
     retry: 1,
   });
+}
+
+// Export curriculum data
+export function useExportCurriculum() {
+  return {
+    exportCurrentPage: (params: {
+      page: number;
+      size: number;
+      sortBy: string;
+      sortDirection: string;
+      filters?: Record<string, any>;
+    }) => {
+      const queryParams = new URLSearchParams();
+      queryParams.append("all", "false");
+      queryParams.append("page", params.page.toString());
+      queryParams.append("size", params.size.toString());
+      queryParams.append("sortBy", params.sortBy);
+      queryParams.append("sortDirection", params.sortDirection);
+
+      // Add filters
+      if (params.filters) {
+        Object.entries(params.filters).forEach(([key, value]) => {
+          if (Array.isArray(value)) {
+            value.forEach((v) => queryParams.append(key, v));
+          } else if (value) {
+            queryParams.append(key, value.toString());
+          }
+        });
+      }
+
+      const url = `/api/curriculum/export?${queryParams.toString()}`;
+      const timestamp = new Date().toISOString().split("T")[0];
+      const filename = `curriculum_export_${timestamp}.csv`;
+
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      toast.success("Export started - file will download shortly");
+    },
+    exportAll: (params: { filters?: Record<string, any> }) => {
+      const queryParams = new URLSearchParams();
+      queryParams.append("all", "true");
+
+      // Add filters
+      if (params.filters) {
+        Object.entries(params.filters).forEach(([key, value]) => {
+          if (Array.isArray(value)) {
+            value.forEach((v) => queryParams.append(key, v));
+          } else if (value) {
+            queryParams.append(key, value.toString());
+          }
+        });
+      }
+
+      const url = `/api/curriculum/export?${queryParams.toString()}`;
+      const timestamp = new Date().toISOString().split("T")[0];
+      const filename = `curriculum_export_all_${timestamp}.csv`;
+
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      toast.success("Export started - file will download shortly");
+    },
+  };
 }

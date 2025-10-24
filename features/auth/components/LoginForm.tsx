@@ -112,6 +112,10 @@ export function LoginForm() {
         router.push("/faculty/dashboard");
       } else if (user.role === "PROGRAM_ADMIN") {
         router.push("/program-administrator");
+      } else if (user.role === "FINANCE") {
+        router.push("/finance/dashboard");
+      } else if (user.role === "DEAN") {
+        router.push("/dean/dashboard");
       } else {
         router.push("/dashboard/overview");
       }

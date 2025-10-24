@@ -1,9 +1,11 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo, useEffect } from "react";
 import { Plus, Upload } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { useDebounce } from "@/hooks/use-debounce";
+import { PaginationParams } from "@/lib/types/pagination";
 import {
   useProgramAdminSections,
   useCreateProgramAdminSection,
@@ -22,55 +24,68 @@ export default function ProgramAdministratorSectionsPage() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [selectedSection, setSelectedSection] = useState<SectionData | null>(null);
 
-  // Pagination state - following curriculum/institutes pattern
-  const [page, setPage] = useState(0);
-  const [pageSize, setPageSize] = useState(10);
-  const [sortBy, setSortBy] = useState("createdAt");
-  const [sortDirection, setSortDirection] = useState<"ASC" | "DESC">("DESC");
+  // Use single state object for pagination params (following faculty page pattern)
+  const [paginationParams, setPaginationParams] = useState<PaginationParams>({
+    page: 0,
+    size: 10,
+    sortBy: "createdAt",
+    sortDirection: "DESC",
+  });
+
+  // Separate filter state
   const [filters, setFilters] = useState<Record<string, string[]>>({});
   const [searchQuery, setSearchQuery] = useState(searchParams.get("search") || "");
 
+  // Debounce search to prevent excessive API calls
+  const debouncedSearchQuery = useDebounce(searchQuery, 500);
+
+  // CRITICAL: Memoize query params to prevent infinite loops
+  const queryParams = useMemo(
+    () => ({
+      ...paginationParams,
+      filters: {
+        ...filters,
+        ...(debouncedSearchQuery && { search: debouncedSearchQuery }),
+      },
+    }),
+    [paginationParams, filters, debouncedSearchQuery]
+  );
+
   // React Query hooks - using program-administrator specific endpoints only
-  const { data: sectionsData, isLoading } = useProgramAdminSections({
-    page,
-    size: pageSize,
-    sortBy,
-    sortDirection,
-    filters: {
-      ...filters,
-      ...(searchQuery && { search: searchQuery }),
-    },
-  });
+  const { data: sectionsData, isLoading } = useProgramAdminSections(queryParams);
   const createSectionMutation = useCreateProgramAdminSection();
   const updateSectionMutation = useUpdateProgramAdminSection();
   const deleteSectionMutation = useDeleteProgramAdminSection();
   const toggleStatusMutation = useToggleProgramAdminSectionStatus();
 
-  // Handlers
-  const handlePageChange = useCallback((newPage: number) => {
-    setPage(newPage);
+  // Use useCallback for all handlers to prevent re-renders
+  const handlePageChange = useCallback((page: number) => {
+    setPaginationParams((prev) => ({ ...prev, page }));
   }, []);
 
   const handlePageSizeChange = useCallback((size: number) => {
-    setPageSize(size);
-    setPage(0);
+    setPaginationParams((prev) => ({ ...prev, size, page: 0 }));
   }, []);
 
   const handleFilterChange = useCallback((newFilters: Record<string, string[]>) => {
     setFilters(newFilters);
-    setPage(0);
+    setPaginationParams((prev) => ({ ...prev, page: 0 })); // Reset to page 0
   }, []);
 
   const handleSearchChange = useCallback((query: string) => {
     setSearchQuery(query);
-    setPage(0);
   }, []);
 
   const handleSortChange = useCallback((sortBy: string, sortDirection: "ASC" | "DESC") => {
-    setSortBy(sortBy);
-    setSortDirection(sortDirection);
-    setPage(0);
+    setPaginationParams((prev) => ({ ...prev, sortBy, sortDirection, page: 0 }));
   }, []);
+
+  // Reset to first page when debounced search actually changes
+  useEffect(() => {
+    if (debouncedSearchQuery !== undefined) {
+      setPaginationParams((prev) => ({ ...prev, page: 0 }));
+    }
+  }, [debouncedSearchQuery]);
 
   const handleEdit = useCallback((section: SectionData) => {
     setSelectedSection(section);

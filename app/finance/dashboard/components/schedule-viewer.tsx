@@ -1,0 +1,79 @@
+"use client";
+
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Calendar } from "lucide-react";
+import { FacultyScheduleSection } from "@/app/dashboard/faculty/[facultyId]/components/faculty-schedule-section";
+
+interface Faculty {
+  id: string;
+  name: string;
+  designation?: string;
+  department?: string;
+  employeeNumber?: string;
+  email: string;
+  type?: string;
+  currentLoadUnits?: number;
+  maxRegularUnits?: number;
+  status?: string;
+}
+
+interface ScheduleViewerProps {
+  faculty: Faculty | null;
+  isLoading?: boolean;
+}
+
+export function ScheduleViewer({ faculty, isLoading }: ScheduleViewerProps) {
+  if (isLoading) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Calendar className="h-5 w-5" />
+            Faculty Schedule
+          </CardTitle>
+          <CardDescription>Loading schedule...</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div className="h-8 bg-muted animate-pulse rounded" />
+            <div className="h-96 bg-muted animate-pulse rounded" />
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!faculty) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Calendar className="h-5 w-5" />
+            Faculty Schedule
+          </CardTitle>
+          <CardDescription>
+            Select a faculty member from the table above to view their schedule
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="text-center py-12">
+            <Calendar className="h-16 w-16 text-muted-foreground mx-auto mb-4 opacity-50" />
+            <p className="text-muted-foreground">
+              No faculty selected. Click on a row in the table above.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <FacultyScheduleSection
+      facultyId={faculty.id}
+      facultyName={faculty.name}
+      department={faculty.department}
+      facultyData={faculty}
+      readOnly={true}
+    />
+  );
+}

@@ -37,7 +37,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ServerPaginatedDataTable } from "@/components/ui/data-table/server-paginated-data-table";
-import { exportToCSV } from "@/lib/utils/export";
 import {
   FacultyTypeLabel,
   StatusLabel,
@@ -125,51 +124,20 @@ export function FacultyTable({
 
   // Use all institutes for filtering
   const instituteOptions = useMemo(() => {
-    return institutes.map((institute) => ({
-      value: institute.shortName || institute.id,
-      label: institute.shortName || institute.name,
-      icon: Building2, // Add icon for institute
-    }));
+    const options = [
+      {
+        value: "none",
+        label: "No Institute",
+        icon: Building2,
+      },
+      ...institutes.map((institute) => ({
+        value: institute.shortName || institute.id,
+        label: institute.shortName || institute.name,
+        icon: Building2, // Add icon for institute
+      })),
+    ];
+    return options;
   }, [institutes]);
-
-  const handleExport = (data: FacultyData[]) => {
-    const exportData = data.map((faculty) => ({
-      name: faculty.name,
-      email: faculty.email,
-      type: faculty.type,
-      designation: faculty.designation,
-      degreeLevel: faculty.degreeLevel,
-      reportsTo: faculty.reportsTo,
-      status: faculty.status,
-      registerDate: faculty.createdAt
-        ? new Date(faculty.createdAt).toLocaleDateString("en-US", {
-            month: "short",
-            day: "numeric",
-            year: "numeric",
-          })
-        : "N/A",
-      currentLoadUnits: faculty.currentLoadUnits,
-      maxRegularUnits: faculty.maxRegularUnits,
-      isOverloaded: faculty.isOverloaded ? "Yes" : "No",
-    }));
-    exportToCSV(
-      exportData,
-      `faculty-export-${new Date().toISOString().split("T")[0]}`,
-      [
-        { key: "name", label: "Name" },
-        { key: "email", label: "Email" },
-        { key: "type", label: "Type" },
-        { key: "designation", label: "Designation" },
-        { key: "degreeLevel", label: "Degree Level" },
-        { key: "reportsTo", label: "Reports To" },
-        { key: "status", label: "Status" },
-        { key: "registerDate", label: "Register Date" },
-        { key: "currentLoadUnits", label: "Current Load (Units)" },
-        { key: "maxRegularUnits", label: "Max Regular Units" },
-        { key: "isOverloaded", label: "Overloaded" },
-      ]
-    );
-  };
 
   const columns: ColumnDef<FacultyData>[] = useMemo(
     () => [
@@ -407,7 +375,10 @@ export function FacultyTable({
                     Sections
                   </DropdownMenuItem>
                 )}
-                {(faculty.designation === "FACULTY" || faculty.designation === "PROGRAM_ADMINISTRATOR") && (
+                {(faculty.designation === "FACULTY" ||
+                  faculty.designation === "PROGRAM_ADMINISTRATOR" ||
+                  faculty.designation === "CASHIER" ||
+                  faculty.designation === "DEAN") && (
                   <DropdownMenuItem onClick={() => handleCreateUserClick(faculty)}>
                     <UserPlus className="mr-2 h-4 w-4" />
                     Create User
@@ -487,7 +458,6 @@ export function FacultyTable({
         searchQuery={searchQuery}
         onSearchChange={onSearchChange}
         isSearching={isSearching}
-        onExport={handleExport}
       />
 
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

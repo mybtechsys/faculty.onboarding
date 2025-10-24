@@ -326,7 +326,7 @@ export function ScheduleTableGrid({
           height: `${scheduleHeight - 4}px`, // Subtract 4px for borders
           // Always start 15 minutes (32px) into the first slot + 2px margin
           top: "34px",
-          zIndex: hoveredSchedule === schedule.id ? 50 : 40, // Higher z-index to stay above add indicators
+          zIndex: hoveredSchedule === schedule.id ? 20 : 10, // Reduced z-index to prevent overlap with page elements
         }}
         onMouseEnter={() =>
           !selection.isDragging &&
@@ -490,7 +490,7 @@ export function ScheduleTableGrid({
                         cell.isPartiallyOccupied
                           ? "bottom-0 left-0 right-0 h-8" // Show in bottom half for partially occupied
                           : "inset-0" // Show in full cell for unoccupied
-                      )} style={{ zIndex: 5 }}>
+                      )} style={{ zIndex: 1 }}>
                         <div className="bg-primary/10 rounded-md p-2">
                           <Plus className="h-4 w-4 text-primary/60" />
                         </div>
@@ -523,7 +523,7 @@ export function ScheduleTableGrid({
                       // If there's a schedule ending here, render a visual indicator
                       if (endingSchedules.length > 0) {
                         return (
-                          <div className="absolute top-0 left-0 right-0 h-8 bg-gradient-to-b from-transparent to-muted/20 pointer-events-none z-5" />
+                          <div className="absolute top-0 left-0 right-0 h-8 bg-gradient-to-b from-transparent to-muted/20 pointer-events-none" style={{ zIndex: 1 }} />
                         );
                       }
                       return null;

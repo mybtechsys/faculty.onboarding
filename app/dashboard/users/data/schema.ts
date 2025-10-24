@@ -13,6 +13,8 @@ export const USER_ROLES = [
   { value: "FACULTY", label: "Faculty" },
   { value: "STAFF", label: "Staff" },
   { value: "USER", label: "User" },
+  { value: "FINANCE", label: "Finance" },
+  { value: "DEAN", label: "Dean" },
 ] as const;
 
 export const USER_STATUS = [

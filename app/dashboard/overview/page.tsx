@@ -172,16 +172,11 @@ export default function DashboardOverviewPage() {
             ) : (
               <>
                 <div className="text-2xl font-bold">
-                  {Math.round(stats?.roomUtilization || 0)}%
+                  {stats?.totalRooms || 0}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {stats?.totalRooms || 0} total rooms
+                  total rooms
                 </p>
-                <div className="mt-1 text-xs text-orange-600">
-                  {stats?.roomUtilization > 75 ? 'High utilization' : 
-                   stats?.roomUtilization > 50 ? 'Moderate utilization' : 
-                   'Low utilization'}
-                </div>
               </>
             )}
           </CardContent>

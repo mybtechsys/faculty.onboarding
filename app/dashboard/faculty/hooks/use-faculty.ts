@@ -305,3 +305,100 @@ export function useSyncFacultyUnits() {
 
 // Export useFaculties as an alias for useFaculty to match component expectations
 export const useFaculties = useFaculty;
+
+// Export faculty data
+export function useExportFaculty() {
+  return {
+    exportCurrentPage: (params: any) => {
+      try {
+        // Build query string from params
+        const queryParams = new URLSearchParams();
+        queryParams.append("all", "false");
+        queryParams.append("page", params.page?.toString() || "0");
+        queryParams.append("size", params.size?.toString() || "10");
+        queryParams.append("sortBy", params.sortBy || "createdAt");
+        queryParams.append("sortDirection", params.sortDirection || "DESC");
+
+        // Add filters if present
+        if (params.filters) {
+          Object.entries(params.filters).forEach(([key, value]) => {
+            if (Array.isArray(value)) {
+              value.forEach((v: string) => queryParams.append(key, v));
+            } else if (value) {
+              queryParams.append(key, value as string);
+            }
+          });
+        }
+
+        // Generate filename with timestamp
+        const timestamp = new Date().toISOString().split('T')[0];
+        const filename = `faculty_export_page_${params.page + 1}_${timestamp}.csv`;
+
+        // Create download URL and trigger download
+        const url = `/api/faculty/export?${queryParams.toString()}`;
+
+        // Simple download using window.open in a new tab (fallback) or hidden iframe
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+
+        // Clean up after a short delay
+        setTimeout(() => {
+          document.body.removeChild(link);
+        }, 100);
+
+        toast.success("Export started - file will download shortly");
+      } catch (error: any) {
+        console.error('Export current page error:', error);
+        toast.error("Failed to export faculty data");
+      }
+    },
+
+    exportAll: (params: any) => {
+      try {
+        // Build query string from params
+        const queryParams = new URLSearchParams();
+        queryParams.append("all", "true");
+
+        // Add filters if present
+        if (params.filters) {
+          Object.entries(params.filters).forEach(([key, value]) => {
+            if (Array.isArray(value)) {
+              value.forEach((v: string) => queryParams.append(key, v));
+            } else if (value) {
+              queryParams.append(key, value as string);
+            }
+          });
+        }
+
+        // Generate filename with timestamp
+        const timestamp = new Date().toISOString().split('T')[0];
+        const filename = `faculty_export_all_${timestamp}.csv`;
+
+        // Create download URL and trigger download
+        const url = `/api/faculty/export?${queryParams.toString()}`;
+
+        // Simple download using anchor tag
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+
+        // Clean up after a short delay
+        setTimeout(() => {
+          document.body.removeChild(link);
+        }, 100);
+
+        toast.success("Export started - file will download shortly");
+      } catch (error: any) {
+        console.error('Export all error:', error);
+        toast.error("Failed to export all faculty data");
+      }
+    },
+  };
+}

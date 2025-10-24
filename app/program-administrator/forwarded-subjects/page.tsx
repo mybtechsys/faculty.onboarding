@@ -13,10 +13,6 @@ import {
   Inbox,
   Loader2,
   CheckCircle2,
-  Eye,
-  Search,
-  X,
-  Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,7 +22,27 @@ import {
   CardTitle,
   CardDescription,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Check, ChevronsUpDown } from "lucide-react";
+import { cn } from "@/lib/utils";
 import {
   Table,
   TableBody,
@@ -40,20 +56,12 @@ import { format } from "date-fns";
 import {
   useForwardedSubjectsInbox,
   useForwardedSubjectsSent,
+  useCompletedForwardedSubjects,
+  useUniqueSections,
 } from "./hooks/use-forwarded-subjects";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { ServerPaginatedDataTable } from "@/components/ui/data-table/server-paginated-data-table";
-import { ColumnDef } from "@tanstack/react-table";
-import { DataTable } from "@/components/ui/data-table/data-table";
 import { completedColumns } from "./components/completed-columns";
-import { useCompletedForwardedSubjects } from "./hooks/use-forwarded-subjects";
 import { PaginationParams } from "@/lib/types/pagination";
 
 interface ForwardedSubject {
@@ -116,44 +124,43 @@ interface ForwardedSubject {
 export default function ForwardedSubjectsPage() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<string>("inbox");
-
-  // Debug activeTab changes
-  useEffect(() => {
-    console.log("Active tab changed to:", activeTab);
-  }, [activeTab]);
   const [inboxPage, setInboxPage] = useState(0);
   const [sentPage, setSentPage] = useState(0);
   const [loadingAssignId, setLoadingAssignId] = useState<string | null>(null);
   const [loadingViewId, setLoadingViewId] = useState<string | null>(null);
 
-  // Completed assignments pagination state
-  const [completedPaginationParams, setCompletedPaginationParams] = useState<PaginationParams>({
-    page: 0,
-    size: 10,
-    sortBy: "createdAt",
-    sortDirection: "DESC",
-  });
+  // Completed assignments pagination state - separate page and size
+  const [completedPage, setCompletedPage] = useState(0);
+  const [completedSize, setCompletedSize] = useState(10);
 
-  // Search state for completed/scheduled forwards
-  const [completedSearch, setCompletedSearch] = useState("");
+  // Filter and search state for completed/scheduled forwards
+  const [completedSearchQuery, setCompletedSearchQuery] = useState<string>("");
+  const [selectedSection, setSelectedSection] = useState<string>("");
+  const [sectionComboboxOpen, setSectionComboboxOpen] = useState(false);
 
   // Debounce the search query to avoid excessive API calls
-  const debouncedCompletedSearch = useDebounce(completedSearch, 500);
+  const debouncedCompletedSearch = useDebounce(completedSearchQuery, 500);
 
   // Reset page to 0 when debounced search changes
   useEffect(() => {
-    if (debouncedCompletedSearch !== undefined) {
-      setCompletedPaginationParams((prev) => ({ ...prev, page: 0 }));
-    }
+    setCompletedPage(0);
   }, [debouncedCompletedSearch]);
 
-  // Fetch completed data - ONLY SCHEDULED ITEMS
-  const { data: completedData, isLoading: completedLoading } = useCompletedForwardedSubjects(
-    completedPaginationParams.page,
-    completedPaginationParams.size,
-    { search: debouncedCompletedSearch }
-  );
+  // Reset page to 0 when section changes
+  useEffect(() => {
+    setCompletedPage(0);
+  }, [selectedSection]);
 
+  // Memoize the complete query parameters with primitive values only
+  const completedQueryParams = useMemo(() => ({
+    page: completedPage,
+    size: completedSize,
+    search: debouncedCompletedSearch || undefined,
+    section: selectedSection || undefined,
+  }), [completedPage, completedSize, debouncedCompletedSearch, selectedSection]);
+
+  // Fetch completed data - ONLY SCHEDULED ITEMS
+  const { data: completedData, isLoading: completedLoading, isFetching: completedFetching } = useCompletedForwardedSubjects(completedQueryParams);
 
   const { data: inboxData, isLoading: inboxLoading } =
     useForwardedSubjectsInbox(inboxPage, 10);
@@ -162,29 +169,42 @@ export default function ForwardedSubjectsPage() {
     10
   );
 
-  // Get unique values for filters
+  // Fetch unique sections independently (not from filtered data)
+  const { data: uniqueSectionsData, isLoading: sectionsLoading } = useUniqueSections();
+
+  // Transform unique sections data for faceted filter
   const uniqueSections = useMemo(() => {
-    const sections = new Set(completedData?.content?.map((f: any) => f.targetSectionName).filter(Boolean));
-    return Array.from(sections).sort();
-  }, [completedData]);
-
-  const uniqueInstitutes = useMemo(() => {
-    const institutes = new Set(completedData?.content?.map((f: any) => f.targetInstituteName).filter(Boolean));
-    return Array.from(institutes).sort();
-  }, [completedData]);
-
-  const uniqueForwardedBy = useMemo(() => {
-    const forwarders = new Set(completedData?.content?.map((f: any) => f.forwardedByName).filter(Boolean));
-    return Array.from(forwarders).sort();
-  }, [completedData]);
+    if (!uniqueSectionsData || !Array.isArray(uniqueSectionsData)) {
+      return [];
+    }
+    return uniqueSectionsData.map((section: string) => ({
+      label: section,
+      value: section,
+    }));
+  }, [uniqueSectionsData]);
 
   // Pagination handlers for completed assignments
   const handleCompletedPageChange = useCallback((page: number) => {
-    setCompletedPaginationParams((prev) => ({ ...prev, page }));
+    setCompletedPage(page);
   }, []);
 
   const handleCompletedPageSizeChange = useCallback((size: number) => {
-    setCompletedPaginationParams((prev) => ({ ...prev, size, page: 0 }));
+    setCompletedSize(size);
+    setCompletedPage(0);
+  }, []);
+
+  const handleCompletedSearchChange = useCallback((query: string) => {
+    setCompletedSearchQuery(query);
+  }, []);
+
+  const handleSectionChange = useCallback((value: string) => {
+    const newSection = value === "__all__" ? "" : value;
+    setSelectedSection(newSection);
+  }, []);
+
+  const handleClearSectionFilter = useCallback(() => {
+    setSelectedSection("");
+    setSectionComboboxOpen(false);
   }, []);
 
 
@@ -268,7 +288,7 @@ export default function ForwardedSubjectsPage() {
       </div>
 
       <div className="space-y-4">
-        <div className="inline-flex h-10 items-center justify-center rounded-md bg-muted p-1 text-muted-foreground w-full gap-1" key={`tab-buttons-${activeTab}`}>
+        <div className="inline-flex h-10 items-center justify-center rounded-md bg-muted p-1 text-muted-foreground w-full gap-1">
           <button
             type="button"
             className={`flex-1 rounded-sm px-3 py-1.5 text-sm font-medium transition-all flex items-center justify-center gap-2 ${
@@ -276,16 +296,13 @@ export default function ForwardedSubjectsPage() {
                 ? "bg-white text-black shadow-sm dark:bg-zinc-900 dark:text-white"
                 : "bg-transparent hover:bg-white/50 hover:text-black dark:hover:bg-zinc-900/50 dark:hover:text-white"
             }`}
-            onClick={() => {
-              console.log("Inbox button clicked");
-              setActiveTab("inbox");
-            }}
+            onClick={() => setActiveTab("inbox")}
           >
             <Inbox className="h-4 w-4" />
             Inbox
-            {inboxData?.totalElements ? (
+            {inboxData?.content?.filter((f: ForwardedSubject) => f.status === "PENDING").length > 0 ? (
               <Badge variant="secondary" className="ml-1 h-5 px-1.5">
-                {inboxData.totalElements}
+                {inboxData.content.filter((f: ForwardedSubject) => f.status === "PENDING").length}
               </Badge>
             ) : null}
           </button>
@@ -296,16 +313,13 @@ export default function ForwardedSubjectsPage() {
                 ? "bg-white text-black shadow-sm dark:bg-zinc-900 dark:text-white"
                 : "bg-transparent hover:bg-white/50 hover:text-black dark:hover:bg-zinc-900/50 dark:hover:text-white"
             }`}
-            onClick={() => {
-              console.log("Sent button clicked");
-              setActiveTab("sent");
-            }}
+            onClick={() => setActiveTab("sent")}
           >
             <Send className="h-4 w-4" />
             Sent
-            {sentData?.totalElements ? (
+            {sentData?.content?.filter((f: ForwardedSubject) => f.status === "PENDING").length > 0 ? (
               <Badge variant="secondary" className="ml-1 h-5 px-1.5">
-                {sentData.totalElements}
+                {sentData.content.filter((f: ForwardedSubject) => f.status === "PENDING").length}
               </Badge>
             ) : null}
           </button>
@@ -326,10 +340,10 @@ export default function ForwardedSubjectsPage() {
                     <Skeleton key={i} className="h-16 w-full" />
                   ))}
                 </div>
-              ) : (inboxData?.content || []).length === 0 ? (
+              ) : (inboxData?.content || []).filter((f: ForwardedSubject) => f.status === "PENDING").length === 0 ? (
                 <div className="text-center py-12">
                   <Forward className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                  <p className="text-muted-foreground">No forwarded subjects</p>
+                  <p className="text-muted-foreground">No pending forwarded subjects</p>
                 </div>
               ) : (
                 <div className="rounded-md border">
@@ -344,7 +358,9 @@ export default function ForwardedSubjectsPage() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {(inboxData?.content || []).map((forward: ForwardedSubject) => (
+                      {(inboxData?.content || [])
+                        .filter((f: ForwardedSubject) => f.status === "PENDING")
+                        .map((forward: ForwardedSubject) => (
                         <TableRow key={forward.id}>
                           <TableCell>
                             <div>
@@ -400,40 +416,22 @@ export default function ForwardedSubjectsPage() {
                             </div>
                           </TableCell>
                           <TableCell className="text-right">
-                            {forward.status === "PENDING" ? (
-                                <div className="flex items-center justify-end">
-                                  <Button
-                                    size="sm"
-                                    onClick={() => handleAssignClick(forward)}
-                                    disabled={loadingAssignId === forward.id}
-                                  >
-                                    {loadingAssignId === forward.id ? (
-                                      <>
-                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                        Loading...
-                                      </>
-                                    ) : (
-                                      "Assign"
-                                    )}
-                                  </Button>
-                                </div>
-                              ) : (
-                                <div className="flex justify-end">
-                                  {forward.status === "SCHEDULED" && (
-                                    <Badge
-                                      variant="secondary"
-                                      className="bg-green-100 text-green-800"
-                                    >
-                                      ✓ Scheduled
-                                    </Badge>
-                                  )}
-                                  {forward.status === "REJECTED" && (
-                                    <Badge variant="destructive">
-                                      Rejected
-                                    </Badge>
-                                  )}
-                                </div>
-                              )}
+                            <div className="flex items-center justify-end">
+                              <Button
+                                size="sm"
+                                onClick={() => handleAssignClick(forward)}
+                                disabled={loadingAssignId === forward.id}
+                              >
+                                {loadingAssignId === forward.id ? (
+                                  <>
+                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                    Loading...
+                                  </>
+                                ) : (
+                                  "Assign"
+                                )}
+                              </Button>
+                            </div>
                           </TableCell>
                         </TableRow>
                       ))}
@@ -486,10 +484,10 @@ export default function ForwardedSubjectsPage() {
                     <Skeleton key={i} className="h-16 w-full" />
                   ))}
                 </div>
-              ) : (sentData?.content || []).length === 0 ? (
+              ) : (sentData?.content || []).filter((f: ForwardedSubject) => f.status === "PENDING").length === 0 ? (
                 <div className="text-center py-12">
                   <Forward className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                  <p className="text-muted-foreground">No forwarded subjects</p>
+                  <p className="text-muted-foreground">No pending forwarded subjects</p>
                 </div>
               ) : (
                 <div className="rounded-md border">
@@ -504,7 +502,9 @@ export default function ForwardedSubjectsPage() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {(sentData?.content || []).map((forward: ForwardedSubject) => (
+                      {(sentData?.content || [])
+                        .filter((f: ForwardedSubject) => f.status === "PENDING")
+                        .map((forward: ForwardedSubject) => (
                         <TableRow key={forward.id}>
                           <TableCell>
                             <div>
@@ -562,43 +562,12 @@ export default function ForwardedSubjectsPage() {
                           </TableCell>
                           <TableCell className="text-right">
                             <div className="flex flex-col items-end gap-1">
-                              {forward.status === "PENDING" && (
-                                <div>
-                                  <Badge variant="secondary">
-                                    Awaiting Response
-                                  </Badge>
-                                  <p className="text-xs text-muted-foreground mt-1">
-                                    Not yet reviewed
-                                  </p>
-                                </div>
-                              )}
-                              {forward.status === "SCHEDULED" && (
-                                <div>
-                                  <Badge
-                                    variant="secondary"
-                                    className="bg-green-100 text-green-800"
-                                  >
-                                    ✓ Accepted & Scheduled
-                                  </Badge>
-                                  {forward.targetSectionName && (
-                                    <p className="text-xs text-muted-foreground mt-1">
-                                      To: {forward.targetSectionName}
-                                    </p>
-                                  )}
-                                </div>
-                              )}
-                              {forward.status === "REJECTED" && (
-                                <div>
-                                  <Badge variant="destructive">
-                                    Rejected
-                                  </Badge>
-                                  {forward.rejectionReason && (
-                                    <p className="text-xs text-muted-foreground mt-1">
-                                      {forward.rejectionReason}
-                                    </p>
-                                  )}
-                                </div>
-                              )}
+                              <Badge variant="secondary">
+                                Awaiting Response
+                              </Badge>
+                              <p className="text-xs text-muted-foreground mt-1">
+                                Not yet reviewed
+                              </p>
                             </div>
                           </TableCell>
                         </TableRow>
@@ -639,7 +608,7 @@ export default function ForwardedSubjectsPage() {
       </div>
 
       {/* Completed/Scheduled Forwards Section */}
-      {completedData && completedData.content && completedData.content.length > 0 && (
+      {!completedLoading && !sectionsLoading && completedData && (
         <div className="space-y-6 mt-8">
           <div className="flex items-center justify-between">
             <div>
@@ -661,43 +630,87 @@ export default function ForwardedSubjectsPage() {
             </div>
           </div>
 
-          <div className="space-y-4">
-            {/* Server-side search input */}
-            <div className="relative w-full max-w-sm">
-              <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search by subject code..."
-                value={completedSearch}
-                onChange={(e) => setCompletedSearch(e.target.value)}
-                className="h-9 pl-8 pr-8"
-              />
-              {completedSearch && (
+          {/* Custom Section Filter - Always visible */}
+          <div className="flex items-center gap-2">
+            <Popover open={sectionComboboxOpen} onOpenChange={setSectionComboboxOpen}>
+              <PopoverTrigger asChild>
                 <Button
-                  variant="ghost"
-                  size="icon"
-                  className="absolute right-0 top-0 h-9 w-9"
-                  onClick={() => setCompletedSearch("")}
+                  variant="outline"
+                  role="combobox"
+                  aria-expanded={sectionComboboxOpen}
+                  className="w-[300px] justify-between"
+                  disabled={sectionsLoading}
                 >
-                  <X className="h-4 w-4" />
+                  {selectedSection
+                    ? uniqueSections.find((section) => section.value === selectedSection)?.label
+                    : "Filter by section..."}
+                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
-              )}
-            </div>
-
-            <DataTable
-              columns={completedColumns}
-              data={completedData?.content || []}
-              hideSearch={true}
-              isLoading={completedLoading}
-              pagination={{
-                currentPage: completedPaginationParams.page,
-                totalPages: completedData?.totalPages || 0,
-                totalElements: completedData?.totalElements || 0,
-                pageSize: completedPaginationParams.size,
-                onPageChange: handleCompletedPageChange,
-                onPageSizeChange: handleCompletedPageSizeChange,
-              }}
-            />
+              </PopoverTrigger>
+              <PopoverContent className="w-[300px] p-0">
+                <Command>
+                  <CommandInput placeholder="Search sections..." />
+                  <CommandEmpty>No section found.</CommandEmpty>
+                  <CommandGroup className="max-h-[300px] overflow-auto">
+                    <CommandItem
+                      value="__all__"
+                      onSelect={() => {
+                        handleSectionChange("__all__");
+                        setSectionComboboxOpen(false);
+                      }}
+                    >
+                      <Check
+                        className={cn(
+                          "mr-2 h-4 w-4",
+                          !selectedSection ? "opacity-100" : "opacity-0"
+                        )}
+                      />
+                      All Sections
+                    </CommandItem>
+                    {uniqueSections.map((section) => (
+                      <CommandItem
+                        key={section.value}
+                        value={section.value}
+                        onSelect={(currentValue) => {
+                          handleSectionChange(currentValue);
+                          setSectionComboboxOpen(false);
+                        }}
+                      >
+                        <Check
+                          className={cn(
+                            "mr-2 h-4 w-4",
+                            selectedSection === section.value ? "opacity-100" : "opacity-0"
+                          )}
+                        />
+                        {section.label}
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                </Command>
+              </PopoverContent>
+            </Popover>
+            {selectedSection && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleClearSectionFilter}
+              >
+                Clear Filter
+              </Button>
+            )}
           </div>
+
+          <ServerPaginatedDataTable
+            columns={completedColumns}
+            data={completedData}
+            loading={completedFetching}
+            currentPage={completedPage}
+            onPageChange={handleCompletedPageChange}
+            onPageSizeChange={handleCompletedPageSizeChange}
+            searchQuery={completedSearchQuery}
+            onSearchChange={handleCompletedSearchChange}
+            isSearching={completedFetching}
+          />
         </div>
       )}
     </div>

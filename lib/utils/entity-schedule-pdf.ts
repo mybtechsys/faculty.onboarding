@@ -337,9 +337,26 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
 
   console.log(`📋 Total schedules from API: ${scheduleView.schedules.length}`);
 
+  // Sort schedules to group by subject with parent first, then splits
+  const sortedSchedules = [...scheduleView.schedules].sort((a, b) => {
+    // First, group by course code
+    const codeA = a.courseCode || '';
+    const codeB = b.courseCode || '';
+    if (codeA !== codeB) return codeA.localeCompare(codeB);
+
+    // Within same course, parent schedules come first (isSplitSchedule: false before true)
+    const isSplitA = (a as any).isSplitSchedule === true;
+    const isSplitB = (b as any).isSplitSchedule === true;
+    if (isSplitA !== isSplitB) return isSplitA ? 1 : -1;
+
+    // Then sort by day and time for consistency within the same subject
+    if (a.day !== b.day) return a.day.localeCompare(b.day);
+    return a.startTime.localeCompare(b.startTime);
+  });
+
   // Prepare schedule data for table (same format as section)
   // Show ALL schedules including splits, but mark splits with "-" for units/hours
-  const tableData = scheduleView.schedules.map((schedule, index) => {
+  const tableData = sortedSchedules.map((schedule, index) => {
     const row = [schedule.courseCode || "N/A", schedule.courseName || "N/A"];
 
     // CRITICAL: Display "-" for split schedules instead of units
@@ -365,8 +382,8 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
       willDisplayHours: isSplitSchedule ? "-" : String(contactHours || schedule.units || 3)
     });
 
-    const unitsDisplay = isSplitSchedule ? "-" : String(schedule.units || 3);
-    const hoursDisplay = isSplitSchedule ? "-" : String(contactHours || schedule.units || 3);
+    const unitsDisplay = isSplitSchedule ? "-" : String(schedule.units || 0);
+    const hoursDisplay = isSplitSchedule ? "-" : String(contactHours || 0);
 
     switch (entityType) {
       case "SECTION":
@@ -524,8 +541,8 @@ export async function generateEntitySchedulePDF(data: EntitySchedulePDFData) {
 
     // Calculate contact hours from lec + lab + prep
     const contactHours = ((schedule as any).lec || 0) + ((schedule as any).lab || 0) + ((schedule as any).prep || 0);
-    // Fallback to hours field or units if contact hours not available
-    const hours = contactHours || schedule.hours || schedule.totalHours || schedule.units || 0;
+    // Use actual contact hours from database
+    const hours = contactHours || 0;
     return sum + hours;
   }, 0);
 

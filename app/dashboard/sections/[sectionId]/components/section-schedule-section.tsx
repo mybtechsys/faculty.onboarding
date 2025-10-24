@@ -42,6 +42,7 @@ interface SectionScheduleSectionProps {
     programName?: string;
     instituteName?: string;
   };
+  readOnly?: boolean; // Hide edit/delete actions for dean users
 }
 
 export function SectionScheduleSection({
@@ -52,6 +53,7 @@ export function SectionScheduleSection({
   curriculumId,
   sectionData,
   curriculumDetails,
+  readOnly = false,
 }: SectionScheduleSectionProps) {
   const [selectedSchedule, setSelectedSchedule] = useState<ScheduleData | null>(
     null
@@ -257,20 +259,24 @@ export function SectionScheduleSection({
               </CardDescription>
             </div>
             <div className="flex gap-2">
-              <ExportMenu
-                schedules={schedules}
-                entityName={sectionName}
-                gridRef={scheduleGridRef}
-                entityType="SECTION"
-                entityData={sectionData}
-                academicYear={academicYear}
-                semester={semester}
-                curriculumDetails={curriculumDetails}
-              />
-              <Button size="sm" onClick={() => setShowAddDialog(true)}>
-                <Plus className="mr-2 h-4 w-4" />
-                Add Schedule
-              </Button>
+              {!readOnly && (
+                <ExportMenu
+                  schedules={schedules}
+                  entityName={sectionName}
+                  gridRef={scheduleGridRef}
+                  entityType="SECTION"
+                  entityData={sectionData}
+                  academicYear={academicYear}
+                  semester={semester}
+                  curriculumDetails={curriculumDetails}
+                />
+              )}
+              {!readOnly && (
+                <Button size="sm" onClick={() => setShowAddDialog(true)}>
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add Schedule
+                </Button>
+              )}
             </div>
           </div>
         </CardHeader>
@@ -295,10 +301,10 @@ export function SectionScheduleSection({
                 <ScheduleTable
                   schedules={schedules}
                   onView={handleView}
-                  onEdit={handleEdit}
-                  onDuplicate={handleDuplicate}
-                  onDelete={handleDelete}
-                  onToggleStatus={handleToggleStatus}
+                  onEdit={!readOnly ? handleEdit : undefined}
+                  onDuplicate={!readOnly ? handleDuplicate : undefined}
+                  onDelete={!readOnly ? handleDelete : undefined}
+                  onToggleStatus={!readOnly ? handleToggleStatus : undefined}
                   hideColumns={["section"]}
                 />
               ) : (
@@ -306,7 +312,9 @@ export function SectionScheduleSection({
                   <ScheduleTableGrid
                     schedules={schedules}
                     onScheduleClick={handleView}
-                    onCellClick={(day, timeFrom, timeTo) => {
+                    viewOnlyMode={readOnly}
+                    isAddMode={false}
+                    onCellClick={!readOnly ? (day, timeFrom, timeTo) => {
                       console.log("Calendar cell clicked:", {
                         day,
                         timeFrom,
@@ -321,7 +329,7 @@ export function SectionScheduleSection({
                         timeTo, // Keep as 24-hour format (e.g., "10:30")
                       });
                       setShowAddDialog(true);
-                    }}
+                    } : undefined}
                   />
                 </div>
               )}
@@ -344,42 +352,45 @@ export function SectionScheduleSection({
         </CardContent>
       </Card>
 
-      {/* Dialogs */}
-      <AddScheduleDialog
-        open={showAddDialog}
-        onOpenChange={(open) => {
-          setShowAddDialog(open);
-          if (!open) setPrefilledTimeSlot(null); // Clear time slot when closing
-        }}
-        onAdd={handleAdd}
-        defaultValues={(() => {
-          const values: any = {
-            sectionId,
-            ...(academicYear && { academicYear }),
-            ...(semester && { semester }),
-            ...(curriculumId && { curriculumId }),
-            ...(prefilledTimeSlot && {
-              day: prefilledTimeSlot.day.toUpperCase(),
-              timeFrom: prefilledTimeSlot.timeFrom,
-              timeTo: prefilledTimeSlot.timeTo,
-            }),
-          };
-          return values;
-        })()}
-      />
+      {/* Dialogs - Only render add/edit dialogs if not readOnly */}
+      {!readOnly && (
+        <AddScheduleDialog
+          open={showAddDialog}
+          onOpenChange={(open) => {
+            setShowAddDialog(open);
+            if (!open) setPrefilledTimeSlot(null); // Clear time slot when closing
+          }}
+          onAdd={handleAdd}
+          defaultValues={(() => {
+            const values: any = {
+              sectionId,
+              ...(academicYear && { academicYear }),
+              ...(semester && { semester }),
+              ...(curriculumId && { curriculumId }),
+              ...(prefilledTimeSlot && {
+                day: prefilledTimeSlot.day.toUpperCase(),
+                timeFrom: prefilledTimeSlot.timeFrom,
+                timeTo: prefilledTimeSlot.timeTo,
+              }),
+            };
+            return values;
+          })()}
+        />
+      )}
 
       {viewSchedule && (
         <ScheduleDetailsDialog
           schedule={viewSchedule}
           open={!!viewSchedule}
           onOpenChange={(open) => !open && setViewSchedule(null)}
-          onEdit={handleEdit}
-          onDuplicate={handleDuplicate}
-          onDelete={handleDelete}
+          onEdit={!readOnly ? handleEdit : undefined}
+          onDuplicate={!readOnly ? handleDuplicate : undefined}
+          onDelete={!readOnly ? handleDelete : undefined}
+          readOnly={readOnly}
         />
       )}
 
-      {editSchedule && (
+      {!readOnly && editSchedule && (
         <EditScheduleDialog
           scheduleId={editSchedule.id}
           open={!!editSchedule}
@@ -388,7 +399,7 @@ export function SectionScheduleSection({
         />
       )}
 
-      {duplicateSchedule && (
+      {!readOnly && duplicateSchedule && (
         <DuplicateScheduleDialog
           originalSchedule={duplicateSchedule}
           scheduleId={duplicateSchedule.id}

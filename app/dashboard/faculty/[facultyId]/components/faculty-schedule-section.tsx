@@ -230,20 +230,22 @@ export function FacultyScheduleSection({ facultyId, facultyName, department, fac
               </CardDescription>
             </div>
             <div className="flex gap-2">
-              <ExportMenu
-                schedules={schedules}
-                entityName={facultyName}
-                gridRef={scheduleGridRef}
-                entityType="FACULTY"
-                entityData={facultyData || {
-                  id: facultyId,
-                  name: facultyName,
-                  department: department
-                }}
-                academicYear={new Date().getFullYear().toString()}
-                semester="CURRENT"
-                scheduleViewMetadata={scheduleData?.metadata}
-              />
+              {!readOnly && (
+                <ExportMenu
+                  schedules={schedules}
+                  entityName={facultyName}
+                  gridRef={scheduleGridRef}
+                  entityType="FACULTY"
+                  entityData={facultyData || {
+                    id: facultyId,
+                    name: facultyName,
+                    department: department
+                  }}
+                  academicYear={new Date().getFullYear().toString()}
+                  semester="CURRENT"
+                  scheduleViewMetadata={scheduleData?.metadata}
+                />
+              )}
               {!readOnly && (
                 <Button
                   size="sm"

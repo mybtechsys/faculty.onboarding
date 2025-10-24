@@ -35,7 +35,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { ServerPaginatedDataTable } from "@/components/ui/data-table/server-paginated-data-table";
-import { exportToCSV } from "@/lib/utils/export";
 
 interface RoomTableProps {
   rooms: RoomData[];
@@ -91,53 +90,6 @@ export function RoomTable({
       setDeleteDialogOpen(false);
       setRoomToDelete(null);
     }
-  };
-
-  const handleExport = (data: RoomData[]) => {
-    const exportData = data.map((room) => ({
-      roomNumber: room.roomNumber,
-      isLecture: room.isLecture ? "Yes" : "No",
-      isLaboratory: room.isLaboratory ? "Yes" : "No",
-      capacity: room.capacity,
-      location: room.location,
-      equipment: room.equipment,
-      institutes:
-        [
-          room.institutePrimary
-            ? `Primary: ${
-                room.institutePrimary.shortName || room.institutePrimary.name
-              }`
-            : "",
-          room.instituteSecondary
-            ? `Secondary: ${
-                room.instituteSecondary.shortName || room.instituteSecondary.name
-              }`
-            : "",
-        ]
-          .filter(Boolean)
-          .join(" | ") || "-",
-      status: room.status,
-      createdDate: room.createdAt ? new Date(room.createdAt).toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric"
-      }) : "N/A",
-    }));
-    exportToCSV(
-      exportData,
-      `rooms-export-${new Date().toISOString().split("T")[0]}`,
-      [
-        { key: "roomNumber", label: "Room Number" },
-        { key: "isLecture", label: "Lecture" },
-        { key: "isLaboratory", label: "Laboratory" },
-        { key: "capacity", label: "Capacity" },
-        { key: "location", label: "Location" },
-        { key: "equipment", label: "Equipment" },
-        { key: "institutes", label: "Institutes" },
-        { key: "status", label: "Status" },
-        { key: "createdDate", label: "Created Date" },
-      ]
-    );
   };
 
   const columns: ColumnDef<RoomData>[] = [
@@ -424,7 +376,6 @@ export function RoomTable({
         onFilterChange={onFilterChange}
         searchQuery={searchQuery}
         onSearchChange={onSearchChange}
-        onExport={handleExport}
       />
 
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

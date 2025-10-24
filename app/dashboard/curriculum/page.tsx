@@ -1,10 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import { Plus } from "lucide-react";
+import { useState, useCallback } from "react";
+import { Plus, Download, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { CurriculumTable } from "./components/curriculum-table";
 import { AddCurriculumDialog } from "./components/add-curriculum-dialog";
 import { EditCurriculumDialog } from "./components/edit-curriculum-dialog";
@@ -15,6 +21,7 @@ import {
   useUpdateCurriculum,
   useDeleteCurriculum,
   useToggleCurriculumStatus,
+  useExportCurriculum,
 } from "./hooks/use-curriculum";
 import type { CurriculumData, CurriculumFormData } from "./data/schema";
 
@@ -49,6 +56,7 @@ export default function CurriculumPage() {
   const updateCurriculumMutation = useUpdateCurriculum();
   const deleteCurriculumMutation = useDeleteCurriculum();
   const toggleStatusMutation = useToggleCurriculumStatus();
+  const exportCurriculum = useExportCurriculum();
 
   // Function to add a new curriculum
   const handleAddCurriculum = async (curriculum: CurriculumFormData) => {
@@ -138,6 +146,29 @@ export default function CurriculumPage() {
     setIsDetailDialogOpen(true);
   };
 
+  // Export handlers
+  const handleExportCurrentPage = useCallback(() => {
+    exportCurriculum.exportCurrentPage({
+      page,
+      size: pageSize,
+      sortBy,
+      sortDirection,
+      filters: {
+        ...filters,
+        ...(searchQuery && { search: searchQuery }),
+      },
+    });
+  }, [exportCurriculum, page, pageSize, sortBy, sortDirection, filters, searchQuery]);
+
+  const handleExportAll = useCallback(() => {
+    exportCurriculum.exportAll({
+      filters: {
+        ...filters,
+        ...(searchQuery && { search: searchQuery }),
+      },
+    });
+  }, [exportCurriculum, filters, searchQuery]);
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -147,10 +178,29 @@ export default function CurriculumPage() {
             Manage your academic curricula and their details.
           </p>
         </div>
-        <Button onClick={() => setIsAddDialogOpen(true)} data-testid="add-curriculum-button">
-          <Plus className="mr-2 h-4 w-4" />
-          Add Curriculum
-        </Button>
+        <div className="flex items-center gap-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline">
+                <Download className="mr-2 h-4 w-4" />
+                Export
+                <ChevronDown className="ml-2 h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={handleExportCurrentPage}>
+                Export Current Page ({paginatedData?.content?.length || 0} records)
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleExportAll}>
+                Export All ({paginatedData?.totalElements || 0} records)
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Button onClick={() => setIsAddDialogOpen(true)} data-testid="add-curriculum-button">
+            <Plus className="mr-2 h-4 w-4" />
+            Add Curriculum
+          </Button>
+        </div>
       </div>
 
       <CurriculumTable

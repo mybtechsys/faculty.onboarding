@@ -1,12 +1,18 @@
 "use client";
 
 import { useState, useMemo, useCallback, useEffect } from "react";
-import { Plus, Upload } from "lucide-react";
+import { Plus, Upload, Download, ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useDebounce } from "@/hooks/use-debounce";
 
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { RoomTable } from "./components/room-table";
 import { AddRoomDialog } from "./components/add-room-dialog";
 import { EditRoomDialog } from "./components/edit-room-dialog";
@@ -16,6 +22,7 @@ import {
   useUpdateRoom,
   useDeleteRoom,
   useToggleRoomStatus,
+  useExportRooms,
 } from "./hooks/use-rooms";
 import type { RoomData } from "./data/schema";
 import { PaginationParams } from "@/lib/types/pagination";
@@ -65,6 +72,7 @@ export default function RoomsPage() {
   const updateRoomMutation = useUpdateRoom();
   const deleteRoomMutation = useDeleteRoom();
   const toggleStatusMutation = useToggleRoomStatus();
+  const exportRooms = useExportRooms();
   
   // Pagination handlers - using useCallback to prevent recreating functions
   const handlePageChange = useCallback((page: number) => {
@@ -169,6 +177,29 @@ export default function RoomsPage() {
     }
   };
 
+  // Export handlers
+  const handleExportCurrentPage = useCallback(() => {
+    exportRooms.exportCurrentPage({
+      page: paginationParams.page,
+      size: paginationParams.size,
+      sortBy: paginationParams.sortBy,
+      sortDirection: paginationParams.sortDirection,
+      filters: {
+        ...filters,
+        ...(debouncedSearchQuery && { search: debouncedSearchQuery }),
+      },
+    });
+  }, [exportRooms, paginationParams, filters, debouncedSearchQuery]);
+
+  const handleExportAll = useCallback(() => {
+    exportRooms.exportAll({
+      filters: {
+        ...filters,
+        ...(debouncedSearchQuery && { search: debouncedSearchQuery }),
+      },
+    });
+  }, [exportRooms, filters, debouncedSearchQuery]);
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -179,6 +210,23 @@ export default function RoomsPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline">
+                <Download className="mr-2 h-4 w-4" />
+                Export
+                <ChevronDown className="ml-2 h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={handleExportCurrentPage}>
+                Export Current Page ({rooms.length} records)
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleExportAll}>
+                Export All ({totalElements} records)
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Button variant="outline" onClick={() => router.push("/dashboard/rooms/import")}>
             <Upload className="mr-2 h-4 w-4" />
             Bulk Import

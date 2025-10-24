@@ -1,12 +1,18 @@
 "use client";
 
 import { useState, useMemo, useCallback, useEffect } from "react";
-import { Plus, Upload } from "lucide-react";
+import { Plus, Upload, Download, ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { useDebounce } from "@/hooks/use-debounce";
 
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { FacultyTable } from "./components/faculty-table";
 import { AddFacultyDialog } from "./components/add-faculty-dialog";
 import { EditFacultyDialog } from "./components/edit-faculty-dialog";
@@ -18,6 +24,7 @@ import {
   useDeleteFaculty,
   useToggleFacultyStatus,
   useSyncFacultyUnits,
+  useExportFaculty,
 } from "./hooks/use-faculty";
 import { useInstitutes } from "@/app/dashboard/institutes/hooks/use-institutes";
 import type { FacultyData, CreateFacultyRequest } from "./data/schema";
@@ -79,6 +86,7 @@ export default function FacultyPage() {
   const deleteFacultyMutation = useDeleteFaculty();
   const toggleStatusMutation = useToggleFacultyStatus();
   const syncUnitsMutation = useSyncFacultyUnits();
+  const exportFaculty = useExportFaculty();
 
   // Pagination handlers - using useCallback to prevent recreating functions
   const handlePageChange = useCallback((page: number) => {
@@ -222,6 +230,29 @@ export default function FacultyPage() {
     console.log(`Viewing ${faculty.name} details`);
   };
 
+  // Export handlers
+  const handleExportCurrentPage = useCallback(() => {
+    exportFaculty.exportCurrentPage({
+      page: paginationParams.page,
+      size: paginationParams.size,
+      sortBy: paginationParams.sortBy,
+      sortDirection: paginationParams.sortDirection,
+      filters: {
+        ...filters,
+        ...(debouncedSearchQuery && { search: debouncedSearchQuery }),
+      },
+    });
+  }, [exportFaculty, paginationParams, filters, debouncedSearchQuery]);
+
+  const handleExportAll = useCallback(() => {
+    exportFaculty.exportAll({
+      filters: {
+        ...filters,
+        ...(debouncedSearchQuery && { search: debouncedSearchQuery }),
+      },
+    });
+  }, [exportFaculty, filters, debouncedSearchQuery]);
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -234,6 +265,23 @@ export default function FacultyPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline">
+                <Download className="mr-2 h-4 w-4" />
+                Export
+                <ChevronDown className="ml-2 h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={handleExportCurrentPage}>
+                Export Current Page ({faculties.length} records)
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleExportAll}>
+                Export All ({totalElements} records)
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Button
             variant="outline"
             onClick={() => router.push("/dashboard/faculty/upload")}

@@ -1,12 +1,18 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Plus, Upload } from "lucide-react";
+import { useState, useEffect, useCallback } from "react";
+import { Plus, Upload, Download, ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useDebounce } from "@/hooks/use-debounce";
 
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { ProgramTable } from "./components/program-table";
 import { AddProgramDialog } from "./components/add-program-dialog";
 import { EditProgramDialog } from "./components/edit-program-dialog";
@@ -16,6 +22,7 @@ import {
   useUpdateProgram,
   useDeleteProgram,
   useToggleProgramStatus,
+  useExportPrograms,
 } from "./hooks/use-programs";
 import type {
   ProgramData,
@@ -60,6 +67,7 @@ export default function ProgramsPage() {
   const updateProgramMutation = useUpdateProgram();
   const deleteProgramMutation = useDeleteProgram();
   const toggleStatusMutation = useToggleProgramStatus();
+  const exportPrograms = useExportPrograms();
 
   // Handle error
   useEffect(() => {
@@ -154,6 +162,29 @@ export default function ProgramsPage() {
     }
   }, [debouncedSearchQuery]);
 
+  // Export handlers
+  const handleExportCurrentPage = useCallback(() => {
+    exportPrograms.exportCurrentPage({
+      page,
+      size: pageSize,
+      sortBy,
+      sortDirection,
+      filters: {
+        ...filters,
+        ...(debouncedSearchQuery && { search: debouncedSearchQuery }),
+      },
+    });
+  }, [exportPrograms, page, pageSize, sortBy, sortDirection, filters, debouncedSearchQuery]);
+
+  const handleExportAll = useCallback(() => {
+    exportPrograms.exportAll({
+      filters: {
+        ...filters,
+        ...(debouncedSearchQuery && { search: debouncedSearchQuery }),
+      },
+    });
+  }, [exportPrograms, filters, debouncedSearchQuery]);
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -164,6 +195,23 @@ export default function ProgramsPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline">
+                <Download className="mr-2 h-4 w-4" />
+                Export
+                <ChevronDown className="ml-2 h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={handleExportCurrentPage}>
+                Export Current Page ({paginatedData?.content?.length || 0} records)
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleExportAll}>
+                Export All ({paginatedData?.totalElements || 0} records)
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Button variant="outline" onClick={() => router.push("/dashboard/programs/import")}>
             <Upload className="mr-2 h-4 w-4" />
             Bulk Import

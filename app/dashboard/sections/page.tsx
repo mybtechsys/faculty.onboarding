@@ -2,10 +2,16 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
-import { Plus, Upload } from "lucide-react";
+import { Plus, Upload, Download, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { SectionTable } from "./components/section-table";
 import { AddSectionDialog } from "./components/add-section-dialog";
 import { EditSectionDialog } from "./components/edit-section-dialog";
@@ -16,6 +22,7 @@ import {
   useUpdateSection,
   useDeleteSection,
   useToggleSectionStatus,
+  useExportSections,
 } from "./hooks/use-sections";
 import { useCurriculumList } from "./hooks/use-curriculum-list";
 import type { SectionData } from "./data/schema";
@@ -96,6 +103,7 @@ export default function SectionsPage() {
   const updateSectionMutation = useUpdateSection();
   const deleteSectionMutation = useDeleteSection();
   const toggleStatusMutation = useToggleSectionStatus();
+  const exportSections = useExportSections();
 
   // Handle error
   useEffect(() => {
@@ -193,6 +201,27 @@ export default function SectionsPage() {
     setIsLinkDialogOpen(true);
   };
 
+  // Export handlers
+  const handleExportCurrentPage = useCallback(() => {
+    exportSections.exportCurrentPage({
+      page,
+      size: pageSize,
+      sortBy,
+      sortDirection,
+      filters,
+      search: searchQuery,
+      curriculumId: selectedCurriculumId,
+    });
+  }, [exportSections, page, pageSize, sortBy, sortDirection, filters, searchQuery, selectedCurriculumId]);
+
+  const handleExportAll = useCallback(() => {
+    exportSections.exportAll({
+      filters,
+      search: searchQuery,
+      curriculumId: selectedCurriculumId,
+    });
+  }, [exportSections, filters, searchQuery, selectedCurriculumId]);
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -203,6 +232,23 @@ export default function SectionsPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline">
+                <Download className="mr-2 h-4 w-4" />
+                Export
+                <ChevronDown className="ml-2 h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={handleExportCurrentPage}>
+                Export Current Page ({paginatedData?.content?.length || 0} records)
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleExportAll}>
+                Export All ({paginatedData?.totalElements || 0} records)
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Button variant="outline" onClick={() => router.push("/dashboard/sections/import")}>
             <Upload className="mr-2 h-4 w-4" />
             Bulk Import

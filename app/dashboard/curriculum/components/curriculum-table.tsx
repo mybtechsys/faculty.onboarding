@@ -29,7 +29,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { ServerPaginatedDataTable } from "@/components/ui/data-table/server-paginated-data-table";
 import { PaginatedResponse } from "@/lib/types/pagination";
-import { exportToCSV } from "@/lib/utils/export";
 import { toast } from "sonner";
 
 interface CurriculumTableProps {
@@ -255,29 +254,6 @@ export function CurriculumTable({
       }));
   }, [allCurriculumData, effectivityYears]);
 
-  const handleExport = (exportData: CurriculumData[]) => {
-    const cleanedData = exportData.map((curriculum) => ({
-      program: curriculum.program?.name || 'Unknown Program',
-      effectivity: curriculum.effectivity,
-      status: curriculum.status,
-      createdDate: curriculum.createdAt ? new Date(curriculum.createdAt).toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric"
-      }) : "N/A",
-    }));
-    exportToCSV(
-      cleanedData,
-      `curriculum-export-${new Date().toISOString().split('T')[0]}`,
-      [
-        { key: "program", label: "Program" },
-        { key: "effectivity", label: "Curriculum Year" },
-        { key: "status", label: "Status" },
-        { key: "createdDate", label: "Created Date" },
-      ]
-    );
-  };
-
   return (
     <>
       <ServerPaginatedDataTable
@@ -306,7 +282,6 @@ export function CurriculumTable({
         onFilterChange={onFilterChange}
         searchQuery={searchQuery}
         onSearchChange={onSearchChange}
-        onExport={handleExport}
       />
 
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

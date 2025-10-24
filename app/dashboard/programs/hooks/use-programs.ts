@@ -2,6 +2,7 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/api";
+import { toast } from "sonner";
 import { usePaginatedQuery } from "@/hooks/use-paginated-query";
 import { PaginationParams } from "@/lib/types/pagination";
 import type {
@@ -277,4 +278,99 @@ export function useBulkImportPrograms() {
       throw new Error(errorMessage);
     },
   });
+}
+
+// Export programs data
+export function useExportPrograms() {
+  return {
+    exportCurrentPage: (params: any) => {
+      try {
+        // Build query string from params
+        const queryParams = new URLSearchParams();
+        queryParams.append("all", "false");
+        queryParams.append("page", params.page?.toString() || "0");
+        queryParams.append("size", params.size?.toString() || "10");
+        queryParams.append("sortBy", params.sortBy || "createdAt");
+        queryParams.append("sortDirection", params.sortDirection || "DESC");
+
+        // Add filters if present
+        if (params.filters) {
+          Object.entries(params.filters).forEach(([key, value]) => {
+            if (Array.isArray(value)) {
+              value.forEach((v: string) => queryParams.append(key, v));
+            } else if (value) {
+              queryParams.append(key, value as string);
+            }
+          });
+        }
+
+        // Generate filename with timestamp
+        const timestamp = new Date().toISOString().split('T')[0];
+        const filename = `programs_export_page_${params.page + 1}_${timestamp}.csv`;
+
+        // Create download URL and trigger download
+        const url = `/api/programs/export?${queryParams.toString()}`;
+
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+
+        // Clean up after a short delay
+        setTimeout(() => {
+          document.body.removeChild(link);
+        }, 100);
+
+        toast.success("Export started - file will download shortly");
+      } catch (error: any) {
+        console.error('Export current page error:', error);
+        toast.error("Failed to export programs data");
+      }
+    },
+
+    exportAll: (params: any) => {
+      try {
+        // Build query string from params
+        const queryParams = new URLSearchParams();
+        queryParams.append("all", "true");
+
+        // Add filters if present
+        if (params.filters) {
+          Object.entries(params.filters).forEach(([key, value]) => {
+            if (Array.isArray(value)) {
+              value.forEach((v: string) => queryParams.append(key, v));
+            } else if (value) {
+              queryParams.append(key, value as string);
+            }
+          });
+        }
+
+        // Generate filename with timestamp
+        const timestamp = new Date().toISOString().split('T')[0];
+        const filename = `programs_export_all_${timestamp}.csv`;
+
+        // Create download URL and trigger download
+        const url = `/api/programs/export?${queryParams.toString()}`;
+
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+
+        // Clean up after a short delay
+        setTimeout(() => {
+          document.body.removeChild(link);
+        }, 100);
+
+        toast.success("Export started - file will download shortly");
+      } catch (error: any) {
+        console.error('Export all error:', error);
+        toast.error("Failed to export all programs data");
+      }
+    },
+  };
 }

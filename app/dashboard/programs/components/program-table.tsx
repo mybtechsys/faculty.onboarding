@@ -104,34 +104,6 @@ export function ProgramTable({
     }
   };
 
-  const handleExport = () => {
-    if (!paginatedData?.content) return;
-
-    const exportData = paginatedData.content.map(
-      ({ id, updatedAt, institute, focalPerson, createdAt, ...rest }) => ({
-        ...rest,
-        office: institute?.shortName || "N/A",
-        focalPerson: getFacultyNameById(focalPerson || ""),
-        createdAt: createdAt ? new Date(createdAt).toLocaleDateString("en-US", {
-          year: "numeric",
-          month: "short",
-          day: "numeric",
-        }) : "-",
-      })
-    );
-    exportToCSV(
-      exportData,
-      `programs-export-${new Date().toISOString().split("T")[0]}`,
-      [
-        { key: "shortName", label: "Short Name" },
-        { key: "name", label: "Name" },
-        { key: "office", label: "Office" },
-        { key: "focalPerson", label: "Program Administrator" },
-        { key: "createdAt", label: "Created At" },
-        { key: "status", label: "Status" },
-      ]
-    );
-  };
 
   const columns: ColumnDef<ProgramData>[] = [
     {
@@ -317,10 +289,6 @@ export function ProgramTable({
           onSortChange={onSortChange}
           searchKey="name"
           filterableColumns={filterableColumns}
-          onExport={handleExport}
-          exportDisabled={
-            !paginatedData?.content || paginatedData.content.length === 0
-          }
           filters={filters}
           onFilterChange={onFilterChange}
           searchQuery={searchQuery}

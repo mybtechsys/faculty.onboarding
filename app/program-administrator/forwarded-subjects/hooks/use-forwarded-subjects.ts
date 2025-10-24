@@ -107,36 +107,58 @@ export function useSectionSchedules(sectionId?: string) {
 }
 
 // Get ONLY SCHEDULED forwarded subjects - for Completed Assignments section
-export function useCompletedForwardedSubjects(
-  page = 0,
-  size = 10,
-  filters?: {
-    search?: string;
-  }
-) {
+export function useCompletedForwardedSubjects(params?: {
+  page?: number;
+  size?: number;
+  search?: string;
+  section?: string;
+}) {
+  const page = params?.page || 0;
+  const size = params?.size || 10;
+
   const queryParams = new URLSearchParams({
     page: page.toString(),
     size: size.toString(),
   });
 
   // Add search filter if provided
-  if (filters?.search) {
-    queryParams.append("search", filters.search);
+  if (params?.search) {
+    queryParams.append("search", params.search);
+  }
+
+  // Add section filter if provided
+  if (params?.section) {
+    queryParams.append("section", params.section);
   }
 
   return useQuery({
-    queryKey: [...QUERY_KEY, "scheduled-only", { page, size, filters }],
+    queryKey: [
+      ...QUERY_KEY,
+      "scheduled-only",
+      page,
+      size,
+      params?.search || "",
+      params?.section || "",
+    ],
     queryFn: async () => {
       // Use the dedicated scheduled-only endpoint that NEVER returns PENDING items
-      console.log(`Making API call: ${BASE_URL}/scheduled-only?${queryParams.toString()}`);
       const response = await api.get(`${BASE_URL}/scheduled-only?${queryParams.toString()}`);
-      console.log("API Response (scheduled only):", response.data);
-
       // The response is structured as { success, message, data: { content, totalElements, etc. } }
-      const result = response.data?.data || response.data;
-      console.log("Processed result:", result);
-
-      return result;
+      return response.data?.data || response.data;
     },
+    staleTime: 1000, // Consider data fresh for 1 second to prevent rapid refetches
+  });
+}
+
+// Get unique sections for filter options
+export function useUniqueSections() {
+  return useQuery({
+    queryKey: [...QUERY_KEY, "unique-sections"],
+    queryFn: async () => {
+      const response = await api.get(`${BASE_URL}/scheduled-only/unique-sections`);
+      const sections = response.data?.data || response.data || [];
+      return sections;
+    },
+    staleTime: 5 * 60 * 1000, // Cache for 5 minutes
   });
 }

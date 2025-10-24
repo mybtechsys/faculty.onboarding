@@ -9,7 +9,7 @@ export interface User {
   email: string;
   firstName: string;
   lastName: string;
-  role: "ADMIN" | "FACULTY" | "STAFF" | "USER" | "PROGRAM_ADMIN";
+  role: "ADMIN" | "FACULTY" | "STAFF" | "USER" | "PROGRAM_ADMIN" | "FINANCE" | "DEAN";
   instituteId?: string;
   instituteName?: string;
   facultyId?: string;

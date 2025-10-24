@@ -34,6 +34,9 @@ import { DataTableFacetedFilter } from "./data-table-faceted-filter";
 import { PaginatedResponse } from "@/lib/types/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 
+// Stable empty object to prevent unnecessary re-renders
+const EMPTY_FILTERS: Record<string, string[]> = {};
+
 interface ServerPaginatedDataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
   data: PaginatedResponse<TData> | undefined;
@@ -71,7 +74,7 @@ export function ServerPaginatedDataTable<TData, TValue>({
   onSortChange,
   searchKey = "name",
   filterableColumns = [],
-  filters = {},
+  filters = EMPTY_FILTERS,
   onFilterChange,
   searchQuery = "",
   onSearchChange,
@@ -99,8 +102,20 @@ export function ServerPaginatedDataTable<TData, TValue>({
         });
       }
     });
-    setColumnFilters(newColumnFilters);
-  }, [filters]);
+
+    // Only update if filters actually changed (deep comparison)
+    const hasChanged =
+      newColumnFilters.length !== columnFilters.length ||
+      newColumnFilters.some((filter, index) => {
+        const existing = columnFilters[index];
+        return !existing || filter.id !== existing.id ||
+               JSON.stringify(filter.value) !== JSON.stringify(existing.value);
+      });
+
+    if (hasChanged) {
+      setColumnFilters(newColumnFilters);
+    }
+  }, [filters, columnFilters]);
 
   // Handle sorting changes
   React.useEffect(() => {

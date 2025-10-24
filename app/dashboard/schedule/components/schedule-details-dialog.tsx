@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 interface ScheduleItem {
   id: string;
@@ -93,6 +94,10 @@ export function ScheduleDetailsDialog({
   onDuplicate,
   readOnly = false,
 }: ScheduleDetailsDialogProps) {
+  const pathname = usePathname();
+
+  // Check if we're on program-admin pages - only enable links on program-admin routes
+  const isOnProgramAdminRoute = pathname?.startsWith('/program-admin');
 
   // Handle backward compatibility - convert old schedule format to new data format
   const scheduleData =
@@ -313,7 +318,7 @@ export function ScheduleDetailsDialog({
               {displaySchedule.faculty && (
                 <div>
                   <p className="text-sm text-muted-foreground">Faculty</p>
-                  {!readOnly && schedule?.facultyId ? (
+                  {!readOnly && isOnProgramAdminRoute && schedule?.facultyId ? (
                     <Link
                       href={`/program-administrator/faculty/${schedule.facultyId}`}
                       className="font-medium flex items-center gap-2 text-blue-600 hover:text-blue-800 hover:underline transition-colors"
@@ -334,7 +339,7 @@ export function ScheduleDetailsDialog({
               {displaySchedule.room && (
                 <div>
                   <p className="text-sm text-muted-foreground">Room</p>
-                  {!readOnly && schedule?.roomId ? (
+                  {!readOnly && isOnProgramAdminRoute && schedule?.roomId ? (
                     <Link
                       href={`/program-administrator/rooms/${schedule.roomId}`}
                       className="font-medium flex items-center gap-2 text-blue-600 hover:text-blue-800 hover:underline transition-colors"
@@ -355,7 +360,7 @@ export function ScheduleDetailsDialog({
               {displaySchedule.section && (
                 <div>
                   <p className="text-sm text-muted-foreground">Section</p>
-                  {!readOnly && schedule?.sectionId ? (
+                  {!readOnly && isOnProgramAdminRoute && schedule?.sectionId ? (
                     <Link
                       href={`/program-administrator/sections?search=${encodeURIComponent(displaySchedule.section)}`}
                       className="font-medium flex items-center gap-2 text-blue-600 hover:text-blue-800 hover:underline transition-colors"

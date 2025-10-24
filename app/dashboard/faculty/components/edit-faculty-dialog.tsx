@@ -42,7 +42,7 @@ const formSchema = z.object({
   id: z.string(),
   email: z.string().email("Invalid email address"),
   employeeNumber: z.string().optional().nullable(),
-  institutePrimaryId: z.string().min(1, "Primary institute is required"),
+  institutePrimaryId: z.string().optional(), // Now optional to allow None
   instituteTaggedId: z.string().optional(),
   type: z.enum([
     "FULL_TIME",
@@ -64,8 +64,10 @@ const formSchema = z.object({
   reportsTo: z.string().optional(),
 }).refine((data) => {
   // Validate that secondary institute is different from primary
-  if (data.instituteTaggedId && data.instituteTaggedId !== "") {
-    return data.institutePrimaryId !== data.instituteTaggedId;
+  if (data.instituteTaggedId && data.instituteTaggedId !== "" && data.instituteTaggedId !== "__NONE__") {
+    if (data.institutePrimaryId && data.institutePrimaryId !== "__NONE__") {
+      return data.institutePrimaryId !== data.instituteTaggedId;
+    }
   }
   return true;
 }, {
@@ -163,7 +165,7 @@ export function EditFacultyDialog({
     defaultValues: {
       id: faculty.id,
       email: faculty.email,
-      institutePrimaryId: faculty.institutePrimary?.id || "",
+      institutePrimaryId: faculty.institutePrimary?.id || "__NONE__",
       instituteTaggedId: faculty.instituteTagged?.id || "__NONE__",
       type: faculty.type,
       designation: faculty.designation,
@@ -179,11 +181,16 @@ export function EditFacultyDialog({
   const selectedSecondaryInstituteId = form.watch("instituteTaggedId");
 
   // Fetch program administrators for "Reports To" field based on selected institutes
+  // Only fetch if institute is selected (not "__NONE__")
   const { data: primaryAdministrators = [], isLoading: isLoadingPrimaryAdministrators } =
-    useProgramAdministratorsByInstitute(selectedPrimaryInstituteId);
+    useProgramAdministratorsByInstitute(
+      selectedPrimaryInstituteId === "__NONE__" ? undefined : selectedPrimaryInstituteId
+    );
 
   const { data: secondaryAdministrators = [], isLoading: isLoadingSecondaryAdministrators } =
-    useProgramAdministratorsByInstitute(selectedSecondaryInstituteId);
+    useProgramAdministratorsByInstitute(
+      selectedSecondaryInstituteId === "__NONE__" ? undefined : selectedSecondaryInstituteId
+    );
 
   // Merge and deduplicate program administrators from both institutes
   const programAdministrators = useMemo(() => {
@@ -202,7 +209,7 @@ export function EditFacultyDialog({
         id: faculty.id,
         email: faculty.email,
         employeeNumber: faculty.employeeNumber || "",
-        institutePrimaryId: faculty.institutePrimary?.id || "",
+        institutePrimaryId: faculty.institutePrimary?.id || "__NONE__",
         instituteTaggedId: faculty.instituteTagged?.id || "__NONE__",
         type: faculty.type || "FULL_TIME",
         designation: faculty.designation,
@@ -230,18 +237,21 @@ export function EditFacultyDialog({
     const { institutePrimaryId, instituteTaggedId, ...restValues } = values;
 
     // Convert "none" to undefined for reportsTo field
-    // Convert empty string or "__NONE__" to undefined for secondary institute
+    // Convert empty string or "__NONE__" to null for primary and secondary institutes
+    // Use null instead of undefined so the fields are included in the payload
     const reportsTo =
       restValues.reportsTo === "none" ? undefined : restValues.reportsTo;
+    const primaryId =
+      institutePrimaryId === "" || institutePrimaryId === "__NONE__" ? null : institutePrimaryId;
     const taggedId =
-      instituteTaggedId === "" || instituteTaggedId === "__NONE__" ? undefined : instituteTaggedId;
+      instituteTaggedId === "" || instituteTaggedId === "__NONE__" ? null : instituteTaggedId;
 
     // Send the update request with institutePrimaryId and instituteTaggedId
     // DO NOT send nested objects to avoid validation issues
     const updateData = {
       ...restValues,
       reportsTo,
-      institutePrimaryId: institutePrimaryId,
+      institutePrimaryId: primaryId,
       instituteTaggedId: taggedId,
       // Remove nested objects - backend doesn't need them for update
       institutePrimary: undefined,
@@ -310,10 +320,13 @@ export function EditFacultyDialog({
                 name="institutePrimaryId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Primary Institute</FormLabel>
+                    <FormLabel>Primary Institute (Optional)</FormLabel>
                     <Select
-                      onValueChange={field.onChange}
-                      value={field.value || ""}
+                      onValueChange={(value) => {
+                        field.onChange(value);
+                      }}
+                      value={field.value || "__NONE__"}
+                      key={`primary-${field.value || 'none'}`}
                     >
                       <FormControl>
                         <SelectTrigger>
@@ -321,6 +334,7 @@ export function EditFacultyDialog({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
+                        <SelectItem key="none" value="__NONE__">None</SelectItem>
                         {isLoadingInstitutes ? (
                           <SelectItem
                             key="loading-institutes"
@@ -336,7 +350,7 @@ export function EditFacultyDialog({
                               key={institute.value || `institute-${index}`}
                               value={institute.value}
                             >
-                              {institute.shortName} - {institute.label}
+                              {institute.label}
                             </SelectItem>
                           ))
                         ) : (
@@ -362,8 +376,11 @@ export function EditFacultyDialog({
                   <FormItem>
                     <FormLabel>Secondary Institute (Optional)</FormLabel>
                     <Select
-                      onValueChange={field.onChange}
-                      value={field.value || ""}
+                      onValueChange={(value) => {
+                        field.onChange(value);
+                      }}
+                      value={field.value || "__NONE__"}
+                      key={`secondary-${field.value || 'none'}`}
                     >
                       <FormControl>
                         <SelectTrigger>
@@ -383,13 +400,16 @@ export function EditFacultyDialog({
                           </SelectItem>
                         ) : institutes.length > 0 ? (
                           institutes
-                            .filter((institute: any) => institute.value !== selectedPrimaryInstituteId)
+                            .filter((institute: any) =>
+                              selectedPrimaryInstituteId === "__NONE__" ||
+                              institute.value !== selectedPrimaryInstituteId
+                            )
                             .map((institute: any, index: number) => (
                               <SelectItem
                                 key={institute.value || `institute-secondary-${index}`}
                                 value={institute.value}
                               >
-                                {institute.shortName} - {institute.label}
+                                {institute.label}
                               </SelectItem>
                             ))
                         ) : (
@@ -557,11 +577,18 @@ export function EditFacultyDialog({
                     <Select
                       onValueChange={field.onChange}
                       value={field.value}
-                      disabled={isLoadingProgramAdministrators || (!selectedPrimaryInstituteId && !selectedSecondaryInstituteId)}
+                      disabled={
+                        isLoadingProgramAdministrators ||
+                        (
+                          (selectedPrimaryInstituteId === "__NONE__" || !selectedPrimaryInstituteId) &&
+                          (selectedSecondaryInstituteId === "__NONE__" || !selectedSecondaryInstituteId)
+                        )
+                      }
                     >
                       <SelectTrigger>
                         <SelectValue placeholder={
-                          !selectedPrimaryInstituteId && !selectedSecondaryInstituteId
+                          (selectedPrimaryInstituteId === "__NONE__" || !selectedPrimaryInstituteId) &&
+                          (selectedSecondaryInstituteId === "__NONE__" || !selectedSecondaryInstituteId)
                             ? "Select an institute first"
                             : isLoadingProgramAdministrators
                             ? "Loading program administrators..."
@@ -586,13 +613,14 @@ export function EditFacultyDialog({
                             )
                           )
                         ) : (
-                          !isLoadingProgramAdministrators && selectedInstituteId && (
+                          !isLoadingProgramAdministrators &&
+                          (selectedPrimaryInstituteId || selectedSecondaryInstituteId) && (
                             <SelectItem
                               key="no-administrators"
                               value="no-administrators"
                               disabled
                             >
-                              No program administrators found in this institute
+                              No program administrators found in selected institutes
                             </SelectItem>
                           )
                         )}

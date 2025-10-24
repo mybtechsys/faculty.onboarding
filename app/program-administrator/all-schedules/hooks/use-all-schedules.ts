@@ -11,11 +11,38 @@ const BASE_URL = "/program-administrator/schedules";
 const ALL_SCHEDULES_URL = "/program-administrator/all-schedules";
 const QUERY_KEY = ["program-admin-all-schedules"];
 
-export function useAllSchedulesPaginated(params?: PaginationParams) {
-  return usePaginatedQuery<ScheduleData>({
-    endpoint: ALL_SCHEDULES_URL,
-    queryKey: QUERY_KEY,
-    params,
+interface AllSchedulesFilters extends PaginationParams {
+  search?: string;
+  academicYear?: string[];
+  section?: string[];
+  room?: string[];
+}
+
+export function useAllSchedulesPaginated(params?: AllSchedulesFilters) {
+  return useQuery({
+    queryKey: [...QUERY_KEY, params],
+    queryFn: async () => {
+      const queryParams = new URLSearchParams();
+
+      if (params?.search) queryParams.append("search", params.search);
+      if (params?.page !== undefined) queryParams.append("page", params.page.toString());
+      if (params?.size) queryParams.append("size", params.size.toString());
+      if (params?.sortBy) queryParams.append("sort", `${params.sortBy},${params.sortDirection || "DESC"}`);
+
+      // Add array filters
+      if (params?.academicYear?.length) {
+        params.academicYear.forEach(year => queryParams.append("academicYear", year));
+      }
+      if (params?.section?.length) {
+        params.section.forEach(id => queryParams.append("sectionId", id));
+      }
+      if (params?.room?.length) {
+        params.room.forEach(id => queryParams.append("roomId", id));
+      }
+
+      const response = await api.get(`${ALL_SCHEDULES_URL}?${queryParams.toString()}`);
+      return response.data?.data || response.data;
+    },
   });
 }
 
@@ -83,13 +110,16 @@ export function useScheduleMetadata() {
     queryFn: async () => {
       // Fetch all schedules without pagination to get complete metadata
       const response = await api.get(`${ALL_SCHEDULES_URL}?size=1000`);
-      const schedules = response.data?.data?.content || [];
+
+      // Handle both response formats: response.data.content OR response.data.data.content
+      const schedules = response.data?.content || response.data?.data?.content || [];
 
       // Extract unique curriculums
       const curriculumMap = new Map();
       const academicYears = new Set<string>();
       const semesters = new Set<string>();
       const sections = new Map();
+      const rooms = new Map();
 
       schedules.forEach((schedule: any) => {
         // Collect unique curriculums
@@ -111,14 +141,22 @@ export function useScheduleMetadata() {
         if (schedule.sectionId && schedule.sectionName) {
           sections.set(schedule.sectionId, schedule.sectionName);
         }
+
+        // Collect unique rooms
+        if (schedule.roomId && schedule.roomName) {
+          rooms.set(schedule.roomId, schedule.roomName);
+        }
       });
 
-      return {
+      const metadata = {
         curriculums: Array.from(curriculumMap, ([id, name]) => ({ id, name })),
         academicYears: Array.from(academicYears).sort().reverse(),
         semesters: Array.from(semesters),
         sections: Array.from(sections, ([id, name]) => ({ id, name })),
+        rooms: Array.from(rooms, ([id, name]) => ({ id, name })),
       };
+
+      return metadata;
     },
     staleTime: 5 * 60 * 1000, // Cache for 5 minutes
   });
