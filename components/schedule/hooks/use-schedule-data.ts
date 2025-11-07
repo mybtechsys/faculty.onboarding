@@ -8,6 +8,7 @@ interface UseScheduleDataParams {
   entityId?: string;
   filters?: Record<string, any>;
   semester?: string;
+  academicYear?: string;
 }
 
 export function useScheduleData({
@@ -15,21 +16,23 @@ export function useScheduleData({
   entityId,
   filters,
   semester,
+  academicYear,
 }: UseScheduleDataParams) {
   // Determine if we should use entity view or main view
   const isEntityView = type !== 'main' && !!entityId;
-  
+
   // Always call useQuery, but configure it based on the view type
   return useQuery({
-    queryKey: isEntityView 
-      ? ['/api/schedules/view', type, entityId, semester]
+    queryKey: isEntityView
+      ? ['/api/schedules/view', type, entityId, semester, academicYear]
       : ['/api/schedules', filters],
     queryFn: async () => {
       if (isEntityView) {
         // Entity-specific view
         const params = new URLSearchParams();
         if (semester) params.set('semester', semester);
-        
+        if (academicYear) params.set('academicYear', academicYear);
+
         const response = await axios.get(
           `/api/schedules/view/${type}/${entityId}${params.toString() ? `?${params}` : ''}`
         );

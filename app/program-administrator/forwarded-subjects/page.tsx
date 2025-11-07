@@ -63,6 +63,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ServerPaginatedDataTable } from "@/components/ui/data-table/server-paginated-data-table";
 import { completedColumns } from "./components/completed-columns";
 import { PaginationParams } from "@/lib/types/pagination";
+import { useActiveEffectivityYears } from "@/app/dashboard/settings/effectivity-years/hooks/use-effectivity-years";
 
 interface ForwardedSubject {
   id: string;
@@ -137,6 +138,20 @@ export default function ForwardedSubjectsPage() {
   const [completedSearchQuery, setCompletedSearchQuery] = useState<string>("");
   const [selectedSection, setSelectedSection] = useState<string>("");
   const [sectionComboboxOpen, setSectionComboboxOpen] = useState(false);
+  const [selectedAcademicYear, setSelectedAcademicYear] = useState<string>("");
+
+  // Fetch effectivity years for academic year filter
+  const { data: effectivityYears = [], isLoading: yearsLoading } = useActiveEffectivityYears();
+
+  // Auto-select current academic year
+  useEffect(() => {
+    if (!selectedAcademicYear && effectivityYears.length > 0) {
+      const currentYear = effectivityYears.find((year) => year.isCurrent);
+      if (currentYear) {
+        setSelectedAcademicYear(currentYear.yearRange);
+      }
+    }
+  }, [effectivityYears, selectedAcademicYear]);
 
   // Debounce the search query to avoid excessive API calls
   const debouncedCompletedSearch = useDebounce(completedSearchQuery, 500);
@@ -151,22 +166,29 @@ export default function ForwardedSubjectsPage() {
     setCompletedPage(0);
   }, [selectedSection]);
 
+  // Reset page to 0 when academic year changes
+  useEffect(() => {
+    setCompletedPage(0);
+  }, [selectedAcademicYear]);
+
   // Memoize the complete query parameters with primitive values only
   const completedQueryParams = useMemo(() => ({
     page: completedPage,
     size: completedSize,
     search: debouncedCompletedSearch || undefined,
     section: selectedSection || undefined,
-  }), [completedPage, completedSize, debouncedCompletedSearch, selectedSection]);
+    academicYear: selectedAcademicYear || undefined,
+  }), [completedPage, completedSize, debouncedCompletedSearch, selectedSection, selectedAcademicYear]);
 
   // Fetch completed data - ONLY SCHEDULED ITEMS
   const { data: completedData, isLoading: completedLoading, isFetching: completedFetching } = useCompletedForwardedSubjects(completedQueryParams);
 
   const { data: inboxData, isLoading: inboxLoading } =
-    useForwardedSubjectsInbox(inboxPage, 10);
+    useForwardedSubjectsInbox(inboxPage, 10, selectedAcademicYear);
   const { data: sentData, isLoading: sentLoading } = useForwardedSubjectsSent(
     sentPage,
-    10
+    10,
+    selectedAcademicYear
   );
 
   // Fetch unique sections independently (not from filtered data)
@@ -270,7 +292,7 @@ export default function ForwardedSubjectsPage() {
             Subjects forwarded to your sections from other institutes
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-4">
           {inboxData?.content?.filter(
             (f: ForwardedSubject) => f.status === "PENDING"
           ).length > 0 && (
@@ -284,6 +306,25 @@ export default function ForwardedSubjectsPage() {
               Pending
             </Badge>
           )}
+
+          {/* Academic Year Filter */}
+          <Select
+            value={selectedAcademicYear}
+            onValueChange={setSelectedAcademicYear}
+            disabled={yearsLoading || effectivityYears.length === 0}
+          >
+            <SelectTrigger className="w-[200px]">
+              <SelectValue placeholder="Select academic year..." />
+            </SelectTrigger>
+            <SelectContent>
+              {effectivityYears.map((year) => (
+                <SelectItem key={year.id} value={year.yearRange}>
+                  {year.yearRange}
+                  {year.isCurrent && " (Current)"}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
@@ -630,7 +671,7 @@ export default function ForwardedSubjectsPage() {
             </div>
           </div>
 
-          {/* Custom Section Filter - Always visible */}
+          {/* Section Filter */}
           <div className="flex items-center gap-2">
             <Popover open={sectionComboboxOpen} onOpenChange={setSectionComboboxOpen}>
               <PopoverTrigger asChild>
@@ -695,7 +736,7 @@ export default function ForwardedSubjectsPage() {
                 size="sm"
                 onClick={handleClearSectionFilter}
               >
-                Clear Filter
+                Clear Section
               </Button>
             )}
           </div>

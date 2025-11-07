@@ -1,11 +1,11 @@
 // AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
 // This file is automatically updated during build process
-// Generated at: 2025-10-23T16:44:57.344Z
+// Generated at: 2025-11-04T04:15:30.859Z
 
 export const BUILD_VERSION = {
-  version: '0.1.0.897344',
-  buildDate: '2025-10-23T16:44:57.344Z',
-  buildTimestamp: 1761237897345,
+  version: '0.1.0.730859',
+  buildDate: '2025-11-04T04:15:30.859Z',
+  buildTimestamp: 1762229730859,
   environment: process.env.NODE_ENV || 'development',
   apiUrl: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5050',
 };

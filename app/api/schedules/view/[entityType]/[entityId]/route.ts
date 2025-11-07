@@ -20,11 +20,16 @@ export const GET = withAPIHandler(async (
     );
   }
   
-  // Build URL with optional semester parameter
+  // Build URL with optional semester and academicYear parameters
   const url = `/api/v1/schedules/view/${upperEntityType}/${entityId}`;
   const semester = searchParams.get('semester');
-  const queryParams = semester ? `?semester=${encodeURIComponent(semester)}` : '';
-  
-  const response = await backendApi.get(req, `${url}${queryParams}`);
+  const academicYear = searchParams.get('academicYear');
+
+  const queryParams = new URLSearchParams();
+  if (semester) queryParams.set('semester', semester);
+  if (academicYear) queryParams.set('academicYear', academicYear);
+  const queryString = queryParams.toString() ? `?${queryParams.toString()}` : '';
+
+  const response = await backendApi.get(req, `${url}${queryString}`);
   return NextResponse.json(response.data, { status: 200 });
 });

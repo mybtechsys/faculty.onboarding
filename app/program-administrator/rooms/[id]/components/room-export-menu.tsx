@@ -19,6 +19,7 @@ interface RoomExportMenuProps {
   capacity?: number;
   schedules: any[];
   roomId: string;
+  academicYear?: string;
 }
 
 export function RoomExportMenu({
@@ -27,6 +28,7 @@ export function RoomExportMenu({
   capacity,
   schedules,
   roomId,
+  academicYear,
 }: RoomExportMenuProps) {
   const [isProcessing, setIsProcessing] = useState(false);
 
@@ -56,8 +58,14 @@ export function RoomExportMenu({
       pdf.setFont("helvetica", "bold");
       pdf.text(roomNumber, pageWidth / 2, 12, { align: "center" });
 
-      // Start the grid closer to the top
-      const startY = 18;
+      // Add academic year if provided
+      let startY = 18;
+      if (academicYear) {
+        pdf.setFontSize(10);
+        pdf.setFont("helvetica", "normal");
+        pdf.text(`Academic Year: ${academicYear}`, pageWidth / 2, 18, { align: "center" });
+        startY = 24;
+      }
 
       // Generate weekly schedule grid using the same approach as entity-schedule-pdf.ts
       addWeeklyScheduleGrid(pdf, schedules, startY);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Search, Calendar, Clock, MapPin, User, Book, Loader2, GraduationCap, Building2, ChevronDown, Filter } from "lucide-react";
 import { ColumnDef } from "@tanstack/react-table";
 import { Input } from "@/components/ui/input";
@@ -20,6 +20,7 @@ import {
 import { useSubjectSearchWithSchedules } from "./hooks/use-subject-search";
 import type { Subject, Schedule } from "@/lib/types/entities";
 import { YearLevelLabels, SemesterLabels, DayOfWeekLabels } from "@/lib/constants/enums";
+import { useActiveEffectivityYears } from "@/app/dashboard/settings/effectivity-years/hooks/use-effectivity-years";
 
 type SearchType = "both" | "code" | "name";
 
@@ -37,7 +38,21 @@ export default function SearchSubjectPage() {
   const [schedulesSearchTerm, setSchedulesSearchTerm] = useState("");
   const [schedulesPage, setSchedulesPage] = useState(0);
   const [scheduleDayFilter, setScheduleDayFilter] = useState<string>("all");
+  const [scheduleAcademicYearFilter, setScheduleAcademicYearFilter] = useState<string>("all");
   const SCHEDULES_PER_PAGE = 5;
+
+  // Fetch effectivity years for academic year filter
+  const { data: effectivityYears = [], isLoading: yearsLoading } = useActiveEffectivityYears();
+
+  // Auto-select current academic year
+  useEffect(() => {
+    if (scheduleAcademicYearFilter === "all" && effectivityYears.length > 0) {
+      const currentYear = effectivityYears.find((year) => year.isCurrent);
+      if (currentYear) {
+        setScheduleAcademicYearFilter(currentYear.yearRange);
+      }
+    }
+  }, [effectivityYears, scheduleAcademicYearFilter]);
 
   const {
     data,
@@ -111,6 +126,11 @@ export default function SearchSubjectPage() {
       filtered = filtered.filter(schedule => schedule.day === scheduleDayFilter);
     }
 
+    // Academic Year filter
+    if (scheduleAcademicYearFilter !== "all") {
+      filtered = filtered.filter(schedule => schedule.academicYear === scheduleAcademicYearFilter);
+    }
+
     // Pagination
     const totalPages = Math.ceil(filtered.length / SCHEDULES_PER_PAGE);
     const start = schedulesPage * SCHEDULES_PER_PAGE;
@@ -121,7 +141,7 @@ export default function SearchSubjectPage() {
       paginatedSchedules: paginated,
       totalPages
     };
-  }, [schedulesBySubject, subjects, schedulesSearchTerm, scheduleDayFilter, schedulesPage]);
+  }, [schedulesBySubject, subjects, schedulesSearchTerm, scheduleDayFilter, scheduleAcademicYearFilter, schedulesPage]);
 
   const handleSearch = () => {
     const trimmedTerm = searchTerm.trim();
@@ -535,13 +555,37 @@ export default function SearchSubjectPage() {
                     </SelectContent>
                   </Select>
 
-                  {(schedulesSearchTerm || scheduleDayFilter !== "all") && (
+                  <Select
+                    value={scheduleAcademicYearFilter}
+                    onValueChange={(value) => {
+                      setScheduleAcademicYearFilter(value);
+                      setSchedulesPage(0);
+                    }}
+                    disabled={yearsLoading || effectivityYears.length === 0}
+                  >
+                    <SelectTrigger className="w-[180px]">
+                      <SelectValue placeholder="Academic Year" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Academic Years</SelectItem>
+                      <Separator className="my-1" />
+                      {effectivityYears.map((year) => (
+                        <SelectItem key={year.id} value={year.yearRange}>
+                          {year.yearRange}
+                          {year.isCurrent && " (Current)"}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+
+                  {(schedulesSearchTerm || scheduleDayFilter !== "all" || scheduleAcademicYearFilter !== "all") && (
                     <Button
                       variant="ghost"
                       size="sm"
                       onClick={() => {
                         setSchedulesSearchTerm("");
                         setScheduleDayFilter("all");
+                        setScheduleAcademicYearFilter("all");
                         setSchedulesPage(0);
                       }}
                     >

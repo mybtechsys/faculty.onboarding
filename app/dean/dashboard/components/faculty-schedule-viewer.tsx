@@ -24,9 +24,20 @@ interface Faculty {
 interface FacultyScheduleViewerProps {
   faculty: Faculty | null;
   isLoading: boolean;
+  academicYear?: string;
+  effectivityYears?: any[];
+  onAcademicYearChange?: (year: string) => void;
+  yearsLoading?: boolean;
 }
 
-export function FacultyScheduleViewer({ faculty, isLoading }: FacultyScheduleViewerProps) {
+export function FacultyScheduleViewer({
+  faculty,
+  isLoading,
+  academicYear,
+  effectivityYears = [],
+  onAcademicYearChange,
+  yearsLoading = false,
+}: FacultyScheduleViewerProps) {
   if (isLoading) {
     return (
       <Card>
@@ -78,6 +89,10 @@ export function FacultyScheduleViewer({ faculty, isLoading }: FacultyScheduleVie
       department={faculty.institutePrimary?.name}
       facultyData={faculty}
       readOnly={true}
+      academicYear={academicYear}
+      effectivityYears={effectivityYears}
+      onAcademicYearChange={onAcademicYearChange}
+      yearsLoading={yearsLoading}
     />
   );
 }

@@ -1,42 +1,121 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
-import { ArrowLeft, Calendar, User, Mail, GraduationCap, BadgeCheck } from "lucide-react";
+import {
+  ArrowLeft,
+  Calendar,
+  Mail,
+  GraduationCap,
+  BadgeCheck,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Progress } from "@/components/ui/progress";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { FacultyScheduleSection } from "@/app/dashboard/faculty/[facultyId]/components/faculty-schedule-section";
 import { useProgramAdminFacultyById } from "../hooks/use-program-admin-faculty";
-import { getMaxRegularUnits, getLoadStatusMessage } from "@/lib/utils/faculty-load";
+import {
+  getMaxRegularUnits,
+  getLoadStatusMessage,
+} from "@/lib/utils/faculty-load";
 import { useQueryClient } from "@tanstack/react-query";
+import { useActiveEffectivityYears } from "@/app/dashboard/settings/effectivity-years/hooks/use-effectivity-years";
+import { useScheduleData } from "@/components/schedule/hooks/use-schedule-data";
+import { useMemo } from "react";
 
 export default function FacultySchedulePage() {
   const router = useRouter();
   const params = useParams();
   const facultyId = params.id as string;
   const queryClient = useQueryClient();
+  const [selectedAcademicYear, setSelectedAcademicYear] = useState<string>("");
 
   // Invalidate schedule query when page loads to refresh data
   useEffect(() => {
     // Invalidate the schedule view query to force refresh
     queryClient.invalidateQueries({
-      queryKey: ['/api/schedules/view', 'faculty', facultyId]
+      queryKey: ["/api/schedules/view", "faculty", facultyId],
     });
   }, [facultyId, queryClient]);
 
   // Fetch faculty details from backend
-  const { data: facultyData, isLoading: isLoadingFaculty, error: facultyError } = useProgramAdminFacultyById(facultyId);
+  const {
+    data: facultyData,
+    isLoading: isLoadingFaculty,
+    error: facultyError,
+  } = useProgramAdminFacultyById(facultyId);
   const faculty = facultyData?.data;
 
-  // Calculate teaching load data
-  const currentUnits = faculty?.currentLoadUnits || 0;
-  const maxRegularUnits = faculty?.maxRegularUnits || getMaxRegularUnits(faculty?.type || "FULL_TIME");
-  const overloadUnits = faculty?.overloadUnits || 0;
-  const loadPercentage = (currentUnits / maxRegularUnits) * 100;
-  const isOverloaded = faculty?.isOverloaded || currentUnits > maxRegularUnits;
+  // Fetch effectivity years for academic year filter
+  const { data: effectivityYears = [], isLoading: yearsLoading } =
+    useActiveEffectivityYears();
+
+  // Auto-select current academic year
+  useEffect(() => {
+    if (!selectedAcademicYear && effectivityYears.length > 0) {
+      const currentYear = effectivityYears.find((year) => year.isCurrent);
+      if (currentYear) {
+        setSelectedAcademicYear(currentYear.yearRange);
+      }
+    }
+  }, [effectivityYears, selectedAcademicYear]);
+
+  // Fetch schedule data for the selected academic year
+  const { data: scheduleData } = useScheduleData({
+    type: "faculty",
+    entityId: facultyId,
+    academicYear: selectedAcademicYear,
+  });
+
+  // Calculate teaching load based on schedules for selected academic year
+  const {
+    currentUnits,
+    maxRegularUnits,
+    overloadUnits,
+    loadPercentage,
+    isOverloaded,
+  } = useMemo(() => {
+    const maxUnits =
+      faculty?.maxRegularUnits ||
+      getMaxRegularUnits(faculty?.type || "FULL_TIME");
+
+    // If we have schedule data, calculate units from schedules
+    if (scheduleData?.schedules && scheduleData.schedules.length > 0) {
+      const totalUnits = scheduleData.schedules.reduce((sum, schedule) => {
+        return sum + (schedule.units || 0);
+      }, 0);
+
+      const overload = totalUnits > maxUnits ? totalUnits - maxUnits : 0;
+      const isOver = totalUnits > maxUnits;
+      const percentage = (totalUnits / maxUnits) * 100;
+
+      return {
+        currentUnits: totalUnits,
+        maxRegularUnits: maxUnits,
+        overloadUnits: overload,
+        loadPercentage: percentage,
+        isOverloaded: isOver,
+      };
+    }
+
+    // If no schedules for selected year, show 0 units
+    return {
+      currentUnits: 0,
+      maxRegularUnits: maxUnits,
+      overloadUnits: 0,
+      loadPercentage: 0,
+      isOverloaded: false,
+    };
+  }, [scheduleData, faculty?.maxRegularUnits, faculty?.type]);
 
   // Loading state
   if (isLoadingFaculty) {
@@ -64,7 +143,9 @@ export default function FacultySchedulePage() {
               <ArrowLeft className="h-4 w-4" />
             </Button>
             <div className="text-center py-12">
-              <p className="text-destructive">Failed to load faculty information. Please try again.</p>
+              <p className="text-destructive">
+                Failed to load faculty information. Please try again.
+              </p>
             </div>
           </div>
         </div>
@@ -78,16 +159,16 @@ export default function FacultySchedulePage() {
       return "Faculty";
     }
     return designation
-      .split('_')
-      .map(word => word.charAt(0) + word.slice(1).toLowerCase())
-      .join(' ');
+      .split("_")
+      .map((word) => word.charAt(0) + word.slice(1).toLowerCase())
+      .join(" ");
   };
 
   // Format faculty type for display
   const formatFacultyType = (type?: string) => {
     if (!type) return "N/A";
 
-    switch(type) {
+    switch (type) {
       case "FULL_TIME":
         return "Full Time";
       case "PART_TIME":
@@ -123,9 +204,33 @@ export default function FacultySchedulePage() {
                 </div>
                 <div>
                   <h1 className="text-xl font-semibold">Faculty Details</h1>
-                  <p className="text-sm text-muted-foreground">View faculty information and schedule</p>
+                  <p className="text-sm text-muted-foreground">
+                    View faculty information and schedule
+                  </p>
                 </div>
               </div>
+            </div>
+
+            {/* Academic Year Filter */}
+            <div className="flex flex-col gap-2">
+              <label className="text-sm font-medium">Academic Year Filter</label>
+              <Select
+                value={selectedAcademicYear}
+                onValueChange={setSelectedAcademicYear}
+                disabled={yearsLoading || effectivityYears.length === 0}
+              >
+                <SelectTrigger className="w-[200px]">
+                  <SelectValue placeholder="Select year..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {effectivityYears.map((year) => (
+                    <SelectItem key={year.id} value={year.yearRange}>
+                      {year.yearRange}
+                      {year.isCurrent && " (Current)"}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
         </div>
@@ -140,7 +245,11 @@ export default function FacultySchedulePage() {
               <div className="flex-1">
                 <div className="flex items-center gap-3">
                   <h2 className="text-2xl font-bold">{faculty.name}</h2>
-                  <Badge variant={faculty.status === "ACTIVE" ? "success" : "destructive"}>
+                  <Badge
+                    variant={
+                      faculty.status === "ACTIVE" ? "success" : "destructive"
+                    }
+                  >
                     {faculty.status}
                   </Badge>
                 </div>
@@ -148,10 +257,14 @@ export default function FacultySchedulePage() {
                   {faculty.employeeNumber && (
                     <div className="flex items-center gap-1">
                       <BadgeCheck className="h-3 w-3" />
-                      <span className="font-mono">{faculty.employeeNumber}</span>
+                      <span className="font-mono">
+                        {faculty.employeeNumber}
+                      </span>
                     </div>
                   )}
-                  {faculty.designation && <span>{formatDesignation(faculty.designation)}</span>}
+                  {faculty.designation && (
+                    <span>{formatDesignation(faculty.designation)}</span>
+                  )}
                   {faculty.email && (
                     <div className="flex items-center gap-1">
                       <Mail className="h-3 w-3" />
@@ -166,8 +279,12 @@ export default function FacultySchedulePage() {
                   {faculty.degreeLevel && (
                     <div className="flex items-center gap-1">
                       <GraduationCap className="h-3 w-3" />
-                      <span>{faculty.degreeLevel.replace(/_/g, ' ').toLowerCase()
-                        .replace(/\b\w/g, l => l.toUpperCase())}</span>
+                      <span>
+                        {faculty.degreeLevel
+                          .replace(/_/g, " ")
+                          .toLowerCase()
+                          .replace(/\b\w/g, (l) => l.toUpperCase())}
+                      </span>
                     </div>
                   )}
                 </div>
@@ -179,7 +296,9 @@ export default function FacultySchedulePage() {
                   <p className="text-2xl font-bold">
                     {currentUnits}/{maxRegularUnits}
                   </p>
-                  <p className="text-xs text-muted-foreground">Teaching Units</p>
+                  <p className="text-xs text-muted-foreground">
+                    Teaching Units
+                  </p>
                 </div>
                 {isOverloaded && (
                   <Badge variant="warning" className="h-fit">
@@ -196,7 +315,10 @@ export default function FacultySchedulePage() {
                 className={`h-2 ${isOverloaded ? "[&>div]:bg-warning" : ""}`}
               />
               <p className="text-xs text-muted-foreground mt-1">
-                {getLoadStatusMessage(currentUnits, faculty.type || "FULL_TIME")}
+                {getLoadStatusMessage(
+                  currentUnits,
+                  faculty.type || "FULL_TIME"
+                )}
               </p>
             </div>
           </div>
@@ -208,7 +330,7 @@ export default function FacultySchedulePage() {
           facultyName={faculty.name}
           department={faculty.department}
           facultyData={faculty}
-          readOnly={true}
+          academicYear={selectedAcademicYear}
         />
       </div>
     </div>

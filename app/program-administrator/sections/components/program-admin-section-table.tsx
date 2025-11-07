@@ -8,6 +8,7 @@ import {
   MoreHorizontal,
   Trash2,
   Calendar,
+  Copy,
 } from "lucide-react";
 import type { SectionData, Semester, YearLevel, Status } from "@/app/dashboard/sections/data/schema";
 import { PaginatedResponse } from "@/lib/types/pagination";
@@ -45,6 +46,7 @@ interface ProgramAdminSectionTableProps {
   onToggleStatus: (id: string) => void;
   toggleStatusMutation?: any;
   onDelete: (id: string) => void;
+  onDuplicate?: (section: SectionData) => void;
   isLoading?: boolean;
   onPageChange: (page: number) => void;
   onPageSizeChange: (size: number) => void;
@@ -61,6 +63,7 @@ export function ProgramAdminSectionTable({
   onToggleStatus,
   toggleStatusMutation,
   onDelete,
+  onDuplicate,
   isLoading = false,
   onPageChange,
   onPageSizeChange,
@@ -378,6 +381,12 @@ export function ProgramAdminSectionTable({
                 <Edit className="mr-2 h-4 w-4" />
                 Edit
               </DropdownMenuItem>
+              {onDuplicate && (
+                <DropdownMenuItem onClick={() => onDuplicate(section)}>
+                  <Copy className="mr-2 h-4 w-4" />
+                  Duplicate
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem
                 className="text-destructive"
                 onClick={() => handleDeleteClick(section)}

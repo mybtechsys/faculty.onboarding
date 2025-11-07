@@ -130,6 +130,23 @@ export function useToggleProgramAdminSectionStatus() {
   });
 }
 
+export function useDuplicateProgramAdminSection() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, academicYear }: { id: string; academicYear: string }) => {
+      const response = await api.post(`${BASE_URL}/${id}/duplicate`, { academicYear });
+      return response.data?.data || response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+      toast.success("Section duplicated successfully");
+    },
+    onError: (error: any) => {
+      toast.error(error.response?.data?.message || error.message || "Failed to duplicate section");
+    },
+  });
+}
+
 export function useBulkImportProgramAdminSections() {
   const queryClient = useQueryClient();
 

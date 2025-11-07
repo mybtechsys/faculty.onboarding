@@ -1,50 +1,73 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { ArrowLeft, Calendar, MapPin, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { ScheduleTableGrid } from "@/app/dashboard/schedule/components/schedule-table-grid";
 import { RoomExportMenu } from "./components/room-export-menu";
 import { useProgramAdminSchedulesPaginated } from "../../schedules/hooks/use-program-admin-schedules";
 import { useProgramAdminRoom } from "../hooks/use-program-admin-rooms";
+import { useActiveEffectivityYears } from "@/app/dashboard/settings/effectivity-years/hooks/use-effectivity-years";
+import { useScheduleData } from "@/components/schedule/hooks/use-schedule-data";
 
 export default function RoomSchedulePage() {
   const router = useRouter();
   const params = useParams();
   const roomId = params.id as string;
   const scheduleGridRef = useRef<HTMLDivElement>(null);
-
+  const [selectedAcademicYear, setSelectedAcademicYear] = useState<string>("");
 
   // Fetch room details from backend
   const { data: roomData, isLoading: isLoadingRoom, error: roomError } = useProgramAdminRoom(roomId);
   const room = roomData?.data;
 
-  // Log error for debugging
-  if (roomError) {
-    console.error("Error fetching room details:", roomError);
-  }
+  // Fetch effectivity years for academic year filter
+  const { data: effectivityYears = [], isLoading: yearsLoading } = useActiveEffectivityYears();
 
-  // Fetch all schedules for this specific room
-  const { data: schedulesData, isLoading: isLoadingSchedules } = useProgramAdminSchedulesPaginated({
-    roomId: roomId,
-    page: 0,
-    size: 200, // Get all schedules for this room
+  // Auto-select current academic year
+  useEffect(() => {
+    if (!selectedAcademicYear && effectivityYears.length > 0) {
+      const currentYear = effectivityYears.find((year) => year.isCurrent);
+      if (currentYear) {
+        setSelectedAcademicYear(currentYear.yearRange);
+      }
+    }
+  }, [effectivityYears, selectedAcademicYear]);
+
+  // Fetch schedule data for the selected academic year using the view endpoint
+  const { data: scheduleViewData, isLoading: isLoadingSchedules } = useScheduleData({
+    type: 'room',
+    entityId: roomId,
+    academicYear: selectedAcademicYear,
   });
 
-  // Fix: schedulesData already contains the paginated response with content
-  const schedules = schedulesData?.content || [];
+  // Transform schedule view data to schedule format for the grid
+  const schedules = scheduleViewData?.schedules?.map((item: any) => ({
+    id: item.id,
+    code: item.courseCode,
+    courseName: item.courseName,
+    day: item.day,
+    timeFrom: item.startTime,
+    timeTo: item.endTime,
+    facultyName: item.faculty,
+    roomName: room?.roomNumber,
+    sectionName: item.section,
+    units: item.units || 3,
+    scheduleStatus: item.scheduleStatus || 'CREATED',
+    isOverload: item.isOverload || false,
+  })) || [];
 
-  // Debug logging
-  console.log("Room Schedule Page Debug:", {
-    roomId,
-    schedulesData,
-    schedules,
-    schedulesCount: schedules.length
-  });
   const isLoading = isLoadingSchedules;
 
   // Don't wait for room details if they fail to load - show page anyway
@@ -60,33 +83,63 @@ export default function RoomSchedulePage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => router.push("/program-administrator/rooms")}
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-              <Calendar className="h-8 w-8" />
-              Room Schedule - {room?.roomNumber || `Room ${roomId}`}
-            </h1>
-            <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
-              {room?.location && (
-                <span className="flex items-center gap-1">
-                  <MapPin className="h-3 w-3" />
-                  {room.location}
-                </span>
-              )}
-              {room?.capacity && (
-                <span className="flex items-center gap-1">
-                  <Users className="h-3 w-3" />
-                  Capacity: {room.capacity}
-                </span>
-              )}
+      <div className="bg-white shadow-sm border-b -mx-6 -mt-6 mb-6">
+        <div className="max-w-7xl mx-auto px-6 py-4">
+          <div className="flex justify-between items-center">
+            <div className="flex items-center gap-4">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => router.push("/program-administrator/rooms")}
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </Button>
+              <div className="flex items-center gap-4">
+                <div className="p-2 bg-primary/10 rounded-lg">
+                  <Calendar className="h-6 w-6 text-primary" />
+                </div>
+                <div>
+                  <h1 className="text-xl font-semibold">
+                    Room Schedule - {room?.roomNumber || `Room ${roomId}`}
+                  </h1>
+                  <div className="flex items-center gap-4 mt-1 text-sm text-muted-foreground">
+                    {room?.location && (
+                      <span className="flex items-center gap-1">
+                        <MapPin className="h-3 w-3" />
+                        {room.location}
+                      </span>
+                    )}
+                    {room?.capacity && (
+                      <span className="flex items-center gap-1">
+                        <Users className="h-3 w-3" />
+                        Capacity: {room.capacity}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Academic Year Filter */}
+            <div className="flex flex-col gap-2">
+              <label className="text-sm font-medium">Academic Year Filter</label>
+              <Select
+                value={selectedAcademicYear}
+                onValueChange={setSelectedAcademicYear}
+                disabled={yearsLoading || effectivityYears.length === 0}
+              >
+                <SelectTrigger className="w-[200px]">
+                  <SelectValue placeholder="Select year..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {effectivityYears.map((year) => (
+                    <SelectItem key={year.id} value={year.yearRange}>
+                      {year.yearRange}
+                      {year.isCurrent && " (Current)"}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
         </div>
@@ -107,6 +160,7 @@ export default function RoomSchedulePage() {
                 capacity={room?.capacity}
                 schedules={schedules}
                 roomId={roomId}
+                academicYear={selectedAcademicYear}
               />
             </div>
           </div>

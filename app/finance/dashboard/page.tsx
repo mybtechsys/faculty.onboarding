@@ -6,13 +6,21 @@ import { useAuthStore } from "@/lib/store/auth-store";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { DollarSign, LogOut, AlertCircle } from "lucide-react";
+import { DollarSign, LogOut, AlertCircle, Calendar } from "lucide-react";
 import { FacultyTable } from "./components/faculty-table";
 import { ScheduleViewer } from "./components/schedule-viewer";
 import { InstituteFilter } from "./components/institute-filter";
 import { useInstitutes, useFacultyPaginated, useFacultyById } from "./hooks/use-finance-data";
 import { useDebounce } from "@/hooks/use-debounce";
 import { PaginationParams } from "@/lib/types/pagination";
+import { useActiveEffectivityYears } from "@/app/dashboard/settings/effectivity-years/hooks/use-effectivity-years";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export default function FinanceDashboard() {
   const router = useRouter();
@@ -20,6 +28,7 @@ export default function FinanceDashboard() {
 
   const [selectedFacultyId, setSelectedFacultyId] = useState<string | null>(null);
   const [selectedInstituteId, setSelectedInstituteId] = useState<string>("");
+  const [selectedAcademicYear, setSelectedAcademicYear] = useState<string>("");
   const scheduleViewerRef = useRef<HTMLDivElement>(null);
 
   // Pagination and filter state
@@ -55,6 +64,7 @@ export default function FinanceDashboard() {
     selectedInstituteId ? queryParams : { ...queryParams, enabled: false }
   );
   const { data: selectedFaculty, isLoading: selectedFacultyLoading } = useFacultyById(selectedFacultyId || undefined);
+  const { data: effectivityYears = [], isLoading: yearsLoading } = useActiveEffectivityYears();
 
   // Redirect if not logged in or not FINANCE role
   useEffect(() => {
@@ -67,6 +77,16 @@ export default function FinanceDashboard() {
       return;
     }
   }, [user, router]);
+
+  // Auto-select current academic year
+  useEffect(() => {
+    if (!selectedAcademicYear && effectivityYears.length > 0) {
+      const currentYear = effectivityYears.find((year) => year.isCurrent);
+      if (currentYear) {
+        setSelectedAcademicYear(currentYear.yearRange);
+      }
+    }
+  }, [effectivityYears, selectedAcademicYear]);
 
   // Handlers with useCallback to prevent re-renders
   const handlePageChange = useCallback((page: number) => {
@@ -196,13 +216,53 @@ export default function FinanceDashboard() {
           </CardContent>
         </Card>
 
+        {/* Academic Year Selector */}
+        {selectedFacultyId && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-sm flex items-center gap-2">
+                <Calendar className="h-4 w-4" />
+                Academic Year Filter
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Select
+                value={selectedAcademicYear}
+                onValueChange={setSelectedAcademicYear}
+                disabled={yearsLoading || effectivityYears.length === 0}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Select academic year..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {effectivityYears.map((year) => (
+                    <SelectItem key={year.id} value={year.yearRange}>
+                      {year.yearRange}
+                      {year.isCurrent && " (Current)"}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {effectivityYears.length === 0 && !yearsLoading && (
+                <p className="text-sm text-muted-foreground mt-2">
+                  No academic years available. Contact your administrator.
+                </p>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
         {/* Schedule Viewer */}
         {selectedFacultyId && (
           <div ref={scheduleViewerRef}>
             <h2 className="text-lg font-semibold mb-2">
               Schedule for {selectedFaculty?.name || "Selected Faculty"}
             </h2>
-            <ScheduleViewer faculty={selectedFaculty} isLoading={selectedFacultyLoading} />
+            <ScheduleViewer
+              faculty={selectedFaculty}
+              isLoading={selectedFacultyLoading}
+              academicYear={selectedAcademicYear}
+            />
           </div>
         )}
 

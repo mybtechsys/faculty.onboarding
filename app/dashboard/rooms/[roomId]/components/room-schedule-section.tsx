@@ -11,6 +11,13 @@ import {
 import { Calendar, Plus, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useScheduleData } from "@/components/schedule/hooks/use-schedule-data";
 import { ScheduleTable } from "@/app/dashboard/schedule/components/schedule-table";
 import { ScheduleTableGrid } from "@/app/dashboard/schedule/components/schedule-table-grid";
@@ -38,6 +45,10 @@ interface RoomScheduleSectionProps {
   roomCapacity?: number;
   roomData?: any; // Full room data for PDF export
   readOnly?: boolean; // Hide edit/delete actions for view-only mode
+  academicYear?: string; // Filter schedules by academic year
+  effectivityYears?: any[]; // List of academic years for the filter
+  onAcademicYearChange?: (year: string) => void; // Callback when year changes
+  yearsLoading?: boolean; // Loading state for years
 }
 
 export function RoomScheduleSection({
@@ -46,6 +57,10 @@ export function RoomScheduleSection({
   roomCapacity,
   roomData,
   readOnly = false,
+  academicYear,
+  effectivityYears = [],
+  onAcademicYearChange,
+  yearsLoading = false,
 }: RoomScheduleSectionProps) {
   const [selectedSchedule, setSelectedSchedule] = useState<ScheduleData | null>(
     null
@@ -78,6 +93,7 @@ export function RoomScheduleSection({
   } = useScheduleData({
     type: "room",
     entityId: roomId,
+    academicYear: academicYear,
     filters: filters,
   });
 
@@ -243,8 +259,8 @@ export function RoomScheduleSection({
     <>
       <Card>
         <CardHeader>
-          <div className="flex justify-between items-center">
-            <div>
+          <div className="flex justify-between items-start gap-4">
+            <div className="flex-1">
               <CardTitle className="flex items-center gap-2">
                 <Calendar className="h-5 w-5" />
                 Room Schedule
@@ -254,7 +270,30 @@ export function RoomScheduleSection({
                 {roomCapacity && ` (Capacity: ${roomCapacity})`}
               </CardDescription>
             </div>
-            <div className="flex gap-2">
+            <div className="flex items-center gap-2">
+              {/* Academic Year Filter */}
+              {effectivityYears.length > 0 && onAcademicYearChange && (
+                <div className="flex flex-col gap-1.5 min-w-[200px]">
+                  <label className="text-xs font-medium text-muted-foreground">Academic Year</label>
+                  <Select
+                    value={academicYear}
+                    onValueChange={onAcademicYearChange}
+                    disabled={yearsLoading || effectivityYears.length === 0}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Select year..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {effectivityYears.map((year) => (
+                        <SelectItem key={year.id} value={year.yearRange}>
+                          {year.yearRange}
+                          {year.isCurrent && " (Current)"}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
               <ExportMenu
                 schedules={schedules}
                 entityName={roomName}

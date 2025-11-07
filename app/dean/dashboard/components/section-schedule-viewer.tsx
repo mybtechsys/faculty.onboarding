@@ -20,9 +20,20 @@ interface Section {
 interface SectionScheduleViewerProps {
   section: Section | null;
   isLoading?: boolean;
+  academicYearFilter?: string;
+  effectivityYears?: any[];
+  onAcademicYearChange?: (year: string) => void;
+  yearsLoading?: boolean;
 }
 
-export function SectionScheduleViewer({ section, isLoading }: SectionScheduleViewerProps) {
+export function SectionScheduleViewer({
+  section,
+  isLoading,
+  academicYearFilter,
+  effectivityYears = [],
+  onAcademicYearChange,
+  yearsLoading = false,
+}: SectionScheduleViewerProps) {
   if (isLoading) {
     return (
       <Card>
@@ -80,6 +91,10 @@ export function SectionScheduleViewer({ section, isLoading }: SectionScheduleVie
         instituteName: section.curriculum?.program?.institute?.name || "N/A",
       }}
       readOnly={true}
+      academicYearFilter={academicYearFilter}
+      effectivityYears={effectivityYears}
+      onAcademicYearChange={onAcademicYearChange}
+      yearsLoading={yearsLoading}
     />
   );
 }

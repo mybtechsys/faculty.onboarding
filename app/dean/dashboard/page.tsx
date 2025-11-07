@@ -7,7 +7,15 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { GraduationCap, LogOut, AlertCircle, Users2 } from "lucide-react";
+import { GraduationCap, LogOut, AlertCircle, Users2, Calendar } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useActiveEffectivityYears } from "@/app/dashboard/settings/effectivity-years/hooks/use-effectivity-years";
 import { ProgramAdminSelector } from "./components/program-admin-selector";
 import { FacultyTable } from "./components/faculty-table";
 import { SectionsTable } from "./components/sections-table";
@@ -32,6 +40,7 @@ export default function DeanDashboard() {
   const [selectedProgramAdminId, setSelectedProgramAdminId] = useState<string>("none");
   const [selectedSectionId, setSelectedSectionId] = useState<string | null>(null);
   const [selectedFacultyId, setSelectedFacultyId] = useState<string>("none");
+  const [selectedAcademicYear, setSelectedAcademicYear] = useState<string>("");
   const scheduleViewerRef = useRef<HTMLDivElement>(null);
   const facultyScheduleViewerRef = useRef<HTMLDivElement>(null);
 
@@ -107,6 +116,7 @@ export default function DeanDashboard() {
   const { data: selectedFaculty, isLoading: selectedFacultyLoading } = useFacultyById(
     selectedFacultyId !== "none" ? selectedFacultyId : undefined
   );
+  const { data: effectivityYears = [], isLoading: yearsLoading } = useActiveEffectivityYears();
 
   // Handlers with useCallback to prevent re-renders
   const handlePageChange = useCallback((page: number) => {
@@ -189,6 +199,16 @@ export default function DeanDashboard() {
       return;
     }
   }, [user, router]);
+
+  // Auto-select current academic year
+  useEffect(() => {
+    if (!selectedAcademicYear && effectivityYears.length > 0) {
+      const currentYear = effectivityYears.find((year) => year.isCurrent);
+      if (currentYear) {
+        setSelectedAcademicYear(currentYear.yearRange);
+      }
+    }
+  }, [effectivityYears, selectedAcademicYear]);
 
   const handleLogout = () => {
     logout();
@@ -350,7 +370,14 @@ export default function DeanDashboard() {
                 <h2 className="text-lg font-semibold mb-3">
                   Schedule for {selectedSection?.name || "Selected Section"}
                 </h2>
-                <SectionScheduleViewer section={selectedSection} isLoading={selectedSectionLoading} />
+                <SectionScheduleViewer
+                  section={selectedSection}
+                  isLoading={selectedSectionLoading}
+                  academicYearFilter={selectedAcademicYear}
+                  effectivityYears={effectivityYears}
+                  onAcademicYearChange={setSelectedAcademicYear}
+                  yearsLoading={yearsLoading}
+                />
               </div>
             )}
 
@@ -419,6 +446,10 @@ export default function DeanDashboard() {
                 <FacultyScheduleViewer
                   faculty={selectedFaculty || null}
                   isLoading={selectedFacultyLoading}
+                  academicYear={selectedAcademicYear}
+                  effectivityYears={effectivityYears}
+                  onAcademicYearChange={setSelectedAcademicYear}
+                  yearsLoading={yearsLoading}
                 />
               </div>
             )}

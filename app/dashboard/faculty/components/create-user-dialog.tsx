@@ -98,8 +98,15 @@ export function CreateUserDialog({
 
     try {
       // Determine role based on designation
-      const role = facultyDesignation === "PROGRAM_ADMINISTRATOR" ? "PROGRAM_ADMIN" : "FACULTY";
-      
+      let role = "FACULTY"; // Default role
+      if (facultyDesignation === "PROGRAM_ADMINISTRATOR") {
+        role = "PROGRAM_ADMIN";
+      } else if (facultyDesignation === "STAFF") {
+        role = "STAFF";
+      } else if (facultyDesignation === "DEAN") {
+        role = "DEAN";
+      }
+
       await apiClient.post(`/faculty/${facultyId}/create-user`, {
         ...data,
         role,

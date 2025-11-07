@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/lib/store/auth-store";
 import { useFacultyByEmail } from "@/app/dashboard/faculty/hooks/use-faculty";
 import { FacultyScheduleSection } from "@/app/dashboard/faculty/[facultyId]/components/faculty-schedule-section";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Progress } from "@/components/ui/progress";
@@ -13,10 +13,19 @@ import { AlertCircle, Mail, LogOut, Calendar, Settings } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { getMaxRegularUnits, getLoadStatusMessage } from "@/lib/utils/faculty-load";
+import { useActiveEffectivityYears } from "@/app/dashboard/settings/effectivity-years/hooks/use-effectivity-years";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export default function FacultyDashboard() {
   const router = useRouter();
   const { user, logout } = useAuthStore();
+  const [selectedAcademicYear, setSelectedAcademicYear] = useState<string>("");
 
   // Call hooks unconditionally at the top level
   const {
@@ -24,6 +33,9 @@ export default function FacultyDashboard() {
     isLoading: facultyLoading,
     error: facultyError,
   } = useFacultyByEmail(user?.email || "");
+
+  // Fetch effectivity years for year filter
+  const { data: effectivityYears = [], isLoading: yearsLoading } = useActiveEffectivityYears();
 
   useEffect(() => {
     // Redirect if not logged in or not faculty
@@ -36,6 +48,16 @@ export default function FacultyDashboard() {
       return;
     }
   }, [user, router]);
+
+  // Auto-select current academic year
+  useEffect(() => {
+    if (!selectedAcademicYear && effectivityYears.length > 0) {
+      const currentYear = effectivityYears.find((year) => year.isCurrent);
+      if (currentYear) {
+        setSelectedAcademicYear(currentYear.yearRange);
+      }
+    }
+  }, [effectivityYears, selectedAcademicYear]);
 
   const handleLogout = () => {
     logout();
@@ -183,6 +205,10 @@ export default function FacultyDashboard() {
           department={faculty.department}
           facultyData={faculty}
           readOnly={true}
+          academicYear={selectedAcademicYear}
+          effectivityYears={effectivityYears}
+          onAcademicYearChange={setSelectedAcademicYear}
+          yearsLoading={yearsLoading}
         />
       </div>
     </div>

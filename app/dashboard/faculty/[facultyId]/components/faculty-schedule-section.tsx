@@ -1,10 +1,23 @@
 "use client";
 
 import { useState, useRef } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Calendar, Plus, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useScheduleData } from "@/components/schedule/hooks/use-schedule-data";
 import { ScheduleTable } from "@/app/dashboard/schedule/components/schedule-table";
 import { ScheduleTableGrid } from "@/app/dashboard/schedule/components/schedule-table-grid";
@@ -33,14 +46,33 @@ interface FacultyScheduleSectionProps {
   department?: string;
   facultyData?: any; // Full faculty data for PDF export
   readOnly?: boolean; // Hide edit/delete actions for faculty users
+  academicYear?: string; // Filter schedules by academic year
+  effectivityYears?: any[]; // List of academic years for the filter
+  onAcademicYearChange?: (year: string) => void; // Callback when year changes
+  yearsLoading?: boolean; // Loading state for years
 }
 
-export function FacultyScheduleSection({ facultyId, facultyName, department, facultyData, readOnly = false }: FacultyScheduleSectionProps) {
-  const [selectedSchedule, setSelectedSchedule] = useState<ScheduleData | null>(null);
+export function FacultyScheduleSection({
+  facultyId,
+  facultyName,
+  department,
+  facultyData,
+  readOnly = false,
+  academicYear,
+  effectivityYears = [],
+  onAcademicYearChange,
+  yearsLoading = false,
+}: FacultyScheduleSectionProps) {
+  const [selectedSchedule, setSelectedSchedule] = useState<ScheduleData | null>(
+    null
+  );
   const [viewSchedule, setViewSchedule] = useState<ScheduleData | null>(null);
   const [editSchedule, setEditSchedule] = useState<ScheduleData | null>(null);
-  const [duplicateSchedule, setDuplicateSchedule] = useState<ScheduleData | null>(null);
-  const [deleteSchedule, setDeleteSchedule] = useState<ScheduleData | null>(null);
+  const [duplicateSchedule, setDuplicateSchedule] =
+    useState<ScheduleData | null>(null);
+  const [deleteSchedule, setDeleteSchedule] = useState<ScheduleData | null>(
+    null
+  );
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [viewMode, setViewMode] = useState<"table" | "calendar">("calendar");
   const [filters, setFilters] = useState({});
@@ -49,14 +81,20 @@ export function FacultyScheduleSection({ facultyId, facultyName, department, fac
     timeFrom: string;
     timeTo: string;
   } | null>(null);
-  
+
   // Ref for the schedule grid to enable PDF export
   const scheduleGridRef = useRef<HTMLDivElement>(null);
 
   // Fetch schedule data for the faculty
-  const { data: scheduleData, isLoading, error, refetch } = useScheduleData({
-    type: 'faculty',
+  const {
+    data: scheduleData,
+    isLoading,
+    error,
+    refetch,
+  } = useScheduleData({
+    type: "faculty",
     entityId: facultyId,
+    academicYear: academicYear,
     filters: filters,
   });
 
@@ -133,49 +171,50 @@ export function FacultyScheduleSection({ facultyId, facultyName, department, fac
   };
 
   // Transform ScheduleViewItemDto to ScheduleData format
-  const schedules: ScheduleData[] = scheduleData?.schedules?.map((item: any) => {
-    // Get time slots from the raw time values
-    const { fromSlot, toSlot } = getTimeSlotFromRawTime(
-      item.startTime,
-      item.endTime
-    );
+  const schedules: ScheduleData[] =
+    scheduleData?.schedules?.map((item: any) => {
+      // Get time slots from the raw time values
+      const { fromSlot, toSlot } = getTimeSlotFromRawTime(
+        item.startTime,
+        item.endTime
+      );
 
-    return {
-      id: item.id,
-      code: item.courseCode,
-      courseName: item.courseName,
-      day: item.day,
-      timeFrom: item.startTime,
-      timeTo: item.endTime,
-      timeSlotFrom: fromSlot,
-      timeSlotTo: toSlot,
-      facultyId: item.facultyId || facultyId,
-      facultyName: item.faculty || facultyName,
-      roomId: item.roomId,
-      roomName: item.room,
-      sectionId: item.sectionId || item.section,
-      sectionName: item.section,
-      deliveryMode: item.deliveryMode || 'REGULAR',
-      modality: item.modality || 'FACE_TO_FACE',
-      setType: item.setType || 'NA',
-      semester: scheduleData?.semester || 'CURRENT',
-      scheduleStatus: item.scheduleStatus || 'CREATED', // Use scheduleStatus from backend
-      studentGroup: item.studentGroup,
-      courseId: item.courseId || '',
-      curriculumId: item.curriculumId || '',
-      subjectId: item.subjectId,
-      subjectName: item.subjectName,
-      academicYear: new Date().getFullYear().toString(),
-      assignedTo: 'FACULTY',
-      units: item.units || 3,
-      lec: item.lec || 0,
-      lab: item.lab || 0,
-      prep: item.prep || 0,
-      isOverload: item.isOverload || false,
-      isSplitSchedule: item.isSplitSchedule,
-      parentScheduleId: item.parentScheduleId,
-    };
-  }) || [];
+      return {
+        id: item.id,
+        code: item.courseCode,
+        courseName: item.courseName,
+        day: item.day,
+        timeFrom: item.startTime,
+        timeTo: item.endTime,
+        timeSlotFrom: fromSlot,
+        timeSlotTo: toSlot,
+        facultyId: item.facultyId || facultyId,
+        facultyName: item.faculty || facultyName,
+        roomId: item.roomId,
+        roomName: item.room,
+        sectionId: item.sectionId || item.section,
+        sectionName: item.section,
+        deliveryMode: item.deliveryMode || "REGULAR",
+        modality: item.modality || "FACE_TO_FACE",
+        setType: item.setType || "NA",
+        semester: scheduleData?.semester || "CURRENT",
+        scheduleStatus: item.scheduleStatus || "CREATED", // Use scheduleStatus from backend
+        studentGroup: item.studentGroup,
+        courseId: item.courseId || "",
+        curriculumId: item.curriculumId || "",
+        subjectId: item.subjectId,
+        subjectName: item.subjectName,
+        academicYear: new Date().getFullYear().toString(),
+        assignedTo: "FACULTY",
+        units: item.units || 3,
+        lec: item.lec || 0,
+        lab: item.lab || 0,
+        prep: item.prep || 0,
+        isOverload: item.isOverload || false,
+        isSplitSchedule: item.isSplitSchedule,
+        parentScheduleId: item.parentScheduleId,
+      };
+    }) || [];
 
   if (isLoading) {
     return (
@@ -197,7 +236,9 @@ export function FacultyScheduleSection({ facultyId, facultyName, department, fac
     );
   }
 
-  if (error) {
+  // Only show error if there's an actual API error AND we don't have data
+  // If scheduleData exists (even with empty schedules array), don't show error
+  if (error && !scheduleData) {
     return (
       <Card>
         <CardHeader>
@@ -208,7 +249,9 @@ export function FacultyScheduleSection({ facultyId, facultyName, department, fac
           <CardDescription>Error loading schedules</CardDescription>
         </CardHeader>
         <CardContent>
-          <p className="text-destructive">Failed to load schedules. Please try again.</p>
+          <p className="text-destructive">
+            Failed to load schedules. Please try again.
+          </p>
         </CardContent>
       </Card>
     );
@@ -218,43 +261,69 @@ export function FacultyScheduleSection({ facultyId, facultyName, department, fac
     <>
       <Card>
         <CardHeader>
-          <div className="flex justify-between items-center">
-            <div>
+          <div className="flex justify-between items-start gap-4">
+            <div className="flex-1">
               <CardTitle className="flex items-center gap-2">
                 <Calendar className="h-5 w-5" />
                 Teaching Schedule
               </CardTitle>
               <CardDescription>
-                Manage teaching schedule for {scheduleData?.entityName || facultyName}
-                {(scheduleData?.metadata?.department || department) && ` • ${scheduleData?.metadata?.department || department}`}
+                Manage teaching schedule for{" "}
+                {scheduleData?.entityName || facultyName}
+                {(scheduleData?.metadata?.department || department) &&
+                  ` • ${scheduleData?.metadata?.department || department}`}
               </CardDescription>
             </div>
-            <div className="flex gap-2">
+            <div className="flex items-center gap-2">
+              {/* Academic Year Filter */}
+              {effectivityYears.length > 0 && onAcademicYearChange && (
+                <div className="flex flex-col gap-1.5 min-w-[200px]">
+                  <label className="text-xs font-medium text-muted-foreground">
+                    Academic Year Filter
+                  </label>
+                  <Select
+                    value={academicYear}
+                    onValueChange={onAcademicYearChange}
+                    disabled={yearsLoading || effectivityYears.length === 0}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Select year..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {effectivityYears.map((year) => (
+                        <SelectItem key={year.id} value={year.yearRange}>
+                          {year.yearRange}
+                          {year.isCurrent && " (Current)"}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
               {!readOnly && (
                 <ExportMenu
                   schedules={schedules}
                   entityName={facultyName}
                   gridRef={scheduleGridRef}
                   entityType="FACULTY"
-                  entityData={facultyData || {
-                    id: facultyId,
-                    name: facultyName,
-                    department: department
-                  }}
+                  entityData={
+                    facultyData || {
+                      id: facultyId,
+                      name: facultyName,
+                      department: department,
+                    }
+                  }
                   academicYear={new Date().getFullYear().toString()}
                   semester="CURRENT"
                   scheduleViewMetadata={scheduleData?.metadata}
                 />
               )}
-              {!readOnly && (
-                <Button
-                  size="sm"
-                  onClick={() => setShowAddDialog(true)}
-                >
+              {/* {!readOnly && (
+                <Button size="sm" onClick={() => setShowAddDialog(true)}>
                   <Plus className="mr-2 h-4 w-4" />
                   Add Schedule
                 </Button>
-              )}
+              )} */}
             </div>
           </div>
         </CardHeader>
@@ -262,63 +331,77 @@ export function FacultyScheduleSection({ facultyId, facultyName, department, fac
           {/* Schedule View */}
           {schedules.length > 0 && (
             <div className="space-y-4">
-                {/* View Toggle and Legend */}
-                <div className="flex justify-between items-center">
-                  <div className="flex items-center gap-4">
-                    <p className="text-sm text-muted-foreground">
-                      {schedules.length} schedule{schedules.length !== 1 ? 's' : ''} found
-                      {scheduleData?.metadata?.totalHours && ` • ${scheduleData.metadata.totalHours} hours total`}
-                    </p>
-                    {schedules.some(s => s.scheduleStatus === "FORWARDED") && (
-                      <div className="flex items-center gap-2 text-xs">
-                        <div className="bg-purple-200 border-2 border-purple-500 px-2 py-1 rounded-full font-bold text-purple-900">
-                          FWD
-                        </div>
-                        <span className="text-muted-foreground">= Forwarded Schedule</span>
+              {/* View Toggle and Legend */}
+              <div className="flex justify-between items-center">
+                <div className="flex items-center gap-4">
+                  <p className="text-sm text-muted-foreground">
+                    {schedules.length} schedule
+                    {schedules.length !== 1 ? "s" : ""} found
+                    {scheduleData?.metadata?.totalHours &&
+                      ` • ${scheduleData.metadata.totalHours} hours total`}
+                  </p>
+                  {schedules.some((s) => s.scheduleStatus === "FORWARDED") && (
+                    <div className="flex items-center gap-2 text-xs">
+                      <div className="bg-purple-200 border-2 border-purple-500 px-2 py-1 rounded-full font-bold text-purple-900">
+                        FWD
                       </div>
-                    )}
-                    {schedules.some(s => s.isOverload) && (
-                      <div className="flex items-center gap-2 text-xs">
-                        <Badge variant="destructive" className="text-xs">OL</Badge>
-                        <span className="text-muted-foreground">= Overload Schedule</span>
-                      </div>
-                    )}
-                  </div>
-                  <ScheduleViewToggle view={viewMode} onViewChange={setViewMode} />
+                      <span className="text-muted-foreground">
+                        = Forwarded Schedule
+                      </span>
+                    </div>
+                  )}
+                  {schedules.some((s) => s.isOverload) && (
+                    <div className="flex items-center gap-2 text-xs">
+                      <Badge variant="destructive" className="text-xs">
+                        OL
+                      </Badge>
+                      <span className="text-muted-foreground">
+                        = Overload Schedule
+                      </span>
+                    </div>
+                  )}
                 </div>
+                <ScheduleViewToggle
+                  view={viewMode}
+                  onViewChange={setViewMode}
+                />
+              </div>
 
-                {/* Schedule Display */}
-                {viewMode === "table" ? (
-                  <ScheduleTable
+              {/* Schedule Display */}
+              {viewMode === "table" ? (
+                <ScheduleTable
+                  schedules={schedules}
+                  onView={handleView}
+                  onEdit={!readOnly ? handleEdit : undefined}
+                  onDuplicate={!readOnly ? handleDuplicate : undefined}
+                  onDelete={!readOnly ? handleDelete : undefined}
+                  onToggleStatus={!readOnly ? handleToggleStatus : undefined}
+                  hideColumns={["faculty"]}
+                />
+              ) : (
+                <div ref={scheduleGridRef}>
+                  <ScheduleTableGrid
                     schedules={schedules}
-                    onView={handleView}
-                    onEdit={!readOnly ? handleEdit : undefined}
-                    onDuplicate={!readOnly ? handleDuplicate : undefined}
-                    onDelete={!readOnly ? handleDelete : undefined}
-                    onToggleStatus={!readOnly ? handleToggleStatus : undefined}
-                    hideColumns={['faculty']}
+                    onScheduleClick={handleView}
+                    viewOnlyMode={readOnly}
+                    isAddMode={false}
+                    onCellClick={
+                      !readOnly
+                        ? (day, timeFrom, timeTo) => {
+                            // Set the time slot data in the same format as the main schedule page
+                            // The AddScheduleDialog will convert these to TIME_SLOTS format
+                            setPrefilledTimeSlot({
+                              day,
+                              timeFrom, // Keep as 24-hour format (e.g., "10:00")
+                              timeTo, // Keep as 24-hour format (e.g., "10:30")
+                            });
+                            setShowAddDialog(true);
+                          }
+                        : undefined
+                    }
                   />
-                ) : (
-                  <div ref={scheduleGridRef}>
-                    <ScheduleTableGrid
-                      schedules={schedules}
-                      onScheduleClick={handleView}
-                      viewOnlyMode={readOnly}
-                      isAddMode={false}
-                      onCellClick={!readOnly ? (day, timeFrom, timeTo) => {
-
-                        // Set the time slot data in the same format as the main schedule page
-                        // The AddScheduleDialog will convert these to TIME_SLOTS format
-                        setPrefilledTimeSlot({
-                          day,
-                          timeFrom, // Keep as 24-hour format (e.g., "10:00")
-                          timeTo   // Keep as 24-hour format (e.g., "10:30")
-                        });
-                        setShowAddDialog(true);
-                      } : undefined}
-                    />
-                  </div>
-                )}
+                </div>
+              )}
             </div>
           )}
 
@@ -327,7 +410,7 @@ export function FacultyScheduleSection({ facultyId, facultyName, department, fac
             <div className="text-center py-12">
               <Calendar className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
               <p className="text-muted-foreground mb-4">
-                {readOnly 
+                {readOnly
                   ? "You don't have any scheduled classes yet."
                   : "No schedules assigned to this faculty member yet."}
               </p>
@@ -365,7 +448,6 @@ export function FacultyScheduleSection({ facultyId, facultyName, department, fac
           })()}
         />
       )}
-
 
       {viewSchedule && (
         <ScheduleDetailsDialog

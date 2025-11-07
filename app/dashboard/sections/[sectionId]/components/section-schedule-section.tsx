@@ -10,6 +10,13 @@ import {
 } from "@/components/ui/card";
 import { Calendar, Plus, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useScheduleData } from "@/components/schedule/hooks/use-schedule-data";
 import { ScheduleTable } from "@/app/dashboard/schedule/components/schedule-table";
 import { ScheduleTableGrid } from "@/app/dashboard/schedule/components/schedule-table-grid";
@@ -43,6 +50,10 @@ interface SectionScheduleSectionProps {
     instituteName?: string;
   };
   readOnly?: boolean; // Hide edit/delete actions for dean users
+  academicYearFilter?: string; // Filter schedules by academic year
+  effectivityYears?: any[]; // List of academic years for the filter
+  onAcademicYearChange?: (year: string) => void; // Callback when year changes
+  yearsLoading?: boolean; // Loading state for years
 }
 
 export function SectionScheduleSection({
@@ -54,6 +65,10 @@ export function SectionScheduleSection({
   sectionData,
   curriculumDetails,
   readOnly = false,
+  academicYearFilter,
+  effectivityYears = [],
+  onAcademicYearChange,
+  yearsLoading = false,
 }: SectionScheduleSectionProps) {
   const [selectedSchedule, setSelectedSchedule] = useState<ScheduleData | null>(
     null
@@ -86,6 +101,7 @@ export function SectionScheduleSection({
   } = useScheduleData({
     type: "section",
     entityId: sectionId,
+    academicYear: academicYearFilter,
     filters: filters,
   });
 
@@ -248,8 +264,8 @@ export function SectionScheduleSection({
     <>
       <Card>
         <CardHeader>
-          <div className="flex justify-between items-center">
-            <div>
+          <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+            <div className="flex-1">
               <CardTitle className="flex items-center gap-2">
                 <Calendar className="h-5 w-5" />
                 Section Schedule
@@ -258,7 +274,30 @@ export function SectionScheduleSection({
                 View and manage the class schedule for {sectionName}
               </CardDescription>
             </div>
-            <div className="flex gap-2">
+            <div className="flex items-center gap-2">
+              {/* Academic Year Filter */}
+              {effectivityYears.length > 0 && onAcademicYearChange && (
+                <div className="flex flex-col gap-1.5 min-w-[200px]">
+                  <label className="text-xs font-medium text-muted-foreground">Academic Year</label>
+                  <Select
+                    value={academicYearFilter}
+                    onValueChange={onAcademicYearChange}
+                    disabled={yearsLoading || effectivityYears.length === 0}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Select year..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {effectivityYears.map((year) => (
+                        <SelectItem key={year.id} value={year.yearRange}>
+                          {year.yearRange}
+                          {year.isCurrent && " (Current)"}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
               {!readOnly && (
                 <ExportMenu
                   schedules={schedules}
@@ -343,10 +382,12 @@ export function SectionScheduleSection({
               <p className="text-muted-foreground mb-4">
                 No schedules assigned to this section yet.
               </p>
-              <Button onClick={() => setShowAddDialog(true)}>
-                <Plus className="mr-2 h-4 w-4" />
-                Add First Schedule
-              </Button>
+              {!readOnly && (
+                <Button onClick={() => setShowAddDialog(true)}>
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add First Schedule
+                </Button>
+              )}
             </div>
           )}
         </CardContent>

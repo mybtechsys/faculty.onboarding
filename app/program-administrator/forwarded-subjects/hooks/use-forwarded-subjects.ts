@@ -7,21 +7,35 @@ import { toast } from "sonner";
 const BASE_URL = "/forwarded-subjects";
 const QUERY_KEY = ["forwarded-subjects"];
 
-export function useForwardedSubjectsInbox(page = 0, size = 10) {
+export function useForwardedSubjectsInbox(page = 0, size = 10, academicYear?: string) {
   return useQuery({
-    queryKey: [...QUERY_KEY, "inbox", { page, size }],
+    queryKey: [...QUERY_KEY, "inbox", { page, size, academicYear }],
     queryFn: async () => {
-      const response = await api.get(`${BASE_URL}/inbox?page=${page}&size=${size}`);
+      const params = new URLSearchParams({
+        page: page.toString(),
+        size: size.toString(),
+      });
+      if (academicYear) {
+        params.append("academicYear", academicYear);
+      }
+      const response = await api.get(`${BASE_URL}/inbox?${params.toString()}`);
       return response.data?.data || response.data;
     },
   });
 }
 
-export function useForwardedSubjectsSent(page = 0, size = 10) {
+export function useForwardedSubjectsSent(page = 0, size = 10, academicYear?: string) {
   return useQuery({
-    queryKey: [...QUERY_KEY, "sent", { page, size }],
+    queryKey: [...QUERY_KEY, "sent", { page, size, academicYear }],
     queryFn: async () => {
-      const response = await api.get(`${BASE_URL}/sent?page=${page}&size=${size}`);
+      const params = new URLSearchParams({
+        page: page.toString(),
+        size: size.toString(),
+      });
+      if (academicYear) {
+        params.append("academicYear", academicYear);
+      }
+      const response = await api.get(`${BASE_URL}/sent?${params.toString()}`);
       return response.data?.data || response.data;
     },
   });
@@ -112,6 +126,7 @@ export function useCompletedForwardedSubjects(params?: {
   size?: number;
   search?: string;
   section?: string;
+  academicYear?: string;
 }) {
   const page = params?.page || 0;
   const size = params?.size || 10;
@@ -131,6 +146,11 @@ export function useCompletedForwardedSubjects(params?: {
     queryParams.append("section", params.section);
   }
 
+  // Add academic year filter if provided
+  if (params?.academicYear) {
+    queryParams.append("academicYear", params.academicYear);
+  }
+
   return useQuery({
     queryKey: [
       ...QUERY_KEY,
@@ -139,6 +159,7 @@ export function useCompletedForwardedSubjects(params?: {
       size,
       params?.search || "",
       params?.section || "",
+      params?.academicYear || "",
     ],
     queryFn: async () => {
       // Use the dedicated scheduled-only endpoint that NEVER returns PENDING items

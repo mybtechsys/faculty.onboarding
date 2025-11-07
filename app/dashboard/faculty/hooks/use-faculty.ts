@@ -303,6 +303,27 @@ export function useSyncFacultyUnits() {
   });
 }
 
+// Sync current year units for all faculty
+export function useSyncCurrentYearUnits() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async () => {
+      const response = await apiClient.post<any>(`/${FACULTY_ENDPOINT}/sync-current-year-units`);
+      return response.data || response;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: [FACULTY_ENDPOINT] });
+      const result = data.data || data;
+      const message = `Successfully synced teaching units for ${result.successCount} faculty members based on academic year ${result.academicYear}`;
+      toast.success(message);
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || "Failed to sync current year units");
+    },
+  });
+}
+
 // Export useFaculties as an alias for useFaculty to match component expectations
 export const useFaculties = useFaculty;
 

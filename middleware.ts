@@ -6,7 +6,7 @@ const protectedRoutes = [
   "/dashboard",
   "/faculty/dashboard", // Faculty dashboard is protected
   "/program-administrator", // Program Administrator dashboard
-  "/finance", // Finance dashboard is protected
+  "/staff", // Staff dashboard is protected
   "/dean", // Dean dashboard is protected
   "/programs",
   "/courses",
@@ -53,7 +53,7 @@ export function middleware(request: NextRequest) {
       "/api/system-settings", // Added system-settings endpoint
       "/api/version", // Added version endpoint
       "/api/proxy-image", // Added proxy-image endpoint for external images
-      "/api/finance", // Added finance endpoint
+      "/api/staff", // Added staff endpoint
       "/api/dean", // Added dean endpoint
     ];
 
@@ -140,35 +140,35 @@ export function middleware(request: NextRequest) {
     ) {
       if (userRole === "FACULTY") {
         url.pathname = "/faculty/dashboard";
-      } else if (userRole === "FINANCE") {
-        url.pathname = "/finance/dashboard";
+      } else if (userRole === "STAFF") {
+        url.pathname = "/staff/dashboard";
       } else {
         url.pathname = "/dashboard";
       }
       return NextResponse.redirect(url);
     }
 
-    // Finance users should not access admin/faculty/program-admin dashboards
-    if (userRole === "FINANCE") {
+    // Staff users should not access admin/faculty/program-admin dashboards
+    if (userRole === "STAFF") {
       if (
         pathname.startsWith("/dashboard") &&
         !pathname.startsWith("/dashboard/profile")
       ) {
-        url.pathname = "/finance/dashboard";
+        url.pathname = "/staff/dashboard";
         return NextResponse.redirect(url);
       }
       if (pathname.startsWith("/faculty/dashboard")) {
-        url.pathname = "/finance/dashboard";
+        url.pathname = "/staff/dashboard";
         return NextResponse.redirect(url);
       }
       if (pathname.startsWith("/program-administrator")) {
-        url.pathname = "/finance/dashboard";
+        url.pathname = "/staff/dashboard";
         return NextResponse.redirect(url);
       }
     }
 
-    // Non-finance users should not access finance dashboard
-    if (userRole !== "FINANCE" && pathname.startsWith("/finance")) {
+    // Non-staff users should not access staff dashboard
+    if (userRole !== "STAFF" && pathname.startsWith("/staff")) {
       if (userRole === "FACULTY") {
         url.pathname = "/faculty/dashboard";
       } else if (userRole === "PROGRAM_ADMIN") {
@@ -181,7 +181,7 @@ export function middleware(request: NextRequest) {
       return NextResponse.redirect(url);
     }
 
-    // Dean users should not access admin/faculty/program-admin/finance dashboards
+    // Dean users should not access admin/faculty/program-admin/staff dashboards
     if (userRole === "DEAN") {
       if (
         pathname.startsWith("/dashboard") &&
@@ -198,7 +198,7 @@ export function middleware(request: NextRequest) {
         url.pathname = "/dean/dashboard";
         return NextResponse.redirect(url);
       }
-      if (pathname.startsWith("/finance")) {
+      if (pathname.startsWith("/staff")) {
         url.pathname = "/dean/dashboard";
         return NextResponse.redirect(url);
       }
@@ -210,8 +210,8 @@ export function middleware(request: NextRequest) {
         url.pathname = "/faculty/dashboard";
       } else if (userRole === "PROGRAM_ADMIN") {
         url.pathname = "/program-administrator";
-      } else if (userRole === "FINANCE") {
-        url.pathname = "/finance/dashboard";
+      } else if (userRole === "STAFF") {
+        url.pathname = "/staff/dashboard";
       } else {
         url.pathname = "/dashboard";
       }

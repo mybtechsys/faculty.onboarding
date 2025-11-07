@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { useFacultyById } from "../hooks/use-faculty";
 import { FacultyScheduleSection } from "./components/faculty-schedule-section";
 import { Card } from "@/components/ui/card";
@@ -19,6 +20,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getMaxRegularUnits, getLoadStatusMessage } from "@/lib/utils/faculty-load";
 import { DegreeLevelLabel } from "@/components/mappers";
+import { useActiveEffectivityYears } from "@/app/dashboard/settings/effectivity-years/hooks/use-effectivity-years";
 
 interface FacultyDetailClientProps {
   facultyId: string;
@@ -27,11 +29,26 @@ interface FacultyDetailClientProps {
 export default function FacultyDetailClient({
   facultyId,
 }: FacultyDetailClientProps) {
+  const [selectedAcademicYear, setSelectedAcademicYear] = useState<string>("");
+
   const {
     data: faculty,
     isLoading: facultyLoading,
     error: facultyError,
   } = useFacultyById(facultyId);
+
+  // Fetch effectivity years for academic year filter
+  const { data: effectivityYears = [], isLoading: yearsLoading } = useActiveEffectivityYears();
+
+  // Auto-select current academic year
+  useEffect(() => {
+    if (!selectedAcademicYear && effectivityYears.length > 0) {
+      const currentYear = effectivityYears.find((year) => year.isCurrent);
+      if (currentYear) {
+        setSelectedAcademicYear(currentYear.yearRange);
+      }
+    }
+  }, [effectivityYears, selectedAcademicYear]);
 
   // Show loading state
   if (facultyLoading) {
@@ -285,6 +302,10 @@ export default function FacultyDetailClient({
         department={faculty.institutePrimary?.name || faculty.institutePrimary?.shortName || ""}
         facultyData={faculty}
         readOnly={true}
+        academicYear={selectedAcademicYear}
+        effectivityYears={effectivityYears}
+        onAcademicYearChange={setSelectedAcademicYear}
+        yearsLoading={yearsLoading}
       />
     </div>
   );

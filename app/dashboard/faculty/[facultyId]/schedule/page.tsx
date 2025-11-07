@@ -6,7 +6,13 @@ import { useQuery } from "@tanstack/react-query";
 import api from "@/lib/api";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -62,16 +68,21 @@ export default function FacultySchedulePage() {
   });
 
   const getInitials = (name: string) => {
-    return name
-      ?.split(" ")
-      .map((part) => part.charAt(0).toUpperCase())
-      .slice(0, 2)
-      .join("") || "??";
+    return (
+      name
+        ?.split(" ")
+        .map((part) => part.charAt(0).toUpperCase())
+        .slice(0, 2)
+        .join("") || "??"
+    );
   };
 
   const formatDesignation = (designation?: string) => {
     if (!designation) return "";
-    return designation.replace(/_/g, " ").toLowerCase().replace(/\b\w/g, l => l.toUpperCase());
+    return designation
+      .replace(/_/g, " ")
+      .toLowerCase()
+      .replace(/\b\w/g, (l) => l.toUpperCase());
   };
 
   return (
@@ -88,7 +99,9 @@ export default function FacultySchedulePage() {
         </Button>
         <div>
           <h1 className="text-2xl font-bold">Faculty Schedule</h1>
-          <p className="text-muted-foreground">View faculty teaching schedule</p>
+          <p className="text-muted-foreground">
+            View faculty teaching schedule
+          </p>
         </div>
       </div>
 
@@ -117,28 +130,32 @@ export default function FacultySchedulePage() {
                   {getInitials(faculty.name)}
                 </AvatarFallback>
               </Avatar>
-              
+
               <div className="space-y-2">
                 <div className="flex items-center space-x-2">
                   <h3 className="text-lg font-semibold">{faculty.name}</h3>
-                  <Badge variant={faculty.status === "ACTIVE" ? "default" : "secondary"}>
+                  <Badge
+                    variant={
+                      faculty.status === "ACTIVE" ? "default" : "secondary"
+                    }
+                  >
                     {faculty.status}
                   </Badge>
                 </div>
-                
+
                 <div className="flex items-center space-x-4 text-sm text-muted-foreground">
                   <div className="flex items-center space-x-1">
                     <Mail className="h-4 w-4" />
                     <span>{faculty.email}</span>
                   </div>
-                  
+
                   {faculty.designation && (
                     <div className="flex items-center space-x-1">
                       <User className="h-4 w-4" />
                       <span>{formatDesignation(faculty.designation)}</span>
                     </div>
                   )}
-                  
+
                   {faculty.institutePrimary && (
                     <div className="flex items-center space-x-1">
                       <MapPin className="h-4 w-4" />
@@ -161,7 +178,9 @@ export default function FacultySchedulePage() {
         <CardHeader>
           <CardTitle>Teaching Schedule</CardTitle>
           <CardDescription>
-            {scheduleData?.semester ? `Current semester: ${scheduleData.semester}` : "Weekly teaching schedule"}
+            {scheduleData?.semester
+              ? `Current semester: ${scheduleData.semester}`
+              : "Weekly teaching schedule"}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -206,7 +225,8 @@ export default function FacultySchedulePage() {
 
       {scheduleData && scheduleData.schedules.length > 0 && (
         <div className="text-sm text-muted-foreground">
-          Showing {scheduleData.schedules.length} scheduled class{scheduleData.schedules.length !== 1 ? "es" : ""}
+          Showing {scheduleData.schedules.length} scheduled class
+          {scheduleData.schedules.length !== 1 ? "es" : ""}
         </div>
       )}
     </div>

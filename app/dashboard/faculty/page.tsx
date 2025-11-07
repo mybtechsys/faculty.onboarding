@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo, useCallback, useEffect } from "react";
-import { Plus, Upload, Download, ChevronDown } from "lucide-react";
+import { Plus, Upload, Download, ChevronDown, RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { useDebounce } from "@/hooks/use-debounce";
@@ -16,6 +16,7 @@ import {
 import { FacultyTable } from "./components/faculty-table";
 import { AddFacultyDialog } from "./components/add-faculty-dialog";
 import { EditFacultyDialog } from "./components/edit-faculty-dialog";
+import { SyncUnitsDialog } from "./components/sync-units-dialog";
 import { useAuthStore } from "@/lib/store/auth-store";
 import {
   useFacultiesPaginated,
@@ -40,6 +41,7 @@ export default function FacultyPage() {
 
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isSyncDialogOpen, setIsSyncDialogOpen] = useState(false);
   const [selectedFaculty, setSelectedFaculty] = useState<FacultyData | null>(
     null
   );
@@ -265,6 +267,13 @@ export default function FacultyPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={() => setIsSyncDialogOpen(true)}
+          >
+            <RefreshCw className="mr-2 h-4 w-4" />
+            Sync Units
+          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline">
@@ -313,7 +322,7 @@ export default function FacultyPage() {
         onSearchChange={handleSearchChange}
         isSearching={searchQuery !== debouncedSearchQuery}
         isProgramAdmin={
-          user?.role === "PROGRAM_ADMIN" || user?.role === "ADMIN"
+          user?.role === "PROGRAM_ADMIN" || user?.role === "ADMIN" || user?.role === "STAFF"
         }
       />
 
@@ -335,6 +344,15 @@ export default function FacultyPage() {
           />
         </>
       )}
+
+      <SyncUnitsDialog
+        open={isSyncDialogOpen}
+        onOpenChange={setIsSyncDialogOpen}
+        onSuccess={() => {
+          // Refetch faculty data after successful sync
+          queryClient.invalidateQueries({ queryKey: ["faculty"] });
+        }}
+      />
     </div>
   );
 }

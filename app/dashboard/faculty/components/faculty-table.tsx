@@ -378,6 +378,7 @@ export function FacultyTable({
                 {(faculty.designation === "FACULTY" ||
                   faculty.designation === "PROGRAM_ADMINISTRATOR" ||
                   faculty.designation === "CASHIER" ||
+                  faculty.designation === "STAFF" ||
                   faculty.designation === "DEAN") && (
                   <DropdownMenuItem onClick={() => handleCreateUserClick(faculty)}>
                     <UserPlus className="mr-2 h-4 w-4" />

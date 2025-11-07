@@ -1,6 +1,6 @@
 "use client";
 
-import { use } from "react";
+import { use, useState, useEffect } from "react";
 import { useRoom } from "../hooks/use-rooms";
 import { RoomScheduleSection } from "./components/room-schedule-section";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,6 +11,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { useActiveEffectivityYears } from "@/app/dashboard/settings/effectivity-years/hooks/use-effectivity-years";
 
 interface PageProps {
   params: Promise<{ roomId: string }>;
@@ -18,7 +19,22 @@ interface PageProps {
 
 export default function RoomDetailPage({ params }: PageProps) {
   const resolvedParams = use(params);
+  const [selectedAcademicYear, setSelectedAcademicYear] = useState<string>("");
+
   const { data: room, isLoading: roomLoading, error: roomError } = useRoom(resolvedParams.roomId);
+
+  // Fetch effectivity years for academic year filter
+  const { data: effectivityYears = [], isLoading: yearsLoading } = useActiveEffectivityYears();
+
+  // Auto-select current academic year
+  useEffect(() => {
+    if (!selectedAcademicYear && effectivityYears.length > 0) {
+      const currentYear = effectivityYears.find((year) => year.isCurrent);
+      if (currentYear) {
+        setSelectedAcademicYear(currentYear.yearRange);
+      }
+    }
+  }, [effectivityYears, selectedAcademicYear]);
 
   // Show loading state
   if (roomLoading) {
@@ -169,6 +185,10 @@ export default function RoomDetailPage({ params }: PageProps) {
         roomCapacity={room.capacity}
         roomData={room}
         readOnly={true}
+        academicYear={selectedAcademicYear}
+        effectivityYears={effectivityYears}
+        onAcademicYearChange={setSelectedAcademicYear}
+        yearsLoading={yearsLoading}
       />
     </div>
   );
