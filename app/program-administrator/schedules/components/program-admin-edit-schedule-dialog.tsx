@@ -12,6 +12,7 @@ import {
 import { toast } from "sonner";
 import api from "@/lib/api";
 import type { ScheduleData } from "@/app/dashboard/schedule/data/schema";
+import { useSchedule } from "@/app/dashboard/schedule/hooks/use-schedules";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -129,6 +130,26 @@ export function ProgramAdminEditScheduleDialog({
     additionalUnits: number;
   } | null>(null);
 
+  // Fetch full schedule details to get semester, academicYear, yearLevel
+  const { data: fullScheduleData } = useSchedule(schedule?.id || "", {
+    enabled: !!schedule?.id && open
+  });
+
+  // Merge the view data with full schedule data
+  const mergedSchedule = useMemo(() => {
+    if (!schedule) return null;
+    if (!fullScheduleData) return schedule;
+
+    // Merge data, prioritizing fullScheduleData for fields like semester, academicYear, yearLevel
+    return {
+      ...schedule,
+      semester: fullScheduleData.semester || schedule.semester,
+      academicYear: fullScheduleData.academicYear || schedule.academicYear,
+      yearLevel: fullScheduleData.yearLevel || schedule.yearLevel,
+      curriculumId: fullScheduleData.curriculumId || schedule.curriculumId,
+    };
+  }, [schedule, fullScheduleData]);
+
   // Use the hooks to fetch data
   const { data: facultyList = [], isLoading: isLoadingFaculty } =
     useProgramAdminFaculty(open);
@@ -220,51 +241,54 @@ export function ProgramAdminEditScheduleDialog({
 
   // Set form values when schedule changes
   useEffect(() => {
-    if (schedule && open) {
+    if (mergedSchedule && open) {
       console.log("=== EDIT DIALOG SCHEDULE DATA ===");
-      console.log("Full schedule object:", schedule);
-      console.log("timeFrom:", schedule.timeFrom);
-      console.log("timeTo:", schedule.timeTo);
-      console.log("startTime:", schedule.startTime);
-      console.log("endTime:", schedule.endTime);
+      console.log("Full schedule object:", mergedSchedule);
+      console.log("timeFrom:", mergedSchedule.timeFrom);
+      console.log("timeTo:", mergedSchedule.timeTo);
+      console.log("startTime:", mergedSchedule.startTime);
+      console.log("endTime:", mergedSchedule.endTime);
+      console.log("semester:", mergedSchedule.semester);
+      console.log("academicYear:", mergedSchedule.academicYear);
+      console.log("yearLevel:", mergedSchedule.yearLevel);
       console.log("=================================");
 
       // Check if the schedule has nested faculty/room objects
       const facultyId =
-        schedule.facultyId || schedule.faculty?.id || schedule.assignedTo || "";
-      const roomId = schedule.roomId || schedule.room?.id || "";
-      const sectionId = schedule.sectionId || schedule.section?.id || "";
-      const subjectId = schedule.subjectId || schedule.subject?.id || "";
+        mergedSchedule.facultyId || mergedSchedule.faculty?.id || mergedSchedule.assignedTo || "";
+      const roomId = mergedSchedule.roomId || mergedSchedule.room?.id || "";
+      const sectionId = mergedSchedule.sectionId || mergedSchedule.section?.id || "";
+      const subjectId = mergedSchedule.subjectId || mergedSchedule.subject?.id || "";
 
       // Set curriculum first
       const curriculumId =
-        schedule.curriculumId || schedule.curriculum?.id || "";
+        mergedSchedule.curriculumId || mergedSchedule.curriculum?.id || "";
 
       form.reset({
         curriculumId: curriculumId,
-        academicYear: schedule.academicYear || academicYears[1],
-        semester: schedule.semester || "FIRST_SEMESTER",
-        yearLevel: schedule.yearLevel || "FIRST_YEAR",
+        academicYear: mergedSchedule.academicYear || academicYears[1],
+        semester: mergedSchedule.semester || "FIRST_SEMESTER",
+        yearLevel: mergedSchedule.yearLevel || "FIRST_YEAR",
         subjectId: subjectId,
         sectionId: sectionId,
         roomId: roomId,
         facultyId: facultyId,
-        dayOfWeek: schedule.day || schedule.dayOfWeek || "MONDAY",
+        dayOfWeek: mergedSchedule.day || mergedSchedule.dayOfWeek || "MONDAY",
         timeIn: (() => {
-          const rawTimeIn = schedule.timeFrom || schedule.startTime || "07:00";
+          const rawTimeIn = mergedSchedule.timeFrom || mergedSchedule.startTime || "07:00";
           const convertedTimeIn = findTimeSlot(rawTimeIn);
           return convertedTimeIn;
         })(),
         timeOut: (() => {
-          const rawTimeOut = schedule.timeTo || schedule.endTime || "08:00";
+          const rawTimeOut = mergedSchedule.timeTo || mergedSchedule.endTime || "08:00";
           const convertedTimeOut = findTimeSlot(rawTimeOut);
           return convertedTimeOut;
         })(),
-        modality: schedule.modality || "FACE_TO_FACE",
-        status: schedule.scheduleStatus || schedule.status || "CREATED",
+        modality: mergedSchedule.modality || "FACE_TO_FACE",
+        status: mergedSchedule.scheduleStatus || mergedSchedule.status || "CREATED",
       });
     }
-  }, [schedule, open]);
+  }, [mergedSchedule, open]);
 
   // Process options
   const facultyOptions = useMemo(() => {
@@ -317,9 +341,9 @@ export function ProgramAdminEditScheduleDialog({
   useEffect(() => {
     const currentFacultyId = form.watch("facultyId");
     // Get the original faculty ID from the schedule
-    const originalFacultyId = schedule?.facultyId || schedule?.faculty?.id || schedule?.assignedTo;
+    const originalFacultyId = mergedSchedule?.facultyId || mergedSchedule?.faculty?.id || mergedSchedule?.assignedTo;
     // Get subject units from schedule data
-    const subjectUnits = schedule?.units || schedule?.subject?.units || 3;
+    const subjectUnits = mergedSchedule?.units || mergedSchedule?.subject?.units || 3;
 
     // Only show overload warning if faculty has been CHANGED from the original
     if (currentFacultyId && subjectUnits && currentFacultyId !== originalFacultyId) {
@@ -347,7 +371,7 @@ export function ProgramAdminEditScheduleDialog({
       // Clear overload info if faculty hasn't changed or no faculty selected
       setOverloadInfo(null);
     }
-  }, [form.watch("facultyId"), facultyOptions, schedule]);
+  }, [form.watch("facultyId"), facultyOptions, mergedSchedule]);
 
   // Forward-related functions removed - functionality moved to subject level
 
@@ -375,7 +399,7 @@ export function ProgramAdminEditScheduleDialog({
 
     // Transform the values to match backend expectations
     const transformedValues = {
-      id: schedule?.id,
+      id: mergedSchedule?.id,
       curriculumId: values.curriculumId,
       academicYear: values.academicYear,
       semester: values.semester,
@@ -390,12 +414,12 @@ export function ProgramAdminEditScheduleDialog({
       modality: values.modality,
       scheduleStatus: values.status,
       assignedTo: values.facultyId,
-      setType: schedule?.setType || "SET_A",
+      setType: mergedSchedule?.setType || "SET_A",
       // CRITICAL: Preserve split schedule flags to prevent double unit counting
-      isSplitSchedule: schedule?.isSplitSchedule || false,
-      parentScheduleId: schedule?.parentScheduleId || null,
+      isSplitSchedule: mergedSchedule?.isSplitSchedule || false,
+      parentScheduleId: mergedSchedule?.parentScheduleId || null,
       // Preserve overload status
-      isOverload: schedule?.isOverload || false,
+      isOverload: mergedSchedule?.isOverload || false,
     };
 
     try {
@@ -426,7 +450,7 @@ export function ProgramAdminEditScheduleDialog({
     form.watch("timeOut")
   );
 
-  if (!schedule) return null;
+  if (!mergedSchedule) return null;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -469,7 +493,7 @@ export function ProgramAdminEditScheduleDialog({
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             {/* Course Information - Read-only display like add dialog */}
-            {schedule && (
+            {mergedSchedule && (
               <div className="space-y-2">
                 <h3 className="text-sm font-medium">Course Information</h3>
                 <div className="bg-muted/50 p-3 rounded-lg space-y-2 text-sm">
@@ -480,32 +504,32 @@ export function ProgramAdminEditScheduleDialog({
                         Academic Year:
                       </span>
                       <span className="ml-2 font-medium">
-                        {schedule.academicYear || "Not set"}
+                        {mergedSchedule.academicYear || "Not set"}
                       </span>
                     </div>
                     <div>
                       <span className="text-muted-foreground">Semester:</span>
                       <span className="ml-2 font-medium">
                         {semesterOptions.find(
-                          (s) => s.value === schedule.semester
+                          (s) => s.value === mergedSchedule.semester
                         )?.label ||
-                          schedule.semester ||
+                          mergedSchedule.semester ||
                           "Not set"}
                       </span>
                     </div>
                     <div>
                       <span className="text-muted-foreground">Year Level:</span>
                       <span className="ml-2 font-medium">
-                        {YearLevelLabels[schedule.yearLevel] ||
-                          schedule.yearLevel ||
+                        {YearLevelLabels[mergedSchedule.yearLevel] ||
+                          mergedSchedule.yearLevel ||
                           "Not set"}
                       </span>
                     </div>
                     <div>
                       <span className="text-muted-foreground">Section:</span>
                       <span className="ml-2 font-medium">
-                        {schedule.section?.name ||
-                          schedule.sectionName ||
+                        {mergedSchedule.section?.name ||
+                          mergedSchedule.sectionName ||
                           "Not set"}
                       </span>
                     </div>
@@ -516,17 +540,17 @@ export function ProgramAdminEditScheduleDialog({
                     <div>
                       <span className="text-muted-foreground">Subject:</span>
                       <span className="ml-2 font-medium">
-                        {schedule.code || schedule.subject?.code} -{" "}
-                        {schedule.name ||
-                          schedule.subject?.name ||
-                          schedule.subjectName}
+                        {mergedSchedule.code || mergedSchedule.subject?.code} -{" "}
+                        {mergedSchedule.name ||
+                          mergedSchedule.subject?.name ||
+                          mergedSchedule.subjectName}
                       </span>
                     </div>
                     <div className="flex gap-4 text-xs">
-                      <span>Units: {schedule.units || 0}</span>
-                      <span>Lec: {schedule.lec || 0}</span>
-                      <span>Lab: {schedule.lab || 0}</span>
-                      <span>Prep: {schedule.prep || 0}</span>
+                      <span>Units: {mergedSchedule.units || 0}</span>
+                      <span>Lec: {mergedSchedule.lec || 0}</span>
+                      <span>Lab: {mergedSchedule.lab || 0}</span>
+                      <span>Prep: {mergedSchedule.prep || 0}</span>
                     </div>
                   </div>
                 </div>
@@ -559,7 +583,7 @@ export function ProgramAdminEditScheduleDialog({
                           }
                           searchPlaceholder="Search faculty by name..."
                           emptyText="No faculty members found with FACULTY designation."
-                          disabled={isLoadingFaculty || schedule?.isSplitSchedule}
+                          disabled={isLoadingFaculty || mergedSchedule?.isSplitSchedule}
                           loading={isLoadingFaculty}
                           renderOption={(option) => (
                             <div className="flex items-center justify-between w-full">
@@ -609,7 +633,7 @@ export function ProgramAdminEditScheduleDialog({
                         </div>
                       )}
                       {/* Split Schedule Info */}
-                      {schedule?.isSplitSchedule && (
+                      {mergedSchedule?.isSplitSchedule && (
                         <div className="mt-2">
                           <Alert className="bg-blue-50 border-blue-200">
                             <AlertDescription className="text-xs text-blue-800">
@@ -619,7 +643,7 @@ export function ProgramAdminEditScheduleDialog({
                         </div>
                       )}
                       {/* View Faculty Schedules Link */}
-                      {field.value && !schedule?.isSplitSchedule && (
+                      {field.value && !mergedSchedule?.isSplitSchedule && (
                         <div className="mt-1">
                           <a
                             href={`/program-administrator/faculty/${field.value}`}

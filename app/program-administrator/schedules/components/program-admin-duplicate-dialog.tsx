@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Loader2 } from "lucide-react";
+import { useSchedule } from "@/app/dashboard/schedule/hooks/use-schedules";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -91,6 +92,26 @@ export function ProgramAdminDuplicateDialog({
 }: ProgramAdminDuplicateDialogProps) {
   const [submitting, setSubmitting] = useState(false);
 
+  // Fetch full schedule details to get semester, academicYear, yearLevel
+  const { data: fullScheduleData } = useSchedule(schedule?.id || "", {
+    enabled: !!schedule?.id && open
+  });
+
+  // Merge the view data with full schedule data
+  const mergedSchedule = useMemo(() => {
+    if (!schedule) return null;
+    if (!fullScheduleData) return schedule;
+
+    // Merge data, prioritizing fullScheduleData for fields like semester, academicYear, yearLevel
+    return {
+      ...schedule,
+      semester: fullScheduleData.semester || schedule.semester,
+      academicYear: fullScheduleData.academicYear || schedule.academicYear,
+      yearLevel: fullScheduleData.yearLevel || schedule.yearLevel,
+      curriculumId: fullScheduleData.curriculumId || schedule.curriculumId,
+    };
+  }, [schedule, fullScheduleData]);
+
   // Load room options
   const { data: roomList = [], isLoading: isLoadingRooms } = useProgramAdminRooms(open);
 
@@ -132,17 +153,31 @@ export function ProgramAdminDuplicateDialog({
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      day: schedule?.day || "MONDAY",
-      timeFrom: schedule?.timeFrom ? convertToTimeSlot(schedule.timeFrom) : "07:00 AM",
-      timeTo: schedule?.timeTo ? convertToTimeSlot(schedule.timeTo) : "08:00 AM",
-      roomId: schedule?.roomId || "",
-      modality: schedule?.modality || "FACE_TO_FACE",
+      day: mergedSchedule?.day || "MONDAY",
+      timeFrom: mergedSchedule?.timeFrom ? convertToTimeSlot(mergedSchedule.timeFrom) : "07:00 AM",
+      timeTo: mergedSchedule?.timeTo ? convertToTimeSlot(mergedSchedule.timeTo) : "08:00 AM",
+      roomId: mergedSchedule?.roomId || "",
+      modality: mergedSchedule?.modality || "FACE_TO_FACE",
       countUnits: false,
     },
   });
 
   // Helper function to convert 12-hour format back to 24-hour format
   const convertTo24Hour = (time12: string): string => {
+    // If it's already in 24-hour format (HH:MM or HH:MM:SS), return it normalized to HH:MM:SS
+    if (!time12.includes("AM") && !time12.includes("PM")) {
+      const parts = time12.split(":");
+      if (parts.length === 2) {
+        // HH:MM format - add seconds
+        return `${parts[0].padStart(2, "0")}:${parts[1].padStart(2, "0")}:00`;
+      } else if (parts.length === 3) {
+        // HH:MM:SS format - return as is (already has seconds)
+        return `${parts[0].padStart(2, "0")}:${parts[1].padStart(2, "0")}:${parts[2].padStart(2, "0")}`;
+      }
+      return time12; // Return as is if unexpected format
+    }
+
+    // Convert from 12-hour format
     const match = time12.match(/(\d{1,2}):(\d{2}) (AM|PM)/);
     if (!match) return time12;
 
@@ -175,20 +210,20 @@ export function ProgramAdminDuplicateDialog({
 
   // Reset form values when dialog opens with schedule data
   useEffect(() => {
-    if (open && schedule) {
+    if (open && mergedSchedule) {
       form.reset({
-        day: schedule.day || "MONDAY",
-        timeFrom: schedule.timeFrom ? convertToTimeSlot(schedule.timeFrom) : "07:00 AM",
-        timeTo: schedule.timeTo ? convertToTimeSlot(schedule.timeTo) : "08:00 AM",
-        roomId: schedule.roomId || "",
-        modality: schedule.modality || "FACE_TO_FACE",
+        day: mergedSchedule.day || "MONDAY",
+        timeFrom: mergedSchedule.timeFrom ? convertToTimeSlot(mergedSchedule.timeFrom) : "07:00 AM",
+        timeTo: mergedSchedule.timeTo ? convertToTimeSlot(mergedSchedule.timeTo) : "08:00 AM",
+        roomId: mergedSchedule.roomId || "",
+        modality: mergedSchedule.modality || "FACE_TO_FACE",
         countUnits: false,
       });
     }
-  }, [open, schedule, form]);
+  }, [open, mergedSchedule, form]);
 
   const handleSubmit = async (values: FormValues) => {
-    if (!schedule) return;
+    if (!mergedSchedule) return;
 
     setSubmitting(true);
     try {
@@ -197,28 +232,28 @@ export function ProgramAdminDuplicateDialog({
       // - countUnits = false (default) → isSplitSchedule = true (units NOT counted)
       // - countUnits = true → isSplitSchedule = false (units counted)
       const duplicatedSchedule = {
-        curriculumId: schedule.curriculumId,
-        academicYear: schedule.academicYear,
-        semester: schedule.semester,
-        yearLevel: schedule.yearLevel,
-        subjectId: schedule.subjectId,
-        sectionId: schedule.sectionId,
+        curriculumId: mergedSchedule.curriculumId,
+        academicYear: mergedSchedule.academicYear,
+        semester: mergedSchedule.semester,
+        yearLevel: mergedSchedule.yearLevel,
+        subjectId: mergedSchedule.subjectId,
+        sectionId: mergedSchedule.sectionId,
         roomId: values.roomId, // Use selected room
-        facultyId: schedule.facultyId,
+        facultyId: mergedSchedule.facultyId,
         day: values.day, // Use the selected day
         timeFrom: convertTo24Hour(values.timeFrom), // Use selected start time
         timeTo: convertTo24Hour(values.timeTo), // Use selected end time
         modality: values.modality, // Use selected modality
         scheduleStatus: "CREATED",
-        assignedTo: schedule.facultyId,
-        setType: schedule.setType || "SET_A",
+        assignedTo: mergedSchedule.facultyId,
+        setType: mergedSchedule.setType || "SET_A",
         // Inherit overload status from parent schedule
-        isOverload: schedule.isOverload || false,
+        isOverload: mergedSchedule.isOverload || false,
         // Split schedule logic: inverse of countUnits checkbox
         // If countUnits=false (default), this is a split schedule (units not counted)
         // If countUnits=true, this is an independent schedule (units counted)
         isSplitSchedule: !values.countUnits,
-        parentScheduleId: values.countUnits ? null : schedule.id, // Only set parent if it's a split schedule
+        parentScheduleId: values.countUnits ? null : mergedSchedule.id, // Only set parent if it's a split schedule
       };
 
       await onConfirm(duplicatedSchedule);
@@ -232,7 +267,7 @@ export function ProgramAdminDuplicateDialog({
     }
   };
 
-  if (!schedule) return null;
+  if (!mergedSchedule) return null;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -288,17 +323,17 @@ export function ProgramAdminDuplicateDialog({
             <div>
               <span className="text-muted-foreground">Subject:</span>
               <span className="ml-2 font-medium">
-                {schedule.code || 'N/A'} - {schedule.subjectName || schedule.courseName || 'N/A'}
+                {mergedSchedule.code || 'N/A'} - {mergedSchedule.subjectName || mergedSchedule.courseName || 'N/A'}
               </span>
-              {schedule.units && <span className="text-muted-foreground ml-1">({schedule.units} units)</span>}
+              {mergedSchedule.units && <span className="text-muted-foreground ml-1">({mergedSchedule.units} units)</span>}
             </div>
             <div>
               <span className="text-muted-foreground">Faculty:</span>
-              <span className="ml-2 font-medium">{schedule.facultyName || 'Not specified'}</span>
+              <span className="ml-2 font-medium">{mergedSchedule.facultyName || 'Not specified'}</span>
             </div>
             <div>
               <span className="text-muted-foreground">Section:</span>
-              <span className="ml-2 font-medium">{(schedule as any).sectionName || 'Not specified'}</span>
+              <span className="ml-2 font-medium">{(mergedSchedule as any).sectionName || 'Not specified'}</span>
             </div>
           </div>
         </div>

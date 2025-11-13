@@ -23,8 +23,8 @@ import { ScheduleTable } from "@/app/dashboard/schedule/components/schedule-tabl
 import { ScheduleTableGrid } from "@/app/dashboard/schedule/components/schedule-table-grid";
 // import { ScheduleFilters } from "@/app/dashboard/schedule/components/schedule-filters";
 import { ScheduleDetailsDialog } from "@/app/dashboard/schedule/components/schedule-details-dialog";
-import { EditScheduleDialog } from "@/app/dashboard/schedule/components/edit-schedule-dialog";
-import { DuplicateScheduleDialog } from "@/app/dashboard/schedule/components/duplicate-schedule-dialog";
+import { ProgramAdminEditScheduleDialog } from "@/app/program-administrator/schedules/components/program-admin-edit-schedule-dialog";
+import { ProgramAdminDuplicateDialog } from "@/app/program-administrator/schedules/components/program-admin-duplicate-dialog";
 import { DeleteScheduleDialog } from "@/app/dashboard/schedule/components/delete-schedule-dialog";
 import { AddScheduleDialog } from "@/app/dashboard/schedule/components/add-schedule-dialog";
 import { ScheduleViewToggle } from "@/app/dashboard/schedule/components/schedule-view-toggle";
@@ -183,9 +183,13 @@ export function FacultyScheduleSection({
         id: item.id,
         code: item.courseCode,
         courseName: item.courseName,
+        name: item.courseName,
         day: item.day,
+        dayOfWeek: item.day,
         timeFrom: item.startTime,
         timeTo: item.endTime,
+        startTime: item.startTime,
+        endTime: item.endTime,
         timeSlotFrom: fromSlot,
         timeSlotTo: toSlot,
         facultyId: item.facultyId || facultyId,
@@ -197,15 +201,17 @@ export function FacultyScheduleSection({
         deliveryMode: item.deliveryMode || "REGULAR",
         modality: item.modality || "FACE_TO_FACE",
         setType: item.setType || "NA",
-        semester: scheduleData?.semester || "CURRENT",
+        semester: item.semester || "FIRST_SEMESTER",
+        yearLevel: item.yearLevel || scheduleData?.yearLevel || "FIRST_YEAR",
         scheduleStatus: item.scheduleStatus || "CREATED", // Use scheduleStatus from backend
+        status: item.scheduleStatus || "CREATED",
         studentGroup: item.studentGroup,
         courseId: item.courseId || "",
         curriculumId: item.curriculumId || "",
         subjectId: item.subjectId,
         subjectName: item.subjectName,
-        academicYear: new Date().getFullYear().toString(),
-        assignedTo: "FACULTY",
+        academicYear: item.academicYear || scheduleData?.academicYear || new Date().getFullYear().toString(),
+        assignedTo: item.facultyId || facultyId,
         units: item.units || 3,
         lec: item.lec || 0,
         lab: item.lab || 0,
@@ -213,6 +219,24 @@ export function FacultyScheduleSection({
         isOverload: item.isOverload || false,
         isSplitSchedule: item.isSplitSchedule,
         parentScheduleId: item.parentScheduleId,
+        subject: item.subject || {
+          id: item.subjectId,
+          code: item.courseCode,
+          name: item.subjectName || item.courseName,
+          units: item.units || 3,
+        },
+        section: item.section || {
+          id: item.sectionId,
+          name: item.section,
+        },
+        faculty: item.faculty || {
+          id: item.facultyId || facultyId,
+          name: item.faculty || facultyName,
+        },
+        room: item.room || {
+          id: item.roomId,
+          roomNumber: item.room,
+        },
       };
     }) || [];
 
@@ -462,21 +486,20 @@ export function FacultyScheduleSection({
       )}
 
       {!readOnly && editSchedule && (
-        <EditScheduleDialog
-          scheduleId={editSchedule.id}
+        <ProgramAdminEditScheduleDialog
+          schedule={editSchedule}
           open={!!editSchedule}
           onOpenChange={(open) => !open && setEditSchedule(null)}
-          onUpdate={handleUpdate}
+          onSave={handleUpdate}
         />
       )}
 
       {!readOnly && duplicateSchedule && (
-        <DuplicateScheduleDialog
-          originalSchedule={duplicateSchedule}
-          scheduleId={duplicateSchedule.id}
+        <ProgramAdminDuplicateDialog
+          schedule={duplicateSchedule}
           open={!!duplicateSchedule}
           onOpenChange={(open) => !open && setDuplicateSchedule(null)}
-          onDuplicate={handleDuplicateConfirm}
+          onConfirm={handleDuplicateConfirm}
         />
       )}
 

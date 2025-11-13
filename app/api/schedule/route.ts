@@ -30,16 +30,31 @@ function validateEnums(body: any) {
  * Transforms frontend request body to match backend ScheduleDto
  */
 function transformScheduleBody(body: any) {
+  // Helper to ensure time is in HH:mm:ss format
+  const normalizeTime = (time: string): string => {
+    if (!time) return time;
+    const parts = time.split(':');
+    if (parts.length === 2) {
+      // HH:mm format - add seconds
+      return `${time}:00`;
+    } else if (parts.length === 3) {
+      // HH:mm:ss format - already has seconds, return as is
+      return time;
+    }
+    // Unexpected format, return as is
+    return time;
+  };
+
   return {
     // Required fields
     curriculumId: body.curriculumId,
     academicYear: body.academicYear,
     assignedTo: body.assignedTo,
     courseId: body.courseId,
-    
-    // Time fields (convert HH:mm to HH:mm:ss)
-    timeFrom: body.timeFrom + ":00",
-    timeTo: body.timeTo + ":00",
+
+    // Time fields (convert HH:mm to HH:mm:ss if needed)
+    timeFrom: normalizeTime(body.timeFrom),
+    timeTo: normalizeTime(body.timeTo),
     
     // Time slot display fields
     ...(body.timeSlotFrom && { timeSlotFrom: body.timeSlotFrom }),
@@ -57,17 +72,24 @@ function transformScheduleBody(body: any) {
     ...(body.sectionId && { sectionId: body.sectionId }),
     ...(body.roomId && { roomId: body.roomId }),
     ...(body.subjectId && { subjectId: body.subjectId }),
-    
+
     // Display name fields
     facultyName: body.facultyName || "",
     roomName: body.roomName || "",
     courseName: body.courseName || "",
-    
+
     // Numeric fields
     units: parseInt(body.units?.toString() || "0", 10),
     lec: parseInt(body.lec?.toString() || "0", 10),
     lab: parseInt(body.lab?.toString() || "0", 10),
     prep: parseInt(body.prep?.toString() || "0", 10),
+
+    // Split schedule fields (CRITICAL for duplicate functionality)
+    ...(body.isSplitSchedule !== undefined && { isSplitSchedule: body.isSplitSchedule }),
+    ...(body.parentScheduleId && { parentScheduleId: body.parentScheduleId }),
+
+    // Overload flag
+    ...(body.isOverload !== undefined && { isOverload: body.isOverload }),
   };
 }
 
