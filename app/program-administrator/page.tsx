@@ -41,7 +41,7 @@ export default function ProgramAdministratorDashboard() {
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold tracking-tight">
-          Welcome, {user?.firstName || "Program Administrator"}
+          Welcome, {user?.firstName ? `${user.firstName}${user.lastName ? ` ${user.lastName}` : ''}` : "Program Administrator"}
         </h1>
         <p className="text-muted-foreground">
           Manage sections and schedules for your institute

@@ -221,7 +221,7 @@ export function UserTable({
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={() => onEdit(user)}>
                 <Edit className="mr-2 h-4 w-4" />
-                Edit Username
+                Edit User
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => setChangePasswordUser(user)}>
                 <Key className="mr-2 h-4 w-4" />
@@ -321,7 +321,7 @@ export function UserTable({
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem onClick={() => onEdit(user)}>
                     <Edit className="mr-2 h-4 w-4" />
-                    Edit Username
+                    Edit User
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => setChangePasswordUser(user)}>
                     <Key className="mr-2 h-4 w-4" />

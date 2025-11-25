@@ -121,12 +121,13 @@ export default function UsersPage() {
     }
   };
 
-  // Function to edit username
-  const handleEditUsername = async (updatedUser: any) => {
+  // Function to edit user (username and name)
+  const handleEditUser = async (updatedUser: any) => {
     try {
-      // Only send username field
       const updateData: any = {
         username: updatedUser.username,
+        firstName: updatedUser.firstName,
+        lastName: updatedUser.lastName,
       };
 
       await updateUserMutation.mutateAsync({
@@ -135,12 +136,12 @@ export default function UsersPage() {
       });
       setIsEditDialogOpen(false);
       setSelectedUser(null);
-      toast.success("Username updated successfully");
+      toast.success("User updated successfully");
     } catch (error: any) {
       // Show specific error message from backend
-      const errorMessage = error.message || "Failed to update username";
+      const errorMessage = error.message || "Failed to update user";
       toast.error(errorMessage);
-      console.error("Error updating username:", error);
+      console.error("Error updating user:", error);
     }
   };
 
@@ -266,7 +267,7 @@ export default function UsersPage() {
           open={isEditDialogOpen}
           onOpenChange={setIsEditDialogOpen}
           user={selectedUser}
-          onSave={handleEditUsername}
+          onSave={handleEditUser}
           isLoading={updateUserMutation.isPending}
         />
       )}

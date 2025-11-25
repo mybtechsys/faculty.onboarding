@@ -52,6 +52,9 @@ export default function RoomSchedulePage() {
     academicYear: selectedAcademicYear,
   });
 
+  // Extract room name from entityName (format: "ROOM CODE (ROOM NAME)")
+  const roomNameFromEntity = scheduleViewData?.entityName?.split('(')[0]?.trim() || room?.roomNumber;
+
   // Transform schedule view data to schedule format for the grid
   const schedules = scheduleViewData?.schedules?.map((item: any) => ({
     id: item.id,
@@ -61,11 +64,12 @@ export default function RoomSchedulePage() {
     timeFrom: item.startTime,
     timeTo: item.endTime,
     facultyName: item.faculty,
-    roomName: room?.roomNumber,
+    roomName: item.room || roomNameFromEntity || room?.roomNumber,
     sectionName: item.section,
     units: item.units || 3,
     scheduleStatus: item.scheduleStatus || 'CREATED',
     isOverload: item.isOverload || false,
+    modality: item.modality,
   })) || [];
 
   const isLoading = isLoadingSchedules;

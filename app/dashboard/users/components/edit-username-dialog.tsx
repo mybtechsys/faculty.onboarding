@@ -26,10 +26,12 @@ import {
 import { Input } from "@/components/ui/input";
 import type { UserData } from "../data/schema";
 
-// Define the form schema for username only
+// Define the form schema for username and name fields
 const formSchema = z.object({
   id: z.string(),
   username: z.string().min(3, "Username must be at least 3 characters").max(50),
+  firstName: z.string().max(100, "First name must be at most 100 characters").optional(),
+  lastName: z.string().max(100, "Last name must be at most 100 characters").optional(),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -55,6 +57,8 @@ export function EditUsernameDialog({
     defaultValues: {
       id: "",
       username: "",
+      firstName: "",
+      lastName: "",
     },
   });
 
@@ -64,6 +68,8 @@ export function EditUsernameDialog({
       form.reset({
         id: user.id,
         username: user.username || "",
+        firstName: user.firstName || "",
+        lastName: user.lastName || "",
       });
     }
   }, [form, user, open]);
@@ -73,6 +79,8 @@ export function EditUsernameDialog({
     onSave({
       id: values.id,
       username: values.username,
+      firstName: values.firstName,
+      lastName: values.lastName,
     });
   }
 
@@ -80,32 +88,56 @@ export function EditUsernameDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="mx-4 sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Edit Username</DialogTitle>
+          <DialogTitle>Edit User</DialogTitle>
           <DialogDescription>
-            Update the username for this user account.
+            Update the username and name for this user account.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            {/* Display current username info */}
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Current Username</label>
-              <div className="text-sm text-muted-foreground">{user?.username || "N/A"}</div>
-            </div>
-
             <FormField
               control={form.control}
               name="username"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>New Username</FormLabel>
+                  <FormLabel>Username</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="Enter new username" />
+                    <Input {...field} placeholder="Enter username" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
+
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="firstName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>First Name</FormLabel>
+                    <FormControl>
+                      <Input {...field} placeholder="First name" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="lastName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Last Name</FormLabel>
+                    <FormControl>
+                      <Input {...field} placeholder="Last name" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
 
             <DialogFooter>
               <Button
@@ -118,7 +150,7 @@ export function EditUsernameDialog({
               </Button>
               <Button type="submit" disabled={isLoading}>
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Save Username
+                Save Changes
               </Button>
             </DialogFooter>
           </form>
