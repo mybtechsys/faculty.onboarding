@@ -1,6 +1,6 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { FacultyLoadData, Schedule } from '@/lib/types/entities';
+import { FacultyLoadData, FacultyLoadScheduleSummary } from '@/lib/types/entities';
 import { format24to12Hour } from './time-format';
 
 interface FacultySchedulePDFOptions {
@@ -124,7 +124,9 @@ export async function generateFacultySchedulePDF(options: FacultySchedulePDFOpti
   }
   
   // Determine which schedules to show
-  let schedulesToShow: Schedule[] = [];
+  // Summaries, not Schedule entities - the load endpoint returns flat rows so Jackson cannot walk
+  // the Schedule -> Faculty -> Schedule cycle that used to make every call to it return 500.
+  let schedulesToShow: FacultyLoadScheduleSummary[] = [];
   if (exportType === 'regular') {
     schedulesToShow = faculty.regularSchedules;
   } else {

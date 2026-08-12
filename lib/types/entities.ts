@@ -100,8 +100,31 @@ export interface FacultyLoadData {
   maxRegularUnits: number;
   overloadUnits: number;
   isOverloaded: boolean;
-  regularSchedules: Schedule[];
-  overloadSchedules: Schedule[];
+  // Flat summaries, not Schedule entities. The endpoint used to serialize entities directly and
+  // returned 500 on every call once Jackson followed Schedule -> Faculty -> Schedule past its
+  // 1000-deep nesting limit.
+  regularSchedules: FacultyLoadScheduleSummary[];
+  overloadSchedules: FacultyLoadScheduleSummary[];
+}
+
+export interface FacultyLoadScheduleSummary {
+  id: string;
+  code: string | null;
+  subjectName: string | null;
+  courseName: string | null;
+  sectionName: string | null;
+  roomName: string | null;
+  units: number;
+  lec: number | null;
+  lab: number | null;
+  prep: number | null;
+  day: string | null;
+  timeFrom: string | null;
+  timeTo: string | null;
+  academicYear: string | null;
+  semester: "FIRST_SEMESTER" | "SECOND_SEMESTER" | "THIRD_SEMESTER" | "SUMMER" | null;
+  isOverload: boolean;
+  isSplitSchedule: boolean;
 }
 
 // Institute Types
