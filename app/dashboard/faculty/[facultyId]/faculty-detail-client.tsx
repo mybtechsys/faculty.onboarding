@@ -3,7 +3,8 @@
 import { useState, useEffect } from "react";
 import { useFacultyById } from "../hooks/use-faculty";
 import { FacultyScheduleSection } from "./components/faculty-schedule-section";
-import { ALL_SEMESTERS } from "@/components/schedule/semester-filter";
+import { ALL_SEMESTERS, toSemesterParam } from "@/components/schedule/semester-filter";
+import { useFacultyLoad } from "../hooks/use-faculty-load";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -53,6 +54,17 @@ export default function FacultyDetailClient({
       }
     }
   }, [effectivityYears, selectedAcademicYear]);
+
+  // The header has to describe the same term as the schedule grid below it. faculty.currentLoadUnits
+  // is a single stored column that only reflects whichever term was recomputed last, so a faculty
+  // teaching in both the 2nd semester and summer of one year showed the year total (18) above a grid
+  // listing just the semester (12). This endpoint recomputes from the schedules in the selected term.
+  // Must stay above the early returns below - moving it down changes the hook order between renders.
+  const { data: termLoad } = useFacultyLoad(
+    facultyId,
+    selectedAcademicYear,
+    toSemesterParam(selectedSemester)
+  );
 
   // Show loading state
   if (facultyLoading) {
@@ -160,11 +172,15 @@ export default function FacultyDetailClient({
 
   // Calculate load information with safe defaults
   const facultyType = faculty.type || "FULL_TIME";
-  const currentUnits = faculty.currentLoadUnits ?? 0;
-  const maxRegularUnits = faculty.maxRegularUnits ?? getMaxRegularUnits(facultyType);
-  const overloadUnits = faculty.overloadUnits ?? 0;
+
+  // Fall back to the stored values only while the request is in flight - never silently, so a
+  // failed load shows the old number rather than a misleading zero.
+  const currentUnits = termLoad?.currentLoadUnits ?? faculty.currentLoadUnits ?? 0;
+  const maxRegularUnits =
+    termLoad?.maxRegularUnits ?? faculty.maxRegularUnits ?? getMaxRegularUnits(facultyType);
+  const overloadUnits = termLoad?.overloadUnits ?? faculty.overloadUnits ?? 0;
   const loadPercentage = maxRegularUnits > 0 ? (currentUnits / maxRegularUnits) * 100 : 0;
-  const isOverloaded = faculty.isOverloaded ?? (currentUnits > maxRegularUnits);
+  const isOverloaded = termLoad?.isOverloaded ?? faculty.isOverloaded ?? (currentUnits > maxRegularUnits);
 
   // Format designation for display
   const formatDesignation = (designation: string) => {
