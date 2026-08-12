@@ -20,6 +20,11 @@ import { useProgramAdminSchedulesPaginated } from "../../schedules/hooks/use-pro
 import { useProgramAdminRoom } from "../hooks/use-program-admin-rooms";
 import { useActiveEffectivityYears } from "@/app/dashboard/settings/effectivity-years/hooks/use-effectivity-years";
 import { useScheduleData } from "@/components/schedule/hooks/use-schedule-data";
+import {
+  ALL_SEMESTERS,
+  SemesterFilter,
+  toSemesterParam,
+} from "@/components/schedule/semester-filter";
 
 export default function RoomSchedulePage() {
   const router = useRouter();
@@ -27,6 +32,7 @@ export default function RoomSchedulePage() {
   const roomId = params.id as string;
   const scheduleGridRef = useRef<HTMLDivElement>(null);
   const [selectedAcademicYear, setSelectedAcademicYear] = useState<string>("");
+  const [selectedSemester, setSelectedSemester] = useState<string>(ALL_SEMESTERS);
 
   // Fetch room details from backend
   const { data: roomData, isLoading: isLoadingRoom, error: roomError } = useProgramAdminRoom(roomId);
@@ -50,6 +56,7 @@ export default function RoomSchedulePage() {
     type: 'room',
     entityId: roomId,
     academicYear: selectedAcademicYear,
+    semester: toSemesterParam(selectedSemester),
   });
 
   // Extract room name from entityName (format: "ROOM CODE (ROOM NAME)")
@@ -145,6 +152,12 @@ export default function RoomSchedulePage() {
                 </SelectContent>
               </Select>
             </div>
+
+            {/* Semester Filter */}
+            <SemesterFilter
+              value={selectedSemester}
+              onValueChange={setSelectedSemester}
+            />
           </div>
         </div>
       </div>

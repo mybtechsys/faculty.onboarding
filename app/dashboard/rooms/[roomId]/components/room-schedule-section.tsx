@@ -19,6 +19,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useScheduleData } from "@/components/schedule/hooks/use-schedule-data";
+import {
+  SemesterFilter,
+  toSemesterParam,
+} from "@/components/schedule/semester-filter";
 import { ScheduleTable } from "@/app/dashboard/schedule/components/schedule-table";
 import { ScheduleTableGrid } from "@/app/dashboard/schedule/components/schedule-table-grid";
 import { ScheduleDetailsDialog } from "@/app/dashboard/schedule/components/schedule-details-dialog";
@@ -49,6 +53,8 @@ interface RoomScheduleSectionProps {
   effectivityYears?: any[]; // List of academic years for the filter
   onAcademicYearChange?: (year: string) => void; // Callback when year changes
   yearsLoading?: boolean; // Loading state for years
+  semester?: string; // Filter schedules by semester within the academic year
+  onSemesterChange?: (semester: string) => void; // Callback when semester changes
 }
 
 export function RoomScheduleSection({
@@ -61,6 +67,8 @@ export function RoomScheduleSection({
   effectivityYears = [],
   onAcademicYearChange,
   yearsLoading = false,
+  semester,
+  onSemesterChange,
 }: RoomScheduleSectionProps) {
   const [selectedSchedule, setSelectedSchedule] = useState<ScheduleData | null>(
     null
@@ -94,6 +102,7 @@ export function RoomScheduleSection({
     type: "room",
     entityId: roomId,
     academicYear: academicYear,
+    semester: toSemesterParam(semester),
     filters: filters,
   });
 
@@ -293,6 +302,14 @@ export function RoomScheduleSection({
                     </SelectContent>
                   </Select>
                 </div>
+              )}
+              {/* Semester Filter */}
+              {onSemesterChange && (
+                <SemesterFilter
+                  value={semester}
+                  onValueChange={onSemesterChange}
+                  label="Semester"
+                />
               )}
               <ExportMenu
                 schedules={schedules}

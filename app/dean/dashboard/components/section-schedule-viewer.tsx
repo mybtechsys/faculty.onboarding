@@ -24,12 +24,16 @@ interface SectionScheduleViewerProps {
   effectivityYears?: any[];
   onAcademicYearChange?: (year: string) => void;
   yearsLoading?: boolean;
+  semesterFilter?: string;
+  onSemesterChange?: (semester: string) => void;
 }
 
 export function SectionScheduleViewer({
   section,
   isLoading,
   academicYearFilter,
+  semesterFilter,
+  onSemesterChange,
   effectivityYears = [],
   onAcademicYearChange,
   yearsLoading = false,
@@ -95,6 +99,8 @@ export function SectionScheduleViewer({
       effectivityYears={effectivityYears}
       onAcademicYearChange={onAcademicYearChange}
       yearsLoading={yearsLoading}
+      semesterFilter={semesterFilter}
+      onSemesterChange={onSemesterChange}
     />
   );
 }

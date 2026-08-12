@@ -10,23 +10,30 @@ interface UseScheduleViewParams {
   entityType: EntityType;
   entityId: string;
   semester?: string;
+  academicYear?: string;
   enabled?: boolean;
 }
 
-export function useScheduleView({ 
-  entityType, 
-  entityId, 
+export function useScheduleView({
+  entityType,
+  entityId,
   semester,
-  enabled = true 
+  academicYear,
+  enabled = true
 }: UseScheduleViewParams) {
   return useQuery<ScheduleView>({
-    queryKey: ["schedule-view", entityType, entityId, semester],
+    // academicYear belongs in the key as well - without it, switching year reused the cached
+    // response for the previous one.
+    queryKey: ["schedule-view", entityType, entityId, semester, academicYear],
     queryFn: async () => {
-      const url = semester 
-        ? `/schedules/view/${entityType}/${entityId}?semester=${encodeURIComponent(semester)}`
-        : `/schedules/view/${entityType}/${entityId}`;
-      
-      const { data } = await api.get(url);
+      const params = new URLSearchParams();
+      if (semester) params.set("semester", semester);
+      if (academicYear) params.set("academicYear", academicYear);
+      const queryString = params.toString();
+
+      const { data } = await api.get(
+        `/schedules/view/${entityType}/${entityId}${queryString ? `?${queryString}` : ""}`
+      );
       return data.data;
     },
     enabled: enabled && !!entityType && !!entityId,

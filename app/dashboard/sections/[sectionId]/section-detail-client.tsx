@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SectionScheduleSection } from "./components/section-schedule-section";
+import { ALL_SEMESTERS } from "@/components/schedule/semester-filter";
+import { useState } from "react";
 
 interface SectionDetailClientProps {
   sectionId: string;
@@ -17,6 +19,7 @@ interface SectionDetailClientProps {
 
 export default function SectionDetailClient({ sectionId }: SectionDetailClientProps) {
   const { data: section, isLoading: sectionLoading, error: sectionError } = useSection(sectionId);
+  const [selectedSemester, setSelectedSemester] = useState<string>(ALL_SEMESTERS);
 
   // Show loading state
   if (sectionLoading) {
@@ -217,6 +220,8 @@ export default function SectionDetailClient({ sectionId }: SectionDetailClientPr
           programName: section.curriculum?.program?.name,
           instituteName: section.curriculum?.program?.institute?.name || "Institute of Arts and Sciences"
         }}
+        semesterFilter={selectedSemester}
+        onSemesterChange={setSelectedSemester}
       />
     </div>
   );

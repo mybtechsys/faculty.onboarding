@@ -21,6 +21,7 @@ import { FacultyTable } from "./components/faculty-table";
 import { SectionsTable } from "./components/sections-table";
 import { SectionScheduleViewer } from "./components/section-schedule-viewer";
 import { FacultyScheduleViewer } from "./components/faculty-schedule-viewer";
+import { ALL_SEMESTERS } from "@/components/schedule/semester-filter";
 import {
   useProgramAdministrators,
   useSectionsByProgramAdmin,
@@ -41,6 +42,7 @@ export default function DeanDashboard() {
   const [selectedSectionId, setSelectedSectionId] = useState<string | null>(null);
   const [selectedFacultyId, setSelectedFacultyId] = useState<string>("none");
   const [selectedAcademicYear, setSelectedAcademicYear] = useState<string>("");
+  const [selectedSemester, setSelectedSemester] = useState<string>(ALL_SEMESTERS);
   const scheduleViewerRef = useRef<HTMLDivElement>(null);
   const facultyScheduleViewerRef = useRef<HTMLDivElement>(null);
 
@@ -377,6 +379,8 @@ export default function DeanDashboard() {
                   effectivityYears={effectivityYears}
                   onAcademicYearChange={setSelectedAcademicYear}
                   yearsLoading={yearsLoading}
+                  semesterFilter={selectedSemester}
+                  onSemesterChange={setSelectedSemester}
                 />
               </div>
             )}
@@ -450,6 +454,8 @@ export default function DeanDashboard() {
                   effectivityYears={effectivityYears}
                   onAcademicYearChange={setSelectedAcademicYear}
                   yearsLoading={yearsLoading}
+                  semester={selectedSemester}
+                  onSemesterChange={setSelectedSemester}
                 />
               </div>
             )}

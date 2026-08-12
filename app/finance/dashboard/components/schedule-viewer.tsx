@@ -21,9 +21,11 @@ interface ScheduleViewerProps {
   faculty: Faculty | null;
   isLoading?: boolean;
   academicYear?: string;
+  semester?: string;
+  onSemesterChange?: (semester: string) => void;
 }
 
-export function ScheduleViewer({ faculty, isLoading, academicYear }: ScheduleViewerProps) {
+export function ScheduleViewer({ faculty, isLoading, academicYear, semester, onSemesterChange }: ScheduleViewerProps) {
   if (isLoading) {
     return (
       <Card>
@@ -76,6 +78,8 @@ export function ScheduleViewer({ faculty, isLoading, academicYear }: ScheduleVie
       facultyData={faculty}
       readOnly={true}
       academicYear={academicYear}
+      semester={semester}
+      onSemesterChange={onSemesterChange}
     />
   );
 }

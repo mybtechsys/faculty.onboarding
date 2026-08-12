@@ -30,6 +30,11 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { useActiveEffectivityYears } from "@/app/dashboard/settings/effectivity-years/hooks/use-effectivity-years";
 import { useScheduleData } from "@/components/schedule/hooks/use-schedule-data";
+import {
+  ALL_SEMESTERS,
+  SemesterFilter,
+  toSemesterParam,
+} from "@/components/schedule/semester-filter";
 import { useMemo } from "react";
 
 export default function FacultySchedulePage() {
@@ -38,6 +43,7 @@ export default function FacultySchedulePage() {
   const facultyId = params.id as string;
   const queryClient = useQueryClient();
   const [selectedAcademicYear, setSelectedAcademicYear] = useState<string>("");
+  const [selectedSemester, setSelectedSemester] = useState<string>(ALL_SEMESTERS);
 
   // Invalidate schedule query when page loads to refresh data
   useEffect(() => {
@@ -74,6 +80,7 @@ export default function FacultySchedulePage() {
     type: "faculty",
     entityId: facultyId,
     academicYear: selectedAcademicYear,
+    semester: toSemesterParam(selectedSemester),
   });
 
   // Calculate teaching load based on schedules for selected academic year
@@ -232,6 +239,12 @@ export default function FacultySchedulePage() {
                 </SelectContent>
               </Select>
             </div>
+
+            {/* Semester Filter */}
+            <SemesterFilter
+              value={selectedSemester}
+              onValueChange={setSelectedSemester}
+            />
           </div>
         </div>
       </div>
@@ -325,12 +338,15 @@ export default function FacultySchedulePage() {
         </Card>
 
         {/* Schedule Section */}
+        {/* No onSemesterChange here on purpose - this page renders its own SemesterFilter above,
+            and passing the callback would give the section a second, competing dropdown. */}
         <FacultyScheduleSection
           facultyId={faculty.id}
           facultyName={faculty.name}
           department={faculty.department}
           facultyData={faculty}
           academicYear={selectedAcademicYear}
+          semester={selectedSemester}
         />
       </div>
     </div>

@@ -92,6 +92,10 @@ export interface FacultyLoadData {
   facultyId: string;
   facultyName: string;
   facultyType: Faculty["type"];
+  // The term these numbers describe. Null when the caller asked for no specific term, in which case
+  // the totals span every schedule the faculty has - render the term, never the bare number.
+  academicYear: string | null;
+  semester: "FIRST_SEMESTER" | "SECOND_SEMESTER" | "THIRD_SEMESTER" | "SUMMER" | null;
   currentLoadUnits: number;
   maxRegularUnits: number;
   overloadUnits: number;

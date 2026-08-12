@@ -28,12 +28,16 @@ interface FacultyScheduleViewerProps {
   effectivityYears?: any[];
   onAcademicYearChange?: (year: string) => void;
   yearsLoading?: boolean;
+  semester?: string;
+  onSemesterChange?: (semester: string) => void;
 }
 
 export function FacultyScheduleViewer({
   faculty,
   isLoading,
   academicYear,
+  semester,
+  onSemesterChange,
   effectivityYears = [],
   onAcademicYearChange,
   yearsLoading = false,
@@ -93,6 +97,8 @@ export function FacultyScheduleViewer({
       effectivityYears={effectivityYears}
       onAcademicYearChange={onAcademicYearChange}
       yearsLoading={yearsLoading}
+      semester={semester}
+      onSemesterChange={onSemesterChange}
     />
   );
 }

@@ -18,6 +18,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useScheduleData } from "@/components/schedule/hooks/use-schedule-data";
+import {
+  SemesterFilter,
+  toSemesterParam,
+} from "@/components/schedule/semester-filter";
 import { ScheduleTable } from "@/app/dashboard/schedule/components/schedule-table";
 import { ScheduleTableGrid } from "@/app/dashboard/schedule/components/schedule-table-grid";
 import { ScheduleDetailsDialog } from "@/app/dashboard/schedule/components/schedule-details-dialog";
@@ -54,6 +58,8 @@ interface SectionScheduleSectionProps {
   effectivityYears?: any[]; // List of academic years for the filter
   onAcademicYearChange?: (year: string) => void; // Callback when year changes
   yearsLoading?: boolean; // Loading state for years
+  semesterFilter?: string; // Filter schedules by semester within the academic year
+  onSemesterChange?: (semester: string) => void; // Callback when semester changes
 }
 
 export function SectionScheduleSection({
@@ -69,6 +75,8 @@ export function SectionScheduleSection({
   effectivityYears = [],
   onAcademicYearChange,
   yearsLoading = false,
+  semesterFilter,
+  onSemesterChange,
 }: SectionScheduleSectionProps) {
   const [selectedSchedule, setSelectedSchedule] = useState<ScheduleData | null>(
     null
@@ -102,6 +110,7 @@ export function SectionScheduleSection({
     type: "section",
     entityId: sectionId,
     academicYear: academicYearFilter,
+    semester: toSemesterParam(semesterFilter),
     filters: filters,
   });
 
@@ -297,6 +306,14 @@ export function SectionScheduleSection({
                     </SelectContent>
                   </Select>
                 </div>
+              )}
+              {/* Semester Filter */}
+              {onSemesterChange && (
+                <SemesterFilter
+                  value={semesterFilter}
+                  onValueChange={onSemesterChange}
+                  label="Semester"
+                />
               )}
               {!readOnly && (
                 <ExportMenu

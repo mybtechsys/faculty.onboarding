@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useFacultyById } from "../hooks/use-faculty";
 import { FacultyScheduleSection } from "./components/faculty-schedule-section";
+import { ALL_SEMESTERS } from "@/components/schedule/semester-filter";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -30,6 +31,9 @@ export default function FacultyDetailClient({
   facultyId,
 }: FacultyDetailClientProps) {
   const [selectedAcademicYear, setSelectedAcademicYear] = useState<string>("");
+  // Defaults to ALL so the view keeps showing everything until someone narrows it down - there is
+  // no "current semester" flag anywhere to auto-select from the way effectivity years have isCurrent.
+  const [selectedSemester, setSelectedSemester] = useState<string>(ALL_SEMESTERS);
 
   const {
     data: faculty,
@@ -306,6 +310,8 @@ export default function FacultyDetailClient({
         effectivityYears={effectivityYears}
         onAcademicYearChange={setSelectedAcademicYear}
         yearsLoading={yearsLoading}
+        semester={selectedSemester}
+        onSemesterChange={setSelectedSemester}
       />
     </div>
   );

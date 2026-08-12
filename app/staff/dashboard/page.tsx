@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { DollarSign, LogOut, AlertCircle, Calendar } from "lucide-react";
 import { FacultyTable } from "./components/faculty-table";
 import { ScheduleViewer } from "./components/schedule-viewer";
+import { ALL_SEMESTERS } from "@/components/schedule/semester-filter";
 import { InstituteFilter } from "./components/institute-filter";
 import { useInstitutes, useFacultyPaginated, useFacultyById } from "./hooks/use-staff-data";
 import { useDebounce } from "@/hooks/use-debounce";
@@ -29,6 +30,7 @@ export default function StaffDashboard() {
   const [selectedFacultyId, setSelectedFacultyId] = useState<string | null>(null);
   const [selectedInstituteId, setSelectedInstituteId] = useState<string>("");
   const [selectedAcademicYear, setSelectedAcademicYear] = useState<string>("");
+  const [selectedSemester, setSelectedSemester] = useState<string>(ALL_SEMESTERS);
   const scheduleViewerRef = useRef<HTMLDivElement>(null);
 
   // Pagination and filter state
@@ -229,6 +231,8 @@ export default function StaffDashboard() {
               effectivityYears={effectivityYears}
               onAcademicYearChange={setSelectedAcademicYear}
               yearsLoading={yearsLoading}
+              semester={selectedSemester}
+              onSemesterChange={setSelectedSemester}
             />
           </div>
         )}

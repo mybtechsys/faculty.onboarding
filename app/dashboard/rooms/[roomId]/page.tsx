@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { useActiveEffectivityYears } from "@/app/dashboard/settings/effectivity-years/hooks/use-effectivity-years";
+import { ALL_SEMESTERS } from "@/components/schedule/semester-filter";
 
 interface PageProps {
   params: Promise<{ roomId: string }>;
@@ -20,6 +21,7 @@ interface PageProps {
 export default function RoomDetailPage({ params }: PageProps) {
   const resolvedParams = use(params);
   const [selectedAcademicYear, setSelectedAcademicYear] = useState<string>("");
+  const [selectedSemester, setSelectedSemester] = useState<string>(ALL_SEMESTERS);
 
   const { data: room, isLoading: roomLoading, error: roomError } = useRoom(resolvedParams.roomId);
 
@@ -189,6 +191,8 @@ export default function RoomDetailPage({ params }: PageProps) {
         effectivityYears={effectivityYears}
         onAcademicYearChange={setSelectedAcademicYear}
         yearsLoading={yearsLoading}
+        semester={selectedSemester}
+        onSemesterChange={setSelectedSemester}
       />
     </div>
   );

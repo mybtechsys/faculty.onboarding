@@ -14,6 +14,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { getMaxRegularUnits, getLoadStatusMessage } from "@/lib/utils/faculty-load";
 import { useActiveEffectivityYears } from "@/app/dashboard/settings/effectivity-years/hooks/use-effectivity-years";
+import { ALL_SEMESTERS } from "@/components/schedule/semester-filter";
 import {
   Select,
   SelectContent,
@@ -26,6 +27,7 @@ export default function FacultyDashboard() {
   const router = useRouter();
   const { user, logout } = useAuthStore();
   const [selectedAcademicYear, setSelectedAcademicYear] = useState<string>("");
+  const [selectedSemester, setSelectedSemester] = useState<string>(ALL_SEMESTERS);
 
   // Call hooks unconditionally at the top level
   const {
@@ -209,6 +211,8 @@ export default function FacultyDashboard() {
           effectivityYears={effectivityYears}
           onAcademicYearChange={setSelectedAcademicYear}
           yearsLoading={yearsLoading}
+          semester={selectedSemester}
+          onSemesterChange={setSelectedSemester}
         />
       </div>
     </div>
