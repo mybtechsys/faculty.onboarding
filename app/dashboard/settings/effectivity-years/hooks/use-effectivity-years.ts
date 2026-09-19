@@ -2,7 +2,12 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/api";
-import type { EffectivityYear, CreateEffectivityYearInput, UpdateEffectivityYearInput } from "../types";
+import type {
+  EffectivityYear,
+  CreateEffectivityYearInput,
+  UpdateEffectivityYearInput,
+  TermSemester,
+} from "../types";
 
 const BASE_URL = "/effectivity-years";
 const QUERY_KEY = ["effectivity-years"];
@@ -89,13 +94,11 @@ export function useUpdateEffectivityYear() {
         data.yearRange = `${data.startYear}-${data.endYear}`;
       }
 
-      // Ensure optional fields maintain their defaults if not provided
-      const payload = {
-        ...data,
-        isCurrent: data.isCurrent ?? false,
-        status: data.status || "ACTIVE",
-        displayOrder: data.displayOrder ?? 0,
-      };
+      // Send only what the form changed. Defaulting isCurrent to false here un-set the current year
+      // on every edit, and defaulting status re-activated inactive years. The backend now ignores
+      // isCurrent on update anyway - the current term changes only through set-current.
+      const payload: UpdateEffectivityYearInput = { ...data };
+      delete payload.isCurrent;
 
       const response = await api.put(`${BASE_URL}/${id}`, payload);
       return response.data?.data;
@@ -135,17 +138,20 @@ export function useToggleEffectivityYearStatus() {
   });
 }
 
-// Set as current year
+// Set the current term (year + semester). The backend recomputes every faculty member's teaching
+// units in the same request, so faculty lists are stale afterwards too.
 export function useSetCurrentYear() {
   const queryClient = useQueryClient();
-  
-  return useMutation<EffectivityYear, Error, string>({
-    mutationFn: async (id) => {
-      const response = await api.patch(`${BASE_URL}/${id}/set-current`);
+
+  return useMutation<EffectivityYear, Error, { id: string; semester: TermSemester }>({
+    mutationFn: async ({ id, semester }) => {
+      const params = new URLSearchParams({ semester });
+      const response = await api.patch(`${BASE_URL}/${id}/set-current?${params}`);
       return response.data?.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: ["faculty"] });
     },
   });
 }

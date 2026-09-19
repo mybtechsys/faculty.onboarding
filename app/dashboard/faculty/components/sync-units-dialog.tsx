@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,8 +12,9 @@ import {
 } from "@/components/ui/dialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Loader2, RefreshCw, AlertTriangle, Info } from "lucide-react";
-import { useSyncCurrentYearUnits } from "../hooks/use-faculty";
-import { useActiveEffectivityYears } from "@/app/dashboard/settings/effectivity-years/hooks/use-effectivity-years";
+import { useSyncCurrentTermUnits } from "../hooks/use-faculty";
+import { useCurrentEffectivityYear } from "@/app/dashboard/settings/effectivity-years/hooks/use-effectivity-years";
+import { termSemesterLabel } from "@/app/dashboard/settings/effectivity-years/types";
 
 interface SyncUnitsDialogProps {
   open: boolean;
@@ -26,27 +27,20 @@ export function SyncUnitsDialog({
   onOpenChange,
   onSuccess,
 }: SyncUnitsDialogProps) {
-  const [currentYear, setCurrentYear] = useState<string>("");
-  const syncMutation = useSyncCurrentYearUnits();
-  const { data: effectivityYears = [], isLoading: yearsLoading } = useActiveEffectivityYears();
+  const syncMutation = useSyncCurrentTermUnits();
+  const { data: currentYear, isLoading: yearLoading, isError: yearError } = useCurrentEffectivityYear();
 
-  // Get current academic year
-  useEffect(() => {
-    if (effectivityYears.length > 0) {
-      const current = effectivityYears.find((year) => year.isCurrent);
-      if (current) {
-        setCurrentYear(current.yearRange);
-      }
-    }
-  }, [effectivityYears]);
+  const semesterLabel = termSemesterLabel(currentYear?.currentSemester);
+  // A year alone is not a term: syncing without the semester is what summed both semesters together.
+  const term = currentYear && semesterLabel ? `${currentYear.yearRange} ${semesterLabel}` : null;
 
   const handleSync = async () => {
     try {
       await syncMutation.mutateAsync();
       onOpenChange(false);
       onSuccess?.();
-    } catch (error) {
-      // Error is handled by the hook
+    } catch {
+      // Error toast is shown by the hook; the dialog stays open so the admin sees it failed.
     }
   };
 
@@ -54,6 +48,55 @@ export function SyncUnitsDialog({
     if (!syncMutation.isPending) {
       onOpenChange(false);
     }
+  };
+
+  const renderTermStatus = () => {
+    if (yearLoading) {
+      return (
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          Loading current term...
+        </div>
+      );
+    }
+
+    if (yearError) {
+      return (
+        <Alert variant="destructive">
+          <AlertTriangle className="h-4 w-4" />
+          <AlertDescription>
+            Could not load the current academic year. Close this dialog and try again.
+          </AlertDescription>
+        </Alert>
+      );
+    }
+
+    if (!term) {
+      return (
+        <Alert variant="destructive">
+          <AlertTriangle className="h-4 w-4" />
+          <AlertDescription>
+            {currentYear
+              ? `No current semester is set for ${currentYear.yearRange}.`
+              : "No current academic year is set."}{" "}
+            Set it in{" "}
+            <Link href="/dashboard/settings/effectivity-years" className="font-medium underline">
+              Settings &gt; Academic Years
+            </Link>{" "}
+            before syncing.
+          </AlertDescription>
+        </Alert>
+      );
+    }
+
+    return (
+      <Alert>
+        <Info className="h-4 w-4" />
+        <AlertDescription>
+          <strong>Current Term:</strong> {term}
+        </AlertDescription>
+      </Alert>
+    );
   };
 
   return (
@@ -70,46 +113,24 @@ export function SyncUnitsDialog({
         </DialogHeader>
 
         <div className="space-y-4 py-4">
-          {/* Current Academic Year Info */}
-          {yearsLoading ? (
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Loading academic year...
-            </div>
-          ) : currentYear ? (
-            <Alert>
-              <Info className="h-4 w-4" />
-              <AlertDescription>
-                <strong>Current Academic Year:</strong> {currentYear}
-              </AlertDescription>
-            </Alert>
-          ) : (
-            <Alert variant="destructive">
-              <AlertTriangle className="h-4 w-4" />
-              <AlertDescription>
-                No current academic year is set. Please set a current academic year in the settings before syncing.
-              </AlertDescription>
-            </Alert>
-          )}
+          {renderTermStatus()}
 
-          {/* Warning Message */}
           <Alert variant="default">
             <AlertTriangle className="h-4 w-4" />
             <AlertDescription>
               <p className="font-medium mb-2">This action will:</p>
               <ul className="list-disc list-inside space-y-1 text-sm">
                 <li>Recalculate teaching units for ALL faculty members</li>
-                <li>Update current load units based on {currentYear || "current year"} schedules</li>
-                <li>Set units to 0 for faculty with no schedules</li>
-                <li>Overload status is calculated automatically based on max units</li>
+                <li>Count only {term ?? "current term"} schedules - other semesters are not added</li>
+                <li>Set units to 0 for faculty with no schedules this semester</li>
+                <li>Recheck overload flags on this semester&apos;s schedules</li>
               </ul>
             </AlertDescription>
           </Alert>
 
-          {/* Additional Info */}
           <p className="text-sm text-muted-foreground">
-            The sync process will use schedules from the current academic year ({currentYear || "not set"}) to calculate teaching loads.
-            This may take a few moments depending on the number of faculty members.
+            Units are also recalculated automatically when the current semester is changed in
+            Settings &gt; Academic Years. Use this to repair counts in between.
           </p>
         </div>
 
@@ -125,7 +146,7 @@ export function SyncUnitsDialog({
           <Button
             type="button"
             onClick={handleSync}
-            disabled={syncMutation.isPending || !currentYear}
+            disabled={syncMutation.isPending || !term}
           >
             {syncMutation.isPending ? (
               <>

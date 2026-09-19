@@ -21,6 +21,21 @@ export const effectivityYearSchema = z.object({
   }
 );
 
+// Only the semesters schedules are actually created with. THIRD_SEMESTER exists in the backend enum but
+// no schedule form produces it, and INTERSESSION exists only on the frontend - the API would reject it.
+export const CURRENT_TERM_SEMESTERS = [
+  { value: "FIRST_SEMESTER", label: "First Semester" },
+  { value: "SECOND_SEMESTER", label: "Second Semester" },
+  { value: "SUMMER", label: "Summer" },
+] as const;
+
+export type TermSemester = (typeof CURRENT_TERM_SEMESTERS)[number]["value"];
+
+export function termSemesterLabel(semester: string | null | undefined): string | null {
+  if (!semester) return null;
+  return CURRENT_TERM_SEMESTERS.find((option) => option.value === semester)?.label ?? semester;
+}
+
 export type EffectivityYear = {
   id: string;
   yearRange: string;
@@ -28,6 +43,9 @@ export type EffectivityYear = {
   endYear: number;
   description?: string;
   isCurrent: boolean;
+  // Set only on the current year. Null on a current year means no term is chosen yet, and
+  // teaching units cannot be synced until it is.
+  currentSemester: TermSemester | null;
   status: "ACTIVE" | "INACTIVE";
   displayOrder: number;
   createdAt: string;

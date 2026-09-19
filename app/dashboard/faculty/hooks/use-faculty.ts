@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { apiClient } from "@/lib/api";
 import { usePaginatedQuery } from "@/hooks/use-paginated-query";
 import { PaginationParams } from "@/lib/types/pagination";
+import { termSemesterLabel } from "@/app/dashboard/settings/effectivity-years/types";
 import type {
   FacultyData,
   CreateFacultyRequest,
@@ -303,23 +304,37 @@ export function useSyncFacultyUnits() {
   });
 }
 
-// Sync current year units for all faculty
-export function useSyncCurrentYearUnits() {
+type TermSyncResult = {
+  academicYear: string;
+  semester: string;
+  totalFaculty: number;
+  withLoadCount: number;
+  zeroLoadCount: number;
+};
+
+// Sync teaching units for all faculty for the current term (year + semester from Settings >
+// Academic Years). This used to sync the whole year, so first semester units never reset.
+export function useSyncCurrentTermUnits() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async () => {
-      const response = await apiClient.post<any>(`/${FACULTY_ENDPOINT}/sync-current-year-units`);
-      return response.data || response;
+      const response = await apiClient.post<{ data?: TermSyncResult }>(
+        `/${FACULTY_ENDPOINT}/sync-current-term-units`
+      );
+      if (!response?.data) {
+        throw new Error("Sync finished but the server returned no result");
+      }
+      return response.data;
     },
-    onSuccess: (data) => {
+    onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: [FACULTY_ENDPOINT] });
-      const result = data.data || data;
-      const message = `Successfully synced teaching units for ${result.successCount} faculty members based on academic year ${result.academicYear}`;
-      toast.success(message);
+      toast.success(
+        `Synced teaching units for ${result.totalFaculty} faculty for ${result.academicYear} ${termSemesterLabel(result.semester)} (${result.zeroLoadCount} at 0 units)`
+      );
     },
     onError: (error: Error) => {
-      toast.error(error.message || "Failed to sync current year units");
+      toast.error(error.message || "Failed to sync teaching units");
     },
   });
 }

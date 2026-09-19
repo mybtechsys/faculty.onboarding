@@ -21,7 +21,7 @@ import {
 import { EffectivityYearTable } from "./components/effectivity-year-table";
 import { AddEffectivityYearDialog } from "./components/add-effectivity-year-dialog";
 import { EditEffectivityYearDialog } from "./components/edit-effectivity-year-dialog";
-import type { EffectivityYear } from "./types";
+import { termSemesterLabel, type EffectivityYear, type TermSemester } from "./types";
 import { toast } from "sonner";
 
 export default function EffectivityYearsPage() {
@@ -84,12 +84,17 @@ export default function EffectivityYearsPage() {
     }
   };
 
-  const handleSetCurrent = async (id: string) => {
+  const handleSetCurrent = async (id: string, semester: TermSemester) => {
     try {
-      await setCurrentMutation.mutateAsync(id);
-      toast.success("Current academic year updated successfully");
-    } catch (error: any) {
-      toast.error(error.message || "Failed to set current year");
+      await setCurrentMutation.mutateAsync({ id, semester });
+      const yearRange = years?.find((year) => year.id === id)?.yearRange ?? "";
+      toast.success(
+        `Current term set to ${yearRange} ${termSemesterLabel(semester)}. Teaching units recalculated for all faculty.`
+      );
+      return true;
+    } catch (error) {
+      toast.error(error instanceof Error && error.message ? error.message : "Failed to set current term");
+      return false;
     }
   };
 
@@ -121,6 +126,7 @@ export default function EffectivityYearsPage() {
             onDelete={handleDelete}
             onToggleStatus={handleToggleStatus}
             onSetCurrent={handleSetCurrent}
+            isSettingCurrent={setCurrentMutation.isPending}
           />
         </CardContent>
       </Card>
